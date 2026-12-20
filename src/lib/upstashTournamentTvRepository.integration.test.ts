@@ -126,8 +126,29 @@ integrationDescribe("Tournament TV Redis integration", () => {
 
     const publishedAt = now + 2_000;
     const updatedSnapshot = createSnapshot(now + 1_000);
+
+    const wrongOwnerHash = createTokenHash(`${runId}:wrong-owner`);
+    await expect(
+      repository.publishSnapshot(
+        streamId,
+        wrongOwnerHash,
+        leaseHash,
+        updatedSnapshot,
+        publishedAt,
+      ),
+    ).resolves.toEqual({ status: "unauthorized" });
+    await expect(
+      repository.heartbeat(
+        streamId,
+        wrongOwnerHash,
+        leaseHash,
+        publishedAt,
+      ),
+    ).resolves.toBe("unauthorized");
+
     const publishResult = await repository.publishSnapshot(
       streamId,
+      ownerHash,
       leaseHash,
       updatedSnapshot,
       publishedAt,
@@ -150,8 +171,9 @@ integrationDescribe("Tournament TV Redis integration", () => {
 
     await expect(
       repository.publishSnapshot(
-        streamId,
-        leaseHash,
+      streamId,
+      ownerHash,
+      leaseHash,
         updatedSnapshot,
         publishedAt + 1_000,
       ),
@@ -159,7 +181,10 @@ integrationDescribe("Tournament TV Redis integration", () => {
 
     const heartbeatAt = publishedAt + 2_000;
     await expect(
-      repository.heartbeat(streamId, leaseHash, heartbeatAt),
+      repository.heartbeat(
+      streamId,
+      ownerHash,
+      leaseHash, heartbeatAt),
     ).resolves.toBe("refreshed");
 
     await expect(
@@ -247,7 +272,10 @@ integrationDescribe("Tournament TV Redis integration", () => {
     await redis.sendCommand(["EXPIRE", remoteCommandKey, "5"]);
     await redis.sendCommand(["EXPIRE", remoteCommandStatusKey, "5"]);
     await expect(
-      repository.heartbeat(streamId, leaseHash, heartbeatAt + 1_500),
+      repository.heartbeat(
+      streamId,
+      ownerHash,
+      leaseHash, heartbeatAt + 1_500),
     ).resolves.toBe("refreshed");
 
     const pendingPayloadTtl = Number(
@@ -359,7 +387,10 @@ integrationDescribe("Tournament TV Redis integration", () => {
       repository.getViewerSnapshot(streamId, viewerHash),
     ).resolves.toEqual({ status: "revoked" });
     await expect(
-      repository.heartbeat(streamId, leaseHash, heartbeatAt + 2_000),
+      repository.heartbeat(
+      streamId,
+      ownerHash,
+      leaseHash, heartbeatAt + 2_000),
     ).resolves.toBe("lease-lost");
     await expect(
       repository.heartbeatRemoteControl(streamId, finalRemoteSessionHash),
