@@ -288,10 +288,14 @@ describe("UpstashTournamentTvRepository", () => {
 
     expect(calls[0][1]).toBe(TOURNAMENT_TV_REDIS_SCRIPTS.heartbeat);
     expect(calls[0][2]).toBe(3);
-    expect(calls[0][5]).toBe(TOURNAMENT_TV_STREAM_TTL_SECONDS);
-    expect(calls[0][6]).toBe(TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS);
+    expect(calls[0][3]).toBe(`twosevencall:tv:v1:stream:${streamId}`);
+    expect(calls[0][8]).toBe(TOURNAMENT_TV_STREAM_TTL_SECONDS);
+    expect(calls[0][9]).toBe(TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS);
+    expect(calls[0][10]).toBe(TOURNAMENT_TV_STREAM_TTL_SECONDS);
+    expect(calls[0][11]).toBe(`twosevencall:tv:v1:stream:${streamId}:remote:command:`);
     expect(String(calls[0][1])).toContain('redis.call("EXPIRE", KEYS[2]');
     expect(String(calls[0][1])).toContain('redis.call("EXPIRE", KEYS[3]');
+    expect(String(calls[0][1])).toContain('redis.call("EXPIRE", ARGV[6] .. commandId');
   });
 
 
@@ -919,7 +923,7 @@ describe("UpstashTournamentTvRepository", () => {
     ).resolves.toEqual({ status: "expired" });
   });
 
-  it("revokes the stream, clears its snapshot and deletes the publisher lease", async () => {
+  it("revokes the stream and clears publisher and remote command state", async () => {
     const { client, calls } = createRedisStub(() => "revoked");
     const repository = new UpstashTournamentTvRepository(client);
 
@@ -931,7 +935,11 @@ describe("UpstashTournamentTvRepository", () => {
     expect(calls[0][2]).toBe(4);
     expect(calls[0]).toContain(ownerHash);
     expect(String(calls[0][1])).toContain("stream.snapshot = cjson.null");
-    expect(String(calls[0][1])).toContain('redis.call("DEL", KEYS[2], KEYS[3], KEYS[4])');
+    expect(String(calls[0][1])).toContain(
+      'redis.call("DEL", KEYS[2], KEYS[3], KEYS[4])',
+    );
+    expect(String(calls[0][1])).toContain('redis.call("LRANGE", KEYS[4], 0, -1)');
+    expect(String(calls[0][1])).toContain('redis.call("DEL", ARGV[4] .. commandId');
   });
 
   it("uses an atomic Redis counter with a fixed expiration for rate limits", async () => {
