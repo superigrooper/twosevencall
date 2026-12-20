@@ -34,7 +34,7 @@ const remoteSessionHash = "f".repeat(64);
 const remoteCommandId = "R".repeat(32);
 const remoteCommand = tournamentTvRemoteCommandEnvelopeSchema.parse({
   commandId: remoteCommandId,
-  createdAt: now,
+  createdAt: 1_800_000_000_000,
   command: { type: "timer.pause" },
 });
 const now = 1_800_000_000_000;
