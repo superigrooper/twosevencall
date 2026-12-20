@@ -249,7 +249,8 @@ describe("migrateTournamentStore", () => {
 
   it("adds an empty remote command ledger when migrating earlier store versions", () => {
     const session = createSession();
-    const { processedRemoteCommands: _ledger, ...legacySession } = session;
+    const legacySession: TournamentSession = { ...session };
+    delete legacySession.processedRemoteCommands;
     const migrated = migrateTournamentStore(
       {
         templates: [],
