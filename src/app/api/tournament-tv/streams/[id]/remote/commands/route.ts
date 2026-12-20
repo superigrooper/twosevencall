@@ -152,7 +152,10 @@ export async function GET(request: NextRequest, context: RouteContext) {
       return unavailableStreamResponse();
     }
 
-    return tournamentTvJson({ commands: result.commands });
+    return tournamentTvJson({
+      commands: result.commands,
+      remoteConnected: result.remoteConnected,
+    });
   } catch (error) {
     logTournamentTvRouteError("remote_command_poll", error);
     return tournamentTvError(
