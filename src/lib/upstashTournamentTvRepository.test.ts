@@ -423,9 +423,7 @@ describe("UpstashTournamentTvRepository", () => {
       completedAt: now + 1_000,
       message: null,
     });
-    const { client, calls } = createRedisStub(() =>
-      JSON.stringify(expected),
-    );
+    const { client, calls } = createRedisStub(() => JSON.stringify(expected));
     const repository = new UpstashTournamentTvRepository(client);
 
     await expect(
@@ -466,7 +464,9 @@ describe("UpstashTournamentTvRepository", () => {
     expect(calls[0]).toContain(ownerHash);
     expect(calls[0]).toContain(leaseHash);
     expect(calls[0]).toContain(remoteCommandId);
-    expect(String(calls[0][1])).toContain('redis.call("LREM", KEYS[3], 1, ARGV[3])');
+    expect(String(calls[0][1])).toContain(
+      'redis.call("LREM", KEYS[3], 1, ARGV[3])',
+    );
     expect(String(calls[0][1])).toContain('return "already-completed"');
   });
 
@@ -943,8 +943,12 @@ describe("UpstashTournamentTvRepository", () => {
     expect(String(calls[0][1])).toContain(
       'redis.call("DEL", KEYS[2], KEYS[3], KEYS[4])',
     );
-    expect(String(calls[0][1])).toContain('redis.call("LRANGE", KEYS[4], 0, -1)');
-    expect(String(calls[0][1])).toContain('redis.call("DEL", ARGV[4] .. commandId');
+    expect(String(calls[0][1])).toContain(
+      'redis.call("LRANGE", KEYS[4], 0, -1)',
+    );
+    expect(String(calls[0][1])).toContain(
+      'redis.call("DEL", ARGV[4] .. commandId',
+    );
   });
 
   it("uses an atomic Redis counter with a fixed expiration for rate limits", async () => {
