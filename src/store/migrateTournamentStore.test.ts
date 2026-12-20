@@ -189,7 +189,6 @@ describe("migrateTournamentStore", () => {
     });
   });
 
-
   it("restores and validates the durable remote command ledger", () => {
     const session = createSession();
     const migrated = migrateTournamentStore(
