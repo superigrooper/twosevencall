@@ -58,6 +58,8 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await page.setViewportSize({ width: 390, height: 844 });
   const submittedCommands: Array<Record<string, unknown>> = [];
   const commandStatusReads = new Map<string, number>();
+  let remoteClaimCount = 0;
+  let remoteHeartbeatCount = 0;
 
   await page.route("**/api/tournament-tv/streams/**", async (route) => {
     const request = route.request();
@@ -66,6 +68,14 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
     const path = url.pathname;
 
     if (request.method() === "POST" && path === `${basePath}/remote/claim`) {
+      remoteClaimCount += 1;
+      if (remoteClaimCount === 2) {
+        await route.fulfill({
+          status: 423,
+          json: { error: "remote_control_busy" },
+        });
+        return;
+      }
       await route.fulfill({ json: { status: "claimed" } });
       return;
     }
@@ -79,7 +89,11 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
       request.method() === "POST" &&
       path === `${basePath}/remote/heartbeat`
     ) {
-      await route.fulfill({ json: { status: "connected" } });
+      remoteHeartbeatCount += 1;
+      await route.fulfill({
+        status: remoteHeartbeatCount === 1 ? 423 : 200,
+        json: { status: "connected" },
+      });
       return;
     }
 
@@ -171,6 +185,13 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
       url.searchParams.get("id") === streamId &&
       url.hash === "",
   );
+
+  await page.reload();
+  await expect(page.getByTestId("tournament-remote-status")).toContainText(
+    "Пульт подключён",
+  );
+  expect(remoteClaimCount).toBe(3);
+  expect(remoteHeartbeatCount).toBe(1);
 
   await page.getByRole("button", { name: "Поставить на паузу" }).click();
   await expect(
