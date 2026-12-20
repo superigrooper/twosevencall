@@ -182,7 +182,10 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
         table.insert(commands, cjson.decode(command))
       end
     end
-    return cjson.encode(commands)
+    return cjson.encode({
+      commands = commands,
+      remoteConnected = redis.call("EXISTS", KEYS[4]) == 1
+    })
   `,
   acknowledgeRemoteCommand: `
     local raw = redis.call("GET", KEYS[1])
@@ -1021,10 +1024,11 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
     const result = await this.redis.command<string>([
       "EVAL",
       TOURNAMENT_TV_REDIS_SCRIPTS.getPendingRemoteCommands,
-      3,
+      4,
       streamKey(streamId, this.keyPrefix),
       publisherLeaseKey(streamId, this.keyPrefix),
       remotePendingCommandsKey(streamId, this.keyPrefix),
+      remoteControlLeaseKey(streamId, this.keyPrefix),
       ownerTokenHash,
       publisherLeaseTokenHash,
       `${streamKey(streamId, this.keyPrefix)}:remote:command:`,
@@ -1044,25 +1048,41 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
       );
     }
 
-    // Redis Lua CJSON encodes an empty Lua table as {}, not [].
     if (
-      typeof parsed === "object" &&
-      parsed !== null &&
-      !Array.isArray(parsed) &&
-      Object.keys(parsed).length === 0
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed)
     ) {
-      parsed = [];
+      throw new TournamentTvRepositoryError(
+        "Redis returned an invalid remote command response.",
+      );
     }
 
-    if (!Array.isArray(parsed)) {
+    const response = parsed as Record<string, unknown>;
+    let commands = response.commands;
+    // Redis Lua CJSON encodes an empty Lua table as {}, not [].
+    if (
+      typeof commands === "object" &&
+      commands !== null &&
+      !Array.isArray(commands) &&
+      Object.keys(commands).length === 0
+    ) {
+      commands = [];
+    }
+
+    if (
+      !Array.isArray(commands) ||
+      typeof response.remoteConnected !== "boolean"
+    ) {
       throw new TournamentTvRepositoryError(
-        "Redis returned an invalid remote command queue.",
+        "Redis returned an invalid remote command queue or presence flag.",
       );
     }
 
     return {
       status: "active",
-      commands: parsed.map((item) =>
+      remoteConnected: response.remoteConnected,
+      commands: commands.map((item) =>
         tournamentTvRemoteCommandEnvelopeSchema.parse(item),
       ),
     };
