@@ -1,16 +1,16 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as claimViewer } from "@/app/api/tournament-tv/streams/[id]/claim/route";
+import { POST as heartbeat } from "@/app/api/tournament-tv/streams/[id]/heartbeat/route";
+import { POST as claimLease } from "@/app/api/tournament-tv/streams/[id]/lease/route";
 import { POST as claimRemoteControl } from "@/app/api/tournament-tv/streams/[id]/remote/claim/route";
-import { POST as remoteControlHeartbeat } from "@/app/api/tournament-tv/streams/[id]/remote/heartbeat/route";
+import { POST as acknowledgeRemoteCommand } from "@/app/api/tournament-tv/streams/[id]/remote/commands/[commandId]/ack/route";
+import { GET as getRemoteCommandStatus } from "@/app/api/tournament-tv/streams/[id]/remote/commands/[commandId]/route";
 import {
   GET as getPendingRemoteCommands,
   POST as submitRemoteCommand,
 } from "@/app/api/tournament-tv/streams/[id]/remote/commands/route";
-import { GET as getRemoteCommandStatus } from "@/app/api/tournament-tv/streams/[id]/remote/commands/[commandId]/route";
-import { POST as acknowledgeRemoteCommand } from "@/app/api/tournament-tv/streams/[id]/remote/commands/[commandId]/ack/route";
-import { POST as heartbeat } from "@/app/api/tournament-tv/streams/[id]/heartbeat/route";
-import { POST as claimLease } from "@/app/api/tournament-tv/streams/[id]/lease/route";
+import { POST as remoteControlHeartbeat } from "@/app/api/tournament-tv/streams/[id]/remote/heartbeat/route";
 import {
   GET as getViewerSnapshot,
   DELETE as revokeStream,
@@ -225,11 +225,9 @@ describe("Tournament TV HTTP routes", () => {
 
   it("claims a separate remote-control capability with an exclusive HttpOnly cookie", async () => {
     const response = await claimRemoteControl(
-      makeRequest(
-        "POST",
-        `${STREAM_PATH}/${STREAM_ID}/remote/claim`,
-        { remoteToken: REMOTE_TOKEN },
-      ),
+      makeRequest("POST", `${STREAM_PATH}/${STREAM_ID}/remote/claim`, {
+        remoteToken: REMOTE_TOKEN,
+      }),
       context,
     );
 
@@ -409,9 +407,7 @@ describe("Tournament TV HTTP routes", () => {
       STREAM_ID,
       hashTournamentTvCapabilityToken(REMOTE_SESSION_TOKEN),
     );
-    expect(response.cookies.get(`tv_remote_${STREAM_ID}`)?.httpOnly).toBe(
-      true,
-    );
+    expect(response.cookies.get(`tv_remote_${STREAM_ID}`)?.httpOnly).toBe(true);
   });
 
   it("logs sanitized storage diagnostics when viewer claim fails", async () => {
