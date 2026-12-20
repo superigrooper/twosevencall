@@ -12,7 +12,8 @@ type RemoteStatus =
   | "busy"
   | "invalid"
   | "unavailable"
-  | "offline";
+  | "offline"
+  | "released";
 
 type CommandNotice = {
   label: string;
@@ -90,6 +91,8 @@ function getRemoteStatusLabel(status: RemoteStatus): string {
       return "Трансляция остановлена";
     case "offline":
       return "Нет соединения";
+    case "released":
+      return "Пульт отключён";
   }
 }
 
@@ -122,6 +125,7 @@ export default function TournamentRemoteController({
   const [stackValue, setStackValue] = useState("");
   const [lateParticipantName, setLateParticipantName] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [isReleasing, setIsReleasing] = useState(false);
   const [showEliminateConfirmation, setShowEliminateConfirmation] =
     useState(false);
   const [commandNotice, setCommandNotice] = useState<CommandNotice | null>(
@@ -832,6 +836,71 @@ export default function TournamentRemoteController({
     if (applied) setStackValue("");
   };
 
+  const releaseRemoteControl = async () => {
+    if (
+      status !== "active" ||
+      isReleasing ||
+      isSending ||
+      commandNotice?.status === "pending"
+    ) {
+      return;
+    }
+
+    setIsReleasing(true);
+
+    try {
+      const response = await fetch(
+        `/api/tournament-tv/streams/${streamId}/remote/release`,
+        {
+          method: "POST",
+          cache: "no-store",
+          credentials: "same-origin",
+        },
+      );
+      const body = await parseResponse(response);
+
+      if (response.status === 401) {
+        setStatus("invalid");
+        setMessage("Сессия пульта завершилась. Откройте QR-код заново.");
+        return;
+      }
+      if (response.status === 410) {
+        setStatus("unavailable");
+        setMessage("ТВ-трансляция остановлена.");
+        return;
+      }
+      if (!response.ok) {
+        setMessage(
+          getResponseMessage(body, "Не удалось освободить мобильный пульт."),
+        );
+        return;
+      }
+
+      try {
+        window.sessionStorage.removeItem(
+          `twosevencall:tv-remote-session:v1:${streamId}`,
+        );
+      } catch {
+        // The server already released the lease; session storage is only a local recovery aid.
+      }
+
+      setStatus("released");
+      setManagerOnline(false);
+      setSnapshot(null);
+      setCommandNotice(null);
+      setMessage(
+        body.status === "already-released"
+          ? "Управление уже было освобождено. Можно подключить другое устройство."
+          : "Управление освобождено. Теперь можно подключить другое устройство.",
+      );
+    } catch {
+      setStatus("offline");
+      setMessage("Не удалось связаться с сервером для освобождения пульта.");
+    } finally {
+      if (mountedRef.current) setIsReleasing(false);
+    }
+  };
+
   const statusTone =
     status === "active"
       ? "border-[var(--ru-color-success)]/30 bg-[var(--ru-color-success)]/10 text-[var(--ru-color-success)]"
@@ -1223,9 +1292,29 @@ export default function TournamentRemoteController({
           </section>
         )}
 
+        {status === "active" && (
+          <section className="rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-3">
+            <AppButton
+              variant="secondary"
+              className="w-full"
+              disabled={
+                isReleasing ||
+                isSending ||
+                commandNotice?.status === "pending"
+              }
+              onClick={() => void releaseRemoteControl()}
+            >
+              {isReleasing ? "Освобождаем пульт…" : "Освободить пульт"}
+            </AppButton>
+            <p className="mt-2 text-center text-[11px] leading-5 text-[var(--ru-color-text-muted)]">
+              Передать управление другому устройству без ожидания окончания аренды.
+            </p>
+          </section>
+        )}
+
         <p className="px-1 text-center text-[11px] leading-5 text-[var(--ru-color-text-muted)]">
-          Компьютер организатора остаётся источником данных. Закрытие пульта
-          автоматически освободит управление после окончания срока аренды.
+          Компьютер организатора остаётся источником данных. Если телефон отключится
+          без освобождения пульта, аренда завершится автоматически.
         </p>
       </div>
 
