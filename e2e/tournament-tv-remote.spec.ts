@@ -1,0 +1,192 @@
+import { expect, test } from "@playwright/test";
+
+const streamId = "remote_stream_id_123456789012";
+const remoteToken = "r".repeat(43);
+const viewerToken = "v".repeat(43);
+
+const snapshot = {
+  schemaVersion: 1,
+  capturedAt: Date.now(),
+  currentRowIndex: 0,
+  levelCount: 2,
+  tournament: {
+    name: "Тестовый турнир",
+    status: "running" as const,
+  },
+  timer: {
+    isPaused: false,
+    remainingSecondsAtCapture: 180,
+  },
+  currentLevel: {
+    label: "Уровень 1",
+    levelNumber: 1,
+    isBreak: false,
+    smallBlind: 10,
+    bigBlind: 20,
+    ante: 2,
+    durationMinutes: 15,
+  },
+  nextLevel: {
+    label: "Уровень 2",
+    levelNumber: 2,
+    isBreak: false,
+    smallBlind: 20,
+    bigBlind: 40,
+    ante: 4,
+    durationMinutes: 15,
+  },
+  participants: [
+    {
+      id: "player-1",
+      displayName: "Анна",
+      status: "active" as const,
+      stack: 5_000,
+      finishPlace: null,
+    },
+  ],
+  stats: {
+    activePlayers: 1,
+    registeredPlayers: 1,
+    averageStack: 5_000,
+    averageStackInBigBlinds: 250,
+  },
+};
+
+test("mobile remote claims its tokens and sends acknowledged manager commands", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const submittedCommands: Array<Record<string, unknown>> = [];
+
+  await page.route("**/api/tournament-tv/streams/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const basePath = "/api/tournament-tv/streams/" + streamId;
+    const path = url.pathname;
+
+    if (
+      request.method() === "POST" &&
+      path === basePath + "/remote/claim"
+    ) {
+      await route.fulfill({ json: { status: "claimed" } });
+      return;
+    }
+
+    if (request.method() === "POST" && path === basePath + "/claim") {
+      await route.fulfill({ json: { status: "claimed" } });
+      return;
+    }
+
+    if (
+      request.method() === "POST" &&
+      path === basePath + "/remote/heartbeat"
+    ) {
+      await route.fulfill({ json: { status: "connected" } });
+      return;
+    }
+
+    if (
+      request.method() === "POST" &&
+      path === basePath + "/remote/commands"
+    ) {
+      const body = request.postDataJSON() as {
+        commandId: string;
+        command: Record<string, unknown>;
+      };
+      submittedCommands.push(body.command);
+      await route.fulfill({
+        status: 202,
+        json: {
+          command: {
+            commandId: body.commandId,
+            status: "pending",
+            createdAt: Date.now(),
+            completedAt: null,
+            message: null,
+          },
+        },
+      });
+      return;
+    }
+
+    if (
+      request.method() === "GET" &&
+      path.startsWith(basePath + "/remote/commands/")
+    ) {
+      const commandId = path.slice((basePath + "/remote/commands/").length);
+      await route.fulfill({
+        json: {
+          command: {
+            commandId,
+            status: "applied",
+            createdAt: Date.now() - 1_000,
+            completedAt: Date.now(),
+            message: "Изменение принято.",
+          },
+        },
+      });
+      return;
+    }
+
+    if (request.method() === "GET" && path === basePath) {
+      await route.fulfill({
+        json: {
+          snapshot: {
+            ...snapshot,
+            revision: 1,
+            publishedAt: Date.now(),
+            serverDeadlineAt: Date.now() + 180_000,
+          },
+          serverNow: Date.now(),
+          lastHeartbeatAt: Date.now(),
+          connectionStatus: "online",
+        },
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 404,
+      json: { error: "not_found", message: "Unexpected test request." },
+    });
+  });
+
+  await page.goto(
+    "/tournaments/remote?id=" +
+      streamId +
+      "#remote=" +
+      remoteToken +
+      "&viewer=" +
+      viewerToken,
+  );
+
+  await expect(
+    page.getByRole("heading", { name: "Мобильный пульт" }),
+  ).toBeVisible();
+  await expect(page.getByText("Тестовый турнир")).toBeVisible();
+  await expect(page.getByTestId("tournament-remote-status")).toContainText(
+    "Пульт подключён",
+  );
+  await expect(page).toHaveURL(new RegExp("/tournaments/remote\\\\?id=" + streamId + "$"));
+
+  await page.getByRole("button", { name: "Поставить на паузу" }).click();
+  await expect(page.getByTestId("tournament-remote-command-status")).toContainText(
+    "Команда выполнена",
+  );
+  await expect(page.getByTestId("tournament-remote-command-status")).toContainText(
+    "Пауза",
+  );
+
+  await page.getByRole("button", { name: "Ребай" }).click();
+  await expect(page.getByTestId("tournament-remote-command-status")).toContainText(
+    "Команда выполнена",
+  );
+  await expect(page.getByTestId("tournament-remote-command-status")).toContainText(
+    "Ребай: Анна",
+  );
+
+  expect(submittedCommands).toEqual([
+    { type: "timer.pause" },
+    { type: "participant.rebuy", participantId: "player-1" },
+  ]);
+});
