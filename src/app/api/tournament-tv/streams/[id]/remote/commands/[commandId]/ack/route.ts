@@ -5,6 +5,7 @@ import {
   invalidOriginResponse,
   invalidPublisherLeaseResponse,
   invalidStreamIdResponse,
+  isValidTournamentTvStreamId,
   logTournamentTvRouteError,
   readPublisherLeaseHash,
   readTournamentTvJsonBody,
