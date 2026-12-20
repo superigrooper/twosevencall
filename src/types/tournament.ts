@@ -1,3 +1,4 @@
+import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
 import type {
   BlindGenerationRule,
   StructureSpec,
@@ -265,7 +266,7 @@ export interface TournamentStore {
   applyRemoteCommand: (
     sessionId: string,
     commandId: string,
-    command: import("@/lib/tournamentTvRemote").TournamentTvRemoteCommand,
+    command: TournamentTvRemoteCommand,
     now?: number,
   ) => TournamentRemoteCommandApplicationResult;
   registerLateParticipant: (
