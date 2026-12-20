@@ -460,6 +460,25 @@ function restoreMissingNullableFields(
   return normalized;
 }
 
+function normalizeRemoteCommandStatusAfterLuaRoundTrip(
+  value: unknown,
+): unknown {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return value;
+  }
+
+  const commandStatus = value as Record<string, unknown>;
+  let normalized = restoreMissingNullableFields(commandStatus, ["message"]);
+
+  // A pending command has not been acknowledged yet, so a missing completion
+  // timestamp is unambiguously null after a Lua CJSON round-trip.
+  if (normalized.status === "pending") {
+    normalized = restoreMissingNullableFields(normalized, ["completedAt"]);
+  }
+
+  return normalized;
+}
+
 function normalizeBreakLevelAfterLuaRoundTrip(value: unknown): unknown {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return value;
@@ -1018,7 +1037,10 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
         "Redis returned a malformed remote command status.",
       );
     }
-    const status = tournamentTvRemoteCommandStatusSchema.safeParse(parsed);
+    const normalizedStatus =
+      normalizeRemoteCommandStatusAfterLuaRoundTrip(parsed);
+    const status =
+      tournamentTvRemoteCommandStatusSchema.safeParse(normalizedStatus);
     if (!status.success) {
       throw new TournamentTvRepositoryError(
         "Redis returned an invalid remote command status.",

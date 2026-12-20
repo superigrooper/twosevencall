@@ -490,6 +490,57 @@ describe("UpstashTournamentTvRepository", () => {
     expect(calls[0]).toContain(remoteSessionHash);
   });
 
+  it("restores nullable fields omitted from an acknowledged status by Lua CJSON", async () => {
+    const expected = tournamentTvRemoteCommandStatusSchema.parse({
+      commandId: remoteCommandId,
+      status: "applied",
+      createdAt: now,
+      completedAt: now + 1_000,
+      message: null,
+    });
+    const legacyStatus = {
+      commandId: remoteCommandId,
+      status: "applied",
+      createdAt: now,
+      completedAt: now + 1_000,
+    };
+    const { client } = createRedisStub(() => JSON.stringify(legacyStatus));
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.getRemoteCommandStatus(
+        streamId,
+        remoteSessionHash,
+        remoteCommandId,
+      ),
+    ).resolves.toEqual({ status: "active", commandStatus: expected });
+  });
+
+  it("restores a missing completion timestamp only for a pending remote command", async () => {
+    const expected = tournamentTvRemoteCommandStatusSchema.parse({
+      commandId: remoteCommandId,
+      status: "pending",
+      createdAt: now,
+      completedAt: null,
+      message: null,
+    });
+    const legacyStatus = {
+      commandId: remoteCommandId,
+      status: "pending",
+      createdAt: now,
+    };
+    const { client } = createRedisStub(() => JSON.stringify(legacyStatus));
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.getRemoteCommandStatus(
+        streamId,
+        remoteSessionHash,
+        remoteCommandId,
+      ),
+    ).resolves.toEqual({ status: "active", commandStatus: expected });
+  });
+
   it("acknowledges and removes a command only once while preserving its result", async () => {
     const { client, calls } = createRedisStub(() => "acknowledged");
     const repository = new UpstashTournamentTvRepository(client);
