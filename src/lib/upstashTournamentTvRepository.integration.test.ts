@@ -264,12 +264,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
     await redis.sendCommand(["EXPIRE", remoteCommandKey, "5"]);
     await redis.sendCommand(["EXPIRE", remoteCommandStatusKey, "5"]);
     await expect(
-      repository.heartbeat(
-        streamId,
-        ownerHash,
-        leaseHash,
-        heartbeatAt + 1_500,
-      ),
+      repository.heartbeat(streamId, ownerHash, leaseHash, heartbeatAt + 1_500),
     ).resolves.toBe("refreshed");
 
     const pendingPayloadTtl = Number(
