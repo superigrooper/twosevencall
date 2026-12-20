@@ -148,6 +148,7 @@ function createSession(): TournamentSession {
         occurredAt: 200,
       },
     ],
+    processedRemoteCommands: [],
     createdAt: 50,
     updatedAt: 200,
     startedAt: 200,
@@ -186,6 +187,79 @@ describe("migrateTournamentStore", () => {
       sessions: [session],
       activeSessionId: session.id,
     });
+  });
+
+
+  it("restores and validates the durable remote command ledger", () => {
+    const session = createSession();
+    const migrated = migrateTournamentStore(
+      {
+        templates: [],
+        sessions: [
+          {
+            ...session,
+            processedRemoteCommands: [
+              {
+                commandId: "command-remote-0001",
+                status: "applied",
+                message: null,
+                processedAt: 250,
+              },
+              {
+                commandId: "command-remote-0002",
+                status: "rejected",
+                message: "Поздняя регистрация закрыта.",
+                processedAt: 260,
+              },
+              {
+                commandId: "invalid",
+                status: "applied",
+                message: null,
+                processedAt: 270,
+              },
+              {
+                commandId: "command-remote-0003",
+                status: "pending",
+                message: null,
+                processedAt: 280,
+              },
+            ],
+          },
+        ],
+        activeSessionId: session.id,
+      },
+      4,
+    );
+
+    expect(migrated.sessions[0].processedRemoteCommands).toEqual([
+      {
+        commandId: "command-remote-0001",
+        status: "applied",
+        message: null,
+        processedAt: 250,
+      },
+      {
+        commandId: "command-remote-0002",
+        status: "rejected",
+        message: "Поздняя регистрация закрыта.",
+        processedAt: 260,
+      },
+    ]);
+  });
+
+  it("adds an empty remote command ledger when migrating earlier store versions", () => {
+    const session = createSession();
+    const { processedRemoteCommands: _ledger, ...legacySession } = session;
+    const migrated = migrateTournamentStore(
+      {
+        templates: [],
+        sessions: [legacySession],
+        activeSessionId: session.id,
+      },
+      3,
+    );
+
+    expect(migrated.sessions[0].processedRemoteCommands).toEqual([]);
   });
 
   it("preserves saved ICM settlement payouts when restoring a completed session", () => {
