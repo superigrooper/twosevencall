@@ -316,7 +316,12 @@ integrationDescribe("Tournament TV Redis integration", () => {
       ),
     ).resolves.toMatchObject({
       status: "active",
-      commandStatus: { commandId: remoteCommandId, status: "applied" },
+      commandStatus: {
+        commandId: remoteCommandId,
+        status: "applied",
+        completedAt: heartbeatAt + 2_000,
+        message: null,
+      },
     });
 
     // A retry with the same ID after acknowledgement must not enqueue again.
