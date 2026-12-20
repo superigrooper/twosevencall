@@ -451,7 +451,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       remoteCommandAckAttempts: {},
       failRemoteAckOnce: false,
       remoteControlConnected: false,
-      remotePollFailure: null,
+      remotePollFailure: null as "http" | "network" | null,
     };
 
     await mockTournamentTvApi(managerContext, apiState);
