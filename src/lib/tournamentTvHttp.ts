@@ -1,5 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 import {
+  LocalRedisError,
+  createLocalRedisCommandClientFromEnv,
+} from "@/lib/localRedisCommandClient";
+import {
   TOURNAMENT_TV_STREAM_TTL_SECONDS,
   type TournamentTvRepository,
 } from "@/lib/tournamentTvRepository";
@@ -8,17 +12,13 @@ import {
   hashTournamentTvCapabilityToken,
   type TournamentTvRateLimitScope,
 } from "@/lib/tournamentTvSecurity";
-import {
-  LocalRedisError,
-  createLocalRedisCommandClientFromEnv,
-} from "@/lib/localRedisCommandClient";
+import { shouldUseUpstashTournamentTvRepository } from "@/lib/tournamentTvStorage";
 import { UpstashRedisError } from "@/lib/upstashRedisRestClient";
 import {
   createUpstashTournamentTvRepositoryFromEnv,
   resolveTournamentTvRedisKeyPrefix,
   UpstashTournamentTvRepository,
 } from "@/lib/upstashTournamentTvRepository";
-import { shouldUseUpstashTournamentTvRepository } from "@/lib/tournamentTvStorage";
 
 const STREAM_ID_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 const CAPABILITY_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
