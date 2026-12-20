@@ -61,6 +61,7 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   let remoteClaimCount = 0;
   let remoteHeartbeatCount = 0;
   let remoteReleaseCount = 0;
+  let snapshotUnavailable = false;
 
   await page.route("**/api/tournament-tv/streams/**", async (route) => {
     const request = route.request();
@@ -148,6 +149,13 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
     }
 
     if (request.method() === "GET" && path === basePath) {
+      if (snapshotUnavailable) {
+        await route.fulfill({
+          status: 503,
+          json: { error: "service_unavailable" },
+        });
+        return;
+      }
       await route.fulfill({
         json: {
           snapshot: {
@@ -242,6 +250,20 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
     { type: "participant.rebuy", participantId: "player-1" },
     { type: "participant.addon", participantId: "player-1" },
   ]);
+
+  snapshotUnavailable = true;
+  await expect(page.getByTestId("tournament-remote-status")).toContainText(
+    "Нет соединения",
+  );
+  const retryButton = page.getByTestId("tournament-remote-retry");
+  await expect(retryButton).toBeVisible();
+
+  snapshotUnavailable = false;
+  await retryButton.click();
+  await expect(page.getByTestId("tournament-remote-status")).toContainText(
+    "Пульт подключён",
+  );
+  await expect(page.getByText("Тестовый турнир")).toBeVisible();
 
   await page.getByRole("button", { name: "Освободить пульт" }).click();
   await expect(page.getByTestId("tournament-remote-status")).toContainText(
