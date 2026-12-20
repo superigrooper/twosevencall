@@ -275,8 +275,38 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         /^\d{2}:\d{2}$/,
       );
       await expect(
+        viewerPage.getByTestId("tournament-tv-small-blind"),
+      ).toBeVisible();
+      await expect(
+        viewerPage.getByTestId("tournament-tv-big-blind"),
+      ).toBeVisible();
+      await expect(
+        viewerPage.getByTestId("tournament-tv-current-ante"),
+      ).toBeVisible();
+      await expect(
+        viewerPage.getByTestId("tournament-tv-next-level-panel"),
+      ).toBeVisible();
+      await expect(
+        viewerPage.getByTestId("tournament-tv-next-blinds"),
+      ).toBeVisible();
+      await expect(
+        viewerPage.getByTestId("tournament-tv-average-stack"),
+      ).toBeVisible();
+      await expect(
+        viewerPage.getByTestId("tournament-tv-players-count"),
+      ).toBeVisible();
+      await expect(
         viewerPage.getByTestId("tournament-tv-participant"),
       ).toHaveCount(2);
+
+      await viewerPage.setViewportSize({ width: 390, height: 844 });
+      const hasHorizontalOverflow = await viewerPage.evaluate(
+        () =>
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth,
+      );
+      expect(hasHorizontalOverflow).toBe(false);
+      await viewerPage.setViewportSize({ width: 1920, height: 1080 });
       await expect(viewerPage).toHaveURL(/\/tournaments\/tv\?id=/);
       expect(new URL(viewerPage.url()).hash).toBe("");
       await expect(viewerPage.getByTestId("app-top-bar")).toHaveCount(0);

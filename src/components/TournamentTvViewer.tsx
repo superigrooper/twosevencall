@@ -18,6 +18,12 @@ function formatNumber(value: number): string {
   }).format(value);
 }
 
+function formatRatio(value: number): string {
+  return new Intl.NumberFormat("ru-RU", {
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
 function formatTime(seconds: number): string {
   const safe = Math.max(0, seconds);
   const hours = Math.floor(safe / 3600);
@@ -368,35 +374,37 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
     <main
       ref={viewerRef}
       data-testid="tournament-tv-viewer"
-      className="min-h-dvh bg-[#0b111b] px-3 py-4 text-white sm:px-5 sm:py-6 lg:px-8 lg:py-8"
+      className="min-h-dvh overflow-y-auto bg-[#0b111b] px-3 py-3 text-white sm:px-5 sm:py-4 lg:px-7 lg:py-5"
     >
-      <div className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-[1920px] flex-col gap-5">
-        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-5">
+      <div className="mx-auto flex min-h-[calc(100dvh-1.5rem)] w-full max-w-[1920px] flex-col gap-3 sm:gap-4">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
-              TWOSEVENCALL · LIVE TOURNAMENT
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500 sm:text-xs">
+              TWOSEVENCALL · ТВ-ЭКРАН
             </p>
             <h1
               data-testid="tournament-tv-name"
-              className="mt-2 truncate text-2xl font-semibold tracking-tight sm:text-3xl lg:text-4xl"
+              className="mt-1 truncate text-xl font-semibold tracking-tight sm:text-2xl lg:text-3xl"
             >
               {snapshot.tournament.name}
             </h1>
           </div>
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <span
               data-testid="tournament-tv-live-status"
-              className={`inline-flex min-h-8 items-center gap-2 rounded-full border px-3 text-xs font-semibold ${
+              className={
                 connectionWarning
-                  ? "border-amber-400/30 bg-amber-400/10 text-amber-200"
-                  : "border-emerald-400/30 bg-emerald-400/10 text-emerald-200"
-              }`}
+                  ? "inline-flex min-h-8 items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 text-xs font-semibold text-amber-200"
+                  : "inline-flex min-h-8 items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 text-xs font-semibold text-emerald-200"
+              }
             >
               <span
                 aria-hidden="true"
-                className={`h-1.5 w-1.5 rounded-full ${
-                  connectionWarning ? "bg-amber-300" : "bg-emerald-300"
-                }`}
+                className={
+                  connectionWarning
+                    ? "h-1.5 w-1.5 rounded-full bg-amber-300"
+                    : "h-1.5 w-1.5 rounded-full bg-emerald-300"
+                }
               />
               {connectionWarning ? "Нет связи" : "В эфире"}
             </span>
@@ -426,106 +434,186 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
           </output>
         )}
 
-        <div className="grid min-h-0 flex-1 gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(360px,0.85fr)]">
-          <section className="flex min-h-[390px] min-w-0 flex-col justify-between rounded-2xl border border-white/10 bg-[#121b29] p-5 sm:p-7 lg:p-9">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-                  Текущий уровень
-                </p>
-                <h2
-                  data-testid="tournament-tv-current-level"
-                  className="mt-2 text-lg font-semibold text-slate-200 sm:text-2xl"
-                >
-                  {currentLevel?.isBreak
-                    ? "Перерыв"
-                    : (currentLevel?.label ?? "Уровень не задан")}
-                </h2>
-              </div>
-              <div className="text-right">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-                  Анте
-                </p>
-                <p className="mt-2 text-lg font-semibold text-slate-200 sm:text-2xl">
-                  {currentLevel?.ante === null ||
-                  currentLevel?.ante === undefined
-                    ? "—"
-                    : formatNumber(currentLevel.ante)}
-                </p>
-              </div>
-            </div>
-
-            <div className="py-8 text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 sm:text-sm">
-                {currentLevel?.isBreak ? "Перерыв" : "Таймер уровня"}
-                {snapshot.timer.isPaused ? " · Пауза" : ""}
+        <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(340px,0.8fr)]">
+          <section className="flex min-h-[500px] min-w-0 flex-col gap-4 rounded-2xl border border-white/10 bg-[#121b29] p-3 sm:min-h-[600px] sm:p-5 lg:p-6">
+            <div className="text-center">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 sm:text-xs">
+                Текущий уровень
               </p>
-              <p
-                data-testid="tournament-tv-clock"
-                className="mt-4 select-none whitespace-nowrap font-mono text-[clamp(4.5rem,15vw,15rem)] font-bold leading-none tracking-tight text-sky-300 tabular-nums"
+              <h2
+                data-testid="tournament-tv-current-level"
+                className="mt-1 text-lg font-semibold text-slate-200 sm:text-2xl"
               >
-                {formatTime(remainingSeconds)}
-              </p>
-              {!currentLevel?.isBreak && currentLevel && (
-                <p
-                  data-testid="tournament-tv-blinds"
-                  className="mt-5 text-2xl font-semibold tracking-tight text-white sm:text-4xl lg:text-5xl"
-                >
-                  {formatNumber(currentLevel.smallBlind ?? 0)}
-                  <span className="mx-3 text-slate-600">/</span>
-                  {formatNumber(currentLevel.bigBlind ?? 0)}
-                </p>
-              )}
+                {currentLevel?.isBreak
+                  ? "Перерыв"
+                  : (currentLevel?.label ?? "Уровень не задан")}
+              </h2>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-5">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+            <div className="grid min-h-[230px] flex-1 grid-cols-2 items-center gap-2 sm:min-h-[300px] sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.45fr)_minmax(0,0.9fr)] sm:gap-4">
+              <div
+                data-testid="tournament-tv-small-blind-panel"
+                className="order-1 flex min-w-0 flex-col items-center justify-center text-center sm:order-none"
+              >
+                <span className="text-[clamp(0.6rem,0.9vw,1.1rem)] font-bold uppercase tracking-[0.12em] text-slate-400 sm:tracking-[0.16em]">
+                  Малый блайнд
+                </span>
+                <span
+                  data-testid="tournament-tv-small-blind"
+                  className="mt-2 whitespace-nowrap text-[clamp(2rem,min(4.5vw,9vh),9rem)] font-black leading-none tracking-tight text-white tabular-nums"
+                >
+                  {currentLevel && !currentLevel.isBreak
+                    ? formatNumber(currentLevel.smallBlind ?? 0)
+                    : "—"}
+                </span>
+              </div>
+
+              <div className="order-3 col-span-2 flex min-w-0 flex-col items-center justify-center text-center sm:order-none sm:col-span-1">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 sm:text-sm">
+                  {currentLevel?.isBreak ? "Перерыв" : "Таймер уровня"}
+                  {snapshot.timer.isPaused ? " · Пауза" : ""}
+                </p>
+                <p
+                  data-testid="tournament-tv-clock"
+                  className="mt-3 select-none whitespace-nowrap font-mono text-[clamp(2.6rem,min(7.8vw,11vh),12rem)] font-black leading-none tracking-[0.01em] text-sky-300 tabular-nums"
+                >
+                  {formatTime(remainingSeconds)}
+                </p>
+                <p
+                  data-testid="tournament-tv-current-ante"
+                  className="mt-4 text-[clamp(0.7rem,1.1vw,1.25rem)] font-bold uppercase tracking-[0.12em] text-amber-300"
+                >
+                  {currentLevel?.isBreak ? (
+                    <>Перерыв · {currentLevel.durationMinutes} мин</>
+                  ) : currentLevel?.ante === null ||
+                    currentLevel?.ante === undefined ? (
+                    "Без анте"
+                  ) : (
+                    <>Анте {formatNumber(currentLevel.ante)}</>
+                  )}
+                </p>
+              </div>
+
+              <div
+                data-testid="tournament-tv-big-blind-panel"
+                className="order-2 flex min-w-0 flex-col items-center justify-center text-center sm:order-none"
+              >
+                <span className="text-[clamp(0.6rem,0.9vw,1.1rem)] font-bold uppercase tracking-[0.12em] text-slate-400 sm:tracking-[0.16em]">
+                  Большой блайнд
+                </span>
+                <span
+                  data-testid="tournament-tv-big-blind"
+                  className="mt-2 whitespace-nowrap text-[clamp(2rem,min(4.5vw,9vh),9rem)] font-black leading-none tracking-tight text-white tabular-nums"
+                >
+                  {currentLevel && !currentLevel.isBreak
+                    ? formatNumber(currentLevel.bigBlind ?? 0)
+                    : "—"}
+                </span>
+              </div>
+            </div>
+
+            <section
+              data-testid="tournament-tv-next-level-panel"
+              className="grid grid-cols-1 items-center gap-3 rounded-xl border border-white/10 bg-white/[0.035] px-4 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-5 lg:px-6"
+            >
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500 sm:text-xs">
                   Следующий уровень
                 </p>
                 <p
                   data-testid="tournament-tv-next-level"
-                  className="mt-1 text-sm font-semibold text-slate-200 sm:text-base"
+                  className="mt-1 text-base font-semibold text-slate-200 sm:text-lg"
                 >
-                  {nextLevel?.label ?? "Нет следующего уровня"}
+                  {nextLevel
+                    ? nextLevel.isBreak
+                      ? "Перерыв"
+                      : nextLevel.label
+                    : "Финальный раунд"}
                 </p>
+                {nextLevel?.isBreak && (
+                  <p className="mt-1 text-xs text-slate-400 sm:text-sm">
+                    Длительность: {nextLevel.durationMinutes} мин
+                  </p>
+                )}
                 {nextLevel && !nextLevel.isBreak && (
-                  <p className="mt-1 text-sm text-slate-400">
-                    {formatNumber(nextLevel.smallBlind ?? 0)} /{" "}
-                    {formatNumber(nextLevel.bigBlind ?? 0)}
+                  <p className="mt-1 text-xs text-slate-400 sm:text-sm">
+                    Анте: {formatNumber(nextLevel.ante ?? 0)}
                   </p>
                 )}
               </div>
-              <div className="text-right">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              <p
+                data-testid="tournament-tv-next-blinds"
+                className="whitespace-nowrap text-left text-[clamp(1.7rem,2.7vw,4.5rem)] font-black leading-none tracking-tight text-white tabular-nums sm:text-right"
+              >
+                {nextLevel && !nextLevel.isBreak ? (
+                  <>
+                    {formatNumber(nextLevel.smallBlind ?? 0)} /{" "}
+                    {formatNumber(nextLevel.bigBlind ?? 0)}
+                  </>
+                ) : nextLevel?.isBreak ? (
+                  "ПЕРЕРЫВ"
+                ) : (
+                  "—"
+                )}
+              </p>
+            </section>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+              <div
+                data-testid="tournament-tv-players-card"
+                className="rounded-xl border border-white/10 bg-white/[0.025] px-3 py-3 sm:px-4"
+              >
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 sm:text-xs">
+                  В игре
+                </p>
+                <p
+                  data-testid="tournament-tv-players-count"
+                  className="mt-1 text-xl font-bold text-white tabular-nums sm:text-2xl"
+                >
+                  {snapshot.stats.activePlayers}/
+                  {snapshot.stats.registeredPlayers}
+                </p>
+              </div>
+              <div
+                data-testid="tournament-tv-average-stack-card"
+                className="rounded-xl border border-white/10 bg-white/[0.025] px-3 py-3 sm:px-4"
+              >
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 sm:text-xs">
                   Средний стек
                 </p>
                 <p
                   data-testid="tournament-tv-average-stack"
-                  className="mt-1 text-sm font-semibold text-slate-200 sm:text-base"
+                  className="mt-1 text-lg font-bold text-white tabular-nums sm:text-2xl"
                 >
                   {snapshot.stats.averageStack === null
                     ? "—"
                     : formatNumber(snapshot.stats.averageStack)}
                 </p>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-0.5 text-xs font-semibold text-slate-400 sm:text-sm">
                   {snapshot.stats.averageStackInBigBlinds === null
                     ? "—"
-                    : `${new Intl.NumberFormat("ru-RU", {
-                        maximumFractionDigits: 1,
-                      }).format(snapshot.stats.averageStackInBigBlinds)} BB`}
+                    : `${formatRatio(snapshot.stats.averageStackInBigBlinds)} BB`}
+                </p>
+              </div>
+              <div className="col-span-2 rounded-xl border border-white/10 bg-white/[0.025] px-3 py-3 sm:col-span-1 sm:px-4">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 sm:text-xs">
+                  Выбыли
+                </p>
+                <p className="mt-1 text-xl font-bold text-white tabular-nums sm:text-2xl">
+                  {snapshot.stats.registeredPlayers -
+                    snapshot.stats.activePlayers}
                 </p>
               </div>
             </div>
           </section>
 
-          <aside className="flex min-h-0 min-w-0 flex-col rounded-2xl border border-white/10 bg-[#121b29] p-4 sm:p-5">
+          <aside className="flex min-h-[300px] min-w-0 flex-col rounded-2xl border border-white/10 bg-[#121b29] p-4 sm:p-5">
             <div className="flex flex-wrap items-end justify-between gap-2 border-b border-white/10 pb-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                   Участники
                 </p>
-                <h2 className="mt-1 text-xl font-semibold text-white">
+                <h2 className="mt-1 text-xl font-semibold text-white sm:text-2xl">
                   {snapshot.stats.activePlayers} в игре
                 </h2>
               </div>
@@ -534,7 +622,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
               </p>
             </div>
 
-            <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
+            <div className="mt-3 min-h-[220px] flex-1 overflow-y-auto">
               <div className="divide-y divide-white/[0.07]">
                 {snapshot.participants.map((participant, index) => (
                   <div
@@ -547,23 +635,25 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                     </span>
                     <div className="min-w-0">
                       <p
-                        className={`truncate text-sm font-semibold ${
+                        className={
                           participant.status === "active"
-                            ? "text-slate-100"
-                            : "text-slate-500"
-                        }`}
+                            ? "truncate text-sm font-semibold text-slate-100"
+                            : "truncate text-sm font-semibold text-slate-500"
+                        }
                       >
                         {participant.displayName}
                       </p>
                       {participant.status === "eliminated" && (
                         <p className="mt-0.5 text-[11px] text-slate-500">
-                          {participant.finishPlace
-                            ? `${participant.finishPlace} место`
-                            : "Выбыл"}
+                          {participant.finishPlace ? (
+                            <>{participant.finishPlace} место</>
+                          ) : (
+                            "Выбыл"
+                          )}
                         </p>
                       )}
                     </div>
-                    <p className="text-right text-sm font-semibold tabular-nums text-slate-200">
+                    <p className="text-right text-sm font-semibold tabular-nums text-slate-200 sm:text-base">
                       {participant.status === "eliminated"
                         ? "—"
                         : participant.stack === null
@@ -578,15 +668,6 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
             <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-4">
               <div>
                 <p className="text-[11px] uppercase tracking-[0.12em] text-slate-500">
-                  Выбыли
-                </p>
-                <p className="mt-1 text-lg font-semibold text-slate-200">
-                  {snapshot.stats.registeredPlayers -
-                    snapshot.stats.activePlayers}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-[11px] uppercase tracking-[0.12em] text-slate-500">
                   Последнее обновление
                 </p>
                 <p className="mt-1 text-sm font-semibold text-slate-300">
@@ -595,13 +676,21 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                     : "—"}
                 </p>
               </div>
+              <div className="text-right">
+                <p className="text-[11px] uppercase tracking-[0.12em] text-slate-500">
+                  Состояние
+                </p>
+                <p className="mt-1 text-sm font-semibold text-slate-300">
+                  {snapshot.timer.isPaused ? "Пауза" : "Таймер запущен"}
+                </p>
+              </div>
             </div>
           </aside>
         </div>
 
         <footer className="flex items-center justify-between gap-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-600">
           <span>TWOSEVENCALL · READ ONLY</span>
-          <span>Данные обновляются автоматически</span>
+          <span>Обновление данных автоматически</span>
         </footer>
       </div>
     </main>
