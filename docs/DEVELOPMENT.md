@@ -46,6 +46,8 @@ pnpm start
 - `pnpm test` — однократный запуск всех тестов без watch-режима.
 - `pnpm test:watch` — интерактивный запуск с повторным выполнением после изменений.
 - `pnpm test:coverage` — запуск unit-тестов с измерением покрытия кода.
+- `pnpm test:tv-redis` — отдельный integration suite для Redis; требует запущенный
+  Docker Redis и переменную `TOURNAMENT_TV_REDIS_INTEGRATION_URL`.
 - Конфигурация находится в `vitest.config.mts`; тесты размещаются рядом с исходными модулями и имеют суффикс `.test.ts`.
 - Покрытие измеряется провайдером V8 и отражает именно unit-покрытие исполняемой логики: `src/hooks`, `src/store` и `src/utils`. Страницы Next.js и React-компоненты не входят в этот показатель, поскольку проверяются отдельными браузерными сценариями Playwright; статические справочники и конфигурационные данные также не включаются. Тестовые файлы, декларации типов и каталог доменных типов исключены. Поэтому процент покрытия нельзя трактовать как покрытие всего приложения.
 - Проверки доменной логики включают порядок дисциплин H.O.R.S.E., генерацию лестницы Small Bet, расчёт Bring-in и определение дисциплин с Bring-in.
@@ -64,6 +66,29 @@ pnpm start
 - Отчёт включает и файлы, которые пока не импортируются тестами, поэтому непроверенные модули будут видны с нулевым покрытием. Порог покрытия пока не установлен: сначала собираем исходные показатели и определяем приоритеты тестирования.
 
 После добавления или обновления зависимостей выполните `pnpm install`, чтобы синхронизировать `pnpm-lock.yaml`. Перед отправкой изменений запускайте `pnpm test`, при анализе покрытия — `pnpm test:coverage`, а также `pnpm build` и `pnpm lint`.
+
+### Интеграционные тесты Redis
+
+Удалённая ТВ-трансляция использует Redis Lua-операции для атомарного создания
+потока, управления publisher lease, публикации снимков, heartbeat, отзыва доступа,
+TTL и ограничения частоты запросов. Unit-тесты подменяют Redis command client;
+отдельный integration suite проверяет эти операции против настоящего Redis.
+
+Для локального запуска нужен Docker Redis из `compose.yaml`:
+
+```bash
+docker compose up -d tournament-tv-redis
+TOURNAMENT_TV_REDIS_INTEGRATION_URL=redis://127.0.0.1:6379 pnpm test:tv-redis
+```
+
+Переменная окружения включает интеграционный набор. Без неё тесты этого файла
+пропускаются, поэтому обычный `pnpm test` не требует запущенного Redis.
+В тестах используется уникальный префикс ключей на запуск; после завершения
+временные ключи удаляются.
+
+GitHub Actions поднимает изолированный Redis service container и задаёт
+`TOURNAMENT_TV_REDIS_INTEGRATION_URL` при запуске `pnpm test:coverage`.
+CI не использует локальную базу разработчика или Production Upstash.
 
 ### Автоматические e2e-тесты
 
@@ -95,7 +120,7 @@ Unit-тесты Vitest и браузерные e2e-тесты Playwright зап�
 
 ### Непрерывная интеграция (GitHub Actions)
 
-Workflow `.github/workflows/ci.yml` автоматически запускается при push в перечисленные в нём ветки, при создании/обновлении pull request, направленного в одну из этих веток, и вручную через GitHub Actions. При добавлении новой постоянной рабочей ветки в фильтры workflow нужно обновить оба списка — `push.branches` и `pull_request.branches`. Ветки `design/**` включены в CI, чтобы каждый этап редизайна проходил полный набор проверок. В job выполняются установка зависимостей с `--frozen-lockfile`, focused Biome и полная проверка всего репозитория, unit-тесты Vitest с покрытием V8, production-сборка Next.js, установка Chromium и полный набор e2e-тестов Playwright. HTML-отчёты Playwright и Vitest Coverage загружаются в Actions artifacts.
+Workflow `.github/workflows/ci.yml` автоматически запускается при push в перечисленные в нём ветки, при создании/обновлении pull request, направленного в одну из этих веток, и вручную через GitHub Actions. При добавлении новой постоянной рабочей ветки в фильтры workflow нужно обновить оба списка — `push.branches` и `pull_request.branches`. Ветки `design/**` включены в CI, чтобы каждый этап редизайна проходил полный набор проверок. В job выполняются установка зависимостей с `--frozen-lockfile`, запуск изолированного Redis service container с health check, focused Biome и полная проверка всего репозитория, unit-тесты Vitest с покрытием V8 (включая Redis integration suite), production-сборка Next.js, установка Chromium и полный набор e2e-тестов Playwright. Для интеграционных тестов Redis используется только сервисный контейнер GitHub Actions; credentials Production Upstash в CI не требуются. HTML-отчёты Playwright и Vitest Coverage загружаются в Actions artifacts.
 
 Для workflow используются Node.js 24 и версия pnpm, зафиксированная полем `packageManager` в `package.json`. Для установки и кэширования применяются официальные GitHub Actions: `actions/checkout`, `pnpm/action-setup`, `actions/setup-node` и `actions/upload-artifact`.
 
