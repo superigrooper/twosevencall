@@ -181,7 +181,11 @@ integrationDescribe("Tournament TV Redis integration", () => {
 
     const firstRemoteSessionHash = remoteSessionHash;
     await expect(
-      repository.claimRemoteControl(streamId, remoteHash, firstRemoteSessionHash),
+      repository.claimRemoteControl(
+        streamId,
+        remoteHash,
+        firstRemoteSessionHash,
+      ),
     ).resolves.toBe("acquired");
     await expect(
       repository.heartbeatRemoteControl(streamId, firstRemoteSessionHash),
@@ -321,7 +325,11 @@ integrationDescribe("Tournament TV Redis integration", () => {
       `${runId}:final-remote-session`,
     );
     await expect(
-      repository.claimRemoteControl(streamId, remoteHash, finalRemoteSessionHash),
+      repository.claimRemoteControl(
+        streamId,
+        remoteHash,
+        finalRemoteSessionHash,
+      ),
     ).resolves.toBe("acquired");
 
     const remoteLeaseTtl = Number(
