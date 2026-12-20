@@ -550,7 +550,7 @@ function normalizeProcessedRemoteCommands(
   if (!Array.isArray(value)) return [];
 
   return value
-    .flatMap((item) => {
+    .flatMap((item): ProcessedTournamentRemoteCommand[] => {
       if (!isRecord(item)) return [];
 
       const { commandId, status, message: rawMessage, processedAt } = item;
@@ -570,7 +570,17 @@ function normalizeProcessedRemoteCommands(
           ? rawMessage
           : null;
 
-      return [{ commandId, status, message, processedAt }];
+      const normalizedStatus: ProcessedTournamentRemoteCommand["status"] =
+        status === "applied" ? "applied" : "rejected";
+
+      return [
+        {
+          commandId,
+          status: normalizedStatus,
+          message,
+          processedAt,
+        },
+      ];
     })
     .slice(-MAX_PROCESSED_REMOTE_COMMANDS);
 }
