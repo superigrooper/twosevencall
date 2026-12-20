@@ -150,7 +150,9 @@ export default function TournamentRemoteController({
     let snapshotInFlight = false;
     let heartbeatInFlight = false;
     let pendingViewerToken: string | null = null;
-    let hasLinkTokens = false;
+    let shouldClearLinkTokens = false;
+    const remoteTokenStorageKey =
+      `twosevencall:tv-remote-session:v1:${streamId}`;
 
     const stopWithStatus = (nextStatus: RemoteStatus, nextMessage: string) => {
       if (disposed) return;
@@ -256,9 +258,9 @@ export default function TournamentRemoteController({
             : "Компьютер организатора временно не отвечает. Команды пока недоступны.",
         );
 
-        if (hasLinkTokens) {
-          pendingViewerToken = null;
-          hasLinkTokens = false;
+        pendingViewerToken = null;
+        if (shouldClearLinkTokens) {
+          shouldClearLinkTokens = false;
           window.history.replaceState(
             window.history.state,
             "",
@@ -336,29 +338,56 @@ export default function TournamentRemoteController({
     const connect = async () => {
       setStatus("connecting");
       setMessage("");
+
       const fragment = new URLSearchParams(window.location.hash.slice(1));
-      const remoteToken = fragment.get("remote");
-      const viewerToken = fragment.get("viewer");
+      let remoteToken = fragment.get("remote");
+      let viewerToken = fragment.get("viewer");
+
+      if (!isCapabilityToken(remoteToken) || !isCapabilityToken(viewerToken)) {
+        try {
+          const storedTokens = window.sessionStorage.getItem(
+            remoteTokenStorageKey,
+          );
+          const parsedTokens: unknown = storedTokens
+            ? JSON.parse(storedTokens)
+            : null;
+          if (typeof parsedTokens === "object" && parsedTokens !== null) {
+            const candidate = parsedTokens as Record<string, unknown>;
+            if (
+              isCapabilityToken(candidate.remoteToken as string | null) &&
+              isCapabilityToken(candidate.viewerToken as string | null)
+            ) {
+              remoteToken = candidate.remoteToken;
+              viewerToken = candidate.viewerToken;
+            }
+          }
+        } catch {
+          // Keep the original fragment as the recovery path if storage is unavailable.
+        }
+      }
 
       if (isCapabilityToken(remoteToken) && isCapabilityToken(viewerToken)) {
-        hasLinkTokens = true;
         pendingViewerToken = viewerToken;
 
         try {
-          const claimResponse = await fetch(
-            "/api/tournament-tv/streams/" + streamId + "/remote/claim",
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ remoteToken }),
-              cache: "no-store",
-              credentials: "same-origin",
-            },
-          );
+          const claimRemoteAccess = () =>
+            fetch(
+              "/api/tournament-tv/streams/" + streamId + "/remote/claim",
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ remoteToken }),
+                cache: "no-store",
+                credentials: "same-origin",
+              },
+            );
 
-          if (disposed) return;
+          let remoteAccessEstablished = false;
+          let claimResponse = await claimRemoteAccess();
 
-          if (claimResponse.status === 423) {
+          if (claimResponse.ok) {
+            remoteAccessEstablished = true;
+          } else if (claimResponse.status === 423) {
             const heartbeatResponse = await fetch(
               "/api/tournament-tv/streams/" + streamId + "/remote/heartbeat",
               {
@@ -367,31 +396,69 @@ export default function TournamentRemoteController({
                 credentials: "same-origin",
               },
             );
-            if (!heartbeatResponse.ok) {
+
+            if (heartbeatResponse.ok) {
+              remoteAccessEstablished = true;
+            } else if (
+              heartbeatResponse.status === 401 ||
+              heartbeatResponse.status === 423
+            ) {
+              // The old lease may have expired while this tab was asleep.
+              // Retry the claim; another active device will still receive 423.
+              claimResponse = await claimRemoteAccess();
+              remoteAccessEstablished = claimResponse.ok;
+            } else if (heartbeatResponse.status === 410) {
+              stopWithStatus(
+                "unavailable",
+                "ТВ-трансляция остановлена или срок её действия истёк.",
+              );
+              return;
+            } else {
+              stopWithStatus(
+                "offline",
+                "Не удалось восстановить аренду управления. Проверьте интернет.",
+              );
+              return;
+            }
+          }
+
+          if (disposed) return;
+          if (!remoteAccessEstablished) {
+            if (claimResponse.status === 423) {
               stopWithStatus(
                 "busy",
                 "Управление уже занято на другом устройстве. Попробуйте подключиться после освобождения пульта.",
               );
-              return;
+            } else if (
+              claimResponse.status === 401 ||
+              claimResponse.status === 400
+            ) {
+              stopWithStatus(
+                "invalid",
+                "Ссылка для управления недействительна. Создайте новый QR-код на компьютере организатора.",
+              );
+            } else if (claimResponse.status === 410) {
+              stopWithStatus(
+                "unavailable",
+                "ТВ-трансляция остановлена или срок её действия истёк.",
+              );
+            } else {
+              stopWithStatus(
+                "offline",
+                "Не удалось подключить мобильный пульт. Проверьте интернет и повторите попытку.",
+              );
             }
-          } else if (claimResponse.status === 401 || claimResponse.status === 400) {
-            stopWithStatus(
-              "invalid",
-              "Ссылка для управления недействительна. Создайте новый QR-код на компьютере организатора.",
-            );
             return;
-          } else if (claimResponse.status === 410) {
-            stopWithStatus(
-              "unavailable",
-              "ТВ-трансляция остановлена или срок её действия истёк.",
+          }
+
+          try {
+            window.sessionStorage.setItem(
+              remoteTokenStorageKey,
+              JSON.stringify({ remoteToken, viewerToken }),
             );
-            return;
-          } else if (!claimResponse.ok) {
-            stopWithStatus(
-              "offline",
-              "Не удалось подключить мобильный пульт. Проверьте интернет и повторите попытку.",
-            );
-            return;
+            shouldClearLinkTokens = true;
+          } catch {
+            // Keep the fragment so the user can reconnect if the lease expires.
           }
 
           const viewerClaimResponse = await claimViewerAccess(viewerToken);
