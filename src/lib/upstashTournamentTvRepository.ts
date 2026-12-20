@@ -26,6 +26,7 @@ import { tournamentTvSnapshotPayloadSchema } from "@/lib/tournamentTvSnapshot";
 import {
   tournamentTvRemoteCommandEnvelopeSchema,
   tournamentTvRemoteCommandStatusSchema,
+  tournamentTvRemoteCommandIdSchema,
   type TournamentTvRemoteCommandEnvelope,
 } from "@/lib/tournamentTvRemote";
 import { UpstashRedisRestClient } from "@/lib/upstashRedisRestClient";
@@ -35,7 +36,6 @@ const TOKEN_HASH_PATTERN = /^[a-f0-9]{64}$/;
 const REDIS_KEY_PREFIX_PATTERN =
   /^[A-Za-z0-9][A-Za-z0-9_-]*(?::[A-Za-z0-9][A-Za-z0-9_-]*)*$/;
 const rateLimitBucketHashSchema = z.string().regex(TOKEN_HASH_PATTERN);
-const REMOTE_COMMAND_ID_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 const REMOTE_COMMAND_QUEUE_LIMIT = 32;
 const REMOTE_CONTROL_LEASE_SECONDS = 45;
 
@@ -368,7 +368,7 @@ function remoteCommandKey(
   commandId: string,
   keyPrefix: string,
 ): string {
-  if (!REMOTE_COMMAND_ID_PATTERN.test(commandId)) {
+  if (!tournamentTvRemoteCommandIdSchema.safeParse(commandId).success) {
     throw new TournamentTvRepositoryError("Remote command ID is invalid.");
   }
 
