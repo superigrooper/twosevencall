@@ -595,7 +595,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                     ? "—"
                     : (
                       <>
-                        {formatRatio(snapshot.stats.averageStackInBigBlinds)} BB
+                      {formatRatio(snapshot.stats.averageStackInBigBlinds)} BB
                       </>
                     )}
                 </p>
