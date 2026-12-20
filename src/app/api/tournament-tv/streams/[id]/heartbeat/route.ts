@@ -40,10 +40,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const repository = getTournamentTvRepository();
     const result = await repository.heartbeat(
       id,
+      ownerTokenHash,
       publisherLeaseHash,
       Date.now(),
     );
 
+    if (result === "unauthorized") return unauthorizedResponse();
     if (result === "lease-lost") return invalidPublisherLeaseResponse();
     if (result === "expired" || result === "revoked") {
       return unavailableStreamResponse();
