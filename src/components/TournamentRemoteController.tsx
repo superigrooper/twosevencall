@@ -1036,7 +1036,12 @@ export default function TournamentRemoteController({
   };
 
   const releaseRemoteControl = async () => {
-    if (status !== "active" || isReleasing || isSending) {
+    if (
+      status !== "active" ||
+      isReleasing ||
+      isSending ||
+      commandNotice?.status === "pending"
+    ) {
       return;
     }
 
@@ -1479,7 +1484,9 @@ export default function TournamentRemoteController({
             <AppButton
               variant="secondary"
               className="w-full"
-              disabled={isReleasing || isSending}
+              disabled={
+                isReleasing || isSending || commandNotice?.status === "pending"
+              }
               onClick={() => void releaseRemoteControl()}
             >
               {isReleasing ? "Освобождаем пульт…" : "Освободить пульт"}
