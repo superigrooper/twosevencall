@@ -164,6 +164,7 @@ export default function TournamentTvPublisher({
   const heartbeatInFlightRef = useRef(false);
   const remotePollInFlightRef = useRef(false);
   const remoteCommandAckPendingRef = useRef(false);
+  const publisherLeaseRecoveryRef = useRef<Promise<PublisherConnection | null> | null>(null);
   const sendHeartbeatRef = useRef<() => Promise<void>>(async () => {});
   const pollRemoteCommandsRef = useRef<() => Promise<void>>(async () => {});
   const flushPendingSnapshotRef = useRef<() => Promise<void>>(async () => {});
@@ -234,57 +235,91 @@ export default function TournamentTvPublisher({
   const acquirePublisherLease = async (
     current: PublisherConnection,
   ): Promise<PublisherConnection | null> => {
-    const publisherLeaseToken = createPublisherLeaseToken();
-    const response = await fetch(
-      `/api/tournament-tv/streams/${current.streamId}/lease`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publisherLeaseToken }),
-        cache: "no-store",
-        credentials: "same-origin",
-      },
-    );
-    const body = await getResponseBody(response);
-
-    if (response.ok) {
-      const next = {
-        ...current,
-        publisherLeaseToken,
-        status: "connected" as const,
-      };
-      persistConnection(next);
-      setNotice("");
-      return next;
+    const latest = connectionRef.current;
+    if (
+      latest?.streamId === current.streamId &&
+      latest.publisherLeaseToken !== current.publisherLeaseToken &&
+      latest.status === "connected"
+    ) {
+      // Another recovery path already renewed this stream's lease. A delayed
+      // 423 response must not start a second claim with a different token.
+      return latest;
     }
 
-    if (response.status === 423 && body.error === "publisher_lease_busy") {
-      const next = { ...current, status: "busy" as const };
+    const activeRecovery = publisherLeaseRecoveryRef.current;
+    if (activeRecovery) return activeRecovery;
+
+    const recovery = (async (): Promise<PublisherConnection | null> => {
+      const publisherLeaseToken = createPublisherLeaseToken();
+      const response = await fetch(
+        `/api/tournament-tv/streams/${current.streamId}/lease`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ publisherLeaseToken }),
+          cache: "no-store",
+          credentials: "same-origin",
+        },
+      );
+      const body = await getResponseBody(response);
+
+      if (response.ok) {
+        const next = {
+          ...current,
+          publisherLeaseToken,
+          status: "connected" as const,
+        };
+        persistConnection(next);
+        setNotice("");
+        return next;
+      }
+
+      if (response.status === 423 && body.error === "publisher_lease_busy") {
+        const currentConnection = connectionRef.current;
+        if (
+          currentConnection?.streamId === current.streamId &&
+          currentConnection.publisherLeaseToken !== current.publisherLeaseToken &&
+          currentConnection.status === "connected"
+        ) {
+          return currentConnection;
+        }
+
+        const next = { ...current, status: "busy" as const };
+        persistConnection(next);
+        setNotice(
+          "Трансляцией управляет другая вкладка. Закройте её или освободите управление, затем повторите попытку.",
+        );
+        return null;
+      }
+
+      if (response.status === 401) {
+        handleOwnerAuthorizationLost(current.streamId);
+        return null;
+      }
+
+      if (response.status === 410) {
+        clearConnection(
+          "Срок действия трансляции истёк. Создайте новую трансляцию.",
+        );
+        return null;
+      }
+
+      const next = { ...current, status: "offline" as const };
       persistConnection(next);
       setNotice(
-        "Трансляцией управляет другая вкладка. Закройте её или освободите управление, затем повторите попытку.",
+        getResponseMessage(body, "Не удалось получить управление трансляцией."),
       );
       return null;
-    }
+    })();
 
-    if (response.status === 401) {
-      handleOwnerAuthorizationLost(current.streamId);
-      return null;
+    publisherLeaseRecoveryRef.current = recovery;
+    try {
+      return await recovery;
+    } finally {
+      if (publisherLeaseRecoveryRef.current === recovery) {
+        publisherLeaseRecoveryRef.current = null;
+      }
     }
-
-    if (response.status === 410) {
-      clearConnection(
-        "Срок действия трансляции истёк. Создайте новую трансляцию.",
-      );
-      return null;
-    }
-
-    const next = { ...current, status: "offline" as const };
-    persistConnection(next);
-    setNotice(
-      getResponseMessage(body, "Не удалось получить управление трансляцией."),
-    );
-    return null;
   };
 
   const sendHeartbeat = async () => {
