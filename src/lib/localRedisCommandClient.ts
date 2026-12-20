@@ -70,13 +70,20 @@ function getLocalRedisClient(): NodeRedisClient {
 }
 
 async function ensureConnected(client: LocalRedisConnection): Promise<void> {
-  if (client.isReady || client.isOpen) return;
+  if (client.isReady) return;
 
-  let connection = connectionPromises.get(client);
-  if (!connection) {
-    connection = client.connect();
-    connectionPromises.set(client, connection);
+  const pendingConnection = connectionPromises.get(client);
+  if (pendingConnection) {
+    await pendingConnection;
+    return;
   }
+
+  // An open socket may be reconnecting. node-redis queues commands while it
+  // reconnects, so do not call connect() again for an already-open client.
+  if (client.isOpen) return;
+
+  const connection = client.connect();
+  connectionPromises.set(client, connection);
 
   try {
     await connection;
