@@ -31,7 +31,7 @@ function createConnection(options?: {
     }),
   };
 
-  return { connection, setReady: () => { isOpen = true; isReady = true; } };
+  return { connection };
 }
 
 describe("LocalRedisCommandClient", () => {
@@ -95,12 +95,13 @@ describe("LocalRedisCommandClient", () => {
     });
     const client = new LocalRedisCommandClient(connection);
 
-    await expect(client.command(["PING"])).rejects.toThrow(
-      "Local Redis is unavailable.",
+    const error = await client.command(["PING"]).catch((value: unknown) => value);
+
+    expect(error).toBeInstanceOf(LocalRedisError);
+    expect((error as Error).message).toBe(
+      "Local Redis is unavailable. Start it with docker compose up -d tournament-tv-redis.",
     );
-    await expect(client.command(["PING"])).rejects.not.toThrow(
-      "private redis credential",
-    );
+    expect((error as Error).message).not.toContain("private redis credential");
   });
 
   it("sanitizes command failures", async () => {
