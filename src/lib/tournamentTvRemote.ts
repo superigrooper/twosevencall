@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const commandIdSchema = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
+export const tournamentTvRemoteCommandIdSchema = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
 const participantIdSchema = z.string().trim().min(1).max(128);
 
 export const tournamentTvRemoteCommandSchema = z.discriminatedUnion("type", [
@@ -53,7 +53,7 @@ export const tournamentTvRemoteCommandSchema = z.discriminatedUnion("type", [
 
 export const tournamentTvRemoteCommandEnvelopeSchema = z
   .object({
-    commandId: commandIdSchema,
+    commandId: tournamentTvRemoteCommandIdSchema,
     createdAt: z.number().int().positive(),
     command: tournamentTvRemoteCommandSchema,
   })
@@ -61,7 +61,7 @@ export const tournamentTvRemoteCommandEnvelopeSchema = z
 
 export const tournamentTvRemoteCommandSubmissionSchema = z
   .object({
-    commandId: commandIdSchema,
+    commandId: tournamentTvRemoteCommandIdSchema,
     command: tournamentTvRemoteCommandSchema,
   })
   .strict();
