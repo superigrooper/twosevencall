@@ -52,6 +52,87 @@ const snapshot = {
   },
 };
 
+test("замораживает мобильный таймер после остановки ТВ-трансляции", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let streamRevoked = false;
+
+  await page.route("**/api/tournament-tv/streams/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const basePath = `/api/tournament-tv/streams/${streamId}`;
+
+    if (
+      request.method() === "POST" &&
+      (url.pathname === `${basePath}/remote/claim` ||
+        url.pathname === `${basePath}/claim`)
+    ) {
+      await route.fulfill({ json: { status: "claimed" } });
+      return;
+    }
+
+    if (
+      request.method() === "POST" &&
+      url.pathname === `${basePath}/remote/heartbeat`
+    ) {
+      await route.fulfill({ json: { status: "connected" } });
+      return;
+    }
+
+    if (request.method() === "GET" && url.pathname === basePath) {
+      if (streamRevoked) {
+        await route.fulfill({
+          status: 410,
+          json: { error: "stream_unavailable" },
+        });
+        return;
+      }
+
+      const serverNow = Date.now();
+      await route.fulfill({
+        json: {
+          snapshot: {
+            ...snapshot,
+            revision: 1,
+            publishedAt: serverNow,
+            serverDeadlineAt: serverNow + 60_000,
+          },
+          serverNow,
+          lastHeartbeatAt: serverNow,
+          connectionStatus: "online",
+        },
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 404,
+      json: { error: "not_found" },
+    });
+  });
+
+  await page.goto(
+    `/tournaments/remote?id=${streamId}#remote=${remoteToken}&viewer=${viewerToken}`,
+  );
+
+  await expect(page.getByTestId("tournament-remote-status")).toContainText(
+    "Пульт подключён",
+  );
+  const timer = page.getByTestId("tournament-remote-timer");
+  await expect(timer).toHaveText("01:00");
+
+  streamRevoked = true;
+  await expect(page.getByTestId("tournament-remote-status")).toContainText(
+    "Трансляция остановлена",
+    { timeout: 5_000 },
+  );
+
+  const stoppedTime = await timer.textContent();
+  await page.waitForTimeout(1_200);
+  await expect(timer).toHaveText(stoppedTime ?? "");
+});
+
 test("mobile remote claims its tokens and sends acknowledged manager commands", async ({
   page,
 }) => {
