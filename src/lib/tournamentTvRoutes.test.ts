@@ -222,7 +222,6 @@ describe("Tournament TV HTTP routes", () => {
     expect(response.headers.get("referrer-policy")).toBe("no-referrer");
   });
 
-
   it("claims a separate remote-control capability with an exclusive HttpOnly cookie", async () => {
     const response = await claimRemoteControl(
       makeRequest("POST", `${STREAM_PATH}/${STREAM_ID}/remote/claim`, {
@@ -248,11 +247,9 @@ describe("Tournament TV HTTP routes", () => {
   it("does not claim the remote controller when the remote token is wrong or another device owns the lease", async () => {
     repository.claimRemoteControl.mockResolvedValueOnce("unauthorized");
     const denied = await claimRemoteControl(
-      makeRequest(
-        "POST",
-        `${STREAM_PATH}/${STREAM_ID}/remote/claim`,
-        { remoteToken: REMOTE_TOKEN },
-      ),
+      makeRequest("POST", `${STREAM_PATH}/${STREAM_ID}/remote/claim`, {
+        remoteToken: REMOTE_TOKEN,
+      }),
       context,
     );
     expect(denied.status).toBe(401);
@@ -260,11 +257,9 @@ describe("Tournament TV HTTP routes", () => {
 
     repository.claimRemoteControl.mockResolvedValueOnce("busy");
     const busy = await claimRemoteControl(
-      makeRequest(
-        "POST",
-        `${STREAM_PATH}/${STREAM_ID}/remote/claim`,
-        { remoteToken: REMOTE_TOKEN },
-      ),
+      makeRequest("POST", `${STREAM_PATH}/${STREAM_ID}/remote/claim`, {
+        remoteToken: REMOTE_TOKEN,
+      }),
       context,
     );
     expect(busy.status).toBe(423);
