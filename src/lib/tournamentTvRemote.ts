@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export const tournamentTvRemoteCommandIdSchema = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
+export const tournamentTvRemoteCommandIdSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]{16,64}$/);
 const participantIdSchema = z.string().trim().min(1).max(128);
 
 export const tournamentTvRemoteCommandSchema = z.discriminatedUnion("type", [
