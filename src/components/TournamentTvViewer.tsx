@@ -594,10 +594,10 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                   {snapshot.stats.averageStackInBigBlinds === null
                     ? "—"
                     : (
-                        <>
-                          {formatRatio(snapshot.stats.averageStackInBigBlinds)} BB
-                        </>
-                      )}
+                      <>
+                        {formatRatio(snapshot.stats.averageStackInBigBlinds)} BB
+                      </>
+                    )}
                 </p>
               </div>
               <div className="col-span-2 rounded-xl border border-white/10 bg-white/[0.025] px-3 py-3 sm:col-span-1 sm:px-4">
