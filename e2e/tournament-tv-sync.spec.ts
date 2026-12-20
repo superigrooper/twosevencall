@@ -53,8 +53,9 @@ function hasCookie(
   value: string,
 ): boolean {
   return (
-    request.headers().cookie
-      ?.split(";")
+    request
+      .headers()
+      .cookie?.split(";")
       .some((part) => part.trim() === `${name}=${value}`) ?? false
   );
 }
