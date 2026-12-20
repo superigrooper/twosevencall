@@ -239,7 +239,7 @@ describe("UpstashTournamentTvRepository", () => {
       ownerHash,
       leaseHash,
       newerSnapshot,
-      now + 5_000,
+      now + 5_000
     );
 
     expect(result).toEqual({
@@ -276,9 +276,12 @@ describe("UpstashTournamentTvRepository", () => {
 
       await expect(
         repository.publishSnapshot(
-      streamId,
-      ownerHash,
-      leaseHash, snapshot, now),
+          streamId,
+          ownerHash,
+          leaseHash,
+          snapshot,
+          now
+        ),
       ).resolves.toEqual({ status });
     }
   });
@@ -289,9 +292,11 @@ describe("UpstashTournamentTvRepository", () => {
 
     await expect(
       repository.heartbeat(
-      streamId,
-      ownerHash,
-      leaseHash, now + 20_000),
+        streamId,
+        ownerHash,
+        leaseHash,
+        now + 20_000
+      ),
     ).resolves.toBe("refreshed");
 
     expect(calls[0][1]).toBe(TOURNAMENT_TV_REDIS_SCRIPTS.heartbeat);
@@ -666,11 +671,11 @@ describe("UpstashTournamentTvRepository", () => {
 
     await expect(
       repository.publishSnapshot(
-      streamId,
-      ownerHash,
-      leaseHash,
+        streamId,
+        ownerHash,
+        leaseHash,
         pausedSnapshot,
-        now + 5_000,
+        now + 5_000
       ),
     ).resolves.toEqual({
       status: "published",
@@ -699,11 +704,11 @@ describe("UpstashTournamentTvRepository", () => {
 
     await expect(
       repository.publishSnapshot(
-      streamId,
-      ownerHash,
-      leaseHash,
+        streamId,
+        ownerHash,
+        leaseHash,
         newerSnapshot,
-        now + 5_000,
+        now + 5_000
       ),
     ).resolves.toEqual({
       status: "published",
@@ -747,11 +752,11 @@ describe("UpstashTournamentTvRepository", () => {
 
     await expect(
       repository.publishSnapshot(
-      streamId,
-      ownerHash,
-      leaseHash,
+        streamId,
+        ownerHash,
+        leaseHash,
         newerSnapshot,
-        now + 5_000,
+        now + 5_000
       ),
     ).resolves.toEqual({
       status: "published",
@@ -926,11 +931,11 @@ describe("UpstashTournamentTvRepository", () => {
 
     await expect(
       repository.publishSnapshot(
-      streamId,
-      ownerHash,
-      leaseHash,
+        streamId,
+        ownerHash,
+        leaseHash,
         newerSnapshot,
-        now + 5_000,
+        now + 5_000
       ),
     ).resolves.toEqual({
       status: "published",
