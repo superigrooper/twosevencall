@@ -79,9 +79,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
     }
   });
 
-  it(
-    "runs the stream lifecycle and Lua atomic operations against real Redis",
-    async () => {
+  it("executes stream lifecycle operations against real Redis", async () => {
     const streamId = randomUUID().replaceAll("-", "");
     const ownerHash = createTokenHash(`${runId}:owner`);
     const viewerHash = createTokenHash(`${runId}:viewer`);
@@ -186,9 +184,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
     ).resolves.toBe("lease-lost");
   });
 
-  it(
-    "enforces the rate limit atomically under concurrent requests",
-    async () => {
+  it("enforces concurrent rate limits atomically against Redis", async () => {
     const bucketHash = createTokenHash(`${runId}:rate-limit`);
     const rateLimitKey = `${keyPrefix}:rate:${bucketHash}`;
     cleanupKeys.push(rateLimitKey);
@@ -206,6 +202,5 @@ integrationDescribe("Tournament TV Redis integration", () => {
     const ttl = Number(await redis.sendCommand(["TTL", rateLimitKey]));
     expect(ttl).toBeGreaterThan(0);
     expect(ttl).toBeLessThanOrEqual(TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
-    },
-  );
+  });
 });
