@@ -308,7 +308,7 @@ describe("UpstashTournamentTvRepository", () => {
     expect(String(calls[0][1])).toContain('redis.call("EXPIRE", KEYS[2]');
     expect(String(calls[0][1])).toContain('redis.call("EXPIRE", KEYS[3]');
     expect(String(calls[0][1])).toContain(
-      'redis.call("EXPIRE", ARGV[6] .. commandId',
+      'redis.call("EXPIRE", ARGV[7] .. commandId',
     );
   });
 
