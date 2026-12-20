@@ -220,6 +220,22 @@ integrationDescribe("Tournament TV Redis integration", () => {
       status: "active",
       commands: [remoteCommand],
     });
+
+    // The manager heartbeat extends pending payload and status TTLs along with the queue.
+    await redis.sendCommand(["EXPIRE", remoteCommandKey, "5"]);
+    await redis.sendCommand(["EXPIRE", remoteCommandStatusKey, "5"]);
+    await expect(
+      repository.heartbeat(streamId, leaseHash, heartbeatAt + 1_500),
+    ).resolves.toBe("refreshed");
+
+    const pendingPayloadTtl = Number(
+      await redis.sendCommand(["TTL", remoteCommandKey]),
+    );
+    const pendingStatusTtl = Number(
+      await redis.sendCommand(["TTL", remoteCommandStatusKey]),
+    );
+    expect(pendingPayloadTtl).toBeGreaterThan(800);
+    expect(pendingStatusTtl).toBeGreaterThan(800);
     await expect(
       repository.getRemoteCommandStatus(
         streamId,
