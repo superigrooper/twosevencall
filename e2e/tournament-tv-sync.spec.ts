@@ -499,8 +499,31 @@ async function mockTournamentTvApi(
       return;
     }
 
-,
-      ),
+    if (pathname === `${STREAM_PATH}/${STREAM_ID}/remote/commands` && method === "GET") {
+      state.remoteCommandPollRequests += 1;
+      if (
+        !hasCookie(request, `tv_owner_${STREAM_ID}`, OWNER_TOKEN) ||
+        request.headers()["x-tournament-tv-publisher-lease"] !==
+          state.activeLeaseToken
+      ) {
+        await route.fulfill({
+          status: 423,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "publisher_lease_lost" }),
+        });
+        return;
+      }
+
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ commands: state.pendingRemoteCommands }),
+      });
+      return;
+    }
+
+    const remoteAckMatch = pathname.match(
+      new RegExp("^" + STREAM_PATH + "/" + STREAM_ID + "/remote/commands/([^/]+)/ack$"),
     );
     if (remoteAckMatch && method === "POST") {
       const commandId = remoteAckMatch[1];
