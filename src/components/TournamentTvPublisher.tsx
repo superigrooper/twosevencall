@@ -148,6 +148,7 @@ export default function TournamentTvPublisher({
   const [isStopping, setIsStopping] = useState(false);
   const [showStopDialog, setShowStopDialog] = useState(false);
   const [copyLabel, setCopyLabel] = useState("Скопировать ссылку");
+  const [remoteCopyLabel, setRemoteCopyLabel] = useState("Скопировать ссылку");
   const [notice, setNotice] = useState("");
   const connectionRef = useRef<PublisherConnection | null>(null);
   const pendingSnapshotRef = useRef<PendingSnapshot | null>(null);
@@ -754,6 +755,11 @@ export default function TournamentTvPublisher({
       ? `${origin}/tournaments/tv?id=${encodeURIComponent(connection.streamId)}#${connection.viewerToken}`
       : "";
 
+  const remoteShareUrl =
+    connection?.remoteToken && origin
+      ? `${origin}/tournaments/remote?id=${encodeURIComponent(connection.streamId)}#remote=${encodeURIComponent(connection.remoteToken)}&viewer=${encodeURIComponent(connection.viewerToken)}`
+      : "";
+
   const copyShareUrl = async () => {
     if (!shareUrl) return;
 
@@ -762,6 +768,17 @@ export default function TournamentTvPublisher({
       setCopyLabel("Ссылка скопирована");
     } catch {
       setCopyLabel("Выделите ссылку и скопируйте вручную");
+    }
+  };
+
+  const copyRemoteShareUrl = async () => {
+    if (!remoteShareUrl) return;
+
+    try {
+      await navigator.clipboard.writeText(remoteShareUrl);
+      setRemoteCopyLabel("Ссылка скопирована");
+    } catch {
+      setRemoteCopyLabel("Выделите ссылку и скопируйте вручную");
     }
   };
 
@@ -893,6 +910,70 @@ export default function TournamentTvPublisher({
               </p>
             </div>
           </div>
+        )}
+
+        {connection?.remoteToken && remoteShareUrl && (
+          <div
+            data-testid="tournament-remote-share"
+            className="mt-4 grid gap-4 border-t border-[var(--ru-color-border)] pt-4 sm:grid-cols-[200px_minmax(0,1fr)]"
+          >
+            <div className="flex flex-col items-center gap-2 rounded-lg border border-[var(--ru-color-border)] bg-white p-3">
+              <QRCodeSVG
+                value={remoteShareUrl}
+                size={176}
+                level="Q"
+                includeMargin
+                title="QR-код мобильного пульта управления"
+                data-testid="tournament-remote-qr"
+              />
+              <p className="text-center text-[11px] font-semibold text-slate-700">
+                Откройте камерой телефона
+              </p>
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-3">
+              <div>
+                <label
+                  htmlFor="tournament-remote-share-url"
+                  className="text-xs font-semibold text-[var(--ru-color-text)]"
+                >
+                  Ссылка для мобильного пульта
+                </label>
+                <input
+                  id="tournament-remote-share-url"
+                  data-testid="tournament-remote-share-url"
+                  value={remoteShareUrl}
+                  readOnly
+                  className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs text-[var(--ru-color-text)] outline-none"
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <AppButton
+                  variant="secondary"
+                  className="min-h-9 px-3 py-2 text-xs"
+                  onClick={() => void copyRemoteShareUrl()}
+                  disabled={!remoteShareUrl}
+                >
+                  {remoteCopyLabel}
+                </AppButton>
+              </div>
+
+              <p className="text-xs leading-5 text-[var(--ru-color-text-muted)]">
+                Пульт позволяет управлять таймером и участниками. Ссылка
+                содержит ключ управления — передавайте её только доверенному
+                устройству. QR-код ТВ-экрана выше остаётся доступом только для
+                просмотра.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {connection && !connection.remoteToken && (
+          <p className="mt-4 rounded-lg border border-[var(--ru-color-warning)]/30 bg-[var(--ru-color-warning)]/10 px-3 py-2 text-xs leading-5 text-[var(--ru-color-text-muted)]">
+            Эта ТВ-трансляция создана старой версией приложения и не содержит
+            ключ мобильного пульта. Остановите её и создайте заново.
+          </p>
         )}
       </section>
 
