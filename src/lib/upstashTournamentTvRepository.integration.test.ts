@@ -1,17 +1,15 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createClient } from "@redis/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { UpstashRedisCommandPart } from "@/lib/upstashRedisRestClient";
 import {
-  type TournamentTvRepository,
   TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS,
   TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
   TOURNAMENT_TV_STREAM_TTL_SECONDS,
+  type TournamentTvRepository,
 } from "@/lib/tournamentTvRepository";
 import { tournamentTvSnapshotPayloadSchema } from "@/lib/tournamentTvSnapshot";
-import {
-  UpstashTournamentTvRepository,
-} from "@/lib/upstashTournamentTvRepository";
+import type { UpstashRedisCommandPart } from "@/lib/upstashRedisRestClient";
+import { UpstashTournamentTvRepository } from "@/lib/upstashTournamentTvRepository";
 
 const redisUrl = process.env.TOURNAMENT_TV_REDIS_INTEGRATION_URL;
 const integrationDescribe = describe.skipIf(!redisUrl);
