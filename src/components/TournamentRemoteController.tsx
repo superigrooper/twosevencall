@@ -993,10 +993,11 @@ export default function TournamentRemoteController({
           </output>
         )}
 
-        {status === "busy" && (
+        {(status === "busy" || status === "offline") && (
           <AppButton
             variant="secondary"
             className="w-full"
+            data-testid="tournament-remote-retry"
             onClick={() => window.location.reload()}
           >
             Повторить подключение
