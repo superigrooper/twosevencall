@@ -236,6 +236,7 @@ describe("UpstashTournamentTvRepository", () => {
 
     const result = await repository.publishSnapshot(
       streamId,
+      ownerHash,
       leaseHash,
       newerSnapshot,
       now + 5_000,
@@ -264,6 +265,7 @@ describe("UpstashTournamentTvRepository", () => {
 
   it("maps lease loss, expiry and revocation without returning a partial snapshot", async () => {
     for (const status of [
+      "unauthorized",
       "lease-lost",
       "stale",
       "expired",
@@ -273,7 +275,10 @@ describe("UpstashTournamentTvRepository", () => {
       const repository = new UpstashTournamentTvRepository(client);
 
       await expect(
-        repository.publishSnapshot(streamId, leaseHash, snapshot, now),
+        repository.publishSnapshot(
+      streamId,
+      ownerHash,
+      leaseHash, snapshot, now),
       ).resolves.toEqual({ status });
     }
   });
@@ -283,16 +288,21 @@ describe("UpstashTournamentTvRepository", () => {
     const repository = new UpstashTournamentTvRepository(client);
 
     await expect(
-      repository.heartbeat(streamId, leaseHash, now + 20_000),
+      repository.heartbeat(
+      streamId,
+      ownerHash,
+      leaseHash, now + 20_000),
     ).resolves.toBe("refreshed");
 
     expect(calls[0][1]).toBe(TOURNAMENT_TV_REDIS_SCRIPTS.heartbeat);
     expect(calls[0][2]).toBe(3);
     expect(calls[0][3]).toBe(`twosevencall:tv:v1:stream:${streamId}`);
-    expect(calls[0][8]).toBe(TOURNAMENT_TV_STREAM_TTL_SECONDS);
-    expect(calls[0][9]).toBe(TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS);
-    expect(calls[0][10]).toBe(TOURNAMENT_TV_STREAM_TTL_SECONDS);
-    expect(calls[0][11]).toBe(
+    expect(calls[0][6]).toBe(ownerHash);
+    expect(calls[0][7]).toBe(leaseHash);
+    expect(calls[0][9]).toBe(TOURNAMENT_TV_STREAM_TTL_SECONDS);
+    expect(calls[0][10]).toBe(TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS);
+    expect(calls[0][11]).toBe(TOURNAMENT_TV_STREAM_TTL_SECONDS);
+    expect(calls[0][12]).toBe(
       `twosevencall:tv:v1:stream:${streamId}:remote:command:`,
     );
     expect(String(calls[0][1])).toContain('redis.call("EXPIRE", KEYS[2]');
@@ -656,8 +666,9 @@ describe("UpstashTournamentTvRepository", () => {
 
     await expect(
       repository.publishSnapshot(
-        streamId,
-        leaseHash,
+      streamId,
+      ownerHash,
+      leaseHash,
         pausedSnapshot,
         now + 5_000,
       ),
@@ -688,8 +699,9 @@ describe("UpstashTournamentTvRepository", () => {
 
     await expect(
       repository.publishSnapshot(
-        streamId,
-        leaseHash,
+      streamId,
+      ownerHash,
+      leaseHash,
         newerSnapshot,
         now + 5_000,
       ),
@@ -735,8 +747,9 @@ describe("UpstashTournamentTvRepository", () => {
 
     await expect(
       repository.publishSnapshot(
-        streamId,
-        leaseHash,
+      streamId,
+      ownerHash,
+      leaseHash,
         newerSnapshot,
         now + 5_000,
       ),
@@ -913,8 +926,9 @@ describe("UpstashTournamentTvRepository", () => {
 
     await expect(
       repository.publishSnapshot(
-        streamId,
-        leaseHash,
+      streamId,
+      ownerHash,
+      leaseHash,
         newerSnapshot,
         now + 5_000,
       ),
