@@ -125,15 +125,15 @@ describe("TournamentTvViewer initial connection", () => {
 
     const tournamentName = await screen.findByTestId("tournament-tv-name");
     expect(tournamentName.textContent).toBe("First connection");
-    expect(
-      screen.getByTestId("tournament-tv-current-level").textContent,
-    ).toBe("Уровень 1");
-    expect(
-      screen.getByTestId("tournament-tv-small-blind").textContent,
-    ).toBe("100");
-    expect(
-      screen.getByTestId("tournament-tv-big-blind").textContent,
-    ).toBe("200");
+    expect(screen.getByTestId("tournament-tv-current-level").textContent).toBe(
+      "Уровень 1",
+    );
+    expect(screen.getByTestId("tournament-tv-small-blind").textContent).toBe(
+      "100",
+    );
+    expect(screen.getByTestId("tournament-tv-big-blind").textContent).toBe(
+      "200",
+    );
     expect(
       screen.getByTestId("tournament-tv-current-ante").textContent,
     ).toContain("25");
