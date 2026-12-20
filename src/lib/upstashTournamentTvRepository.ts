@@ -1,34 +1,34 @@
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import {
+  type TournamentTvRemoteCommandEnvelope,
+  tournamentTvRemoteCommandEnvelopeSchema,
+  tournamentTvRemoteCommandIdSchema,
+  tournamentTvRemoteCommandStatusSchema,
+} from "@/lib/tournamentTvRemote";
+import {
+  type AcknowledgeTournamentTvRemoteCommandResult,
   type ClaimTournamentTvLeaseResult,
   type ClaimTournamentTvRemoteResult,
-  type TournamentTvRemoteLeaseResult,
-  type SubmitTournamentTvRemoteCommandResult,
-  type ReadTournamentTvRemoteCommandStatusResult,
-  type ReadPendingTournamentTvRemoteCommandsResult,
-  type AcknowledgeTournamentTvRemoteCommandResult,
   type CreateTournamentTvStreamInput,
   createTournamentTvServerSnapshot,
   type PublishTournamentTvSnapshotResult,
+  type ReadPendingTournamentTvRemoteCommandsResult,
+  type ReadTournamentTvRemoteCommandStatusResult,
   type ReadTournamentTvStreamResult,
   type RevokeTournamentTvStreamResult,
   TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS,
   TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
   TOURNAMENT_TV_STREAM_TTL_SECONDS,
+  type SubmitTournamentTvRemoteCommandResult,
   type TournamentTvHeartbeatResult,
+  type TournamentTvRemoteLeaseResult,
   type TournamentTvRepository,
   type TournamentTvStoredStream,
   tournamentTvServerSnapshotSchema,
   tournamentTvStoredStreamSchema,
 } from "@/lib/tournamentTvRepository";
 import { tournamentTvSnapshotPayloadSchema } from "@/lib/tournamentTvSnapshot";
-import {
-  tournamentTvRemoteCommandEnvelopeSchema,
-  tournamentTvRemoteCommandStatusSchema,
-  tournamentTvRemoteCommandIdSchema,
-  type TournamentTvRemoteCommandEnvelope,
-} from "@/lib/tournamentTvRemote";
 import { UpstashRedisRestClient } from "@/lib/upstashRedisRestClient";
 
 const STREAM_ID_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
@@ -825,7 +825,6 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
     };
   }
 
-
   async claimRemoteControl(
     streamId: string,
     remoteTokenHash: string,
@@ -884,7 +883,8 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
     command: TournamentTvRemoteCommandEnvelope,
   ): Promise<SubmitTournamentTvRemoteCommandResult> {
     assertTokenHash(remoteSessionTokenHash);
-    const parsedCommand = tournamentTvRemoteCommandEnvelopeSchema.parse(command);
+    const parsedCommand =
+      tournamentTvRemoteCommandEnvelopeSchema.parse(command);
     const commandKey = remoteCommandKey(
       streamId,
       parsedCommand.commandId,
