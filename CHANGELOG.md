@@ -4,7 +4,8 @@
 
 ### Локальная инфраструктура ТВ-трансляции
 
-- В работе: отдельный локальный Redis в Docker для разработки и локального production-запуска. Vercel Production продолжит использовать Upstash Redis.
+- Добавлен отдельный локальный Redis в Docker для разработки и локального production-запуска; Vercel Preview и Production продолжают использовать Upstash Redis REST API.
+- Локальное хранилище работает через TCP-клиент `@redis/client` и использует постоянный Docker volume.
 
 
 ## 2.6.0 — 18 декабря 2026
