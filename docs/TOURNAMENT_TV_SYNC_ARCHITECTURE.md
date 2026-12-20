@@ -660,6 +660,7 @@ remote token. Он отличается от owner token, viewer token и publis
 |---|---|---|
 | POST /api/tournament-tv/streams/:id/remote/claim | Обмен remote token на cookie и lease | Remote token |
 | POST /api/tournament-tv/streams/:id/remote/heartbeat | Продление remote lease | Remote cookie |
+| POST /api/tournament-tv/streams/:id/remote/release | Досрочно освободить remote lease | Remote cookie |
 | POST /api/tournament-tv/streams/:id/remote/commands | Отправка команды | Remote cookie |
 | GET /api/tournament-tv/streams/:id/remote/commands/:commandId | Проверка результата | Remote cookie |
 | GET /api/tournament-tv/streams/:id/remote/commands | Получение ожидающих команд | Owner cookie + publisher lease |
@@ -667,6 +668,12 @@ remote token. Он отличается от owner token, viewer token и publis
 
 Маршруты записи проверяют Origin, размер тела, Zod-схему и rate limit.
 Все ответы с чувствительными данными имеют Cache-Control: no-store.
+Телефон может явно освободить аренду: Redis удаляет lease только при совпадении
+хеша текущей remote-сессии, поэтому запоздалый запрос старого устройства не может
+сбросить аренду нового контроллера. Уже принятые в очередь команды остаются у
+компьютера организатора и обрабатываются штатно; после освобождения новые команды
+от этой remote-сессии не принимаются. Если телефон просто закрыть или потерять
+соединение, аренда всё равно освобождается по TTL.
 Отзыв или истечение трансляции также очищает remote lease и очередь команд.
 
 ### Границы этапа
