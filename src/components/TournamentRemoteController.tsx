@@ -395,7 +395,7 @@ export default function TournamentRemoteController({
             remoteAccessEstablished = true;
           } else if (claimResponse.status === 423) {
             const heartbeatResponse = await fetch(
-              "/api/tournament-tv/streams/" + streamId + "/remote/heartbeat",
+              `/api/tournament-tv/streams/${streamId}/remote/heartbeat`,
               {
                 method: "POST",
                 cache: "no-store",
@@ -497,7 +497,7 @@ export default function TournamentRemoteController({
         }
       } else {
         const heartbeatResponse = await fetch(
-          "/api/tournament-tv/streams/" + streamId + "/remote/heartbeat",
+          `/api/tournament-tv/streams/${streamId}/remote/heartbeat`,
           {
             method: "POST",
             cache: "no-store",
