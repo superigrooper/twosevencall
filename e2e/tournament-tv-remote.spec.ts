@@ -61,34 +61,25 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await page.route("**/api/tournament-tv/streams/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    const basePath = "/api/tournament-tv/streams/" + streamId;
+    const basePath = `/api/tournament-tv/streams/${streamId}`;
     const path = url.pathname;
 
-    if (
-      request.method() === "POST" &&
-      path === basePath + "/remote/claim"
-    ) {
+    if (request.method() === "POST" && path === `${basePath}/remote/claim`) {
       await route.fulfill({ json: { status: "claimed" } });
       return;
     }
 
-    if (request.method() === "POST" && path === basePath + "/claim") {
+    if (request.method() === "POST" && path === `${basePath}/claim`) {
       await route.fulfill({ json: { status: "claimed" } });
       return;
     }
 
-    if (
-      request.method() === "POST" &&
-      path === basePath + "/remote/heartbeat"
-    ) {
+    if (request.method() === "POST" && path === `${basePath}/remote/heartbeat`) {
       await route.fulfill({ json: { status: "connected" } });
       return;
     }
 
-    if (
-      request.method() === "POST" &&
-      path === basePath + "/remote/commands"
-    ) {
+    if (request.method() === "POST" && path === `${basePath}/remote/commands`) {
       const body = request.postDataJSON() as {
         commandId: string;
         command: Record<string, unknown>;
@@ -111,9 +102,9 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
 
     if (
       request.method() === "GET" &&
-      path.startsWith(basePath + "/remote/commands/")
+      path.startsWith(`${basePath}/remote/commands/`)
     ) {
-      const commandId = path.slice((basePath + "/remote/commands/").length);
+      const commandId = path.slice(`${basePath}/remote/commands/`.length);
       await route.fulfill({
         json: {
           command: {
@@ -175,20 +166,20 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   );
 
   await page.getByRole("button", { name: "Поставить на паузу" }).click();
-  await expect(page.getByTestId("tournament-remote-command-status")).toContainText(
-    "Команда выполнена",
-  );
-  await expect(page.getByTestId("tournament-remote-command-status")).toContainText(
-    "Пауза",
-  );
+  await expect(
+    page.getByTestId("tournament-remote-command-status"),
+  ).toContainText("Команда выполнена");
+  await expect(
+    page.getByTestId("tournament-remote-command-status"),
+  ).toContainText("Пауза");
 
   await page.getByRole("button", { name: "Ребай" }).click();
-  await expect(page.getByTestId("tournament-remote-command-status")).toContainText(
-    "Команда выполнена",
-  );
-  await expect(page.getByTestId("tournament-remote-command-status")).toContainText(
-    "Ребай: Анна",
-  );
+  await expect(
+    page.getByTestId("tournament-remote-command-status"),
+  ).toContainText("Команда выполнена");
+  await expect(
+    page.getByTestId("tournament-remote-command-status"),
+  ).toContainText("Ребай: Анна");
 
   expect(submittedCommands).toEqual([
     { type: "timer.pause" },
