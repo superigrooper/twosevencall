@@ -150,6 +150,9 @@ export default function TournamentTvPublisher({
   const [copyLabel, setCopyLabel] = useState("Скопировать ссылку");
   const [remoteCopyLabel, setRemoteCopyLabel] = useState("Скопировать ссылку");
   const [notice, setNotice] = useState("");
+  const [remoteControlConnected, setRemoteControlConnected] = useState<
+    boolean | null
+  >(null);
   const connectionRef = useRef<PublisherConnection | null>(null);
   const pendingSnapshotRef = useRef<PendingSnapshot | null>(null);
   const publishingRef = useRef(false);
@@ -201,6 +204,7 @@ export default function TournamentTvPublisher({
   const clearConnection = (message: string) => {
     connectionRef.current = null;
     setConnection(null);
+    setRemoteControlConnected(null);
     pendingSnapshotRef.current = null;
     lastPublishedSessionUpdatedAtRef.current = null;
     try {
@@ -377,7 +381,15 @@ export default function TournamentTvPublisher({
         clearConnection("Трансляция остановлена или срок её действия истёк.");
         return;
       }
-      if (!response.ok || !Array.isArray(body.commands)) return;
+      if (
+        !response.ok ||
+        !Array.isArray(body.commands) ||
+        typeof body.remoteConnected !== "boolean"
+      ) {
+        return;
+      }
+
+      setRemoteControlConnected(body.remoteConnected);
 
       for (const rawCommand of body.commands) {
         if (connectionRef.current?.streamId !== current.streamId) return;
@@ -587,6 +599,10 @@ export default function TournamentTvPublisher({
     }, 20_000);
 
     return () => window.clearInterval(interval);
+  }, [connection?.streamId]);
+
+  useEffect(() => {
+    setRemoteControlConnected(null);
   }, [connection?.streamId]);
 
   useEffect(() => {
@@ -932,6 +948,25 @@ export default function TournamentTvPublisher({
             </div>
 
             <div className="flex min-w-0 flex-col gap-3">
+              <div
+                data-testid="tournament-remote-presence"
+                aria-live="polite"
+                className={`inline-flex w-fit min-h-8 items-center rounded-md border px-2.5 text-xs font-semibold ${
+                  connection.status === "connected" &&
+                  remoteControlConnected === true
+                    ? "border-[var(--ru-color-success)]/30 bg-[var(--ru-color-success)]/10 text-[var(--ru-color-success)]"
+                    : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] text-[var(--ru-color-text-muted)]"
+                }`}
+              >
+                {connection.status !== "connected"
+                  ? "Статус мобильного пульта недоступен"
+                  : remoteControlConnected === true
+                    ? "Мобильный пульт подключён"
+                    : remoteControlConnected === false
+                      ? "Мобильный пульт не подключён"
+                      : "Проверяем подключение мобильного пульта"}
+              </div>
+
               <div>
                 <label
                   htmlFor="tournament-remote-share-url"
@@ -960,8 +995,9 @@ export default function TournamentTvPublisher({
               </div>
 
               <p className="text-xs leading-5 text-[var(--ru-color-text-muted)]">
-                Пульт позволяет управлять таймером и участниками. Ссылка
-                содержит ключ управления — передавайте её только доверенному
+                Пульт позволяет управлять таймером и участниками. Статус
+                обновляется автоматически по активной аренде управления.
+                Ссылка содержит ключ доступа — передавайте её только доверенному
                 устройству. QR-код ТВ-экрана выше остаётся доступом только для
                 просмотра.
               </p>
