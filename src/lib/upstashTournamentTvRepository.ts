@@ -106,7 +106,7 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
       return "unauthorized"
     end
 
-    if redis.call("EXISTS", KEYS[4]) == 1 then
+    if redis.call("EXISTS", KEYS[5]) == 1 then
       return "duplicate"
     end
     if redis.call("LLEN", KEYS[3]) >= tonumber(ARGV[3]) then
