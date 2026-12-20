@@ -334,6 +334,32 @@ describe("UpstashTournamentTvRepository", () => {
     expect(String(calls[0][1])).toContain('redis.call("EXPIRE", KEYS[2]');
   });
 
+  it("releases a remote-control lease only when its session token owns it", async () => {
+    const { client, calls } = createRedisStub(() => "released");
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.releaseRemoteControl(streamId, remoteSessionHash),
+    ).resolves.toBe("released");
+
+    expect(calls[0][1]).toBe(TOURNAMENT_TV_REDIS_SCRIPTS.releaseRemoteControl);
+    expect(calls[0][2]).toBe(2);
+    expect(calls[0]).toContain(remoteSessionHash);
+    expect(String(calls[0][1])).toContain('redis.call("GET", KEYS[2])');
+    expect(String(calls[0][1])).toContain('redis.call("DEL", KEYS[2])');
+  });
+
+  it("does not release another remote session and maps expired streams", async () => {
+    for (const result of ["lease-lost", "expired", "revoked"] as const) {
+      const { client } = createRedisStub(() => result);
+      const repository = new UpstashTournamentTvRepository(client);
+
+      await expect(
+        repository.releaseRemoteControl(streamId, remoteSessionHash),
+      ).resolves.toBe(result);
+    }
+  });
+
   it("enqueues a validated remote command atomically with bounded storage", async () => {
     const { client, calls } = createRedisStub(() => "queued");
     const repository = new UpstashTournamentTvRepository(client);
