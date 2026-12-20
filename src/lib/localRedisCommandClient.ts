@@ -21,7 +21,10 @@ const runtimeGlobal = globalThis as typeof globalThis & {
   __tournamentTvLocalRedisClient?: NodeRedisClient;
 };
 
-const connectionPromises = new WeakMap<LocalRedisConnection, Promise<unknown>>();
+const connectionPromises = new WeakMap<
+  LocalRedisConnection,
+  Promise<unknown>
+>();
 
 function resolveLocalRedisUrl(): string {
   const configuredUrl = process.env.TOURNAMENT_TV_REDIS_URL?.trim();
