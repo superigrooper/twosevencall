@@ -1,5 +1,4 @@
 import type { NextRequest } from "next/server";
-import { tournamentTvRemoteCommandIdSchema } from "@/lib/tournamentTvRemote";
 import {
   getTournamentTvRemoteTokenHash,
   getTournamentTvRepository,
@@ -11,6 +10,7 @@ import {
   unauthorizedResponse,
   unavailableStreamResponse,
 } from "@/lib/tournamentTvHttp";
+import { tournamentTvRemoteCommandIdSchema } from "@/lib/tournamentTvRemote";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
