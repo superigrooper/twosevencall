@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   LocalRedisCommandClient,
-  LocalRedisError,
   type LocalRedisConnection,
+  LocalRedisError,
 } from "@/lib/localRedisCommandClient";
 
 function createConnection(options?: {
@@ -95,7 +95,9 @@ describe("LocalRedisCommandClient", () => {
     });
     const client = new LocalRedisCommandClient(connection);
 
-    const error = await client.command(["PING"]).catch((value: unknown) => value);
+    const error = await client
+      .command(["PING"])
+      .catch((value: unknown) => value);
 
     expect(error).toBeInstanceOf(LocalRedisError);
     expect((error as Error).message).toBe(
