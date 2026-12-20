@@ -167,7 +167,12 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await expect(page.getByTestId("tournament-remote-status")).toContainText(
     "Пульт подключён",
   );
-  await expect(page).toHaveURL(new RegExp("/tournaments/remote\\\\?id=" + streamId + "$"));
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/tournaments/remote" &&
+      url.searchParams.get("id") === streamId &&
+      url.hash === "",
+  );
 
   await page.getByRole("button", { name: "Поставить на паузу" }).click();
   await expect(page.getByTestId("tournament-remote-command-status")).toContainText(
