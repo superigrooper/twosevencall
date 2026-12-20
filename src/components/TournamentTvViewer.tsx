@@ -450,10 +450,10 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
               </h2>
             </div>
 
-            <div className="grid min-h-[230px] flex-1 grid-cols-[minmax(0,0.9fr)_minmax(0,1.45fr)_minmax(0,0.9fr)] items-center gap-1 sm:min-h-[300px] sm:gap-4">
+            <div className="grid min-h-[230px] flex-1 grid-cols-2 items-center gap-2 sm:min-h-[300px] sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.45fr)_minmax(0,0.9fr)] sm:gap-4">
               <div
                 data-testid="tournament-tv-small-blind-panel"
-                className="flex min-w-0 flex-col items-center justify-center text-center"
+                className="order-1 flex min-w-0 flex-col items-center justify-center text-center sm:order-none"
               >
                 <span className="text-[clamp(0.6rem,0.9vw,1.1rem)] font-bold uppercase tracking-[0.12em] text-slate-400 sm:tracking-[0.16em]">
                   Малый блайнд
@@ -468,7 +468,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                 </span>
               </div>
 
-              <div className="flex min-w-0 flex-col items-center justify-center text-center">
+              <div className="order-3 col-span-2 flex min-w-0 flex-col items-center justify-center text-center sm:order-none sm:col-span-1">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 sm:text-sm">
                   {currentLevel?.isBreak ? "Перерыв" : "Таймер уровня"}
                   {snapshot.timer.isPaused ? " · Пауза" : ""}
@@ -498,7 +498,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
 
               <div
                 data-testid="tournament-tv-big-blind-panel"
-                className="flex min-w-0 flex-col items-center justify-center text-center"
+                className="order-2 flex min-w-0 flex-col items-center justify-center text-center sm:order-none"
               >
                 <span className="text-[clamp(0.6rem,0.9vw,1.1rem)] font-bold uppercase tracking-[0.12em] text-slate-400 sm:tracking-[0.16em]">
                   Большой блайнд
