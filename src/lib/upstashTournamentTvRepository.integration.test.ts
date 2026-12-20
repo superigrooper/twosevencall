@@ -263,6 +263,15 @@ integrationDescribe("Tournament TV Redis integration", () => {
       status: "active",
       commandStatus: { commandId: remoteCommandId, status: "applied" },
     });
+
+    // A retry with the same ID after acknowledgement must not enqueue again.
+    await expect(
+      repository.enqueueRemoteCommand(
+        streamId,
+        remoteSessionHash,
+        remoteCommand,
+      ),
+    ).resolves.toBe("duplicate");
     await expect(
       repository.getPendingRemoteCommands(streamId, ownerHash, leaseHash),
     ).resolves.toMatchObject({ status: "active", commands: [] });
