@@ -23,6 +23,7 @@ import {
   TOURNAMENT_TV_STREAM_TTL_SECONDS,
   type TournamentTvHeartbeatResult,
   type TournamentTvRemoteLeaseResult,
+  type TournamentTvRemoteReleaseResult,
   type TournamentTvRepository,
   type TournamentTvStoredStream,
   tournamentTvServerSnapshotSchema,
@@ -91,6 +92,23 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
 
     redis.call("EXPIRE", KEYS[2], ARGV[2])
     return "refreshed"
+  `,
+  releaseRemoteControl: `
+    local raw = redis.call("GET", KEYS[1])
+    if not raw then
+      return "expired"
+    end
+
+    local stream = cjson.decode(raw)
+    if stream.status ~= "active" then
+      return "revoked"
+    end
+    if redis.call("GET", KEYS[2]) ~= ARGV[1] then
+      return "lease-lost"
+    end
+
+    redis.call("DEL", KEYS[2])
+    return "released"
   `,
   enqueueRemoteCommand: `
     local raw = redis.call("GET", KEYS[1])
@@ -871,6 +889,29 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
 
     return parseScriptResult<TournamentTvRemoteLeaseResult>(result, [
       "refreshed",
+      "lease-lost",
+      "expired",
+      "revoked",
+    ]);
+  }
+
+  async releaseRemoteControl(
+    streamId: string,
+    remoteSessionTokenHash: string,
+  ): Promise<TournamentTvRemoteReleaseResult> {
+    assertTokenHash(remoteSessionTokenHash);
+
+    const result = await this.redis.command<string>([
+      "EVAL",
+      TOURNAMENT_TV_REDIS_SCRIPTS.releaseRemoteControl,
+      2,
+      streamKey(streamId, this.keyPrefix),
+      remoteControlLeaseKey(streamId, this.keyPrefix),
+      remoteSessionTokenHash,
+    ]);
+
+    return parseScriptResult<TournamentTvRemoteReleaseResult>(result, [
+      "released",
       "lease-lost",
       "expired",
       "revoked",
