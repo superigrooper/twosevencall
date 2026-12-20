@@ -194,7 +194,6 @@ function updateSession(
   );
 }
 
-
 function applyRemoteCommandToSession(
   session: TournamentSession,
   command: TournamentTvRemoteCommand,
@@ -488,10 +487,8 @@ function applyRemoteCommandToSession(
       }
 
       const levelNumber =
-        getLevelNumberAtRow(
-          session.settings,
-          session.timer.currentRowIndex,
-        ) ?? 1;
+        getLevelNumberAtRow(session.settings, session.timer.currentRowIndex) ??
+        1;
       const finishPlace = activeParticipants.length;
       const event = createEvent(
         {
@@ -876,7 +873,11 @@ export const useTournamentStore = create<TournamentStore>()(
             duplicate: false,
           };
           return {
-            sessions: updateSession(state.sessions, sessionId, () => nextSession),
+            sessions: updateSession(
+              state.sessions,
+              sessionId,
+              () => nextSession,
+            ),
           };
         });
 
