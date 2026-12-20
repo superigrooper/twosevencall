@@ -164,12 +164,7 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   });
 
   await page.goto(
-    "/tournaments/remote?id=" +
-      streamId +
-      "#remote=" +
-      remoteToken +
-      "&viewer=" +
-      viewerToken,
+    `/tournaments/remote?id=${streamId}#remote=${remoteToken}&viewer=${viewerToken}`,
   );
 
   await expect(
