@@ -1027,8 +1027,8 @@ export default function TournamentRemoteController({
                     data-testid="tournament-remote-player"
                     value={selectedParticipantId}
                     onChange={(event) =>
-                    setSelectedParticipantId(event.target.value)
-                  }
+                      setSelectedParticipantId(event.target.value)
+                    }
                     className="mt-1 min-h-11 w-full rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none focus-visible:border-[var(--ru-color-focus)]"
                   >
                     {participants.map((participant) => (
@@ -1185,8 +1185,8 @@ export default function TournamentRemoteController({
                     id="tournament-remote-late-name"
                     value={lateParticipantName}
                     onChange={(event) =>
-                    setLateParticipantName(event.target.value)
-                  }
+                      setLateParticipantName(event.target.value)
+                    }
                     maxLength={80}
                     placeholder="Имя игрока"
                     className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none focus-visible:border-[var(--ru-color-focus)]"
