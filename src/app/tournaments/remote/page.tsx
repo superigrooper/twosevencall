@@ -1,14 +1,12 @@
 "use client";
 
-import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import TournamentRemoteController from "@/components/TournamentRemoteController";
 
 function TournamentRemoteRouteContent() {
   const searchParams = useSearchParams();
-  return (
-    <TournamentRemoteController streamId={searchParams.get("id") ?? ""} />
-  );
+  return <TournamentRemoteController streamId={searchParams.get("id") ?? ""} />;
 }
 
 export default function TournamentRemotePage() {
