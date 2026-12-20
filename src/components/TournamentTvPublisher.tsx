@@ -970,18 +970,20 @@ export default function TournamentTvPublisher({
                 aria-live="polite"
                 className={`inline-flex w-fit min-h-8 items-center rounded-md border px-2.5 text-xs font-semibold ${
                   connection.status === "connected" &&
-                  remoteControlConnected === true
+                  remoteControlPresence === "connected"
                     ? "border-[var(--ru-color-success)]/30 bg-[var(--ru-color-success)]/10 text-[var(--ru-color-success)]"
                     : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] text-[var(--ru-color-text-muted)]"
                 }`}
               >
                 {connection.status !== "connected"
                   ? "Статус мобильного пульта недоступен"
-                  : remoteControlConnected === true
+                  : remoteControlPresence === "connected"
                     ? "Мобильный пульт подключён"
-                    : remoteControlConnected === false
+                    : remoteControlPresence === "disconnected"
                       ? "Мобильный пульт не подключён"
-                      : "Проверяем подключение мобильного пульта"}
+                      : remoteControlPresence === "unavailable"
+                        ? "Не удалось проверить подключение мобильного пульта"
+                        : "Проверяем подключение мобильного пульта"}
               </div>
 
               <div>
