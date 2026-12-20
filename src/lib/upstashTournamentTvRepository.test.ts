@@ -239,7 +239,7 @@ describe("UpstashTournamentTvRepository", () => {
       ownerHash,
       leaseHash,
       newerSnapshot,
-      now + 5_000
+      now + 5_000,
     );
 
     expect(result).toEqual({
@@ -280,7 +280,7 @@ describe("UpstashTournamentTvRepository", () => {
           ownerHash,
           leaseHash,
           snapshot,
-          now
+          now,
         ),
       ).resolves.toEqual({ status });
     }
@@ -295,7 +295,7 @@ describe("UpstashTournamentTvRepository", () => {
         streamId,
         ownerHash,
         leaseHash,
-        now + 20_000
+        now + 20_000,
       ),
     ).resolves.toBe("refreshed");
 
@@ -675,7 +675,7 @@ describe("UpstashTournamentTvRepository", () => {
         ownerHash,
         leaseHash,
         pausedSnapshot,
-        now + 5_000
+        now + 5_000,
       ),
     ).resolves.toEqual({
       status: "published",
@@ -708,7 +708,7 @@ describe("UpstashTournamentTvRepository", () => {
         ownerHash,
         leaseHash,
         newerSnapshot,
-        now + 5_000
+        now + 5_000,
       ),
     ).resolves.toEqual({
       status: "published",
@@ -756,7 +756,7 @@ describe("UpstashTournamentTvRepository", () => {
         ownerHash,
         leaseHash,
         newerSnapshot,
-        now + 5_000
+        now + 5_000,
       ),
     ).resolves.toEqual({
       status: "published",
@@ -935,7 +935,7 @@ describe("UpstashTournamentTvRepository", () => {
         ownerHash,
         leaseHash,
         newerSnapshot,
-        now + 5_000
+        now + 5_000,
       ),
     ).resolves.toEqual({
       status: "published",
