@@ -84,6 +84,7 @@ export type ClaimTournamentTvLeaseResult =
 
 export type PublishTournamentTvSnapshotResult =
   | { status: "published"; snapshot: TournamentTvServerSnapshot }
+  | { status: "unauthorized" }
   | { status: "lease-lost" }
   | { status: "stale" }
   | { status: "expired" }
@@ -91,6 +92,7 @@ export type PublishTournamentTvSnapshotResult =
 
 export type TournamentTvHeartbeatResult =
   | "refreshed"
+  | "unauthorized"
   | "lease-lost"
   | "expired"
   | "revoked";
@@ -182,6 +184,7 @@ export interface TournamentTvRepository {
 
   publishSnapshot(
     streamId: string,
+    ownerTokenHash: string,
     publisherLeaseTokenHash: string,
     snapshot: TournamentTvSnapshotPayload,
     now: number,
@@ -189,6 +192,7 @@ export interface TournamentTvRepository {
 
   heartbeat(
     streamId: string,
+    ownerTokenHash: string,
     publisherLeaseTokenHash: string,
     now: number,
   ): Promise<TournamentTvHeartbeatResult>;
