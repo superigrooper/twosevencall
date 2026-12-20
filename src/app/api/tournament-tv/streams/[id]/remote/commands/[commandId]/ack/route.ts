@@ -15,7 +15,10 @@ import {
   unauthorizedResponse,
   unavailableStreamResponse,
 } from "@/lib/tournamentTvHttp";
-import { tournamentTvRemoteCommandAckSchema } from "@/lib/tournamentTvRemote";
+import {
+  tournamentTvRemoteCommandAckSchema,
+  tournamentTvRemoteCommandIdSchema,
+} from "@/lib/tournamentTvRemote";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,6 +32,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
   const { id, commandId } = await context.params;
   if (!isValidTournamentTvStreamId(id)) return invalidStreamIdResponse();
+  if (!tournamentTvRemoteCommandIdSchema.safeParse(commandId).success) {
+    return tournamentTvError(
+      "invalid_remote_command_id",
+      "Идентификатор команды имеет неверный формат.",
+      400,
+    );
+  }
 
   const ownerTokenHash = getTournamentTvOwnerTokenHash(request, id);
   const publisherLeaseTokenHash = readPublisherLeaseHash(request);
