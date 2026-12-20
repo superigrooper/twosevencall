@@ -28,8 +28,14 @@ type TournamentSessionSnapshot = {
   id: string;
   name: string;
   status: string;
-  participants: Array<{ id: string; name: string; status: string }>;
+  participants: Array<{
+    id: string;
+    name: string;
+    status: string;
+    currentStack: number;
+  }>;
   eventTypes: string[];
+  rows: Array<{ duration: number; isBreak: boolean }>;
   timer: {
     currentRowIndex: number;
     secondsRemaining: number;
@@ -53,8 +59,18 @@ async function readTournamentSessionSnapshot(
           id: string;
           name: string;
           status: string;
-          participants: Array<{ id: string; name: string; status: string }>;
+          participants: Array<{
+            id: string;
+            name: string;
+            status: string;
+            currentStack: number;
+          }>;
           events: Array<{ type: string }>;
+          settings: {
+            blindStructure: {
+              rows: Array<{ duration: number; isBreak: boolean }>;
+            };
+          };
           timer: {
             currentRowIndex: number;
             secondsRemaining: number;
@@ -74,6 +90,10 @@ async function readTournamentSessionSnapshot(
       status: session.status,
       participants: session.participants,
       eventTypes: session.events.map((event) => event.type),
+      rows: session.settings.blindStructure.rows.map((row) => ({
+        duration: row.duration,
+        isBreak: row.isBreak,
+      })),
       timer: session.timer,
     };
   }, sessionId);
@@ -522,7 +542,7 @@ test.describe("Восстановление после закрытия брау
     browser,
   }) => {
     const startedAt = new Date("2026-12-18T10:00:00.000Z");
-    const elapsedWhileClosedSeconds = 120;
+    const elapsedWhileClosedSeconds = 16 * 60;
     const firstContext = await browser.newContext();
     let recoveryData: {
       sessionUrl: string;
@@ -542,6 +562,8 @@ test.describe("Восстановление после закрытия брау
       await addPlayer.click();
       await firstPage.getByLabel("Имя нового игрока").fill("Борис");
       await addPlayer.click();
+      await firstPage.getByLabel("Имя нового игрока").fill("Вера");
+      await addPlayer.click();
 
       await firstPage.getByRole("button", { name: /Далее: Блайнды/ }).click();
       await firstPage
@@ -559,6 +581,24 @@ test.describe("Восстановление после закрытия брау
         throw new Error("В URL активного турнира отсутствует id.");
       }
 
+      const participantsPanel = firstPage.getByTestId(
+        "tournament-participants-panel",
+      );
+      const annaRow = participantsPanel
+        .getByTestId("tournament-participant-row")
+        .filter({ hasText: "Анна" });
+      await annaRow.getByRole("button", { name: "Изменить стек Анна" }).click();
+      await firstPage
+        .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
+        .fill("15500");
+      await annaRow.getByRole("button", { name: "Сохранить стек" }).click();
+
+      const borisRow = participantsPanel
+        .getByTestId("tournament-participant-row")
+        .filter({ hasText: "Борис" });
+      await borisRow.getByRole("button", { name: "Выбыл" }).click();
+      await expect(borisRow).toContainText("Выбыл");
+
       const sessionBeforeClose = await readTournamentSessionSnapshot(
         firstPage,
         sessionId,
@@ -567,8 +607,20 @@ test.describe("Восстановление после закрытия брау
       expect(sessionBeforeClose.timer.isPaused).toBe(false);
       expect(
         sessionBeforeClose.participants.map((player) => player.name),
-      ).toEqual(["Анна", "Борис"]);
+      ).toEqual(["Анна", "Борис", "Вера"]);
+      expect(sessionBeforeClose.participants).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            name: "Анна",
+            status: "active",
+            currentStack: 15_500,
+          }),
+          expect.objectContaining({ name: "Борис", status: "eliminated" }),
+          expect.objectContaining({ name: "Вера", status: "active" }),
+        ]),
+      );
       expect(sessionBeforeClose.eventTypes).toContain("tournament-started");
+      expect(sessionBeforeClose.eventTypes).toContain("participant-eliminated");
 
       recoveryData = {
         sessionUrl,
@@ -593,10 +645,20 @@ test.describe("Восстановление после закрытия брау
         (reopenedAt.getTime() - sessionBeforeClose.timer.updatedAt) / 1000,
       ),
     );
-    const expectedSecondsRemaining = Math.max(
-      0,
-      sessionBeforeClose.timer.secondsRemaining - elapsedSinceLastSaveSeconds,
-    );
+    let expectedCurrentRowIndex = sessionBeforeClose.timer.currentRowIndex;
+    let expectedSecondsRemaining =
+      sessionBeforeClose.timer.secondsRemaining - elapsedSinceLastSaveSeconds;
+
+    while (
+      expectedSecondsRemaining <= 0 &&
+      expectedCurrentRowIndex < sessionBeforeClose.rows.length - 1
+    ) {
+      expectedCurrentRowIndex += 1;
+      expectedSecondsRemaining +=
+        sessionBeforeClose.rows[expectedCurrentRowIndex].duration * 60;
+    }
+
+    if (expectedSecondsRemaining <= 0) expectedSecondsRemaining = 0;
     const reopenedContext = await browser.newContext({ storageState });
     try {
       const reopenedPage = await reopenedContext.newPage();
@@ -607,9 +669,12 @@ test.describe("Восстановление после закрытия брау
       await reopenedPage.goto(sessionUrl);
 
       await expect(reopenedPage.getByTestId("timer-card")).toBeVisible();
+      await expect(reopenedPage.getByTestId("timer-level")).toContainText(
+        "Уровень 2",
+      );
       await expect(
         reopenedPage.getByTestId("tournament-participants-panel"),
-      ).toContainText("2 зарегистрировано");
+      ).toContainText("3 зарегистрировано");
 
       const reopenedSession = await readTournamentSessionSnapshot(
         reopenedPage,
@@ -622,9 +687,9 @@ test.describe("Восстановление после закрытия брау
         participants: sessionBeforeClose.participants,
         eventTypes: sessionBeforeClose.eventTypes,
         timer: {
-          currentRowIndex: sessionBeforeClose.timer.currentRowIndex,
+          currentRowIndex: expectedCurrentRowIndex,
           secondsRemaining: expectedSecondsRemaining,
-          isPaused: false,
+          isPaused: expectedSecondsRemaining === 0,
         },
       });
       await expect
