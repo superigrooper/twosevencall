@@ -2,6 +2,7 @@ import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 
 const STREAM_ID = "S".repeat(32);
 const VIEWER_TOKEN = "V".repeat(43);
+const OWNER_TOKEN = "O".repeat(43);
 const PUBLISHER_LEASE_TOKEN = "L".repeat(43);
 const STREAM_PATH = "/api/tournament-tv/streams";
 
@@ -46,6 +47,18 @@ async function setupTournament(page: Page) {
   await expect(page.getByTestId("tournament-tv-publisher")).toBeVisible();
 }
 
+function hasCookie(
+  request: import("@playwright/test").Request,
+  name: string,
+  value: string,
+): boolean {
+  return (
+    request.headers().cookie
+      ?.split(";")
+      .some((part) => part.trim() === `${name}=${value}`) ?? false
+  );
+}
+
 function createServerEnvelope(payload: SnapshotPayload, revision: number) {
   const publishedAt = Date.now();
   return {
@@ -69,10 +82,15 @@ async function mockTournamentTvApi(
     latestPayload: SnapshotPayload | null;
     revision: number;
     stopped: boolean;
-    viewerClaimed: boolean;
     claimUnavailableOnce: boolean;
     viewerUnavailable: boolean;
     heartbeatUnauthorizedOnce: boolean;
+    activeLeaseToken: string | null;
+    leaseRequests: number;
+    heartbeatRequests: number;
+    snapshotRequests: number;
+    viewerGetRequests: number;
+    viewerClaimRequests: number;
   },
 ) {
   await context.route(`**${STREAM_PATH}**`, async (route) => {
@@ -85,8 +103,12 @@ async function mockTournamentTvApi(
       state.latestPayload = request.postDataJSON() as SnapshotPayload;
       state.revision = 1;
       state.stopped = false;
+      state.activeLeaseToken = PUBLISHER_LEASE_TOKEN;
       await route.fulfill({
         status: 201,
+        headers: {
+          "Set-Cookie": `tv_owner_${STREAM_ID}=${OWNER_TOKEN}; Path=${STREAM_PATH}/${STREAM_ID}; HttpOnly; SameSite=Strict; Max-Age=900`,
+        },
         contentType: "application/json",
         body: JSON.stringify({
           streamId: STREAM_ID,
@@ -99,6 +121,7 @@ async function mockTournamentTvApi(
     }
 
     if (pathname === `${STREAM_PATH}/${STREAM_ID}/claim` && method === "POST") {
+      state.viewerClaimRequests += 1;
       const body = request.postDataJSON() as { viewerToken?: string };
       if (state.claimUnavailableOnce) {
         state.claimUnavailableOnce = false;
@@ -109,12 +132,19 @@ async function mockTournamentTvApi(
         });
         return;
       }
-      state.viewerClaimed = body.viewerToken === VIEWER_TOKEN;
+      const isValidViewerToken = body.viewerToken === VIEWER_TOKEN;
       await route.fulfill({
-        status: state.viewerClaimed ? 200 : 401,
+        status: isValidViewerToken ? 200 : 401,
+        ...(isValidViewerToken
+          ? {
+              headers: {
+                "Set-Cookie": `tv_viewer_${STREAM_ID}=${VIEWER_TOKEN}; Path=${STREAM_PATH}/${STREAM_ID}; HttpOnly; SameSite=Strict; Max-Age=900`,
+              },
+            }
+          : {}),
         contentType: "application/json",
         body: JSON.stringify(
-          state.viewerClaimed
+          isValidViewerToken
             ? { status: "claimed" }
             : { error: "unauthorized" },
         ),
@@ -123,6 +153,22 @@ async function mockTournamentTvApi(
     }
 
     if (pathname === `${STREAM_PATH}/${STREAM_ID}/lease` && method === "POST") {
+      state.leaseRequests += 1;
+      const body = request.postDataJSON() as {
+        publisherLeaseToken?: string;
+      };
+      if (
+        !hasCookie(request, `tv_owner_${STREAM_ID}`, OWNER_TOKEN) ||
+        typeof body.publisherLeaseToken !== "string"
+      ) {
+        await route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "unauthorized" }),
+        });
+        return;
+      }
+      state.activeLeaseToken = body.publisherLeaseToken;
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -135,6 +181,7 @@ async function mockTournamentTvApi(
       pathname === `${STREAM_PATH}/${STREAM_ID}/heartbeat` &&
       method === "POST"
     ) {
+      state.heartbeatRequests += 1;
       if (state.heartbeatUnauthorizedOnce) {
         state.heartbeatUnauthorizedOnce = false;
         await route.fulfill({
@@ -144,6 +191,26 @@ async function mockTournamentTvApi(
             error: "unauthorized",
             message: "Недостаточно прав для выполнения операции.",
           }),
+        });
+        return;
+      }
+
+      if (!hasCookie(request, `tv_owner_${STREAM_ID}`, OWNER_TOKEN)) {
+        await route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "unauthorized" }),
+        });
+        return;
+      }
+      if (
+        request.headers()["x-tournament-tv-publisher-lease"] !==
+        state.activeLeaseToken
+      ) {
+        await route.fulfill({
+          status: 423,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "publisher_lease_busy" }),
         });
         return;
       }
@@ -163,6 +230,26 @@ async function mockTournamentTvApi(
       pathname === `${STREAM_PATH}/${STREAM_ID}/snapshot` &&
       method === "PUT"
     ) {
+      state.snapshotRequests += 1;
+      if (!hasCookie(request, `tv_owner_${STREAM_ID}`, OWNER_TOKEN)) {
+        await route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "unauthorized" }),
+        });
+        return;
+      }
+      if (
+        request.headers()["x-tournament-tv-publisher-lease"] !==
+        state.activeLeaseToken
+      ) {
+        await route.fulfill({
+          status: 423,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "publisher_lease_busy" }),
+        });
+        return;
+      }
       state.latestPayload = request.postDataJSON() as SnapshotPayload;
       state.revision += 1;
       await route.fulfill({
@@ -183,6 +270,7 @@ async function mockTournamentTvApi(
     }
 
     if (pathname === `${STREAM_PATH}/${STREAM_ID}` && method === "GET") {
+      state.viewerGetRequests += 1;
       if (state.stopped) {
         await route.fulfill({
           status: 410,
@@ -204,7 +292,10 @@ async function mockTournamentTvApi(
         return;
       }
 
-      if (!state.viewerClaimed || !state.latestPayload) {
+      if (
+        !hasCookie(request, `tv_viewer_${STREAM_ID}`, VIEWER_TOKEN) ||
+        !state.latestPayload
+      ) {
         await route.fulfill({
           status: 401,
           contentType: "application/json",
@@ -240,10 +331,15 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       latestPayload: null as SnapshotPayload | null,
       revision: 0,
       stopped: false,
-      viewerClaimed: false,
       claimUnavailableOnce: true,
       viewerUnavailable: false,
       heartbeatUnauthorizedOnce: false,
+      activeLeaseToken: null,
+      leaseRequests: 0,
+      heartbeatRequests: 0,
+      snapshotRequests: 0,
+      viewerGetRequests: 0,
+      viewerClaimRequests: 0,
     };
 
     await mockTournamentTvApi(managerContext, apiState);
@@ -375,6 +471,145 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
     }
   });
 
+  test("восстанавливает publisher и ТВ-зрителя после закрытия браузерных контекстов", async ({
+    browser,
+  }) => {
+    const apiState = {
+      latestPayload: null as SnapshotPayload | null,
+      revision: 0,
+      stopped: false,
+      claimUnavailableOnce: false,
+      viewerUnavailable: false,
+      heartbeatUnauthorizedOnce: false,
+      activeLeaseToken: null as string | null,
+      leaseRequests: 0,
+      heartbeatRequests: 0,
+      snapshotRequests: 0,
+      viewerGetRequests: 0,
+      viewerClaimRequests: 0,
+    };
+    let managerContext: BrowserContext | null = await browser.newContext();
+    let viewerContext: BrowserContext | null = await browser.newContext();
+    let reopenedManagerContext: BrowserContext | null = null;
+    let reopenedViewerContext: BrowserContext | null = null;
+
+    try {
+      const managerPage = await managerContext.newPage();
+      const viewerPage = await viewerContext.newPage();
+      await mockTournamentTvApi(managerContext, apiState);
+      await mockTournamentTvApi(viewerContext, apiState);
+
+      await setupTournament(managerPage);
+      await managerPage
+        .getByRole("button", { name: "Включить ТВ-трансляцию" })
+        .click();
+
+      const shareInput = managerPage.getByTestId("tournament-tv-share-url");
+      await expect(shareInput).toBeVisible();
+      await expect(
+        managerPage.getByTestId("tournament-tv-publisher-status"),
+      ).toHaveText("Трансляция работает");
+      const shareUrl = await shareInput.inputValue();
+      const sessionUrl = managerPage.url();
+
+      await viewerPage.goto(shareUrl);
+      await expect(viewerPage.getByTestId("tournament-tv-name")).toHaveText(
+        "ТВ-турнир",
+      );
+      await expect(
+        viewerPage.getByTestId("tournament-tv-live-status"),
+      ).toHaveText("В эфире");
+      const viewerUrl = viewerPage.url();
+      expect(new URL(viewerUrl).hash).toBe("");
+
+      const managerStorageState = await managerContext.storageState();
+      const viewerStorageState = await viewerContext.storageState();
+      const leaseRequestsBeforeClose = apiState.leaseRequests;
+      const snapshotRequestsBeforeClose = apiState.snapshotRequests;
+      const heartbeatRequestsBeforeClose = apiState.heartbeatRequests;
+      const viewerClaimsBeforeClose = apiState.viewerClaimRequests;
+      const viewerGetsBeforeClose = apiState.viewerGetRequests;
+
+      await managerContext.close();
+      managerContext = null;
+      await viewerContext.close();
+      viewerContext = null;
+
+      reopenedManagerContext = await browser.newContext({
+        storageState: managerStorageState,
+      });
+      reopenedViewerContext = await browser.newContext({
+        storageState: viewerStorageState,
+      });
+      await mockTournamentTvApi(reopenedManagerContext, apiState);
+      await mockTournamentTvApi(reopenedViewerContext, apiState);
+
+      const reopenedManagerPage = await reopenedManagerContext.newPage();
+      await reopenedManagerPage.goto(sessionUrl);
+      await expect(
+        reopenedManagerPage.getByTestId("tournament-tv-publisher-status"),
+      ).toHaveText("Трансляция работает", { timeout: 10_000 });
+      await expect(
+        reopenedManagerPage.getByTestId("tournament-tv-share-url"),
+      ).toHaveValue(shareUrl);
+      await expect
+        .poll(() => apiState.heartbeatRequests)
+        .toBeGreaterThan(heartbeatRequestsBeforeClose);
+      await expect
+        .poll(() => apiState.leaseRequests)
+        .toBeGreaterThan(leaseRequestsBeforeClose);
+      await expect
+        .poll(() => apiState.snapshotRequests)
+        .toBeGreaterThan(snapshotRequestsBeforeClose);
+      expect(apiState.activeLeaseToken).not.toBe(PUBLISHER_LEASE_TOKEN);
+
+      const reopenedViewerPage = await reopenedViewerContext.newPage();
+      await reopenedViewerPage.goto(viewerUrl);
+      await expect(
+        reopenedViewerPage.getByTestId("tournament-tv-name"),
+      ).toHaveText("ТВ-турнир");
+      await expect(
+        reopenedViewerPage.getByTestId("tournament-tv-live-status"),
+      ).toHaveText("В эфире");
+      await expect
+        .poll(() => apiState.viewerGetRequests)
+        .toBeGreaterThan(viewerGetsBeforeClose);
+      expect(apiState.viewerClaimRequests).toBe(viewerClaimsBeforeClose);
+      expect(new URL(reopenedViewerPage.url()).hash).toBe("");
+
+      const participants = reopenedManagerPage.getByTestId(
+        "tournament-participants-panel",
+      );
+      const annaRow = participants
+        .getByTestId("tournament-participant-row")
+        .filter({ hasText: "Анна" });
+      await annaRow.getByRole("button", { name: "Изменить стек Анна" }).click();
+      await reopenedManagerPage
+        .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
+        .fill("17700");
+      await annaRow.getByRole("button", { name: "Сохранить стек" }).click();
+
+      await expect
+        .poll(
+          () =>
+            apiState.latestPayload?.participants.find(
+              (participant) => participant.displayName === "Анна",
+            )?.stack,
+          { timeout: 10_000 },
+        )
+        .toBe(17_700);
+      const annaOnTv = reopenedViewerPage
+        .getByTestId("tournament-tv-participant")
+        .filter({ hasText: "Анна" });
+      await expect(annaOnTv).toContainText(/17\s?700/, { timeout: 10_000 });
+    } finally {
+      if (managerContext) await managerContext.close();
+      if (viewerContext) await viewerContext.close();
+      if (reopenedManagerContext) await reopenedManagerContext.close();
+      if (reopenedViewerContext) await reopenedViewerContext.close();
+    }
+  });
+
   test("сбрасывает сохранённое подключение после истечения сессии организатора", async ({
     browser,
   }) => {
@@ -384,10 +619,15 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       latestPayload: null as SnapshotPayload | null,
       revision: 0,
       stopped: false,
-      viewerClaimed: false,
       claimUnavailableOnce: false,
       viewerUnavailable: false,
       heartbeatUnauthorizedOnce: true,
+      activeLeaseToken: null,
+      leaseRequests: 0,
+      heartbeatRequests: 0,
+      snapshotRequests: 0,
+      viewerGetRequests: 0,
+      viewerClaimRequests: 0,
     };
 
     await mockTournamentTvApi(context, apiState);
