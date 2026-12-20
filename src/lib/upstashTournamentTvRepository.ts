@@ -277,6 +277,13 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
     redis.call("SET", KEYS[1], cjson.encode(stream), "EX", ARGV[3])
     redis.call("EXPIRE", KEYS[2], ARGV[4])
     redis.call("EXPIRE", KEYS[3], ARGV[5])
+
+    local pendingCommandIds = redis.call("LRANGE", KEYS[3], 0, -1)
+    for _, commandId in ipairs(pendingCommandIds) do
+      redis.call("EXPIRE", ARGV[6] .. commandId, ARGV[5])
+      redis.call("EXPIRE", ARGV[6] .. commandId .. ":status", ARGV[5])
+    end
+
     return "refreshed"
   `,
   revokeStream: `
@@ -298,6 +305,12 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
     stream.updatedAt = tonumber(ARGV[2])
 
     redis.call("SET", KEYS[1], cjson.encode(stream), "EX", ARGV[3])
+
+    local pendingCommandIds = redis.call("LRANGE", KEYS[4], 0, -1)
+    for _, commandId in ipairs(pendingCommandIds) do
+      redis.call("DEL", ARGV[4] .. commandId, ARGV[4] .. commandId .. ":status")
+    end
+
     redis.call("DEL", KEYS[2], KEYS[3], KEYS[4])
     return "revoked"
   `,
@@ -770,6 +783,7 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
       TOURNAMENT_TV_STREAM_TTL_SECONDS,
       TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS,
       TOURNAMENT_TV_STREAM_TTL_SECONDS,
+      `${streamKey(streamId, this.keyPrefix)}:remote:command:`,
     ]);
 
     return parseScriptResult<TournamentTvHeartbeatResult>(result, [
@@ -1088,6 +1102,7 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
       ownerTokenHash,
       now,
       TOURNAMENT_TV_STREAM_TTL_SECONDS,
+      `${streamKey(streamId, this.keyPrefix)}:remote:command:`,
     ]);
 
     return parseScriptResult<RevokeTournamentTvStreamResult>(result, [
