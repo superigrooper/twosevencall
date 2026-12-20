@@ -165,7 +165,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
     ).resolves.toEqual({ status: "revoked" });
     await expect(
       repository.heartbeat(streamId, leaseHash, heartbeatAt + 2_000),
-    ).resolves.toBe("revoked");
+    ).resolves.toBe("lease-lost");
   });
 
   it("enforces the rate limit atomically under concurrent requests", async () => {
