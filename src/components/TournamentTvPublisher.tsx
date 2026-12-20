@@ -4,8 +4,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
-import { projectTournamentTvSnapshot } from "@/lib/tournamentTvSnapshot";
 import { tournamentTvRemoteCommandEnvelopeSchema } from "@/lib/tournamentTvRemote";
+import { projectTournamentTvSnapshot } from "@/lib/tournamentTvSnapshot";
 import { useTournamentStore } from "@/store/useTournamentStore";
 import type { TournamentSession } from "@/types/tournament";
 
