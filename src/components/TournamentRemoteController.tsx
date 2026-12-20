@@ -651,8 +651,6 @@ export default function TournamentRemoteController({
     }
   }, [participants, selectedParticipantId]);
 
-  const pendingCommandId = pendingCommandRequest?.commandId;
-
   useEffect(() => {
     const pending = pendingCommandRequest;
     if (!pending) return;
