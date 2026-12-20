@@ -840,8 +840,7 @@ export default function TournamentRemoteController({
     if (
       status !== "active" ||
       isReleasing ||
-      isSending ||
-      commandNotice?.status === "pending"
+      isSending
     ) {
       return;
     }
@@ -884,6 +883,8 @@ export default function TournamentRemoteController({
         // The server already released the lease; session storage is only a local recovery aid.
       }
 
+      const pendingCommandWillContinue =
+        commandNotice?.status === "pending";
       setStatus("released");
       setManagerOnline(false);
       setSnapshot(null);
@@ -891,7 +892,9 @@ export default function TournamentRemoteController({
       setMessage(
         body.status === "already-released"
           ? "Управление уже было освобождено. Можно подключить другое устройство."
-          : "Управление освобождено. Теперь можно подключить другое устройство.",
+          : pendingCommandWillContinue
+            ? "Управление освобождено. Ранее отправленная команда остаётся в очереди и может выполниться после восстановления связи с компьютером."
+            : "Управление освобождено. Теперь можно подключить другое устройство.",
       );
     } catch {
       setStatus("offline");
@@ -1297,11 +1300,7 @@ export default function TournamentRemoteController({
             <AppButton
               variant="secondary"
               className="w-full"
-              disabled={
-                isReleasing ||
-                isSending ||
-                commandNotice?.status === "pending"
-              }
+              disabled={isReleasing || isSending}
               onClick={() => void releaseRemoteControl()}
             >
               {isReleasing ? "Освобождаем пульт…" : "Освободить пульт"}
