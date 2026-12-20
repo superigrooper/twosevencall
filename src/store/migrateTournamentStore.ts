@@ -551,31 +551,26 @@ function normalizeProcessedRemoteCommands(
 
   return value
     .flatMap((item) => {
+      if (!isRecord(item)) return [];
+
+      const { commandId, status, message: rawMessage, processedAt } = item;
       if (
-        !isRecord(item) ||
-        typeof item.commandId !== "string" ||
-        !/^[A-Za-z0-9_-]{16,64}$/.test(item.commandId) ||
-        (item.status !== "applied" && item.status !== "rejected") ||
-        !isFiniteNumber(item.processedAt) ||
-        item.processedAt < 0
+        typeof commandId !== "string" ||
+        !/^[A-Za-z0-9_-]{16,64}$/.test(commandId) ||
+        (status !== "applied" && status !== "rejected") ||
+        !isFiniteNumber(processedAt) ||
+        processedAt < 0
       ) {
         return [];
       }
 
       const message =
-        item.message === null ||
-        (typeof item.message === "string" && item.message.length <= 180)
-          ? item.message
+        rawMessage === null ||
+        (typeof rawMessage === "string" && rawMessage.length <= 180)
+          ? rawMessage
           : null;
 
-      return [
-        {
-          commandId: item.commandId,
-          status: item.status,
-          message,
-          processedAt: item.processedAt,
-        },
-      ];
+      return [{ commandId, status, message, processedAt }];
     })
     .slice(-MAX_PROCESSED_REMOTE_COMMANDS);
 }
