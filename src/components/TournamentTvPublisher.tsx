@@ -163,6 +163,7 @@ export default function TournamentTvPublisher({
   const publishingRef = useRef(false);
   const heartbeatInFlightRef = useRef(false);
   const remotePollInFlightRef = useRef(false);
+  const remoteCommandAckInFlightRef = useRef(false);
   const sendHeartbeatRef = useRef<() => Promise<void>>(async () => {});
   const pollRemoteCommandsRef = useRef<() => Promise<void>>(async () => {});
   const flushPendingSnapshotRef = useRef<() => Promise<void>>(async () => {});
@@ -351,7 +352,7 @@ export default function TournamentTvPublisher({
   };
 
   const pollRemoteCommands = async () => {
-    if (remotePollInFlightRef.current || session.status !== "running") return;
+    if (remotePollInFlightRef.current) return;
 
     const current = connectionRef.current;
     if (
@@ -410,6 +411,7 @@ export default function TournamentTvPublisher({
           tournamentTvRemoteCommandEnvelopeSchema.safeParse(rawCommand);
         if (!parsed.success) continue;
 
+        remoteCommandAckInFlightRef.current = true;
         const application = useTournamentStore
           .getState()
           .applyRemoteCommand(
@@ -442,8 +444,10 @@ export default function TournamentTvPublisher({
         } catch {
           // The command remains queued. A later poll will read its durable result
           // from the local tournament ledger and retry only the acknowledgement.
+          remoteCommandAckInFlightRef.current = false;
           continue;
         }
+        remoteCommandAckInFlightRef.current = false;
 
         if (acknowledgement.status === 401) {
           handleOwnerAuthorizationLost(current.streamId);
@@ -453,7 +457,17 @@ export default function TournamentTvPublisher({
           clearConnection("Трансляция остановлена или срок её действия истёк.");
           return;
         }
-        if (acknowledgement.status === 423) return;
+        if (acknowledgement.status === 423 || !acknowledgement.ok) return;
+
+        const latestSession = useTournamentStore
+          .getState()
+          .sessions.find((item) => item.id === session.id);
+        if (latestSession?.status === "completed") {
+          // Keep the stream alive until Redis has durably accepted the result.
+          // Otherwise revocation could delete the final command before its ack.
+          void revokeStreamRef.current(false);
+          return;
+        }
       }
     } catch {
       // A missed poll is harmless; the command remains available in Redis.
@@ -777,6 +791,7 @@ export default function TournamentTvPublisher({
 
   useEffect(() => {
     if (session.status === "completed" && connection?.streamId) {
+      if (remoteCommandAckInFlightRef.current) return;
       void revokeStreamRef.current(false);
     }
   }, [session.status, connection?.streamId]);
