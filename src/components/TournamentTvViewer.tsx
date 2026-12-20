@@ -484,9 +484,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                   className="mt-4 text-[clamp(0.7rem,1.1vw,1.25rem)] font-bold uppercase tracking-[0.12em] text-amber-300"
                 >
                   {currentLevel?.isBreak ? (
-                    <>
-                      Перерыв · {currentLevel.durationMinutes} мин
-                    </>
+                    <>Перерыв · {currentLevel.durationMinutes} мин</>
                   ) : currentLevel?.ante === null ||
                     currentLevel?.ante === undefined ? (
                     "Без анте"
@@ -572,7 +570,8 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                   data-testid="tournament-tv-players-count"
                   className="mt-1 text-xl font-bold text-white tabular-nums sm:text-2xl"
                 >
-                  {snapshot.stats.activePlayers}/{snapshot.stats.registeredPlayers}
+                  {snapshot.stats.activePlayers}/
+                  {snapshot.stats.registeredPlayers}
                 </p>
               </div>
               <div
@@ -601,7 +600,8 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                   Выбыли
                 </p>
                 <p className="mt-1 text-xl font-bold text-white tabular-nums sm:text-2xl">
-                  {snapshot.stats.registeredPlayers - snapshot.stats.activePlayers}
+                  {snapshot.stats.registeredPlayers -
+                    snapshot.stats.activePlayers}
                 </p>
               </div>
             </div>
