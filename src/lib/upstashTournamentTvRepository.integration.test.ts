@@ -83,7 +83,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
     const viewerHash = createTokenHash(`${runId}:viewer`);
     const leaseHash = createTokenHash(`${runId}:lease`);
     const remoteHash = createTokenHash(`${runId}:remote`);
-    const remoteSessionHash = createTokenHash(`${runId}:remote-session`);
+    let remoteSessionHash = createTokenHash(`${runId}:remote-session`);
     const remoteCommandId = randomUUID().replaceAll("-", "");
     const now = Date.now();
     const streamKey = `${keyPrefix}:stream:${streamId}`;
@@ -179,9 +179,30 @@ integrationDescribe("Tournament TV Redis integration", () => {
       },
     });
 
+    const firstRemoteSessionHash = remoteSessionHash;
+    await expect(
+      repository.claimRemoteControl(streamId, remoteHash, firstRemoteSessionHash),
+    ).resolves.toBe("acquired");
+    await expect(
+      repository.heartbeatRemoteControl(streamId, firstRemoteSessionHash),
+    ).resolves.toBe("refreshed");
+    await expect(
+      repository.releaseRemoteControl(streamId, firstRemoteSessionHash),
+    ).resolves.toBe("released");
+    await expect(
+      repository.heartbeatRemoteControl(streamId, firstRemoteSessionHash),
+    ).resolves.toBe("lease-lost");
+
+    remoteSessionHash = createTokenHash(`${runId}:replacement-remote-session`);
     await expect(
       repository.claimRemoteControl(streamId, remoteHash, remoteSessionHash),
     ).resolves.toBe("acquired");
+    await expect(
+      repository.releaseRemoteControl(streamId, firstRemoteSessionHash),
+    ).resolves.toBe("lease-lost");
+    await expect(
+      repository.heartbeatRemoteControl(streamId, remoteSessionHash),
+    ).resolves.toBe("refreshed");
     await expect(
       repository.claimRemoteControl(
         streamId,
@@ -189,9 +210,6 @@ integrationDescribe("Tournament TV Redis integration", () => {
         createTokenHash("another-remote-session"),
       ),
     ).resolves.toBe("busy");
-    await expect(
-      repository.heartbeatRemoteControl(streamId, remoteSessionHash),
-    ).resolves.toBe("refreshed");
 
     const remoteCommand = {
       commandId: remoteCommandId,
@@ -291,6 +309,21 @@ integrationDescribe("Tournament TV Redis integration", () => {
       repository.getPendingRemoteCommands(streamId, ownerHash, leaseHash),
     ).resolves.toMatchObject({ status: "active", commands: [] });
 
+    const releasedRemoteSessionHash = remoteSessionHash;
+    await expect(
+      repository.releaseRemoteControl(streamId, releasedRemoteSessionHash),
+    ).resolves.toBe("released");
+    await expect(
+      repository.heartbeatRemoteControl(streamId, releasedRemoteSessionHash),
+    ).resolves.toBe("lease-lost");
+
+    const finalRemoteSessionHash = createTokenHash(
+      `${runId}:final-remote-session`,
+    );
+    await expect(
+      repository.claimRemoteControl(streamId, remoteHash, finalRemoteSessionHash),
+    ).resolves.toBe("acquired");
+
     const remoteLeaseTtl = Number(
       await redis.sendCommand(["TTL", remoteLeaseKey]),
     );
@@ -314,7 +347,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
       repository.heartbeat(streamId, leaseHash, heartbeatAt + 2_000),
     ).resolves.toBe("lease-lost");
     await expect(
-      repository.heartbeatRemoteControl(streamId, remoteSessionHash),
+      repository.heartbeatRemoteControl(streamId, finalRemoteSessionHash),
     ).resolves.toBe("revoked");
   });
 
