@@ -75,7 +75,10 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
       return;
     }
 
-    if (request.method() === "POST" && path === `${basePath}/remote/heartbeat`) {
+    if (
+      request.method() === "POST" &&
+      path === `${basePath}/remote/heartbeat`
+    ) {
       await route.fulfill({ json: { status: "connected" } });
       return;
     }
