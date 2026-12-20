@@ -167,6 +167,19 @@ export interface TournamentTemplate {
 }
 
 /** A concrete tournament, including its players, ledger, timer and event history. */
+export interface ProcessedTournamentRemoteCommand {
+  commandId: string;
+  status: "applied" | "rejected";
+  message: string | null;
+  processedAt: number;
+}
+
+export interface TournamentRemoteCommandApplicationResult {
+  status: "applied" | "rejected";
+  message: string | null;
+  duplicate: boolean;
+}
+
 export interface TournamentSession {
   format: "raise-up-tournament-session";
   schemaVersion: 1;
@@ -178,6 +191,8 @@ export interface TournamentSession {
   participants: TournamentParticipant[];
   timer: TournamentTimerState;
   events: TournamentEvent[];
+  /** Durable idempotency ledger for commands received from the mobile remote. */
+  processedRemoteCommands?: ProcessedTournamentRemoteCommand[];
   createdAt: number;
   updatedAt: number;
   startedAt: number | null;
@@ -247,6 +262,12 @@ export interface TournamentStore {
   setActiveSession: (sessionId: string | null) => void;
 
   startTournament: (sessionId: string, now?: number) => string[];
+  applyRemoteCommand: (
+    sessionId: string,
+    commandId: string,
+    command: import("@/lib/tournamentTvRemote").TournamentTvRemoteCommand,
+    now?: number,
+  ) => TournamentRemoteCommandApplicationResult;
   registerLateParticipant: (
     sessionId: string,
     name: string,
