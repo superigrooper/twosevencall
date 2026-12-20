@@ -101,6 +101,9 @@ async function mockTournamentTvApi(
     remoteControlConnected?: boolean;
     remotePollFailure?: "http" | "network" | null;
     events?: string[];
+    simulatePublisherLeaseRecoveryRace?: boolean;
+    leaseMismatchRequests?: number;
+    recoveryLeaseToken?: string | null;
   },
 ) {
   await context.route(`**${STREAM_PATH}**`, async (route) => {
@@ -179,7 +182,21 @@ async function mockTournamentTvApi(
         });
         return;
       }
+      if (
+        state.simulatePublisherLeaseRecoveryRace &&
+        state.recoveryLeaseToken
+      ) {
+        await route.fulfill({
+          status: 423,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "publisher_lease_busy" }),
+        });
+        return;
+      }
       state.activeLeaseToken = body.publisherLeaseToken;
+      if (state.simulatePublisherLeaseRecoveryRace) {
+        state.recoveryLeaseToken = body.publisherLeaseToken;
+      }
       await route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -218,6 +235,10 @@ async function mockTournamentTvApi(
         request.headers()["x-tournament-tv-publisher-lease"] !==
         state.activeLeaseToken
       ) {
+        if (state.simulatePublisherLeaseRecoveryRace) {
+          state.leaseMismatchRequests = (state.leaseMismatchRequests ?? 0) + 1;
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
         await route.fulfill({
           status: 423,
           contentType: "application/json",
@@ -366,6 +387,10 @@ async function mockTournamentTvApi(
         request.headers()["x-tournament-tv-publisher-lease"] !==
         state.activeLeaseToken
       ) {
+        if (state.simulatePublisherLeaseRecoveryRace) {
+          state.leaseMismatchRequests = (state.leaseMismatchRequests ?? 0) + 1;
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
         await route.fulfill({
           status: 423,
           contentType: "application/json",
@@ -872,6 +897,69 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
     } finally {
       await context.close();
     }
+  });
+
+  test("не теряет publisher lease при параллельном восстановлении из heartbeat и snapshot", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date("2026-12-20T12:00:00.000Z") });
+    const apiState = {
+      latestPayload: null as SnapshotPayload | null,
+      revision: 0,
+      stopped: false,
+      claimUnavailableOnce: false,
+      viewerUnavailable: false,
+      heartbeatUnauthorizedOnce: false,
+      activeLeaseToken: null as string | null,
+      leaseRequests: 0,
+      heartbeatRequests: 0,
+      snapshotRequests: 0,
+      viewerGetRequests: 0,
+      viewerClaimRequests: 0,
+      pendingRemoteCommands: [],
+      remoteCommandAcks: {},
+      remoteCommandPollRequests: 0,
+      remoteCommandAckAttempts: {},
+      failRemoteAckOnce: false,
+      simulatePublisherLeaseRecoveryRace: false,
+      leaseMismatchRequests: 0,
+      recoveryLeaseToken: null as string | null,
+    };
+
+    await mockTournamentTvApi(page.context(), apiState);
+
+    await setupTournament(page);
+    await page.getByRole("button", { name: "Включить ТВ-трансляцию" }).click();
+
+    await expect(page.getByTestId("tournament-tv-share-url")).toBeVisible();
+    await expect(page.getByTestId("tournament-tv-publisher-status")).toHaveText(
+      "Трансляция работает",
+    );
+
+    await page.clock.fastForward(19_800);
+    apiState.simulatePublisherLeaseRecoveryRace = true;
+    apiState.activeLeaseToken = "expired-publisher-lease";
+
+    const leaseRequestsBeforeRecovery = apiState.leaseRequests;
+    await page
+      .getByRole("button", { name: "Следующий уровень", exact: true })
+      .click();
+    await page.clock.fastForward(200);
+
+    await expect
+      .poll(() => apiState.leaseMismatchRequests, { timeout: 10_000 })
+      .toBe(2);
+    await expect(page.getByTestId("tournament-tv-publisher-status")).toHaveText(
+      "Трансляция работает",
+      { timeout: 10_000 },
+    );
+    await expect
+      .poll(() => apiState.leaseRequests, { timeout: 10_000 })
+      .toBe(leaseRequestsBeforeRecovery + 1);
+    await expect.poll(() => apiState.revision, { timeout: 10_000 }).toBe(2);
+
+    expect(apiState.activeLeaseToken).toBe(apiState.recoveryLeaseToken);
+    expect(apiState.activeLeaseToken).not.toBe("expired-publisher-lease");
   });
 
   test("подтверждает финальное выбытие до остановки трансляции", async ({
