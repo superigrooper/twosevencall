@@ -134,7 +134,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
         wrongOwnerHash,
         leaseHash,
         updatedSnapshot,
-        publishedAt
+        publishedAt,
       ),
     ).resolves.toEqual({ status: "unauthorized" });
     await expect(
@@ -142,7 +142,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
         streamId,
         wrongOwnerHash,
         leaseHash,
-        publishedAt
+        publishedAt,
       ),
     ).resolves.toBe("unauthorized");
 
@@ -151,7 +151,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
       ownerHash,
       leaseHash,
       updatedSnapshot,
-      publishedAt
+      publishedAt,
     );
 
     expect(publishResult.status).toBe("published");
@@ -175,7 +175,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
         ownerHash,
         leaseHash,
         updatedSnapshot,
-        publishedAt + 1_000
+        publishedAt + 1_000,
       ),
     ).resolves.toEqual({ status: "stale" });
 
@@ -185,7 +185,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
         streamId,
         ownerHash,
         leaseHash,
-        heartbeatAt
+        heartbeatAt,
       ),
     ).resolves.toBe("refreshed");
 
@@ -278,7 +278,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
         streamId,
         ownerHash,
         leaseHash,
-        heartbeatAt + 1_500
+        heartbeatAt + 1_500,
       ),
     ).resolves.toBe("refreshed");
 
@@ -395,7 +395,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
         streamId,
         ownerHash,
         leaseHash,
-        heartbeatAt + 2_000
+        heartbeatAt + 2_000,
       ),
     ).resolves.toBe("lease-lost");
     await expect(
