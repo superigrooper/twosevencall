@@ -9,6 +9,7 @@ import type {
   TournamentEntry,
   TournamentEvent,
   TournamentParticipant,
+  ProcessedTournamentRemoteCommand,
   TournamentSession,
   TournamentSettings,
   TournamentStore,
@@ -32,6 +33,7 @@ const MAX_SESSIONS = 100;
 const MAX_PARTICIPANTS = 500;
 const MAX_ENTRIES_PER_PARTICIPANT = 500;
 const MAX_EVENTS_PER_SESSION = 20_000;
+const MAX_PROCESSED_REMOTE_COMMANDS = 10_000;
 const MAX_BLIND_ROWS = 200;
 
 function isRecord(value: unknown): value is JsonRecord {
@@ -542,6 +544,43 @@ function normalizeIcmSettlement(
   };
 }
 
+
+function normalizeProcessedRemoteCommands(
+  value: unknown,
+): ProcessedTournamentRemoteCommand[] {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .flatMap((item) => {
+      if (
+        !isRecord(item) ||
+        typeof item.commandId !== "string" ||
+        !/^[A-Za-z0-9_-]{16,64}$/.test(item.commandId) ||
+        (item.status !== "applied" && item.status !== "rejected") ||
+        !isFiniteNumber(item.processedAt) ||
+        item.processedAt < 0
+      ) {
+        return [];
+      }
+
+      const message =
+        item.message === null ||
+        (typeof item.message === "string" && item.message.length <= 180)
+          ? item.message
+          : null;
+
+      return [
+        {
+          commandId: item.commandId,
+          status: item.status,
+          message,
+          processedAt: item.processedAt,
+        },
+      ];
+    })
+    .slice(-MAX_PROCESSED_REMOTE_COMMANDS);
+}
+
 function normalizeSession(value: unknown): TournamentSession | null {
   if (
     !isRecord(value) ||
@@ -590,6 +629,9 @@ function normalizeSession(value: unknown): TournamentSession | null {
     value.icmSettlement === undefined
       ? undefined
       : normalizeIcmSettlement(value.icmSettlement, participants);
+  const processedRemoteCommands = normalizeProcessedRemoteCommands(
+    value.processedRemoteCommands,
+  );
 
   return {
     format: "raise-up-tournament-session",
@@ -602,6 +644,7 @@ function normalizeSession(value: unknown): TournamentSession | null {
     participants,
     timer: value.status === "completed" ? { ...timer, isPaused: true } : timer,
     events,
+    processedRemoteCommands,
     createdAt: value.createdAt,
     updatedAt: value.updatedAt,
     startedAt: value.startedAt,
@@ -615,7 +658,7 @@ export default function migrateTournamentStore(
   version: number,
 ): PersistedTournamentState {
   if (
-    (version !== 1 && version !== 2 && version !== 3) ||
+    (version !== 1 && version !== 2 && version !== 3 && version !== 4) ||
     !isRecord(persistedState)
   ) {
     return { templates: [], sessions: [], activeSessionId: null };
