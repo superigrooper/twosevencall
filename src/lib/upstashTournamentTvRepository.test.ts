@@ -291,12 +291,7 @@ describe("UpstashTournamentTvRepository", () => {
     const repository = new UpstashTournamentTvRepository(client);
 
     await expect(
-      repository.heartbeat(
-        streamId,
-        ownerHash,
-        leaseHash,
-        now + 20_000,
-      ),
+      repository.heartbeat(streamId, ownerHash, leaseHash, now + 20_000),
     ).resolves.toBe("refreshed");
 
     expect(calls[0][1]).toBe(TOURNAMENT_TV_REDIS_SCRIPTS.heartbeat);
