@@ -358,6 +358,7 @@ describe("UpstashTournamentTvRepository", () => {
     expect(calls[0]).toContain(JSON.stringify(remoteCommand));
     expect(String(calls[0][1])).toContain('redis.call("LLEN", KEYS[3])');
     expect(String(calls[0][1])).toContain('redis.call("RPUSH", KEYS[3]');
+    expect(String(calls[0][1])).toContain('redis.call("EXISTS", KEYS[5])');
   });
 
   it("maps duplicate and full remote command queues without losing their status", async () => {
