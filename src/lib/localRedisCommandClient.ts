@@ -15,10 +15,8 @@ export interface LocalRedisConnection {
   sendCommand(args: string[]): Promise<unknown>;
 }
 
-type NodeRedisClient = ReturnType<typeof createClient>;
-
 const runtimeGlobal = globalThis as typeof globalThis & {
-  __tournamentTvLocalRedisClient?: NodeRedisClient;
+  __tournamentTvLocalRedisClient?: LocalRedisConnection;
 };
 
 const connectionPromises = new WeakMap<
@@ -50,7 +48,7 @@ function resolveLocalRedisUrl(): string {
   return url.toString();
 }
 
-function getLocalRedisClient(): NodeRedisClient {
+function getLocalRedisClient(): LocalRedisConnection {
   if (runtimeGlobal.__tournamentTvLocalRedisClient) {
     return runtimeGlobal.__tournamentTvLocalRedisClient;
   }
