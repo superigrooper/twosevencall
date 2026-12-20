@@ -240,6 +240,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
     ).resolves.toMatchObject({
       status: "active",
       commands: [remoteCommand],
+      remoteConnected: true,
     });
 
     // The manager heartbeat extends pending payload and status TTLs along with the queue.
@@ -320,6 +321,12 @@ integrationDescribe("Tournament TV Redis integration", () => {
     await expect(
       repository.heartbeatRemoteControl(streamId, releasedRemoteSessionHash),
     ).resolves.toBe("lease-lost");
+    await expect(
+      repository.getPendingRemoteCommands(streamId, ownerHash, leaseHash),
+    ).resolves.toMatchObject({
+      status: "active",
+      remoteConnected: false,
+    });
 
     const finalRemoteSessionHash = createTokenHash(
       `${runId}:final-remote-session`,

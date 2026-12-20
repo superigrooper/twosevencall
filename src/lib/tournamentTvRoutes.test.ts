@@ -113,6 +113,7 @@ function makeRepository() {
     getPendingRemoteCommands: vi.fn().mockResolvedValue({
       status: "active",
       commands: [],
+      remoteConnected: false,
     }),
     acknowledgeRemoteCommand: vi.fn().mockResolvedValue("acknowledged"),
   } as unknown as typeof repository;
@@ -321,6 +322,7 @@ describe("Tournament TV HTTP routes", () => {
   it("allows only the active publisher to poll pending remote commands", async () => {
     repository.getPendingRemoteCommands.mockResolvedValueOnce({
       status: "active",
+      remoteConnected: true,
       commands: [
         {
           commandId: REMOTE_COMMAND_ID,
@@ -346,6 +348,7 @@ describe("Tournament TV HTTP routes", () => {
     );
     await expect(response.json()).resolves.toMatchObject({
       commands: [{ commandId: REMOTE_COMMAND_ID }],
+      remoteConnected: true,
     });
   });
 
