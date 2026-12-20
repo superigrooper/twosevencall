@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  tournamentTvRemoteCommandEnvelopeSchema,
+  tournamentTvRemoteCommandStatusSchema,
+} from "@/lib/tournamentTvRemote";
+import {
   createTournamentTvServerSnapshot,
   TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS,
   TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
@@ -7,10 +11,6 @@ import {
   tournamentTvStoredStreamSchema,
 } from "@/lib/tournamentTvRepository";
 import { tournamentTvSnapshotPayloadSchema } from "@/lib/tournamentTvSnapshot";
-import {
-  tournamentTvRemoteCommandEnvelopeSchema,
-  tournamentTvRemoteCommandStatusSchema,
-} from "@/lib/tournamentTvRemote";
 import type {
   UpstashRedisCommandPart,
   UpstashRedisRestClient,
@@ -292,12 +292,15 @@ describe("UpstashTournamentTvRepository", () => {
     expect(calls[0][8]).toBe(TOURNAMENT_TV_STREAM_TTL_SECONDS);
     expect(calls[0][9]).toBe(TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS);
     expect(calls[0][10]).toBe(TOURNAMENT_TV_STREAM_TTL_SECONDS);
-    expect(calls[0][11]).toBe(`twosevencall:tv:v1:stream:${streamId}:remote:command:`);
+    expect(calls[0][11]).toBe(
+      `twosevencall:tv:v1:stream:${streamId}:remote:command:`,
+    );
     expect(String(calls[0][1])).toContain('redis.call("EXPIRE", KEYS[2]');
     expect(String(calls[0][1])).toContain('redis.call("EXPIRE", KEYS[3]');
-    expect(String(calls[0][1])).toContain('redis.call("EXPIRE", ARGV[6] .. commandId');
+    expect(String(calls[0][1])).toContain(
+      'redis.call("EXPIRE", ARGV[6] .. commandId',
+    );
   });
-
 
   it("claims a single remote-control lease using the remote capability", async () => {
     const { client, calls } = createRedisStub(() => "acquired");
@@ -307,9 +310,7 @@ describe("UpstashTournamentTvRepository", () => {
       repository.claimRemoteControl(streamId, remoteHash, remoteSessionHash),
     ).resolves.toBe("acquired");
 
-    expect(calls[0][1]).toBe(
-      TOURNAMENT_TV_REDIS_SCRIPTS.claimRemoteControl,
-    );
+    expect(calls[0][1]).toBe(TOURNAMENT_TV_REDIS_SCRIPTS.claimRemoteControl);
     expect(calls[0][2]).toBe(2);
     expect(calls[0]).toContain(remoteHash);
     expect(calls[0]).toContain(remoteSessionHash);
@@ -345,9 +346,7 @@ describe("UpstashTournamentTvRepository", () => {
       ),
     ).resolves.toBe("queued");
 
-    expect(calls[0][1]).toBe(
-      TOURNAMENT_TV_REDIS_SCRIPTS.enqueueRemoteCommand,
-    );
+    expect(calls[0][1]).toBe(TOURNAMENT_TV_REDIS_SCRIPTS.enqueueRemoteCommand);
     expect(calls[0][2]).toBe(5);
     expect(calls[0][3]).toBe(`twosevencall:tv:v1:stream:${streamId}`);
     expect(calls[0][4]).toBe(
@@ -366,7 +365,13 @@ describe("UpstashTournamentTvRepository", () => {
   });
 
   it("maps duplicate and full remote command queues without losing their status", async () => {
-    for (const result of ["duplicate", "queue-full", "unauthorized", "expired", "revoked"] as const) {
+    for (const result of [
+      "duplicate",
+      "queue-full",
+      "unauthorized",
+      "expired",
+      "revoked",
+    ] as const) {
       const { client } = createRedisStub(() => result);
       const repository = new UpstashTournamentTvRepository(client);
 
