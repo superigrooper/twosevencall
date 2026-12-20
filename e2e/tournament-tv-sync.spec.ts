@@ -816,6 +816,11 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       snapshotRequests: 0,
       viewerGetRequests: 0,
       viewerClaimRequests: 0,
+      pendingRemoteCommands: [],
+      remoteCommandAcks: {},
+      remoteCommandPollRequests: 0,
+      remoteCommandAckAttempts: {},
+      failRemoteAckOnce: false,
     };
     let managerContext: BrowserContext | null = await browser.newContext();
     let viewerContext: BrowserContext | null = await browser.newContext();
@@ -1045,6 +1050,11 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       snapshotRequests: 0,
       viewerGetRequests: 0,
       viewerClaimRequests: 0,
+      pendingRemoteCommands: [],
+      remoteCommandAcks: {},
+      remoteCommandPollRequests: 0,
+      remoteCommandAckAttempts: {},
+      failRemoteAckOnce: false,
     };
 
     await mockTournamentTvApi(context, apiState);
