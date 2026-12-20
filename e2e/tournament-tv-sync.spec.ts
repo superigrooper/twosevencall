@@ -3,6 +3,7 @@ import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 const STREAM_ID = "S".repeat(32);
 const VIEWER_TOKEN = "V".repeat(43);
 const OWNER_TOKEN = "O".repeat(43);
+const REMOTE_TOKEN = "R".repeat(43);
 const PUBLISHER_LEASE_TOKEN = "L".repeat(43);
 const STREAM_PATH = "/api/tournament-tv/streams";
 
@@ -92,6 +93,11 @@ async function mockTournamentTvApi(
     snapshotRequests: number;
     viewerGetRequests: number;
     viewerClaimRequests: number;
+    pendingRemoteCommands: unknown[];
+    remoteCommandAcks: Record<string, { status: string; message?: string }>;
+    remoteCommandPollRequests: number;
+    remoteCommandAckAttempts: Record<string, number>;
+    failRemoteAckOnce: boolean;
   },
 ) {
   await context.route(`**${STREAM_PATH}**`, async (route) => {
@@ -115,6 +121,7 @@ async function mockTournamentTvApi(
           streamId: STREAM_ID,
           viewerToken: VIEWER_TOKEN,
           publisherLeaseToken: PUBLISHER_LEASE_TOKEN,
+          remoteToken: REMOTE_TOKEN,
           expiresInSeconds: 900,
         }),
       });
@@ -223,6 +230,85 @@ async function mockTournamentTvApi(
           status: "refreshed",
           lastHeartbeatAt: Date.now(),
         }),
+      });
+      return;
+    }
+
+    if (
+      pathname === `${STREAM_PATH}/${STREAM_ID}/remote/commands` &&
+      method === "GET"
+    ) {
+      state.remoteCommandPollRequests += 1;
+      if (
+        !hasCookie(request, `tv_owner_${STREAM_ID}`, OWNER_TOKEN) ||
+        request.headers()["x-tournament-tv-publisher-lease"] !==
+          state.activeLeaseToken
+      ) {
+        await route.fulfill({
+          status: 423,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "publisher_lease_lost" }),
+        });
+        return;
+      }
+
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ commands: state.pendingRemoteCommands }),
+      });
+      return;
+    }
+
+    const remoteAckPrefix = `${STREAM_PATH}/${STREAM_ID}/remote/commands/`;
+    if (
+      method === "POST" &&
+      pathname.startsWith(remoteAckPrefix) &&
+      pathname.endsWith("/ack")
+    ) {
+      const commandId = pathname.slice(remoteAckPrefix.length, -"/ack".length);
+      state.remoteCommandAckAttempts[commandId] =
+        (state.remoteCommandAckAttempts[commandId] ?? 0) + 1;
+
+      if (
+        !hasCookie(request, `tv_owner_${STREAM_ID}`, OWNER_TOKEN) ||
+        request.headers()["x-tournament-tv-publisher-lease"] !==
+          state.activeLeaseToken
+      ) {
+        await route.fulfill({
+          status: 423,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "publisher_lease_lost" }),
+        });
+        return;
+      }
+
+      if (state.failRemoteAckOnce) {
+        state.failRemoteAckOnce = false;
+        await route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "service_unavailable" }),
+        });
+        return;
+      }
+
+      const body = request.postDataJSON() as {
+        status: "applied" | "rejected";
+        message?: string;
+      };
+      state.remoteCommandAcks[commandId] = body;
+      state.pendingRemoteCommands = state.pendingRemoteCommands.filter(
+        (item) =>
+          typeof item !== "object" ||
+          item === null ||
+          !("commandId" in item) ||
+          item.commandId !== commandId,
+      );
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ status: "acknowledged" }),
       });
       return;
     }
@@ -341,6 +427,11 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       snapshotRequests: 0,
       viewerGetRequests: 0,
       viewerClaimRequests: 0,
+      pendingRemoteCommands: [],
+      remoteCommandAcks: {},
+      remoteCommandPollRequests: 0,
+      remoteCommandAckAttempts: {},
+      failRemoteAckOnce: false,
     };
 
     await mockTournamentTvApi(managerContext, apiState);
@@ -488,6 +579,11 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       snapshotRequests: 0,
       viewerGetRequests: 0,
       viewerClaimRequests: 0,
+      pendingRemoteCommands: [],
+      remoteCommandAcks: {},
+      remoteCommandPollRequests: 0,
+      remoteCommandAckAttempts: {},
+      failRemoteAckOnce: false,
     };
     let managerContext: BrowserContext | null = await browser.newContext();
     let viewerContext: BrowserContext | null = await browser.newContext();
@@ -525,6 +621,13 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
 
       const managerStorageState = await managerContext.storageState();
       const viewerStorageState = await viewerContext.storageState();
+      const managerStreamIdentity = managerStorageState.origins
+        .flatMap((origin) => origin.localStorage)
+        .find((entry) => entry.name.startsWith("twosevencall:tv-stream:v1:"));
+      expect(managerStreamIdentity).toBeDefined();
+      expect(JSON.parse(managerStreamIdentity?.value ?? "{}").remoteToken).toBe(
+        REMOTE_TOKEN,
+      );
       const leaseRequestsBeforeClose = apiState.leaseRequests;
       const snapshotRequestsBeforeClose = apiState.snapshotRequests;
       const heartbeatRequestsBeforeClose = apiState.heartbeatRequests;
@@ -611,6 +714,92 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
     }
   });
 
+  test("применяет удалённую команду один раз и повторяет только подтверждение", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const apiState = {
+      latestPayload: null as SnapshotPayload | null,
+      revision: 0,
+      stopped: false,
+      claimUnavailableOnce: false,
+      viewerUnavailable: false,
+      heartbeatUnauthorizedOnce: false,
+      activeLeaseToken: null as string | null,
+      leaseRequests: 0,
+      heartbeatRequests: 0,
+      snapshotRequests: 0,
+      viewerGetRequests: 0,
+      viewerClaimRequests: 0,
+      pendingRemoteCommands: [] as unknown[],
+      remoteCommandAcks: {} as Record<
+        string,
+        { status: string; message?: string }
+      >,
+      remoteCommandPollRequests: 0,
+      remoteCommandAckAttempts: {} as Record<string, number>,
+      failRemoteAckOnce: false,
+    };
+
+    await mockTournamentTvApi(context, apiState);
+
+    try {
+      await setupTournament(page);
+      await page
+        .getByRole("button", { name: "Включить ТВ-трансляцию" })
+        .click();
+
+      await expect(page.getByTestId("tournament-tv-share-url")).toBeVisible();
+      await expect
+        .poll(() => apiState.latestPayload?.participants.length)
+        .toBe(2);
+
+      const participantId = apiState.latestPayload?.participants[0].id;
+      expect(participantId).toBeTruthy();
+
+      const commandId = "remote-manager-stack-command-001";
+      apiState.pendingRemoteCommands.push({
+        commandId,
+        createdAt: Date.now(),
+        command: {
+          type: "participant.set-stack",
+          participantId,
+          stack: 23_400,
+        },
+      });
+      apiState.failRemoteAckOnce = true;
+
+      await expect
+        .poll(
+          () =>
+            apiState.latestPayload?.participants.find(
+              (participant) => participant.id === participantId,
+            )?.stack,
+          { timeout: 10_000 },
+        )
+        .toBe(23_400);
+
+      await expect
+        .poll(() => apiState.remoteCommandAckAttempts[commandId] ?? 0, {
+          timeout: 10_000,
+        })
+        .toBeGreaterThanOrEqual(2);
+      await expect
+        .poll(() => apiState.remoteCommandAcks[commandId]?.status, {
+          timeout: 10_000,
+        })
+        .toBe("applied");
+      expect(apiState.pendingRemoteCommands).toEqual([]);
+
+      const annaRow = page
+        .getByTestId("tournament-participant-row")
+        .filter({ hasText: "Анна" });
+      await expect(annaRow).toContainText(/23\s?400/);
+    } finally {
+      await context.close();
+    }
+  });
   test("сбрасывает сохранённое подключение после истечения сессии организатора", async ({
     browser,
   }) => {
@@ -629,6 +818,11 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       snapshotRequests: 0,
       viewerGetRequests: 0,
       viewerClaimRequests: 0,
+      pendingRemoteCommands: [],
+      remoteCommandAcks: {},
+      remoteCommandPollRequests: 0,
+      remoteCommandAckAttempts: {},
+      failRemoteAckOnce: false,
     };
 
     await mockTournamentTvApi(context, apiState);

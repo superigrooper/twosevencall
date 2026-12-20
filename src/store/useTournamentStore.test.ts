@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { calculateTournamentPrizePool } from "@/lib/tournamentModel";
+import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
 import { useTournamentStore } from "@/store/useTournamentStore";
 import type { TournamentConfig, TournamentRow } from "@/types/poker";
 import type { TournamentSettings } from "@/types/tournament";
@@ -435,6 +436,186 @@ describe("useTournamentStore — running tournament", () => {
         .getState()
         .registerLateParticipant(sessionId, "Григорий", NOW + 3),
     ).toBeNull();
+  });
+
+  it("applies a remote rebuy once and returns the stored result on redelivery", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const participant =
+      useTournamentStore.getState().sessions[0].participants[0];
+    const command: TournamentTvRemoteCommand = {
+      type: "participant.rebuy",
+      participantId: participant.id,
+    };
+
+    const first = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-rebuy-001",
+        command,
+        NOW + 1,
+      );
+    const duplicate = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-rebuy-001",
+        command,
+        NOW + 2,
+      );
+
+    const session = useTournamentStore.getState().sessions[0];
+    const updatedParticipant = session.participants.find(
+      (item) => item.id === participant.id,
+    );
+
+    expect(first).toEqual({
+      status: "applied",
+      message: null,
+      duplicate: false,
+    });
+    expect(duplicate).toEqual({
+      status: "applied",
+      message: null,
+      duplicate: true,
+    });
+    expect(updatedParticipant?.entries).toHaveLength(2);
+    expect(updatedParticipant?.entries[1].kind).toBe("rebuy");
+    expect(updatedParticipant?.currentStack).toBe(20_000);
+    expect(
+      session.events.filter((event) => event.type === "rebuy-purchased"),
+    ).toHaveLength(1);
+    expect(session.processedRemoteCommands).toEqual([
+      {
+        commandId: "remote-command-rebuy-001",
+        status: "applied",
+        message: null,
+        processedAt: NOW + 1,
+      },
+    ]);
+  });
+
+  it("persists rejected remote commands so a retry cannot change its outcome", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const participant =
+      useTournamentStore.getState().sessions[0].participants[0];
+    const command: TournamentTvRemoteCommand = {
+      type: "participant.addon",
+      participantId: participant.id,
+    };
+
+    const first = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-addon-001",
+        command,
+        NOW + 1,
+      );
+    const duplicate = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-addon-001",
+        command,
+        NOW + 2,
+      );
+
+    const session = useTournamentStore.getState().sessions[0];
+    expect(first).toMatchObject({
+      status: "rejected",
+      message: "Аддон для этого игрока сейчас недоступен.",
+      duplicate: false,
+    });
+    expect(duplicate).toEqual({ ...first, duplicate: true });
+    expect(session.participants[0].entries).toHaveLength(1);
+    expect(session.processedRemoteCommands).toHaveLength(1);
+    expect(session.processedRemoteCommands?.[0].status).toBe("rejected");
+  });
+
+  it("applies remote timer commands using absolute blind-row indices", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+
+    const selected = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-level-001",
+        { type: "timer.set-level", rowIndex: 2 },
+        NOW + 1,
+      );
+    expect(selected.status).toBe("applied");
+    expect(useTournamentStore.getState().sessions[0].timer).toEqual({
+      currentRowIndex: 2,
+      secondsRemaining: 600,
+      isPaused: false,
+      updatedAt: NOW + 1,
+    });
+
+    const paused = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-pause-001",
+        { type: "timer.pause" },
+        NOW + 2,
+      );
+    expect(paused.status).toBe("applied");
+    expect(useTournamentStore.getState().sessions[0].timer.isPaused).toBe(true);
+
+    const resumed = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-resume-01",
+        { type: "timer.resume" },
+        NOW + 3,
+      );
+    expect(resumed.status).toBe("applied");
+    expect(useTournamentStore.getState().sessions[0].timer.isPaused).toBe(
+      false,
+    );
+  });
+
+  it("completes the tournament on a remote final elimination and deduplicates it", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const participants = useTournamentStore.getState().sessions[0].participants;
+    const command: TournamentTvRemoteCommand = {
+      type: "participant.eliminate",
+      participantId: participants[0].id,
+    };
+
+    const first = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-final-001",
+        command,
+        NOW + 1,
+      );
+    const duplicate = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-final-001",
+        command,
+        NOW + 2,
+      );
+
+    const session = useTournamentStore.getState().sessions[0];
+    expect(first.status).toBe("applied");
+    expect(duplicate.duplicate).toBe(true);
+    expect(session.status).toBe("completed");
+    expect(session.timer.isPaused).toBe(true);
+    expect(session.participants[0].finishPlace).toBe(2);
+    expect(session.participants[1].finishPlace).toBe(1);
+    expect(
+      session.events.filter((event) => event.type === "participant-eliminated"),
+    ).toHaveLength(1);
   });
 
   it("records elimination order, permits correction, and completes with one player left", () => {

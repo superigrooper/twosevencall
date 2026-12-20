@@ -4,7 +4,9 @@ import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
+import { tournamentTvRemoteCommandEnvelopeSchema } from "@/lib/tournamentTvRemote";
 import { projectTournamentTvSnapshot } from "@/lib/tournamentTvSnapshot";
+import { useTournamentStore } from "@/store/useTournamentStore";
 import type { TournamentSession } from "@/types/tournament";
 
 const STORAGE_PREFIX = "twosevencall:tv-publisher:v1:";
@@ -21,6 +23,7 @@ interface PublisherConnection {
   streamId: string;
   publisherLeaseToken: string;
   viewerToken: string;
+  remoteToken: string | null;
   status: PublisherStatus;
 }
 
@@ -28,11 +31,13 @@ interface StoredPublisherConnection {
   streamId: string;
   publisherLeaseToken: string;
   viewerToken: string;
+  remoteToken?: string;
 }
 
 interface StoredStreamIdentity {
   streamId: string;
   viewerToken: string;
+  remoteToken?: string;
 }
 
 interface PendingSnapshot {
@@ -52,7 +57,10 @@ function isStoredPublisherConnection(
     typeof candidate.publisherLeaseToken === "string" &&
     /^[A-Za-z0-9_-]{43}$/.test(candidate.publisherLeaseToken) &&
     typeof candidate.viewerToken === "string" &&
-    /^[A-Za-z0-9_-]{43}$/.test(candidate.viewerToken)
+    /^[A-Za-z0-9_-]{43}$/.test(candidate.viewerToken) &&
+    (candidate.remoteToken === undefined ||
+      (typeof candidate.remoteToken === "string" &&
+        /^[A-Za-z0-9_-]{43}$/.test(candidate.remoteToken)))
   );
 }
 
@@ -64,7 +72,10 @@ function isStoredStreamIdentity(value: unknown): value is StoredStreamIdentity {
     typeof candidate.streamId === "string" &&
     /^[A-Za-z0-9_-]{32}$/.test(candidate.streamId) &&
     typeof candidate.viewerToken === "string" &&
-    /^[A-Za-z0-9_-]{43}$/.test(candidate.viewerToken)
+    /^[A-Za-z0-9_-]{43}$/.test(candidate.viewerToken) &&
+    (candidate.remoteToken === undefined ||
+      (typeof candidate.remoteToken === "string" &&
+        /^[A-Za-z0-9_-]{43}$/.test(candidate.remoteToken)))
   );
 }
 
@@ -142,7 +153,9 @@ export default function TournamentTvPublisher({
   const pendingSnapshotRef = useRef<PendingSnapshot | null>(null);
   const publishingRef = useRef(false);
   const heartbeatInFlightRef = useRef(false);
+  const remotePollInFlightRef = useRef(false);
   const sendHeartbeatRef = useRef<() => Promise<void>>(async () => {});
+  const pollRemoteCommandsRef = useRef<() => Promise<void>>(async () => {});
   const flushPendingSnapshotRef = useRef<() => Promise<void>>(async () => {});
   const revokeStreamRef = useRef<(showNotice?: boolean) => Promise<void>>(
     async () => {},
@@ -162,6 +175,7 @@ export default function TournamentTvPublisher({
         streamId: next.streamId,
         publisherLeaseToken: next.publisherLeaseToken,
         viewerToken: next.viewerToken,
+        ...(next.remoteToken ? { remoteToken: next.remoteToken } : {}),
       };
       window.sessionStorage.setItem(
         storageKeyRef.current,
@@ -170,6 +184,7 @@ export default function TournamentTvPublisher({
       const identity: StoredStreamIdentity = {
         streamId: next.streamId,
         viewerToken: next.viewerToken,
+        ...(next.remoteToken ? { remoteToken: next.remoteToken } : {}),
       };
       window.localStorage.setItem(
         identityStorageKeyRef.current,
@@ -325,6 +340,105 @@ export default function TournamentTvPublisher({
     }
   };
 
+  const pollRemoteCommands = async () => {
+    if (remotePollInFlightRef.current || session.status !== "running") return;
+
+    const current = connectionRef.current;
+    if (
+      !current ||
+      current.status === "offline" ||
+      current.status === "busy" ||
+      current.status === "expired"
+    ) {
+      return;
+    }
+
+    remotePollInFlightRef.current = true;
+    try {
+      const response = await fetch(
+        `/api/tournament-tv/streams/${current.streamId}/remote/commands`,
+        {
+          method: "GET",
+          headers: {
+            [PUBLISHER_LEASE_HEADER]: current.publisherLeaseToken,
+          },
+          cache: "no-store",
+          credentials: "same-origin",
+        },
+      );
+      const body = await getResponseBody(response);
+
+      if (response.status === 401) {
+        handleOwnerAuthorizationLost(current.streamId);
+        return;
+      }
+      if (response.status === 410) {
+        clearConnection("Трансляция остановлена или срок её действия истёк.");
+        return;
+      }
+      if (!response.ok || !Array.isArray(body.commands)) return;
+
+      for (const rawCommand of body.commands) {
+        if (connectionRef.current?.streamId !== current.streamId) return;
+
+        const parsed =
+          tournamentTvRemoteCommandEnvelopeSchema.safeParse(rawCommand);
+        if (!parsed.success) continue;
+
+        const application = useTournamentStore
+          .getState()
+          .applyRemoteCommand(
+            session.id,
+            parsed.data.commandId,
+            parsed.data.command,
+            Date.now(),
+          );
+
+        let acknowledgement: Response;
+        try {
+          acknowledgement = await fetch(
+            `/api/tournament-tv/streams/${current.streamId}/remote/commands/${parsed.data.commandId}/ack`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                [PUBLISHER_LEASE_HEADER]: current.publisherLeaseToken,
+              },
+              body: JSON.stringify({
+                status: application.status,
+                ...(application.message
+                  ? { message: application.message }
+                  : {}),
+              }),
+              cache: "no-store",
+              credentials: "same-origin",
+            },
+          );
+        } catch {
+          // The command remains queued. A later poll will read its durable result
+          // from the local tournament ledger and retry only the acknowledgement.
+          continue;
+        }
+
+        if (acknowledgement.status === 401) {
+          handleOwnerAuthorizationLost(current.streamId);
+          return;
+        }
+        if (acknowledgement.status === 410) {
+          clearConnection("Трансляция остановлена или срок её действия истёк.");
+          return;
+        }
+        if (acknowledgement.status === 423) return;
+      }
+    } catch {
+      // A missed poll is harmless; the command remains available in Redis.
+    } finally {
+      remotePollInFlightRef.current = false;
+    }
+  };
+
+  pollRemoteCommandsRef.current = pollRemoteCommands;
+
   const sendSnapshot = async (pending: PendingSnapshot) => {
     let current = connectionRef.current;
     if (!current || current.status === "busy" || current.status === "expired") {
@@ -418,6 +532,7 @@ export default function TournamentTvPublisher({
         if (isStoredPublisherConnection(parsed)) {
           const restored: PublisherConnection = {
             ...parsed,
+            remoteToken: parsed.remoteToken ?? null,
             status: "connecting",
           };
           connectionRef.current = restored;
@@ -437,6 +552,7 @@ export default function TournamentTvPublisher({
 
       const restored: PublisherConnection = {
         ...shared,
+        remoteToken: shared.remoteToken ?? null,
         publisherLeaseToken: createPublisherLeaseToken(),
         status: "connecting",
       };
@@ -448,6 +564,9 @@ export default function TournamentTvPublisher({
           streamId: restored.streamId,
           publisherLeaseToken: restored.publisherLeaseToken,
           viewerToken: restored.viewerToken,
+          ...(restored.remoteToken
+            ? { remoteToken: restored.remoteToken }
+            : {}),
         }),
       );
     } catch {
@@ -465,6 +584,17 @@ export default function TournamentTvPublisher({
     const interval = window.setInterval(() => {
       void sendHeartbeatRef.current();
     }, 20_000);
+
+    return () => window.clearInterval(interval);
+  }, [connection?.streamId]);
+
+  useEffect(() => {
+    if (!connection?.streamId) return;
+
+    void pollRemoteCommandsRef.current();
+    const interval = window.setInterval(() => {
+      void pollRemoteCommandsRef.current();
+    }, 1_200);
 
     return () => window.clearInterval(interval);
   }, [connection?.streamId]);
@@ -544,7 +674,9 @@ export default function TournamentTvPublisher({
       if (
         typeof body.streamId !== "string" ||
         typeof body.viewerToken !== "string" ||
-        typeof body.publisherLeaseToken !== "string"
+        typeof body.publisherLeaseToken !== "string" ||
+        typeof body.remoteToken !== "string" ||
+        !/^[A-Za-z0-9_-]{43}$/.test(body.remoteToken)
       ) {
         throw new Error("Сервер вернул неполные данные трансляции.");
       }
@@ -553,6 +685,7 @@ export default function TournamentTvPublisher({
         streamId: body.streamId,
         viewerToken: body.viewerToken,
         publisherLeaseToken: body.publisherLeaseToken,
+        remoteToken: body.remoteToken,
         status: "connecting",
       };
       lastPublishedSessionUpdatedAtRef.current = session.updatedAt;
