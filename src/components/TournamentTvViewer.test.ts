@@ -146,7 +146,7 @@ describe("TournamentTvViewer initial connection", () => {
     expect(
       screen
         .getByTestId("tournament-tv-average-stack")
-        .textContent?.replace(/\\s/g, ""),
+        .textContent?.replace(/\s/g, ""),
     ).toBe("25000");
     expect(window.location.hash).toBe("");
     expect(claimRequests).toBe(3);
