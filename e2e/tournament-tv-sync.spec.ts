@@ -266,10 +266,7 @@ async function mockTournamentTvApi(
       pathname.startsWith(remoteAckPrefix) &&
       pathname.endsWith("/ack")
     ) {
-      const commandId = pathname.slice(
-        remoteAckPrefix.length,
-        -"/ack".length,
-      );
+      const commandId = pathname.slice(remoteAckPrefix.length, -"/ack".length);
       state.remoteCommandAckAttempts[commandId] =
         (state.remoteCommandAckAttempts[commandId] ?? 0) + 1;
 
@@ -626,9 +623,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       const viewerStorageState = await viewerContext.storageState();
       const managerStreamIdentity = managerStorageState.origins
         .flatMap((origin) => origin.localStorage)
-        .find((entry) =>
-          entry.name.startsWith("twosevencall:tv-stream:v1:"),
-        );
+        .find((entry) => entry.name.startsWith("twosevencall:tv-stream:v1:"));
       expect(managerStreamIdentity).toBeDefined();
       expect(
         JSON.parse(managerStreamIdentity?.value ?? "{}").remoteToken,
