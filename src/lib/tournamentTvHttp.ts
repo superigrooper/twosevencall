@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import {
-  LocalRedisError,
   createLocalRedisCommandClientFromEnv,
+  LocalRedisError,
 } from "@/lib/localRedisCommandClient";
 import {
   TOURNAMENT_TV_STREAM_TTL_SECONDS,
