@@ -7,6 +7,7 @@ import {
   isValidTournamentTvStreamId,
   logTournamentTvRouteError,
   readTournamentTvCookie,
+  requestHasSameOrigin,
   remoteControlBusyResponse,
   setTournamentTvCookie,
   tournamentTvError,
