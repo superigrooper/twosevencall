@@ -234,7 +234,10 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   ).toHaveCount(0);
   await expect
     .poll(() =>
-      page.evaluate((key) => window.sessionStorage.getItem(key), `twosevencall:tv-remote-session:v1:${streamId}`),
+      page.evaluate(
+        (key) => window.sessionStorage.getItem(key),
+        `twosevencall:tv-remote-session:v1:${streamId}`,
+      ),
     )
     .toBeNull();
 });
