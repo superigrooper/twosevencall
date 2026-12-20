@@ -58,7 +58,8 @@ function getLocalRedisClient(): NodeRedisClient {
   const client = createClient({
     url: resolveLocalRedisUrl(),
     socket: {
-      connectTimeout: 3_000,
+      connectTimeout: 1_500,
+      reconnectStrategy: (retries) => (retries === 0 ? 150 : false),
     },
   });
 
