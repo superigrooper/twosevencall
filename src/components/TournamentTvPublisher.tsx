@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
 import { projectTournamentTvSnapshot } from "@/lib/tournamentTvSnapshot";
+import { useTournamentStore } from "@/store/useTournamentStore";
 import type { TournamentSession } from "@/types/tournament";
 
 const STORAGE_PREFIX = "twosevencall:tv-publisher:v1:";
@@ -21,6 +22,7 @@ interface PublisherConnection {
   streamId: string;
   publisherLeaseToken: string;
   viewerToken: string;
+  remoteToken: string | null;
   status: PublisherStatus;
 }
 
@@ -28,11 +30,13 @@ interface StoredPublisherConnection {
   streamId: string;
   publisherLeaseToken: string;
   viewerToken: string;
+  remoteToken?: string;
 }
 
 interface StoredStreamIdentity {
   streamId: string;
   viewerToken: string;
+  remoteToken?: string;
 }
 
 interface PendingSnapshot {
@@ -52,7 +56,10 @@ function isStoredPublisherConnection(
     typeof candidate.publisherLeaseToken === "string" &&
     /^[A-Za-z0-9_-]{43}$/.test(candidate.publisherLeaseToken) &&
     typeof candidate.viewerToken === "string" &&
-    /^[A-Za-z0-9_-]{43}$/.test(candidate.viewerToken)
+    /^[A-Za-z0-9_-]{43}$/.test(candidate.viewerToken) &&
+    (candidate.remoteToken === undefined ||
+      (typeof candidate.remoteToken === "string" &&
+        /^[A-Za-z0-9_-]{43}$/.test(candidate.remoteToken)))
   );
 }
 
@@ -64,7 +71,10 @@ function isStoredStreamIdentity(value: unknown): value is StoredStreamIdentity {
     typeof candidate.streamId === "string" &&
     /^[A-Za-z0-9_-]{32}$/.test(candidate.streamId) &&
     typeof candidate.viewerToken === "string" &&
-    /^[A-Za-z0-9_-]{43}$/.test(candidate.viewerToken)
+    /^[A-Za-z0-9_-]{43}$/.test(candidate.viewerToken) &&
+    (candidate.remoteToken === undefined ||
+      (typeof candidate.remoteToken === "string" &&
+        /^[A-Za-z0-9_-]{43}$/.test(candidate.remoteToken)))
   );
 }
 
@@ -162,6 +172,7 @@ export default function TournamentTvPublisher({
         streamId: next.streamId,
         publisherLeaseToken: next.publisherLeaseToken,
         viewerToken: next.viewerToken,
+        ...(next.remoteToken ? { remoteToken: next.remoteToken } : {}),
       };
       window.sessionStorage.setItem(
         storageKeyRef.current,
@@ -170,6 +181,7 @@ export default function TournamentTvPublisher({
       const identity: StoredStreamIdentity = {
         streamId: next.streamId,
         viewerToken: next.viewerToken,
+        ...(next.remoteToken ? { remoteToken: next.remoteToken } : {}),
       };
       window.localStorage.setItem(
         identityStorageKeyRef.current,
@@ -418,6 +430,7 @@ export default function TournamentTvPublisher({
         if (isStoredPublisherConnection(parsed)) {
           const restored: PublisherConnection = {
             ...parsed,
+            remoteToken: parsed.remoteToken ?? null,
             status: "connecting",
           };
           connectionRef.current = restored;
@@ -437,6 +450,7 @@ export default function TournamentTvPublisher({
 
       const restored: PublisherConnection = {
         ...shared,
+        remoteToken: shared.remoteToken ?? null,
         publisherLeaseToken: createPublisherLeaseToken(),
         status: "connecting",
       };
@@ -448,6 +462,9 @@ export default function TournamentTvPublisher({
           streamId: restored.streamId,
           publisherLeaseToken: restored.publisherLeaseToken,
           viewerToken: restored.viewerToken,
+          ...(restored.remoteToken
+            ? { remoteToken: restored.remoteToken }
+            : {}),
         }),
       );
     } catch {
@@ -544,7 +561,9 @@ export default function TournamentTvPublisher({
       if (
         typeof body.streamId !== "string" ||
         typeof body.viewerToken !== "string" ||
-        typeof body.publisherLeaseToken !== "string"
+        typeof body.publisherLeaseToken !== "string" ||
+        typeof body.remoteToken !== "string" ||
+        !/^[A-Za-z0-9_-]{43}$/.test(body.remoteToken)
       ) {
         throw new Error("Сервер вернул неполные данные трансляции.");
       }
@@ -553,6 +572,7 @@ export default function TournamentTvPublisher({
         streamId: body.streamId,
         viewerToken: body.viewerToken,
         publisherLeaseToken: body.publisherLeaseToken,
+        remoteToken: body.remoteToken,
         status: "connecting",
       };
       lastPublishedSessionUpdatedAtRef.current = session.updatedAt;
