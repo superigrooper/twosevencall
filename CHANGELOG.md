@@ -7,6 +7,12 @@
 - Добавлен отдельный локальный Redis в Docker для разработки и локального production-запуска; Vercel Preview и Production продолжают использовать Upstash Redis REST API.
 - Локальное хранилище работает через TCP-клиент `@redis/client` и использует постоянный Docker volume.
 
+### Интеграционные проверки
+
+- Добавлены интеграционные тесты, выполняющие Redis Lua-операции против настоящего Redis: жизненный цикл трансляции, publisher lease, публикация снимков, heartbeat, права зрителя, отзыв, TTL и конкурентный rate limit.
+- GitHub Actions запускает эти тесты на отдельном Redis service container вместе с остальным CI; Production Upstash не используется.
+- Для локального запуска доступна команда `TOURNAMENT_TV_REDIS_INTEGRATION_URL=redis://127.0.0.1:6379 pnpm test:tv-redis`.
+
 
 ## 2.6.0 — 18 декабря 2026
 
