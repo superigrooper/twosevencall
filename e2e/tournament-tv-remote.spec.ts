@@ -60,6 +60,7 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   const commandStatusReads = new Map<string, number>();
   let remoteClaimCount = 0;
   let remoteHeartbeatCount = 0;
+  let remoteReleaseCount = 0;
 
   await page.route("**/api/tournament-tv/streams/**", async (route) => {
     const request = route.request();
@@ -82,6 +83,12 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
 
     if (request.method() === "POST" && path === `${basePath}/claim`) {
       await route.fulfill({ json: { status: "claimed" } });
+      return;
+    }
+
+    if (request.method() === "POST" && path === `${basePath}/remote/release`) {
+      remoteReleaseCount += 1;
+      await route.fulfill({ json: { status: "released" } });
       return;
     }
 
@@ -211,4 +218,26 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
     { type: "timer.pause" },
     { type: "participant.rebuy", participantId: "player-1" },
   ]);
+
+  await page.getByRole("button", { name: "Освободить пульт" }).click();
+  await expect(page.getByTestId("tournament-remote-status")).toContainText(
+    "Пульт отключён",
+  );
+  await expect(
+    page.getByText(
+      "Управление освобождено. Теперь можно подключить другое устройство.",
+    ),
+  ).toBeVisible();
+  expect(remoteReleaseCount).toBe(1);
+  await expect(
+    page.getByRole("button", { name: "Освободить пульт" }),
+  ).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (key) => window.sessionStorage.getItem(key),
+        `twosevencall:tv-remote-session:v1:${streamId}`,
+      ),
+    )
+    .toBeNull();
 });

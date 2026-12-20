@@ -114,6 +114,12 @@ export type TournamentTvRemoteLeaseResult =
   | "expired"
   | "revoked";
 
+export type TournamentTvRemoteReleaseResult =
+  | "released"
+  | "lease-lost"
+  | "expired"
+  | "revoked";
+
 export type SubmitTournamentTvRemoteCommandResult =
   | "queued"
   | "duplicate"
@@ -201,6 +207,11 @@ export interface TournamentTvRepository {
     streamId: string,
     remoteSessionTokenHash: string,
   ): Promise<TournamentTvRemoteLeaseResult>;
+
+  releaseRemoteControl(
+    streamId: string,
+    remoteSessionTokenHash: string,
+  ): Promise<TournamentTvRemoteReleaseResult>;
 
   enqueueRemoteCommand(
     streamId: string,

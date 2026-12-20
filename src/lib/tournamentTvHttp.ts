@@ -173,34 +173,28 @@ export function setTournamentTvCookie(
   });
 }
 
+export function clearTournamentTvCookie(
+  response: NextResponse,
+  kind: TournamentTvCapabilityKind,
+  streamId: string,
+): void {
+  response.cookies.set(tournamentTvCookieName(kind, streamId), "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: tournamentTvCookiePath(streamId),
+    maxAge: 0,
+    expires: new Date(0),
+  });
+}
+
 export function clearTournamentTvCookies(
   response: NextResponse,
   streamId: string,
 ): void {
-  const cookieOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict" as const,
-    path: tournamentTvCookiePath(streamId),
-    maxAge: 0,
-    expires: new Date(0),
-  };
-
-  response.cookies.set(
-    tournamentTvCookieName("owner", streamId),
-    "",
-    cookieOptions,
-  );
-  response.cookies.set(
-    tournamentTvCookieName("viewer", streamId),
-    "",
-    cookieOptions,
-  );
-  response.cookies.set(
-    tournamentTvCookieName("remote", streamId),
-    "",
-    cookieOptions,
-  );
+  clearTournamentTvCookie(response, "owner", streamId);
+  clearTournamentTvCookie(response, "viewer", streamId);
+  clearTournamentTvCookie(response, "remote", streamId);
 }
 
 export type ReadJsonBodyResult =
