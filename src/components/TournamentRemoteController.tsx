@@ -72,8 +72,8 @@ function formatTime(seconds: number): string {
   const secondText = String(remaining).padStart(2, "0");
 
   return hours > 0
-    ? hours + ":" + minuteText + ":" + secondText
-    : minuteText + ":" + secondText;
+    ? `${hours}:${minuteText}:${secondText}`
+    : `${minuteText}:${secondText}`;
 }
 
 function getRemoteStatusLabel(status: RemoteStatus): string {
@@ -164,7 +164,7 @@ export default function TournamentRemoteController({
     const claimViewerAccess = async (
       viewerToken: string,
     ): Promise<Response> => {
-      return fetch("/api/tournament-tv/streams/" + streamId + "/claim", {
+      return fetch(`/api/tournament-tv/streams/${streamId}/claim`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ viewerToken }),
@@ -178,7 +178,7 @@ export default function TournamentRemoteController({
       snapshotInFlight = true;
 
       try {
-        let response = await fetch("/api/tournament-tv/streams/" + streamId, {
+        let response = await fetch(`/api/tournament-tv/streams/${streamId}`, {
           method: "GET",
           cache: "no-store",
           credentials: "same-origin",
@@ -204,7 +204,7 @@ export default function TournamentRemoteController({
             }
             return false;
           }
-          response = await fetch("/api/tournament-tv/streams/" + streamId, {
+          response = await fetch(`/api/tournament-tv/streams/${streamId}`, {
             method: "GET",
             cache: "no-store",
             credentials: "same-origin",
@@ -263,14 +263,16 @@ export default function TournamentRemoteController({
           window.history.replaceState(
             window.history.state,
             "",
-            window.location.pathname + window.location.search,
+            `${window.location.pathname}${window.location.search}`,
           );
         }
         return true;
       } catch {
         if (!disposed) {
           setStatus("offline");
-          setMessage("Нет связи с сервером. Проверьте подключение к интернету.");
+          setMessage(
+            "Нет связи с сервером. Проверьте подключение к интернету.",
+          );
           setManagerOnline(false);
         }
         return false;
@@ -284,7 +286,7 @@ export default function TournamentRemoteController({
       heartbeatInFlight = true;
       try {
         const response = await fetch(
-          "/api/tournament-tv/streams/" + streamId + "/remote/heartbeat",
+          `/api/tournament-tv/streams/${streamId}/remote/heartbeat`,
           {
             method: "POST",
             cache: "no-store",
@@ -318,7 +320,10 @@ export default function TournamentRemoteController({
         if (!response.ok) {
           setStatus("offline");
           setMessage(
-            getResponseMessage(body, "Не удалось подтвердить связь с турниром."),
+            getResponseMessage(
+              body,
+              "Не удалось подтвердить связь с турниром.",
+            ),
           );
           return;
         }
@@ -373,7 +378,7 @@ export default function TournamentRemoteController({
         try {
           const claimRemoteAccess = () =>
             fetch(
-              "/api/tournament-tv/streams/" + streamId + "/remote/claim",
+              `/api/tournament-tv/streams/${streamId}/remote/claim`,
               {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -562,7 +567,11 @@ export default function TournamentRemoteController({
       setSelectedParticipantId("");
       return;
     }
-    if (!participants.some((participant) => participant.id === selectedParticipantId)) {
+    if (
+      !participants.some(
+        (participant) => participant.id === selectedParticipantId,
+      )
+    ) {
       const firstActive = participants.find(
         (participant) => participant.status === "active",
       );
@@ -648,10 +657,7 @@ export default function TournamentRemoteController({
             : applied
               ? "Изменение принято."
               : "Компьютер отклонил изменение.";
-        updatePendingNotice(
-          applied ? "applied" : "rejected",
-          resultMessage,
-        );
+        updatePendingNotice(applied ? "applied" : "rejected", resultMessage);
       } catch {
         // Keep the command pending and retry after the next interval.
       } finally {
@@ -791,7 +797,8 @@ export default function TournamentRemoteController({
       setCommandNotice({
         label,
         status: "error",
-        message: "Нет связи с сервером. Проверьте подключение и повторите попытку.",
+        message:
+          "Нет связи с сервером. Проверьте подключение и повторите попытку.",
       });
       return false;
     } finally {
@@ -811,11 +818,7 @@ export default function TournamentRemoteController({
 
   const handleStackUpdate = async () => {
     const stack = Number(stackValue);
-    if (
-      !selectedParticipant ||
-      !Number.isSafeInteger(stack) ||
-      stack < 0
-    ) {
+    if (!selectedParticipant || !Number.isSafeInteger(stack) || stack < 0) {
       setCommandNotice({
         label: "Изменение стека",
         status: "error",
@@ -855,19 +858,19 @@ export default function TournamentRemoteController({
           </div>
           <span
             data-testid="tournament-remote-status"
-            className={"inline-flex min-h-8 items-center rounded-md border px-2.5 text-xs font-semibold " + statusTone}
+            className={`inline-flex min-h-8 items-center rounded-md border px-2.5 text-xs font-semibold ${statusTone}`}
           >
             {getRemoteStatusLabel(status)}
           </span>
         </header>
 
         {message && (
-          <p
-            role="status"
+          <output
+            aria-live="polite"
             className="rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-sm leading-5 text-[var(--ru-color-text-muted)]"
           >
             {message}
-          </p>
+          </output>
         )}
 
         {status === "busy" && (
@@ -917,7 +920,7 @@ export default function TournamentRemoteController({
                     {formatNumber(snapshot.currentLevel.smallBlind)} /{" "}
                     {formatNumber(snapshot.currentLevel.bigBlind)}
                     {snapshot.currentLevel.ante
-                      ? " · анте " + formatNumber(snapshot.currentLevel.ante)
+                      ? ` · анте ${formatNumber(snapshot.currentLevel.ante)}`
                       : ""}
                   </p>
                 )}
@@ -927,7 +930,8 @@ export default function TournamentRemoteController({
                   Игроки в игре
                 </p>
                 <p className="mt-1 text-sm font-semibold tabular-nums">
-                  {snapshot.stats.activePlayers} / {snapshot.stats.registeredPlayers}
+                  {snapshot.stats.activePlayers} /{" "}
+                  {snapshot.stats.registeredPlayers}
                 </p>
                 <p className="text-xs text-[var(--ru-color-text-muted)]">
                   Средний стек: {formatNumber(snapshot.stats.averageStack)}
@@ -961,7 +965,9 @@ export default function TournamentRemoteController({
                   )
                 }
               >
-                {snapshot.timer.isPaused ? "Продолжить таймер" : "Поставить на паузу"}
+                {snapshot.timer.isPaused
+                  ? "Продолжить таймер"
+                  : "Поставить на паузу"}
               </AppButton>
             </section>
 
@@ -969,8 +975,9 @@ export default function TournamentRemoteController({
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold">Уровень блайндов</h2>
                 <span className="text-xs tabular-nums text-[var(--ru-color-text-muted)]">
-                  {typeof currentRowIndex === "number" && typeof levelCount === "number"
-                    ? currentRowIndex + 1 + " / " + levelCount
+                  {typeof currentRowIndex === "number" &&
+                  typeof levelCount === "number"
+                    ? `${currentRowIndex + 1} / ${levelCount}`
                     : "—"}
                 </span>
               </div>
@@ -981,7 +988,10 @@ export default function TournamentRemoteController({
                   disabled={!canControl || !canMoveToPreviousLevel}
                   onClick={() =>
                     void submitCommand(
-                      { type: "timer.set-level", rowIndex: (currentRowIndex ?? 0) - 1 },
+                      {
+                        type: "timer.set-level",
+                        rowIndex: (currentRowIndex ?? 0) - 1,
+                      },
                       "Предыдущий уровень",
                     )
                   }
@@ -994,7 +1004,10 @@ export default function TournamentRemoteController({
                   disabled={!canControl || !canMoveToNextLevel}
                   onClick={() =>
                     void submitCommand(
-                      { type: "timer.set-level", rowIndex: (currentRowIndex ?? 0) + 1 },
+                      {
+                        type: "timer.set-level",
+                        rowIndex: (currentRowIndex ?? 0) + 1,
+                      },
                       "Следующий уровень",
                     )
                   }
@@ -1018,14 +1031,16 @@ export default function TournamentRemoteController({
                     id="tournament-remote-player"
                     data-testid="tournament-remote-player"
                     value={selectedParticipantId}
-                    onChange={(event) => setSelectedParticipantId(event.target.value)}
+                    onChange={(event) =>
+                        setSelectedParticipantId(event.target.value)
+                      }
                     className="mt-1 min-h-11 w-full rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none focus-visible:border-[var(--ru-color-focus)]"
                   >
                     {participants.map((participant) => (
                       <option key={participant.id} value={participant.id}>
                         {participant.displayName} ·{" "}
                         {participant.status === "active"
-                          ? formatNumber(participant.stack) + " фишек"
+                          ? `${formatNumber(participant.stack)} фишек`
                           : "выбыл"}
                       </option>
                     ))}
@@ -1038,7 +1053,9 @@ export default function TournamentRemoteController({
                           {selectedParticipant.displayName}
                         </span>
                         <span className="text-xs text-[var(--ru-color-text-muted)]">
-                          {selectedParticipant.status === "active" ? "В игре" : "Выбыл"}
+                          {selectedParticipant.status === "active"
+                            ? "В игре"
+                            : "Выбыл"}
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
@@ -1061,7 +1078,7 @@ export default function TournamentRemoteController({
                               type: "participant.rebuy",
                               participantId: selectedParticipant.id,
                             },
-                            "Ребай: " + selectedParticipant.displayName,
+                            `Ребай: ${selectedParticipant.displayName}`,
                           );
                         }
                       }}
@@ -1081,7 +1098,7 @@ export default function TournamentRemoteController({
                               type: "participant.addon",
                               participantId: selectedParticipant.id,
                             },
-                            "Аддон: " + selectedParticipant.displayName,
+                            `Аддон: ${selectedParticipant.displayName}`,
                           );
                         }
                       }}
@@ -1113,7 +1130,9 @@ export default function TournamentRemoteController({
                       <AppButton
                         variant="secondary"
                         className="shrink-0 px-3"
-                        disabled={!canControl || !selectedParticipant || !stackValue}
+                        disabled={
+                          !canControl || !selectedParticipant || !stackValue
+                        }
                         onClick={() => void handleStackUpdate()}
                       >
                         Сохранить
@@ -1143,7 +1162,7 @@ export default function TournamentRemoteController({
                                 type: "participant.reinstate",
                                 participantId: selectedParticipant.id,
                               },
-                              "Возврат: " + selectedParticipant.displayName,
+                              `Возврат: ${selectedParticipant.displayName}`,
                             );
                           }
                         }}
@@ -1170,7 +1189,9 @@ export default function TournamentRemoteController({
                   <input
                     id="tournament-remote-late-name"
                     value={lateParticipantName}
-                    onChange={(event) => setLateParticipantName(event.target.value)}
+                    onChange={(event) =>
+                        setLateParticipantName(event.target.value)
+                      }
                     maxLength={80}
                     placeholder="Имя игрока"
                     className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none focus-visible:border-[var(--ru-color-focus)]"
@@ -1216,7 +1237,7 @@ export default function TournamentRemoteController({
       {showEliminateConfirmation && selectedParticipant && (
         <AppDialog
           title="Отметить выбытие?"
-          description={selectedParticipant.displayName + " будет отмечен как выбывший. Изменение применится на компьютере организатора."}
+          description={`${selectedParticipant.displayName} будет отмечен как выбывший. Изменение применится на компьютере организатора.`}
           confirmLabel="Подтвердить выбытие"
           cancelLabel="Отмена"
           danger
@@ -1228,7 +1249,7 @@ export default function TournamentRemoteController({
                 type: "participant.eliminate",
                 participantId: selectedParticipant.id,
               },
-              "Выбытие: " + selectedParticipant.displayName,
+              `Выбытие: ${selectedParticipant.displayName}`,
             );
             setShowEliminateConfirmation(false);
           }}
