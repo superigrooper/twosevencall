@@ -701,7 +701,6 @@ export default function TournamentRemoteController({
     setIsSending(true);
     setCommandNotice({
       label,
-      commandId,
       status: "pending",
       message: "Передаём команду компьютеру организатора.",
     });
