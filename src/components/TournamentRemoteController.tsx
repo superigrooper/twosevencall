@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
+import AppDialog from "@/components/AppDialog";
 import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
 import type { TournamentTvServerSnapshot } from "@/lib/tournamentTvRepository";
 
@@ -120,6 +121,8 @@ export default function TournamentRemoteController({
   const [stackValue, setStackValue] = useState("");
   const [lateParticipantName, setLateParticipantName] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [showEliminateConfirmation, setShowEliminateConfirmation] =
+    useState(false);
   const [commandNotice, setCommandNotice] = useState<CommandNotice | null>(
     null,
   );
@@ -1009,17 +1012,7 @@ export default function TournamentRemoteController({
                         variant="danger"
                         className="w-full"
                         disabled={!canControl}
-                        onClick={() => {
-                          if (selectedParticipant) {
-                            void submitCommand(
-                              {
-                                type: "participant.eliminate",
-                                participantId: selectedParticipant.id,
-                              },
-                              "Выбытие: " + selectedParticipant.displayName,
-                            );
-                          }
-                        }}
+                        onClick={() => setShowEliminateConfirmation(true)}
                       >
                         Отметить выбытие
                       </AppButton>
@@ -1104,6 +1097,29 @@ export default function TournamentRemoteController({
           автоматически освободит управление после окончания срока аренды.
         </p>
       </div>
+
+      {showEliminateConfirmation && selectedParticipant && (
+        <AppDialog
+          title="Отметить выбытие?"
+          description={selectedParticipant.displayName + " будет отмечен как выбывший. Изменение применится на компьютере организатора."}
+          confirmLabel="Подтвердить выбытие"
+          cancelLabel="Отмена"
+          danger
+          dialogRole="alertdialog"
+          closeOnBackdrop
+          onConfirm={() => {
+            void submitCommand(
+              {
+                type: "participant.eliminate",
+                participantId: selectedParticipant.id,
+              },
+              "Выбытие: " + selectedParticipant.displayName,
+            );
+            setShowEliminateConfirmation(false);
+          }}
+          onCancel={() => setShowEliminateConfirmation(false)}
+        />
+      )}
     </main>
   );
 }
