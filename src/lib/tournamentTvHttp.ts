@@ -8,8 +8,17 @@ import {
   hashTournamentTvCapabilityToken,
   type TournamentTvRateLimitScope,
 } from "@/lib/tournamentTvSecurity";
+import {
+  LocalRedisError,
+  createLocalRedisCommandClientFromEnv,
+} from "@/lib/localRedisCommandClient";
 import { UpstashRedisError } from "@/lib/upstashRedisRestClient";
-import { createUpstashTournamentTvRepositoryFromEnv } from "@/lib/upstashTournamentTvRepository";
+import {
+  createUpstashTournamentTvRepositoryFromEnv,
+  resolveTournamentTvRedisKeyPrefix,
+  UpstashTournamentTvRepository,
+} from "@/lib/upstashTournamentTvRepository";
+import { shouldUseUpstashTournamentTvRepository } from "@/lib/tournamentTvStorage";
 
 const STREAM_ID_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 const CAPABILITY_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -362,6 +371,9 @@ export function logTournamentTvRouteError(
     details.errorType = "upstash_redis";
     details.message = error.message;
     details.statusCode = error.statusCode;
+  } else if (error instanceof LocalRedisError) {
+    details.errorType = "local_redis";
+    details.message = error.message;
   } else if (error instanceof Error) {
     details.errorType = error.name || "Error";
     if (error.name === "TournamentTvRepositoryError") {
@@ -373,7 +385,14 @@ export function logTournamentTvRouteError(
 }
 
 export function getTournamentTvRepository(): TournamentTvRepository {
-  return createUpstashTournamentTvRepositoryFromEnv();
+  if (shouldUseUpstashTournamentTvRepository()) {
+    return createUpstashTournamentTvRepositoryFromEnv();
+  }
+
+  return new UpstashTournamentTvRepository(
+    createLocalRedisCommandClientFromEnv(),
+    resolveTournamentTvRedisKeyPrefix(),
+  );
 }
 
 export function repositoryUnavailableResponse(): NextResponse {
