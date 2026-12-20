@@ -136,10 +136,8 @@ export default function TournamentRemoteController({
   const [isReleasing, setIsReleasing] = useState(false);
   const [showEliminateConfirmation, setShowEliminateConfirmation] =
     useState(false);
-  const [
-    participantPurchaseConfirmation,
-    setParticipantPurchaseConfirmation,
-  ] = useState<ParticipantPurchaseConfirmation | null>(null);
+  const [participantPurchaseConfirmation, setParticipantPurchaseConfirmation] =
+    useState<ParticipantPurchaseConfirmation | null>(null);
   const [commandNotice, setCommandNotice] = useState<CommandNotice | null>(
     null,
   );
