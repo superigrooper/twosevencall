@@ -98,6 +98,7 @@ async function mockTournamentTvApi(
     remoteCommandPollRequests: number;
     remoteCommandAckAttempts: Record<string, number>;
     failRemoteAckOnce: boolean;
+    remoteControlConnected?: boolean;
   },
 ) {
   await context.route(`**${STREAM_PATH}**`, async (route) => {
@@ -255,7 +256,10 @@ async function mockTournamentTvApi(
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ commands: state.pendingRemoteCommands }),
+        body: JSON.stringify({
+          commands: state.pendingRemoteCommands,
+          remoteConnected: state.remoteControlConnected ?? false,
+        }),
       });
       return;
     }
@@ -432,6 +436,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       remoteCommandPollRequests: 0,
       remoteCommandAckAttempts: {},
       failRemoteAckOnce: false,
+      remoteControlConnected: false,
     };
 
     await mockTournamentTvApi(managerContext, apiState);
@@ -447,6 +452,19 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       const shareInput = managerPage.getByTestId("tournament-tv-share-url");
       await expect(shareInput).toBeVisible();
       await expect(managerPage.getByTestId("tournament-tv-qr")).toBeVisible();
+      const remotePresence = managerPage.getByTestId(
+        "tournament-remote-presence",
+      );
+      await expect(remotePresence).toHaveText("Мобильный пульт не подключён");
+
+      apiState.remoteControlConnected = true;
+      await expect(remotePresence).toHaveText("Мобильный пульт подключён", {
+        timeout: 10_000,
+      });
+      apiState.remoteControlConnected = false;
+      await expect(remotePresence).toHaveText("Мобильный пульт не подключён", {
+        timeout: 10_000,
+      });
 
       const shareUrl = await shareInput.inputValue();
       const parsedShareUrl = new URL(shareUrl);
