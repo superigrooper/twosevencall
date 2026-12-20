@@ -258,7 +258,6 @@ export default function TournamentRemoteController({
             : "Компьютер организатора временно не отвечает. Команды пока недоступны.",
         );
 
-        pendingViewerToken = null;
         if (shouldClearLinkTokens) {
           shouldClearLinkTokens = false;
           window.history.replaceState(
@@ -354,8 +353,10 @@ export default function TournamentRemoteController({
           if (typeof parsedTokens === "object" && parsedTokens !== null) {
             const candidate = parsedTokens as Record<string, unknown>;
             if (
-              isCapabilityToken(candidate.remoteToken as string | null) &&
-              isCapabilityToken(candidate.viewerToken as string | null)
+              typeof candidate.remoteToken === "string" &&
+              isCapabilityToken(candidate.remoteToken) &&
+              typeof candidate.viewerToken === "string" &&
+              isCapabilityToken(candidate.viewerToken)
             ) {
               remoteToken = candidate.remoteToken;
               viewerToken = candidate.viewerToken;
