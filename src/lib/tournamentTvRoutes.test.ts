@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as claimViewer } from "@/app/api/tournament-tv/streams/[id]/claim/route";
 import { POST as heartbeat } from "@/app/api/tournament-tv/streams/[id]/heartbeat/route";
 import { POST as claimLease } from "@/app/api/tournament-tv/streams/[id]/lease/route";
@@ -130,12 +130,17 @@ const context: RouteContext = {
 describe("Tournament TV HTTP routes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("VERCEL", "1");
     repository = makeRepository();
     vi.mocked(createUpstashTournamentTvRepositoryFromEnv).mockReturnValue(
       repository as unknown as ReturnType<
         typeof createUpstashTournamentTvRepositoryFromEnv
       >,
     );
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("creates a stream with a private owner cookie and one-time viewer and publisher capabilities", async () => {

@@ -1,0 +1,26 @@
+services:
+  tournament-tv-redis:
+    image: redis:8.12.2-alpine
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --save
+      - "60"
+      - "1000"
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - tournament-tv-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  tournament-tv-redis-data:

@@ -27,7 +27,8 @@
     "react-dom": "19.2.8",
     "react-hook-form": "^7.85.0",
     "zod": "^4.4.3",
-    "zustand": "^5.0.15"
+    "zustand": "^5.0.15",
+    "@redis/client": "6.4.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.2",
