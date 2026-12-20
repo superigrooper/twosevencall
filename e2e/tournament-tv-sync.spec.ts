@@ -625,9 +625,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         .flatMap((origin) => origin.localStorage)
         .find((entry) => entry.name.startsWith("twosevencall:tv-stream:v1:"));
       expect(managerStreamIdentity).toBeDefined();
-      expect(
-        JSON.parse(managerStreamIdentity?.value ?? "{}").remoteToken,
-      ).toBe(REMOTE_TOKEN);
+      expect(JSON.parse(managerStreamIdentity?.value ?? "{}").remoteToken).toBe(
+        REMOTE_TOKEN,
+      );
       const leaseRequestsBeforeClose = apiState.leaseRequests;
       const snapshotRequestsBeforeClose = apiState.snapshotRequests;
       const heartbeatRequestsBeforeClose = apiState.heartbeatRequests;
@@ -733,7 +733,10 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       viewerGetRequests: 0,
       viewerClaimRequests: 0,
       pendingRemoteCommands: [] as unknown[],
-      remoteCommandAcks: {} as Record<string, { status: string; message?: string }>,
+      remoteCommandAcks: {} as Record<
+        string,
+        { status: string; message?: string }
+      >,
       remoteCommandPollRequests: 0,
       remoteCommandAckAttempts: {} as Record<string, number>,
       failRemoteAckOnce: false,
