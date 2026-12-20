@@ -602,6 +602,7 @@ export default function TournamentTvPublisher({
   }, [connection?.streamId]);
 
   useEffect(() => {
+    if (!connection?.streamId) return;
     setRemoteControlConnected(null);
   }, [connection?.streamId]);
 
@@ -996,8 +997,8 @@ export default function TournamentTvPublisher({
 
               <p className="text-xs leading-5 text-[var(--ru-color-text-muted)]">
                 Пульт позволяет управлять таймером и участниками. Статус
-                обновляется автоматически по активной аренде управления.
-                Ссылка содержит ключ доступа — передавайте её только доверенному
+                обновляется автоматически по активной аренде управления. Ссылка
+                содержит ключ доступа — передавайте её только доверенному
                 устройству. QR-код ТВ-экрана выше остаётся доступом только для
                 просмотра.
               </p>
