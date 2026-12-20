@@ -237,6 +237,34 @@ export default function TournamentRemoteController({
     const stopWithStatus = (nextStatus: RemoteStatus, nextMessage: string) => {
       if (disposed) return;
       connected = false;
+
+      if (nextStatus === "unavailable") {
+        const stoppedAt = Date.now();
+        setSnapshot((currentSnapshot) => {
+          if (!currentSnapshot) return currentSnapshot;
+
+          const remainingSeconds =
+            currentSnapshot.serverDeadlineAt === null
+              ? currentSnapshot.timer.remainingSecondsAtCapture
+              : Math.max(
+                  0,
+                  Math.ceil(
+                    (currentSnapshot.serverDeadlineAt - stoppedAt) / 1_000,
+                  ),
+                );
+
+          return {
+            ...currentSnapshot,
+            timer: {
+              ...currentSnapshot.timer,
+              isPaused: true,
+              remainingSecondsAtCapture: remainingSeconds,
+            },
+            serverDeadlineAt: null,
+          };
+        });
+      }
+
       setStatus(nextStatus);
       setMessage(nextMessage);
     };
