@@ -60,6 +60,7 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   const submittedCommandIds: string[] = [];
   const commandStatusReads = new Map<string, number>();
   let dropFirstCommandResponse = true;
+  let droppedRebuyCommandId: string | null = null;
   let remoteClaimCount = 0;
   let remoteHeartbeatCount = 0;
   let remoteReleaseCount = 0;
@@ -112,14 +113,25 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
         commandId: string;
         command: Record<string, unknown>;
       };
-      submittedCommands.push(body.command);
       submittedCommandIds.push(body.commandId);
       if (dropFirstCommandResponse) {
         dropFirstCommandResponse = false;
+        submittedCommands.push(body.command);
         // Simulate Redis accepting the command while the response is lost.
         await route.abort("failed");
         return;
       }
+      if (
+        body.command.type === "participant.rebuy" &&
+        droppedRebuyCommandId === null
+      ) {
+        // Simulate a request that never reached the queue. The client must retry
+        // the identical command ID after the status endpoint returns 404.
+        droppedRebuyCommandId = body.commandId;
+        await route.abort("failed");
+        return;
+      }
+      submittedCommands.push(body.command);
       await route.fulfill({
         status: 202,
         json: {
@@ -142,7 +154,17 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
       const commandId = path.slice(`${basePath}/remote/commands/`.length);
       const readCount = (commandStatusReads.get(commandId) ?? 0) + 1;
       commandStatusReads.set(commandId, readCount);
-      const status = readCount === 1 ? "pending" : "applied";
+      if (commandId === droppedRebuyCommandId && readCount === 1) {
+        await route.fulfill({
+          status: 404,
+          json: { error: "remote_command_not_found" },
+        });
+        return;
+      }
+      const status =
+        readCount <= (commandId === droppedRebuyCommandId ? 2 : 1)
+          ? "pending"
+          : "applied";
       await route.fulfill({
         json: {
           command: {
@@ -261,8 +283,9 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
     { type: "participant.rebuy", participantId: "player-1" },
     { type: "participant.addon", participantId: "player-1" },
   ]);
-  expect(new Set(submittedCommandIds).size).toBe(submittedCommandIds.length);
-  expect(submittedCommandIds).toHaveLength(3);
+  expect(submittedCommandIds).toHaveLength(4);
+  expect(submittedCommandIds[1]).toBe(submittedCommandIds[2]);
+  expect(new Set(submittedCommandIds).size).toBe(3);
 
   snapshotUnavailable = true;
   await expect(page.getByTestId("tournament-remote-status")).toContainText(
