@@ -411,9 +411,12 @@ describe("UpstashTournamentTvRepository", () => {
     }
   });
 
-  it("returns pending commands only to the active publisher lease", async () => {
+  it("returns pending commands and remote presence only to the active publisher lease", async () => {
     const { client, calls } = createRedisStub(() =>
-      JSON.stringify([remoteCommand]),
+      JSON.stringify({
+        commands: [remoteCommand],
+        remoteConnected: true,
+      }),
     );
     const repository = new UpstashTournamentTvRepository(client);
 
@@ -422,23 +425,33 @@ describe("UpstashTournamentTvRepository", () => {
     ).resolves.toEqual({
       status: "active",
       commands: [remoteCommand],
+      remoteConnected: true,
     });
 
     expect(calls[0][1]).toBe(
       TOURNAMENT_TV_REDIS_SCRIPTS.getPendingRemoteCommands,
     );
-    expect(calls[0][2]).toBe(3);
+    expect(calls[0][2]).toBe(4);
     expect(calls[0]).toContain(ownerHash);
     expect(calls[0]).toContain(leaseHash);
+    expect(calls[0]).toContain(
+      `twosevencall:tv:v1:stream:${streamId}:remote-control-lease`,
+    );
   });
 
   it("normalizes an empty remote command queue returned as an object by Lua CJSON", async () => {
-    const { client } = createRedisStub(() => "{}");
+    const { client } = createRedisStub(() =>
+      JSON.stringify({ commands: {}, remoteConnected: false }),
+    );
     const repository = new UpstashTournamentTvRepository(client);
 
     await expect(
       repository.getPendingRemoteCommands(streamId, ownerHash, leaseHash),
-    ).resolves.toEqual({ status: "active", commands: [] });
+    ).resolves.toEqual({
+      status: "active",
+      commands: [],
+      remoteConnected: false,
+    });
   });
 
   it("reads a remote command status only with the active remote controller lease", async () => {
