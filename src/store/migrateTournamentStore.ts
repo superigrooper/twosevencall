@@ -6,9 +6,9 @@ import type {
 import { DEFAULT_BLIND_GENERATION_RULE } from "@/types/poker";
 import type {
   PayoutProfileId,
+  ProcessedTournamentRemoteCommand,
   TournamentEntry,
   TournamentEvent,
-  ProcessedTournamentRemoteCommand,
   TournamentParticipant,
   TournamentSession,
   TournamentSettings,
@@ -543,7 +543,6 @@ function normalizeIcmSettlement(
     payouts,
   };
 }
-
 
 function normalizeProcessedRemoteCommands(
   value: unknown,
