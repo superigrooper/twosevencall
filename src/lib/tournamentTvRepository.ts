@@ -101,7 +101,6 @@ export type RevokeTournamentTvStreamResult =
   | "unauthorized"
   | "expired";
 
-
 export type ClaimTournamentTvRemoteResult =
   | "acquired"
   | "busy"
