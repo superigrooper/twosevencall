@@ -57,7 +57,9 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const submittedCommands: Array<Record<string, unknown>> = [];
+  const submittedCommandIds: string[] = [];
   const commandStatusReads = new Map<string, number>();
+  let dropFirstCommandResponse = true;
   let remoteClaimCount = 0;
   let remoteHeartbeatCount = 0;
   let remoteReleaseCount = 0;
@@ -111,6 +113,13 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
         command: Record<string, unknown>;
       };
       submittedCommands.push(body.command);
+      submittedCommandIds.push(body.commandId);
+      if (dropFirstCommandResponse) {
+        dropFirstCommandResponse = false;
+        // Simulate Redis accepting the command while the response is lost.
+        await route.abort("failed");
+        return;
+      }
       await route.fulfill({
         status: 202,
         json: {
@@ -213,6 +222,8 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await expect(
     page.getByTestId("tournament-remote-command-status"),
   ).toContainText("Пауза");
+  expect(submittedCommandIds).toHaveLength(1);
+  expect(submittedCommandIds[0]).toMatch(/^[a-f0-9]{48}$/);
 
   await page.getByRole("button", { name: "Ребай" }).click();
   const rebuyDialog = page.getByRole("alertdialog");
@@ -250,6 +261,8 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
     { type: "participant.rebuy", participantId: "player-1" },
     { type: "participant.addon", participantId: "player-1" },
   ]);
+  expect(new Set(submittedCommandIds).size).toBe(submittedCommandIds.length);
+  expect(submittedCommandIds).toHaveLength(3);
 
   snapshotUnavailable = true;
   await expect(page.getByTestId("tournament-remote-status")).toContainText(
