@@ -13,9 +13,9 @@ describe("tournament TV Redis transport selection", () => {
   });
 
   it("uses Upstash whenever a Vercel environment is explicitly present", () => {
-    expect(shouldUseUpstashTournamentTvRepository(undefined, "development")).toBe(
-      true,
-    );
+    expect(
+      shouldUseUpstashTournamentTvRepository(undefined, "development"),
+    ).toBe(true);
   });
 
   it("uses Docker Redis for local dev and local production starts", () => {
