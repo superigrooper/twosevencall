@@ -137,9 +137,9 @@ describe("TournamentTvViewer initial connection", () => {
     expect(
       screen.getByTestId("tournament-tv-current-ante").textContent,
     ).toContain("25");
-    expect(
-      screen.getByTestId("tournament-tv-next-level").textContent,
-    ).toBe("Уровень 2");
+    expect(screen.getByTestId("tournament-tv-next-level").textContent).toBe(
+      "Уровень 2",
+    );
     expect(
       screen.getByTestId("tournament-tv-next-blinds").textContent,
     ).toContain("150 / 300");
