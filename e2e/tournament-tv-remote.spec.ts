@@ -207,6 +207,17 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   ).toContainText("Пауза");
 
   await page.getByRole("button", { name: "Ребай" }).click();
+  const rebuyDialog = page.getByRole("alertdialog");
+  await expect(rebuyDialog).toContainText("Подтвердить ребай?");
+  await expect(rebuyDialog).toContainText("Анна");
+  await rebuyDialog.getByRole("button", { name: "Отмена" }).click();
+  expect(submittedCommands).toEqual([{ type: "timer.pause" }]);
+
+  await page.getByRole("button", { name: "Ребай" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Подтвердить ребай" })
+    .click();
   await expect(
     page.getByTestId("tournament-remote-command-status"),
   ).toContainText("Команда выполнена");
@@ -214,9 +225,22 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
     page.getByTestId("tournament-remote-command-status"),
   ).toContainText("Ребай: Анна");
 
+  await page.getByRole("button", { name: "Аддон" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Подтвердить аддон" })
+    .click();
+  await expect(
+    page.getByTestId("tournament-remote-command-status"),
+  ).toContainText("Команда выполнена");
+  await expect(
+    page.getByTestId("tournament-remote-command-status"),
+  ).toContainText("Аддон: Анна");
+
   expect(submittedCommands).toEqual([
     { type: "timer.pause" },
     { type: "participant.rebuy", participantId: "player-1" },
+    { type: "participant.addon", participantId: "player-1" },
   ]);
 
   await page.getByRole("button", { name: "Освободить пульт" }).click();
