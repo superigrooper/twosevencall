@@ -667,7 +667,9 @@ describe("Tournament TV HTTP routes", () => {
     );
     expect(leaseLost.status).toBe(423);
 
-    repository.publishSnapshot.mockResolvedValueOnce({ status: "unauthorized" });
+    repository.publishSnapshot.mockResolvedValueOnce({
+      status: "unauthorized",
+    });
     const unauthorized = await publishSnapshot(
       makeRequest(
         "PUT",
