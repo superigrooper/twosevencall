@@ -22,6 +22,14 @@ type CommandNotice = {
   message: string;
 };
 
+type ParticipantPurchaseType = "rebuy" | "addon";
+
+type ParticipantPurchaseConfirmation = {
+  type: ParticipantPurchaseType;
+  participantId: string;
+  participantName: string;
+};
+
 function isCapabilityToken(value: string | null): value is string {
   return Boolean(value && /^[A-Za-z0-9_-]{43}$/.test(value));
 }
@@ -128,6 +136,8 @@ export default function TournamentRemoteController({
   const [isReleasing, setIsReleasing] = useState(false);
   const [showEliminateConfirmation, setShowEliminateConfirmation] =
     useState(false);
+  const [participantPurchaseConfirmation, setParticipantPurchaseConfirmation] =
+    useState<ParticipantPurchaseConfirmation | null>(null);
   const [commandNotice, setCommandNotice] = useState<CommandNotice | null>(
     null,
   );
@@ -836,6 +846,54 @@ export default function TournamentRemoteController({
     if (applied) setStackValue("");
   };
 
+  const requestParticipantPurchaseConfirmation = (
+    type: ParticipantPurchaseType,
+  ) => {
+    if (!selectedParticipant || selectedParticipant.status !== "active") {
+      return;
+    }
+
+    setParticipantPurchaseConfirmation({
+      type,
+      participantId: selectedParticipant.id,
+      participantName: selectedParticipant.displayName,
+    });
+  };
+
+  const confirmParticipantPurchase = () => {
+    const confirmation = participantPurchaseConfirmation;
+    if (!confirmation) return;
+
+    const participant = participants.find(
+      (item) => item.id === confirmation.participantId,
+    );
+    if (!canControl || participant?.status !== "active") {
+      setParticipantPurchaseConfirmation(null);
+      setMessage(
+        "Игрок больше не находится в игре или пульт недоступен. Обновите состояние турнира и повторите попытку.",
+      );
+      return;
+    }
+
+    const command =
+      confirmation.type === "rebuy"
+        ? {
+            type: "participant.rebuy" as const,
+            participantId: confirmation.participantId,
+          }
+        : {
+            type: "participant.addon" as const,
+            participantId: confirmation.participantId,
+          };
+    const label =
+      confirmation.type === "rebuy"
+        ? `Ребай: ${confirmation.participantName}`
+        : `Аддон: ${confirmation.participantName}`;
+
+    void submitCommand(command, label);
+    setParticipantPurchaseConfirmation(null);
+  };
+
   const releaseRemoteControl = async () => {
     if (status !== "active" || isReleasing || isSending) {
       return;
@@ -1133,17 +1191,9 @@ export default function TournamentRemoteController({
                       disabled={
                         !canControl || selectedParticipant?.status !== "active"
                       }
-                      onClick={() => {
-                        if (selectedParticipant) {
-                          void submitCommand(
-                            {
-                              type: "participant.rebuy",
-                              participantId: selectedParticipant.id,
-                            },
-                            `Ребай: ${selectedParticipant.displayName}`,
-                          );
-                        }
-                      }}
+                      onClick={() =>
+                        requestParticipantPurchaseConfirmation("rebuy")
+                      }
                     >
                       Ребай
                     </AppButton>
@@ -1153,17 +1203,9 @@ export default function TournamentRemoteController({
                       disabled={
                         !canControl || selectedParticipant?.status !== "active"
                       }
-                      onClick={() => {
-                        if (selectedParticipant) {
-                          void submitCommand(
-                            {
-                              type: "participant.addon",
-                              participantId: selectedParticipant.id,
-                            },
-                            `Аддон: ${selectedParticipant.displayName}`,
-                          );
-                        }
-                      }}
+                      onClick={() =>
+                        requestParticipantPurchaseConfirmation("addon")
+                      }
                     >
                       Аддон
                     </AppButton>
@@ -1312,6 +1354,27 @@ export default function TournamentRemoteController({
           отключится без освобождения пульта, аренда завершится автоматически.
         </p>
       </div>
+
+      {participantPurchaseConfirmation && (
+        <AppDialog
+          title={
+            participantPurchaseConfirmation.type === "rebuy"
+              ? "Подтвердить ребай?"
+              : "Подтвердить аддон?"
+          }
+          description={`${participantPurchaseConfirmation.participantName}: действие будет передано компьютеру организатора и учтено в турнире.`}
+          confirmLabel={
+            participantPurchaseConfirmation.type === "rebuy"
+              ? "Подтвердить ребай"
+              : "Подтвердить аддон"
+          }
+          cancelLabel="Отмена"
+          dialogRole="alertdialog"
+          closeOnBackdrop
+          onConfirm={confirmParticipantPurchase}
+          onCancel={() => setParticipantPurchaseConfirmation(null)}
+        />
+      )}
 
       {showEliminateConfirmation && selectedParticipant && (
         <AppDialog
