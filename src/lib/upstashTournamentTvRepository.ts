@@ -2,6 +2,12 @@ import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import {
   type ClaimTournamentTvLeaseResult,
+  type ClaimTournamentTvRemoteResult,
+  type TournamentTvRemoteLeaseResult,
+  type SubmitTournamentTvRemoteCommandResult,
+  type ReadTournamentTvRemoteCommandStatusResult,
+  type ReadPendingTournamentTvRemoteCommandsResult,
+  type AcknowledgeTournamentTvRemoteCommandResult,
   type CreateTournamentTvStreamInput,
   createTournamentTvServerSnapshot,
   type PublishTournamentTvSnapshotResult,
@@ -17,6 +23,11 @@ import {
   tournamentTvStoredStreamSchema,
 } from "@/lib/tournamentTvRepository";
 import { tournamentTvSnapshotPayloadSchema } from "@/lib/tournamentTvSnapshot";
+import {
+  tournamentTvRemoteCommandEnvelopeSchema,
+  tournamentTvRemoteCommandStatusSchema,
+  type TournamentTvRemoteCommandEnvelope,
+} from "@/lib/tournamentTvRemote";
 import { UpstashRedisRestClient } from "@/lib/upstashRedisRestClient";
 
 const STREAM_ID_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
@@ -24,6 +35,9 @@ const TOKEN_HASH_PATTERN = /^[a-f0-9]{64}$/;
 const REDIS_KEY_PREFIX_PATTERN =
   /^[A-Za-z0-9][A-Za-z0-9_-]*(?::[A-Za-z0-9][A-Za-z0-9_-]*)*$/;
 const rateLimitBucketHashSchema = z.string().regex(TOKEN_HASH_PATTERN);
+const REMOTE_COMMAND_ID_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
+const REMOTE_COMMAND_QUEUE_LIMIT = 32;
+const REMOTE_CONTROL_LEASE_SECONDS = 45;
 
 export const TOURNAMENT_TV_REDIS_PRODUCTION_KEY_PREFIX = "twosevencall:tv:v1";
 export const TOURNAMENT_TV_REDIS_DEVELOPMENT_KEY_PREFIX = "twosevencall:tv:dev";
@@ -38,6 +52,153 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
     redis.call("SET", KEYS[1], ARGV[1], "EX", ARGV[3])
     redis.call("SET", KEYS[2], ARGV[2], "EX", ARGV[4])
     return 1
+  `,
+  claimRemoteControl: `
+    local raw = redis.call("GET", KEYS[1])
+    if not raw then
+      return "expired"
+    end
+
+    local stream = cjson.decode(raw)
+    if stream.remoteTokenHash ~= ARGV[1] then
+      return "unauthorized"
+    end
+    if stream.status ~= "active" then
+      return "revoked"
+    end
+
+    local activeLease = redis.call("GET", KEYS[2])
+    if activeLease and activeLease ~= ARGV[2] then
+      return "busy"
+    end
+
+    redis.call("SET", KEYS[2], ARGV[2], "EX", ARGV[3])
+    return "acquired"
+  `,
+  heartbeatRemoteControl: `
+    local raw = redis.call("GET", KEYS[1])
+    if not raw then
+      return "expired"
+    end
+
+    local stream = cjson.decode(raw)
+    if stream.status ~= "active" then
+      return "revoked"
+    end
+    if redis.call("GET", KEYS[2]) ~= ARGV[1] then
+      return "lease-lost"
+    end
+
+    redis.call("EXPIRE", KEYS[2], ARGV[2])
+    return "refreshed"
+  `,
+  enqueueRemoteCommand: `
+    local raw = redis.call("GET", KEYS[1])
+    if not raw then
+      return "expired"
+    end
+
+    local stream = cjson.decode(raw)
+    if stream.status ~= "active" then
+      return "revoked"
+    end
+    if redis.call("GET", KEYS[2]) ~= ARGV[1] then
+      return "unauthorized"
+    end
+
+    if redis.call("EXISTS", KEYS[4]) == 1 then
+      return "duplicate"
+    end
+    if redis.call("LLEN", KEYS[3]) >= tonumber(ARGV[3]) then
+      return "queue-full"
+    end
+
+    redis.call("RPUSH", KEYS[3], ARGV[2])
+    redis.call("SET", KEYS[4], ARGV[4], "EX", ARGV[5])
+    redis.call("SET", KEYS[5], ARGV[6], "EX", ARGV[5])
+    redis.call("EXPIRE", KEYS[3], ARGV[5])
+    return "queued"
+  `,
+  getRemoteCommandStatus: `
+    local raw = redis.call("GET", KEYS[1])
+    if not raw then
+      return "expired"
+    end
+
+    local stream = cjson.decode(raw)
+    if stream.status ~= "active" then
+      return "revoked"
+    end
+    if redis.call("GET", KEYS[2]) ~= ARGV[1] then
+      return "unauthorized"
+    end
+
+    local status = redis.call("GET", KEYS[3])
+    if not status then
+      return "not-found"
+    end
+    return status
+  `,
+  getPendingRemoteCommands: `
+    local raw = redis.call("GET", KEYS[1])
+    if not raw then
+      return "expired"
+    end
+
+    local stream = cjson.decode(raw)
+    if stream.ownerTokenHash ~= ARGV[1] then
+      return "unauthorized"
+    end
+    if stream.status ~= "active" then
+      return "revoked"
+    end
+    if redis.call("GET", KEYS[2]) ~= ARGV[2] then
+      return "lease-lost"
+    end
+
+    local ids = redis.call("LRANGE", KEYS[3], 0, -1)
+    local commands = {}
+    for _, commandId in ipairs(ids) do
+      local command = redis.call("GET", ARGV[3] .. commandId)
+      if command then
+        table.insert(commands, cjson.decode(command))
+      end
+    end
+    return cjson.encode(commands)
+  `,
+  acknowledgeRemoteCommand: `
+    local raw = redis.call("GET", KEYS[1])
+    if not raw then
+      return "expired"
+    end
+
+    local stream = cjson.decode(raw)
+    if stream.ownerTokenHash ~= ARGV[1] then
+      return "unauthorized"
+    end
+    if stream.status ~= "active" then
+      return "revoked"
+    end
+    if redis.call("GET", KEYS[2]) ~= ARGV[2] then
+      return "lease-lost"
+    end
+
+    local statusRaw = redis.call("GET", KEYS[4])
+    if not statusRaw then
+      return "not-found"
+    end
+    local status = cjson.decode(statusRaw)
+    if status.status ~= "pending" then
+      return "already-completed"
+    end
+
+    status.status = ARGV[4]
+    status.completedAt = tonumber(ARGV[5])
+    status.message = ARGV[6] ~= "" and ARGV[6] or cjson.null
+    redis.call("SET", KEYS[4], cjson.encode(status), "EX", ARGV[7])
+    redis.call("LREM", KEYS[3], 1, ARGV[3])
+    redis.call("DEL", KEYS[5])
+    return "acknowledged"
   `,
   claimPublisherLease: `
     local raw = redis.call("GET", KEYS[1])
@@ -136,7 +297,7 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
     stream.updatedAt = tonumber(ARGV[2])
 
     redis.call("SET", KEYS[1], cjson.encode(stream), "EX", ARGV[3])
-    redis.call("DEL", KEYS[2])
+    redis.call("DEL", KEYS[2], KEYS[3], KEYS[4])
     return "revoked"
   `,
   consumeRateLimit: `
@@ -191,6 +352,34 @@ function streamKey(streamId: string, keyPrefix: string): string {
 
 function publisherLeaseKey(streamId: string, keyPrefix: string): string {
   return `${streamKey(streamId, keyPrefix)}:publisher-lease`;
+}
+
+function remoteControlLeaseKey(streamId: string, keyPrefix: string): string {
+  return `${streamKey(streamId, keyPrefix)}:remote-control-lease`;
+}
+
+function remotePendingCommandsKey(streamId: string, keyPrefix: string): string {
+  return `${streamKey(streamId, keyPrefix)}:remote:pending`;
+}
+
+function remoteCommandKey(
+  streamId: string,
+  commandId: string,
+  keyPrefix: string,
+): string {
+  if (!REMOTE_COMMAND_ID_PATTERN.test(commandId)) {
+    throw new TournamentTvRepositoryError("Remote command ID is invalid.");
+  }
+
+  return `${streamKey(streamId, keyPrefix)}:remote:command:${commandId}`;
+}
+
+function remoteCommandStatusKey(
+  streamId: string,
+  commandId: string,
+  keyPrefix: string,
+): string {
+  return `${remoteCommandKey(streamId, commandId, keyPrefix)}:status`;
 }
 
 function rateLimitKey(bucketHash: string, keyPrefix: string): string {
@@ -469,6 +658,7 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
       status: "active",
       ownerTokenHash: input.ownerTokenHash,
       viewerTokenHash: input.viewerTokenHash,
+      remoteTokenHash: input.remoteTokenHash ?? null,
       createdAt: input.now,
       updatedAt: input.now,
       lastHeartbeatAt: input.now,
@@ -617,6 +807,261 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
     };
   }
 
+
+  async claimRemoteControl(
+    streamId: string,
+    remoteTokenHash: string,
+    remoteSessionTokenHash: string,
+  ): Promise<ClaimTournamentTvRemoteResult> {
+    assertTokenHash(remoteTokenHash);
+    assertTokenHash(remoteSessionTokenHash);
+
+    const result = await this.redis.command<string>([
+      "EVAL",
+      TOURNAMENT_TV_REDIS_SCRIPTS.claimRemoteControl,
+      2,
+      streamKey(streamId, this.keyPrefix),
+      remoteControlLeaseKey(streamId, this.keyPrefix),
+      remoteTokenHash,
+      remoteSessionTokenHash,
+      REMOTE_CONTROL_LEASE_SECONDS,
+    ]);
+
+    return parseScriptResult<ClaimTournamentTvRemoteResult>(result, [
+      "acquired",
+      "busy",
+      "unauthorized",
+      "expired",
+      "revoked",
+    ]);
+  }
+
+  async heartbeatRemoteControl(
+    streamId: string,
+    remoteSessionTokenHash: string,
+  ): Promise<TournamentTvRemoteLeaseResult> {
+    assertTokenHash(remoteSessionTokenHash);
+
+    const result = await this.redis.command<string>([
+      "EVAL",
+      TOURNAMENT_TV_REDIS_SCRIPTS.heartbeatRemoteControl,
+      2,
+      streamKey(streamId, this.keyPrefix),
+      remoteControlLeaseKey(streamId, this.keyPrefix),
+      remoteSessionTokenHash,
+      REMOTE_CONTROL_LEASE_SECONDS,
+    ]);
+
+    return parseScriptResult<TournamentTvRemoteLeaseResult>(result, [
+      "refreshed",
+      "lease-lost",
+      "expired",
+      "revoked",
+    ]);
+  }
+
+  async enqueueRemoteCommand(
+    streamId: string,
+    remoteSessionTokenHash: string,
+    command: TournamentTvRemoteCommandEnvelope,
+  ): Promise<SubmitTournamentTvRemoteCommandResult> {
+    assertTokenHash(remoteSessionTokenHash);
+    const parsedCommand = tournamentTvRemoteCommandEnvelopeSchema.parse(command);
+    const commandKey = remoteCommandKey(
+      streamId,
+      parsedCommand.commandId,
+      this.keyPrefix,
+    );
+    const statusKey = remoteCommandStatusKey(
+      streamId,
+      parsedCommand.commandId,
+      this.keyPrefix,
+    );
+    const pendingKey = remotePendingCommandsKey(streamId, this.keyPrefix);
+    const initialStatus = tournamentTvRemoteCommandStatusSchema.parse({
+      commandId: parsedCommand.commandId,
+      status: "pending",
+      createdAt: parsedCommand.createdAt,
+      completedAt: null,
+      message: null,
+    });
+
+    const result = await this.redis.command<string>([
+      "EVAL",
+      TOURNAMENT_TV_REDIS_SCRIPTS.enqueueRemoteCommand,
+      5,
+      streamKey(streamId, this.keyPrefix),
+      remoteControlLeaseKey(streamId, this.keyPrefix),
+      pendingKey,
+      commandKey,
+      statusKey,
+      remoteSessionTokenHash,
+      parsedCommand.commandId,
+      REMOTE_COMMAND_QUEUE_LIMIT,
+      JSON.stringify(parsedCommand),
+      TOURNAMENT_TV_STREAM_TTL_SECONDS,
+      JSON.stringify(initialStatus),
+    ]);
+
+    return parseScriptResult<SubmitTournamentTvRemoteCommandResult>(result, [
+      "queued",
+      "duplicate",
+      "queue-full",
+      "unauthorized",
+      "expired",
+      "revoked",
+    ]);
+  }
+
+  async getRemoteCommandStatus(
+    streamId: string,
+    remoteSessionTokenHash: string,
+    commandId: string,
+  ): Promise<ReadTournamentTvRemoteCommandStatusResult> {
+    assertTokenHash(remoteSessionTokenHash);
+    const result = await this.redis.command<string>([
+      "EVAL",
+      TOURNAMENT_TV_REDIS_SCRIPTS.getRemoteCommandStatus,
+      3,
+      streamKey(streamId, this.keyPrefix),
+      remoteControlLeaseKey(streamId, this.keyPrefix),
+      remoteCommandStatusKey(streamId, commandId, this.keyPrefix),
+      remoteSessionTokenHash,
+    ]);
+
+    if (result === "unauthorized") return { status: "unauthorized" };
+    if (result === "expired") return { status: "expired" };
+    if (result === "revoked") return { status: "revoked" };
+    if (result === "not-found") return { status: "not-found" };
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(result);
+    } catch {
+      throw new TournamentTvRepositoryError(
+        "Redis returned a malformed remote command status.",
+      );
+    }
+    const status = tournamentTvRemoteCommandStatusSchema.safeParse(parsed);
+    if (!status.success) {
+      throw new TournamentTvRepositoryError(
+        "Redis returned an invalid remote command status.",
+      );
+    }
+    return { status: "active", commandStatus: status.data };
+  }
+
+  async getPendingRemoteCommands(
+    streamId: string,
+    ownerTokenHash: string,
+    publisherLeaseTokenHash: string,
+  ): Promise<ReadPendingTournamentTvRemoteCommandsResult> {
+    assertTokenHash(ownerTokenHash);
+    assertTokenHash(publisherLeaseTokenHash);
+
+    const result = await this.redis.command<string>([
+      "EVAL",
+      TOURNAMENT_TV_REDIS_SCRIPTS.getPendingRemoteCommands,
+      3,
+      streamKey(streamId, this.keyPrefix),
+      publisherLeaseKey(streamId, this.keyPrefix),
+      remotePendingCommandsKey(streamId, this.keyPrefix),
+      ownerTokenHash,
+      publisherLeaseTokenHash,
+      `${streamKey(streamId, this.keyPrefix)}:remote:command:`,
+    ]);
+
+    if (result === "lease-lost") return { status: "lease-lost" };
+    if (result === "unauthorized") return { status: "unauthorized" };
+    if (result === "expired") return { status: "expired" };
+    if (result === "revoked") return { status: "revoked" };
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(result);
+    } catch {
+      throw new TournamentTvRepositoryError(
+        "Redis returned a malformed remote command queue.",
+      );
+    }
+
+    // Redis Lua CJSON encodes an empty Lua table as {}, not [].
+    if (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      !Array.isArray(parsed) &&
+      Object.keys(parsed).length === 0
+    ) {
+      parsed = [];
+    }
+
+    if (!Array.isArray(parsed)) {
+      throw new TournamentTvRepositoryError(
+        "Redis returned an invalid remote command queue.",
+      );
+    }
+
+    return {
+      status: "active",
+      commands: parsed.map((item) =>
+        tournamentTvRemoteCommandEnvelopeSchema.parse(item),
+      ),
+    };
+  }
+
+  async acknowledgeRemoteCommand(
+    streamId: string,
+    ownerTokenHash: string,
+    publisherLeaseTokenHash: string,
+    commandId: string,
+    status: "applied" | "rejected",
+    message: string | null,
+    now: number,
+  ): Promise<AcknowledgeTournamentTvRemoteCommandResult> {
+    assertTokenHash(ownerTokenHash);
+    assertTokenHash(publisherLeaseTokenHash);
+    if (!Number.isSafeInteger(now) || now <= 0) {
+      throw new TournamentTvRepositoryError(
+        "Remote command acknowledgement timestamp is invalid.",
+      );
+    }
+    const acknowledgement = tournamentTvRemoteCommandStatusSchema.pick({
+      commandId: true,
+    });
+    acknowledgement.parse({ commandId });
+
+    const result = await this.redis.command<string>([
+      "EVAL",
+      TOURNAMENT_TV_REDIS_SCRIPTS.acknowledgeRemoteCommand,
+      5,
+      streamKey(streamId, this.keyPrefix),
+      publisherLeaseKey(streamId, this.keyPrefix),
+      remotePendingCommandsKey(streamId, this.keyPrefix),
+      remoteCommandStatusKey(streamId, commandId, this.keyPrefix),
+      remoteCommandKey(streamId, commandId, this.keyPrefix),
+      ownerTokenHash,
+      publisherLeaseTokenHash,
+      commandId,
+      status,
+      now,
+      message ?? "",
+      TOURNAMENT_TV_STREAM_TTL_SECONDS,
+    ]);
+
+    return parseScriptResult<AcknowledgeTournamentTvRemoteCommandResult>(
+      result,
+      [
+        "acknowledged",
+        "already-completed",
+        "not-found",
+        "lease-lost",
+        "unauthorized",
+        "expired",
+        "revoked",
+      ],
+    );
+  }
+
   async revokeStream(
     streamId: string,
     ownerTokenHash: string,
@@ -634,6 +1079,8 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
       2,
       streamKey(streamId, this.keyPrefix),
       publisherLeaseKey(streamId, this.keyPrefix),
+      remoteControlLeaseKey(streamId, this.keyPrefix),
+      remotePendingCommandsKey(streamId, this.keyPrefix),
       ownerTokenHash,
       now,
       TOURNAMENT_TV_STREAM_TTL_SECONDS,
