@@ -632,6 +632,7 @@ export const useTournamentStore = create<TournamentStore>()(
             updatedAt: now,
           },
           events,
+          processedRemoteCommands: [],
           createdAt: now,
           updatedAt: now,
           startedAt: null,
