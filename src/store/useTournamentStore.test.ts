@@ -438,11 +438,11 @@ describe("useTournamentStore — running tournament", () => {
     ).toBeNull();
   });
 
-
   it("applies a remote rebuy once and returns the stored result on redelivery", () => {
     const sessionId = createValidDraft();
     useTournamentStore.getState().startTournament(sessionId, NOW);
-    const participant = useTournamentStore.getState().sessions[0].participants[0];
+    const participant =
+      useTournamentStore.getState().sessions[0].participants[0];
     const command: TournamentTvRemoteCommand = {
       type: "participant.rebuy",
       participantId: participant.id,
@@ -450,10 +450,20 @@ describe("useTournamentStore — running tournament", () => {
 
     const first = useTournamentStore
       .getState()
-      .applyRemoteCommand(sessionId, "remote-command-rebuy-001", command, NOW + 1);
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-rebuy-001",
+        command,
+        NOW + 1,
+      );
     const duplicate = useTournamentStore
       .getState()
-      .applyRemoteCommand(sessionId, "remote-command-rebuy-001", command, NOW + 2);
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-rebuy-001",
+        command,
+        NOW + 2,
+      );
 
     const session = useTournamentStore.getState().sessions[0];
     const updatedParticipant = session.participants.find(
@@ -489,7 +499,8 @@ describe("useTournamentStore — running tournament", () => {
   it("persists rejected remote commands so a retry cannot change its outcome", () => {
     const sessionId = createValidDraft();
     useTournamentStore.getState().startTournament(sessionId, NOW);
-    const participant = useTournamentStore.getState().sessions[0].participants[0];
+    const participant =
+      useTournamentStore.getState().sessions[0].participants[0];
     const command: TournamentTvRemoteCommand = {
       type: "participant.addon",
       participantId: participant.id,
@@ -497,10 +508,20 @@ describe("useTournamentStore — running tournament", () => {
 
     const first = useTournamentStore
       .getState()
-      .applyRemoteCommand(sessionId, "remote-command-addon-001", command, NOW + 1);
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-addon-001",
+        command,
+        NOW + 1,
+      );
     const duplicate = useTournamentStore
       .getState()
-      .applyRemoteCommand(sessionId, "remote-command-addon-001", command, NOW + 2);
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-addon-001",
+        command,
+        NOW + 2,
+      );
 
     const session = useTournamentStore.getState().sessions[0];
     expect(first).toMatchObject({
@@ -554,7 +575,9 @@ describe("useTournamentStore — running tournament", () => {
         NOW + 3,
       );
     expect(resumed.status).toBe("applied");
-    expect(useTournamentStore.getState().sessions[0].timer.isPaused).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].timer.isPaused).toBe(
+      false,
+    );
   });
 
   it("completes the tournament on a remote final elimination and deduplicates it", () => {
@@ -568,10 +591,20 @@ describe("useTournamentStore — running tournament", () => {
 
     const first = useTournamentStore
       .getState()
-      .applyRemoteCommand(sessionId, "remote-command-final-001", command, NOW + 1);
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-final-001",
+        command,
+        NOW + 1,
+      );
     const duplicate = useTournamentStore
       .getState()
-      .applyRemoteCommand(sessionId, "remote-command-final-001", command, NOW + 2);
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-final-001",
+        command,
+        NOW + 2,
+      );
 
     const session = useTournamentStore.getState().sessions[0];
     expect(first.status).toBe("applied");
