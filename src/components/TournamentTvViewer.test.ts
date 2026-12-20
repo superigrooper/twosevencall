@@ -125,27 +125,29 @@ describe("TournamentTvViewer initial connection", () => {
 
     const tournamentName = await screen.findByTestId("tournament-tv-name");
     expect(tournamentName.textContent).toBe("First connection");
-    expect(screen.getByTestId("tournament-tv-current-level")).toHaveTextContent(
-      "Уровень 1",
-    );
-    expect(screen.getByTestId("tournament-tv-small-blind")).toHaveTextContent(
-      "100",
-    );
-    expect(screen.getByTestId("tournament-tv-big-blind")).toHaveTextContent(
-      "200",
-    );
-    expect(screen.getByTestId("tournament-tv-current-ante")).toHaveTextContent(
-      "25",
-    );
-    expect(screen.getByTestId("tournament-tv-next-level")).toHaveTextContent(
-      "Уровень 2",
-    );
-    expect(screen.getByTestId("tournament-tv-next-blinds")).toHaveTextContent(
-      "150 / 300",
-    );
-    expect(screen.getByTestId("tournament-tv-average-stack")).toHaveTextContent(
-      /25\s?000/,
-    );
+    expect(
+      screen.getByTestId("tournament-tv-current-level").textContent,
+    ).toBe("Уровень 1");
+    expect(
+      screen.getByTestId("tournament-tv-small-blind").textContent,
+    ).toBe("100");
+    expect(
+      screen.getByTestId("tournament-tv-big-blind").textContent,
+    ).toBe("200");
+    expect(
+      screen.getByTestId("tournament-tv-current-ante").textContent,
+    ).toContain("25");
+    expect(
+      screen.getByTestId("tournament-tv-next-level").textContent,
+    ).toBe("Уровень 2");
+    expect(
+      screen.getByTestId("tournament-tv-next-blinds").textContent,
+    ).toContain("150 / 300");
+    expect(
+      screen
+        .getByTestId("tournament-tv-average-stack")
+        .textContent?.replace(/\\s/g, ""),
+    ).toBe("25000");
     expect(window.location.hash).toBe("");
     expect(claimRequests).toBe(3);
     expect(snapshotRequests).toBe(2);
