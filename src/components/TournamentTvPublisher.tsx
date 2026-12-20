@@ -456,17 +456,17 @@ export default function TournamentTvPublisher({
           return;
         }
         if (acknowledgement.status === 423 || !acknowledgement.ok) return;
-        remoteCommandAckPendingRef.current = false;
 
         const latestSession = useTournamentStore
           .getState()
           .sessions.find((item) => item.id === session.id);
         if (latestSession?.status === "completed") {
-          // Keep the stream alive until Redis has durably accepted the result.
-          // Otherwise revocation could delete the final command before its ack.
-          void revokeStreamRef.current(false);
-          return;
+          // Keep polling until Redis confirms the entire pending queue is empty.
+          // Another command may still be awaiting acknowledgement in this batch.
+          remoteCommandAckPendingRef.current = true;
+          continue;
         }
+        remoteCommandAckPendingRef.current = false;
       }
 
       const latestSession = useTournamentStore
