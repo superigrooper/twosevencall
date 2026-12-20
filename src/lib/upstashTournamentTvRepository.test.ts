@@ -7,6 +7,10 @@ import {
   tournamentTvStoredStreamSchema,
 } from "@/lib/tournamentTvRepository";
 import { tournamentTvSnapshotPayloadSchema } from "@/lib/tournamentTvSnapshot";
+import {
+  tournamentTvRemoteCommandEnvelopeSchema,
+  tournamentTvRemoteCommandStatusSchema,
+} from "@/lib/tournamentTvRemote";
 import type {
   UpstashRedisCommandPart,
   UpstashRedisRestClient,
@@ -25,6 +29,14 @@ const ownerHash = "a".repeat(64);
 const viewerHash = "b".repeat(64);
 const leaseHash = "c".repeat(64);
 const rateBucketHash = "d".repeat(64);
+const remoteHash = "e".repeat(64);
+const remoteSessionHash = "f".repeat(64);
+const remoteCommandId = "R".repeat(32);
+const remoteCommand = tournamentTvRemoteCommandEnvelopeSchema.parse({
+  commandId: remoteCommandId,
+  createdAt: now,
+  command: { type: "timer.pause" },
+});
 const now = 1_800_000_000_000;
 
 const snapshot = tournamentTvSnapshotPayloadSchema.parse({
@@ -58,6 +70,7 @@ function createStoredStream(status: "active" | "revoked" = "active") {
     status,
     ownerTokenHash: ownerHash,
     viewerTokenHash: viewerHash,
+    remoteTokenHash: remoteHash,
     createdAt: now,
     updatedAt: now,
     lastHeartbeatAt: now,
@@ -274,9 +287,177 @@ describe("UpstashTournamentTvRepository", () => {
     ).resolves.toBe("refreshed");
 
     expect(calls[0][1]).toBe(TOURNAMENT_TV_REDIS_SCRIPTS.heartbeat);
-    expect(calls[0]).toContain(TOURNAMENT_TV_STREAM_TTL_SECONDS);
-    expect(calls[0]).toContain(TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS);
+    expect(calls[0][2]).toBe(3);
+    expect(calls[0][5]).toBe(TOURNAMENT_TV_STREAM_TTL_SECONDS);
+    expect(calls[0][6]).toBe(TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS);
     expect(String(calls[0][1])).toContain('redis.call("EXPIRE", KEYS[2]');
+    expect(String(calls[0][1])).toContain('redis.call("EXPIRE", KEYS[3]');
+  });
+
+
+  it("claims a single remote-control lease using the remote capability", async () => {
+    const { client, calls } = createRedisStub(() => "acquired");
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.claimRemoteControl(streamId, remoteHash, remoteSessionHash),
+    ).resolves.toBe("acquired");
+
+    expect(calls[0][1]).toBe(
+      TOURNAMENT_TV_REDIS_SCRIPTS.claimRemoteControl,
+    );
+    expect(calls[0][2]).toBe(2);
+    expect(calls[0]).toContain(remoteHash);
+    expect(calls[0]).toContain(remoteSessionHash);
+    expect(calls[0]).toContain(45);
+    expect(String(calls[0][1])).toContain('return "busy"');
+  });
+
+  it("renews the remote controller lease only while its token is active", async () => {
+    const { client, calls } = createRedisStub(() => "refreshed");
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.heartbeatRemoteControl(streamId, remoteSessionHash),
+    ).resolves.toBe("refreshed");
+
+    expect(calls[0][1]).toBe(
+      TOURNAMENT_TV_REDIS_SCRIPTS.heartbeatRemoteControl,
+    );
+    expect(calls[0][2]).toBe(2);
+    expect(calls[0]).toContain(remoteSessionHash);
+    expect(String(calls[0][1])).toContain('redis.call("EXPIRE", KEYS[2]');
+  });
+
+  it("enqueues a validated remote command atomically with bounded storage", async () => {
+    const { client, calls } = createRedisStub(() => "queued");
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.enqueueRemoteCommand(
+        streamId,
+        remoteSessionHash,
+        remoteCommand,
+      ),
+    ).resolves.toBe("queued");
+
+    expect(calls[0][1]).toBe(
+      TOURNAMENT_TV_REDIS_SCRIPTS.enqueueRemoteCommand,
+    );
+    expect(calls[0][2]).toBe(5);
+    expect(calls[0][3]).toBe(`twosevencall:tv:v1:stream:${streamId}`);
+    expect(calls[0][4]).toBe(
+      `twosevencall:tv:v1:stream:${streamId}:remote-control-lease`,
+    );
+    expect(calls[0][5]).toBe(
+      `twosevencall:tv:v1:stream:${streamId}:remote:pending`,
+    );
+    expect(calls[0]).toContain(remoteSessionHash);
+    expect(calls[0]).toContain(remoteCommandId);
+    expect(calls[0]).toContain(32);
+    expect(calls[0]).toContain(JSON.stringify(remoteCommand));
+    expect(String(calls[0][1])).toContain('redis.call("LLEN", KEYS[3])');
+    expect(String(calls[0][1])).toContain('redis.call("RPUSH", KEYS[3]');
+  });
+
+  it("maps duplicate and full remote command queues without losing their status", async () => {
+    for (const result of ["duplicate", "queue-full", "unauthorized", "expired", "revoked"] as const) {
+      const { client } = createRedisStub(() => result);
+      const repository = new UpstashTournamentTvRepository(client);
+
+      await expect(
+        repository.enqueueRemoteCommand(
+          streamId,
+          remoteSessionHash,
+          remoteCommand,
+        ),
+      ).resolves.toBe(result);
+    }
+  });
+
+  it("returns pending commands only to the active publisher lease", async () => {
+    const { client, calls } = createRedisStub(() =>
+      JSON.stringify([remoteCommand]),
+    );
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.getPendingRemoteCommands(streamId, ownerHash, leaseHash),
+    ).resolves.toEqual({
+      status: "active",
+      commands: [remoteCommand],
+    });
+
+    expect(calls[0][1]).toBe(
+      TOURNAMENT_TV_REDIS_SCRIPTS.getPendingRemoteCommands,
+    );
+    expect(calls[0][2]).toBe(3);
+    expect(calls[0]).toContain(ownerHash);
+    expect(calls[0]).toContain(leaseHash);
+  });
+
+  it("normalizes an empty remote command queue returned as an object by Lua CJSON", async () => {
+    const { client } = createRedisStub(() => "{}");
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.getPendingRemoteCommands(streamId, ownerHash, leaseHash),
+    ).resolves.toEqual({ status: "active", commands: [] });
+  });
+
+  it("reads a remote command status only with the active remote controller lease", async () => {
+    const expected = tournamentTvRemoteCommandStatusSchema.parse({
+      commandId: remoteCommandId,
+      status: "applied",
+      createdAt: now,
+      completedAt: now + 1_000,
+      message: null,
+    });
+    const { client, calls } = createRedisStub(() =>
+      JSON.stringify(expected),
+    );
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.getRemoteCommandStatus(
+        streamId,
+        remoteSessionHash,
+        remoteCommandId,
+      ),
+    ).resolves.toEqual({ status: "active", commandStatus: expected });
+
+    expect(calls[0][1]).toBe(
+      TOURNAMENT_TV_REDIS_SCRIPTS.getRemoteCommandStatus,
+    );
+    expect(calls[0][2]).toBe(3);
+    expect(calls[0]).toContain(remoteSessionHash);
+  });
+
+  it("acknowledges and removes a command only once while preserving its result", async () => {
+    const { client, calls } = createRedisStub(() => "acknowledged");
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.acknowledgeRemoteCommand(
+        streamId,
+        ownerHash,
+        leaseHash,
+        remoteCommandId,
+        "applied",
+        null,
+        now + 1_000,
+      ),
+    ).resolves.toBe("acknowledged");
+
+    expect(calls[0][1]).toBe(
+      TOURNAMENT_TV_REDIS_SCRIPTS.acknowledgeRemoteCommand,
+    );
+    expect(calls[0][2]).toBe(5);
+    expect(calls[0]).toContain(ownerHash);
+    expect(calls[0]).toContain(leaseHash);
+    expect(calls[0]).toContain(remoteCommandId);
+    expect(String(calls[0][1])).toContain('redis.call("LREM", KEYS[3], 1, ARGV[3])');
+    expect(String(calls[0][1])).toContain('return "already-completed"');
   });
 
   it("checks viewer capability before returning an active snapshot", async () => {
@@ -746,9 +927,10 @@ describe("UpstashTournamentTvRepository", () => {
     ).resolves.toBe("revoked");
 
     expect(calls[0][1]).toBe(TOURNAMENT_TV_REDIS_SCRIPTS.revokeStream);
+    expect(calls[0][2]).toBe(4);
     expect(calls[0]).toContain(ownerHash);
     expect(String(calls[0][1])).toContain("stream.snapshot = cjson.null");
-    expect(String(calls[0][1])).toContain('redis.call("DEL", KEYS[2])');
+    expect(String(calls[0][1])).toContain('redis.call("DEL", KEYS[2], KEYS[3], KEYS[4])');
   });
 
   it("uses an atomic Redis counter with a fixed expiration for rate limits", async () => {
