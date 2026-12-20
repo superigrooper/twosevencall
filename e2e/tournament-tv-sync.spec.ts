@@ -234,7 +234,6 @@ async function mockTournamentTvApi(
       return;
     }
 
-
     if (
       pathname === `${STREAM_PATH}/${STREAM_ID}/remote/commands` &&
       method === "GET"
@@ -261,272 +260,16 @@ async function mockTournamentTvApi(
       return;
     }
 
-    const remoteAckMatch = pathname.match(
-      new RegExp(
-        `^${STREAM_PATH}/${STREAM_ID}/remote/commands/([^/]+)/ackimport { type BrowserContext, expect, type Page, test } from "@playwright/test";
-
-const STREAM_ID = "S".repeat(32);
-const VIEWER_TOKEN = "V".repeat(43);
-const OWNER_TOKEN = "O".repeat(43);
-const REMOTE_TOKEN = "R".repeat(43);
-const PUBLISHER_LEASE_TOKEN = "L".repeat(43);
-const STREAM_PATH = "/api/tournament-tv/streams";
-
-interface SnapshotPayload {
-  schemaVersion: 1;
-  capturedAt: number;
-  tournament: { name: string; status: "running" };
-  timer: { isPaused: boolean; remainingSecondsAtCapture: number };
-  currentLevel: unknown;
-  nextLevel: unknown;
-  participants: Array<{
-    id: string;
-    displayName: string;
-    status: "active" | "eliminated";
-    stack: number | null;
-    finishPlace: number | null;
-  }>;
-  stats: {
-    activePlayers: number;
-    registeredPlayers: number;
-    averageStack: number | null;
-    averageStackInBigBlinds: number | null;
-  };
-}
-
-async function setupTournament(page: Page) {
-  await page.goto("/tournaments/new");
-  await page.getByLabel("Название турнира").fill("ТВ-турнир");
-  const addPlayer = page.getByRole("button", { name: /Добавить игрока/ });
-  await page.getByLabel("Имя нового игрока").fill("Анна");
-  await addPlayer.click();
-  await page.getByLabel("Имя нового игрока").fill("Борис");
-  await addPlayer.click();
-
-  await page.getByRole("button", { name: /Далее: Блайнды/ }).click();
-  await page.getByRole("button", { name: /Далее: Ребаи и аддоны/ }).click();
-  await page.getByRole("button", { name: /Далее: Выплаты/ }).click();
-  await page.getByRole("button", { name: /Далее: Проверка/ }).click();
-  await page.getByRole("button", { name: "Начать турнир" }).click();
-
-  await expect(page.getByTestId("timer-card")).toBeVisible();
-  await expect(page.getByTestId("tournament-tv-publisher")).toBeVisible();
-}
-
-function hasCookie(
-  request: import("@playwright/test").Request,
-  name: string,
-  value: string,
-): boolean {
-  return (
-    request
-      .headers()
-      .cookie?.split(";")
-      .some((part) => part.trim() === `${name}=${value}`) ?? false
-  );
-}
-
-function createServerEnvelope(payload: SnapshotPayload, revision: number) {
-  const publishedAt = Date.now();
-  return {
-    snapshot: {
-      ...payload,
-      revision,
-      publishedAt,
-      serverDeadlineAt: payload.timer.isPaused
-        ? null
-        : publishedAt + payload.timer.remainingSecondsAtCapture * 1000,
-    },
-    serverNow: publishedAt,
-    lastHeartbeatAt: publishedAt,
-    connectionStatus: "online" as const,
-  };
-}
-
-async function mockTournamentTvApi(
-  context: BrowserContext,
-  state: {
-    latestPayload: SnapshotPayload | null;
-    revision: number;
-    stopped: boolean;
-    claimUnavailableOnce: boolean;
-    viewerUnavailable: boolean;
-    heartbeatUnauthorizedOnce: boolean;
-    activeLeaseToken: string | null;
-    leaseRequests: number;
-    heartbeatRequests: number;
-    snapshotRequests: number;
-    viewerGetRequests: number;
-    viewerClaimRequests: number;
-    pendingRemoteCommands: unknown[];
-    remoteCommandAcks: Record<string, { status: string; message?: string }>;
-    remoteCommandPollRequests: number;
-    remoteCommandAckAttempts: Record<string, number>;
-    failRemoteAckOnce: boolean;
-  },
-) {
-  await context.route(`**${STREAM_PATH}**`, async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    const pathname = url.pathname;
-    const method = request.method();
-
-    if (pathname === STREAM_PATH && method === "POST") {
-      state.latestPayload = request.postDataJSON() as SnapshotPayload;
-      state.revision = 1;
-      state.stopped = false;
-      state.activeLeaseToken = PUBLISHER_LEASE_TOKEN;
-      await route.fulfill({
-        status: 201,
-        headers: {
-          "Set-Cookie": `tv_owner_${STREAM_ID}=${OWNER_TOKEN}; Path=${STREAM_PATH}/${STREAM_ID}; HttpOnly; SameSite=Strict; Max-Age=900`,
-        },
-        contentType: "application/json",
-        body: JSON.stringify({
-          streamId: STREAM_ID,
-          viewerToken: VIEWER_TOKEN,
-          publisherLeaseToken: PUBLISHER_LEASE_TOKEN,
-          remoteToken: REMOTE_TOKEN,
-          expiresInSeconds: 900,
-        }),
-      });
-      return;
-    }
-
-    if (pathname === `${STREAM_PATH}/${STREAM_ID}/claim` && method === "POST") {
-      state.viewerClaimRequests += 1;
-      const body = request.postDataJSON() as { viewerToken?: string };
-      if (state.claimUnavailableOnce) {
-        state.claimUnavailableOnce = false;
-        await route.fulfill({
-          status: 503,
-          contentType: "application/json",
-          body: JSON.stringify({ error: "service_unavailable" }),
-        });
-        return;
-      }
-      const isValidViewerToken = body.viewerToken === VIEWER_TOKEN;
-      await route.fulfill({
-        status: isValidViewerToken ? 200 : 401,
-        ...(isValidViewerToken
-          ? {
-              headers: {
-                "Set-Cookie": `tv_viewer_${STREAM_ID}=${VIEWER_TOKEN}; Path=${STREAM_PATH}/${STREAM_ID}; HttpOnly; SameSite=Strict; Max-Age=900`,
-              },
-            }
-          : {}),
-        contentType: "application/json",
-        body: JSON.stringify(
-          isValidViewerToken
-            ? { status: "claimed" }
-            : { error: "unauthorized" },
-        ),
-      });
-      return;
-    }
-
-    if (pathname === `${STREAM_PATH}/${STREAM_ID}/lease` && method === "POST") {
-      state.leaseRequests += 1;
-      const body = request.postDataJSON() as {
-        publisherLeaseToken?: string;
-      };
-      if (
-        !hasCookie(request, `tv_owner_${STREAM_ID}`, OWNER_TOKEN) ||
-        typeof body.publisherLeaseToken !== "string"
-      ) {
-        await route.fulfill({
-          status: 401,
-          contentType: "application/json",
-          body: JSON.stringify({ error: "unauthorized" }),
-        });
-        return;
-      }
-      state.activeLeaseToken = body.publisherLeaseToken;
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ status: "acquired" }),
-      });
-      return;
-    }
-
+    const remoteAckPrefix = `${STREAM_PATH}/${STREAM_ID}/remote/commands/`;
     if (
-      pathname === `${STREAM_PATH}/${STREAM_ID}/heartbeat` &&
-      method === "POST"
+      method === "POST" &&
+      pathname.startsWith(remoteAckPrefix) &&
+      pathname.endsWith("/ack")
     ) {
-      state.heartbeatRequests += 1;
-      if (state.heartbeatUnauthorizedOnce) {
-        state.heartbeatUnauthorizedOnce = false;
-        await route.fulfill({
-          status: 401,
-          contentType: "application/json",
-          body: JSON.stringify({
-            error: "unauthorized",
-            message: "Недостаточно прав для выполнения операции.",
-          }),
-        });
-        return;
-      }
-
-      if (!hasCookie(request, `tv_owner_${STREAM_ID}`, OWNER_TOKEN)) {
-        await route.fulfill({
-          status: 401,
-          contentType: "application/json",
-          body: JSON.stringify({ error: "unauthorized" }),
-        });
-        return;
-      }
-      if (
-        request.headers()["x-tournament-tv-publisher-lease"] !==
-        state.activeLeaseToken
-      ) {
-        await route.fulfill({
-          status: 423,
-          contentType: "application/json",
-          body: JSON.stringify({ error: "publisher_lease_busy" }),
-        });
-        return;
-      }
-
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          status: "refreshed",
-          lastHeartbeatAt: Date.now(),
-        }),
-      });
-      return;
-    }
-
-    if (pathname === `${STREAM_PATH}/${STREAM_ID}/remote/commands` && method === "GET") {
-      state.remoteCommandPollRequests += 1;
-      if (
-        !hasCookie(request, `tv_owner_${STREAM_ID}`, OWNER_TOKEN) ||
-        request.headers()["x-tournament-tv-publisher-lease"] !==
-          state.activeLeaseToken
-      ) {
-        await route.fulfill({
-          status: 423,
-          contentType: "application/json",
-          body: JSON.stringify({ error: "publisher_lease_lost" }),
-        });
-        return;
-      }
-
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ commands: state.pendingRemoteCommands }),
-      });
-      return;
-    }
-
-    const remoteAckMatch = pathname.match(
-      new RegExp("^" + STREAM_PATH + "/" + STREAM_ID + "/remote/commands/([^/]+)/ack$"),
-    );
-    if (remoteAckMatch && method === "POST") {
-      const commandId = remoteAckMatch[1];
+      const commandId = pathname.slice(
+        remoteAckPrefix.length,
+        -"/ack".length,
+      );
       state.remoteCommandAckAttempts[commandId] =
         (state.remoteCommandAckAttempts[commandId] ?? 0) + 1;
 
@@ -976,7 +719,6 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
     }
   });
 
-
   test("применяет удалённую команду один раз и повторяет только подтверждение", async ({
     browser,
   }) => {
@@ -996,10 +738,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       viewerGetRequests: 0,
       viewerClaimRequests: 0,
       pendingRemoteCommands: [] as unknown[],
-      remoteCommandAcks: {} as Record<
-        string,
-        { status: string; message?: string }
-      >,
+      remoteCommandAcks: {} as Record<string, { status: string; message?: string }>,
       remoteCommandPollRequests: 0,
       remoteCommandAckAttempts: {} as Record<string, number>,
       failRemoteAckOnce: false,
@@ -1063,7 +802,6 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await context.close();
     }
   });
-
   test("сбрасывает сохранённое подключение после истечения сессии организатора", async ({
     browser,
   }) => {
