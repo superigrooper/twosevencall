@@ -60,11 +60,13 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     const repository = getTournamentTvRepository();
     const result = await repository.publishSnapshot(
       id,
+      ownerTokenHash,
       publisherLeaseHash,
       parsedSnapshot.data,
       Date.now(),
     );
 
+    if (result.status === "unauthorized") return unauthorizedResponse();
     if (result.status === "lease-lost") {
       return invalidPublisherLeaseResponse();
     }

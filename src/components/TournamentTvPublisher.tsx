@@ -163,6 +163,7 @@ export default function TournamentTvPublisher({
   const publishingRef = useRef(false);
   const heartbeatInFlightRef = useRef(false);
   const remotePollInFlightRef = useRef(false);
+  const remoteCommandAckPendingRef = useRef(false);
   const sendHeartbeatRef = useRef<() => Promise<void>>(async () => {});
   const pollRemoteCommandsRef = useRef<() => Promise<void>>(async () => {});
   const flushPendingSnapshotRef = useRef<() => Promise<void>>(async () => {});
@@ -351,7 +352,7 @@ export default function TournamentTvPublisher({
   };
 
   const pollRemoteCommands = async () => {
-    if (remotePollInFlightRef.current || session.status !== "running") return;
+    if (remotePollInFlightRef.current) return;
 
     const current = connectionRef.current;
     if (
@@ -410,6 +411,7 @@ export default function TournamentTvPublisher({
           tournamentTvRemoteCommandEnvelopeSchema.safeParse(rawCommand);
         if (!parsed.success) continue;
 
+        remoteCommandAckPendingRef.current = true;
         const application = useTournamentStore
           .getState()
           .applyRemoteCommand(
@@ -453,7 +455,33 @@ export default function TournamentTvPublisher({
           clearConnection("Трансляция остановлена или срок её действия истёк.");
           return;
         }
-        if (acknowledgement.status === 423) return;
+        if (acknowledgement.status === 423 || !acknowledgement.ok) return;
+
+        const latestSession = useTournamentStore
+          .getState()
+          .sessions.find((item) => item.id === session.id);
+        if (latestSession?.status === "completed") {
+          // Keep polling until Redis confirms the entire pending queue is empty.
+          // Another command may still be awaiting acknowledgement in this batch.
+          remoteCommandAckPendingRef.current = true;
+          continue;
+        }
+        remoteCommandAckPendingRef.current = false;
+      }
+
+      const latestSession = useTournamentStore
+        .getState()
+        .sessions.find((item) => item.id === session.id);
+      if (
+        remoteCommandAckPendingRef.current &&
+        latestSession?.status === "completed" &&
+        Array.isArray(body.commands) &&
+        body.commands.length === 0
+      ) {
+        // A previous acknowledgement may have succeeded while its HTTP response
+        // was lost. An empty durable queue confirms there is nothing left to ack.
+        remoteCommandAckPendingRef.current = false;
+        void revokeStreamRef.current(false);
       }
     } catch {
       // A missed poll is harmless; the command remains available in Redis.
@@ -777,6 +805,7 @@ export default function TournamentTvPublisher({
 
   useEffect(() => {
     if (session.status === "completed" && connection?.streamId) {
+      if (remoteCommandAckPendingRef.current) return;
       void revokeStreamRef.current(false);
     }
   }, [session.status, connection?.streamId]);

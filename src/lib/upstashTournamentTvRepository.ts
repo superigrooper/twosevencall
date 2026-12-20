@@ -248,19 +248,22 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
     end
 
     local stream = cjson.decode(raw)
-    if redis.call("GET", KEYS[2]) ~= ARGV[1] then
+    if stream.ownerTokenHash ~= ARGV[1] then
+      return "unauthorized"
+    end
+    if redis.call("GET", KEYS[2]) ~= ARGV[2] then
       return "lease-lost"
     end
     if stream.status ~= "active" then
       return "revoked"
     end
 
-    local payload = cjson.decode(ARGV[2])
+    local payload = cjson.decode(ARGV[3])
     if tonumber(payload.capturedAt) <= tonumber(stream.snapshot.capturedAt) then
       return "stale"
     end
 
-    local now = tonumber(ARGV[3])
+    local now = tonumber(ARGV[4])
     local revision = tonumber(stream.revision) + 1
     local deadline = cjson.null
     if payload.timer.isPaused ~= true then
@@ -274,7 +277,7 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
     stream.revision = revision
     stream.updatedAt = now
 
-    redis.call("SET", KEYS[1], cjson.encode(stream), "EX", ARGV[4])
+    redis.call("SET", KEYS[1], cjson.encode(stream), "EX", ARGV[5])
     return cjson.encode(payload)
   `,
   heartbeat: `
@@ -284,25 +287,28 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
     end
 
     local stream = cjson.decode(raw)
-    if redis.call("GET", KEYS[2]) ~= ARGV[1] then
+    if stream.ownerTokenHash ~= ARGV[1] then
+      return "unauthorized"
+    end
+    if redis.call("GET", KEYS[2]) ~= ARGV[2] then
       return "lease-lost"
     end
     if stream.status ~= "active" then
       return "revoked"
     end
 
-    local now = tonumber(ARGV[2])
+    local now = tonumber(ARGV[3])
     stream.lastHeartbeatAt = now
     stream.updatedAt = now
 
-    redis.call("SET", KEYS[1], cjson.encode(stream), "EX", ARGV[3])
-    redis.call("EXPIRE", KEYS[2], ARGV[4])
-    redis.call("EXPIRE", KEYS[3], ARGV[5])
+    redis.call("SET", KEYS[1], cjson.encode(stream), "EX", ARGV[4])
+    redis.call("EXPIRE", KEYS[2], ARGV[5])
+    redis.call("EXPIRE", KEYS[3], ARGV[6])
 
     local pendingCommandIds = redis.call("LRANGE", KEYS[3], 0, -1)
     for _, commandId in ipairs(pendingCommandIds) do
-      redis.call("EXPIRE", ARGV[6] .. commandId, ARGV[5])
-      redis.call("EXPIRE", ARGV[6] .. commandId .. ":status", ARGV[5])
+      redis.call("EXPIRE", ARGV[7] .. commandId, ARGV[6])
+      redis.call("EXPIRE", ARGV[7] .. commandId .. ":status", ARGV[6])
     end
 
     return "refreshed"
@@ -747,10 +753,12 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
 
   async publishSnapshot(
     streamId: string,
+    ownerTokenHash: string,
     publisherLeaseTokenHash: string,
-    snapshot: Parameters<TournamentTvRepository["publishSnapshot"]>[2],
+    snapshot: Parameters<TournamentTvRepository["publishSnapshot"]>[3],
     now: number,
   ): Promise<PublishTournamentTvSnapshotResult> {
+    assertTokenHash(ownerTokenHash);
     assertTokenHash(publisherLeaseTokenHash);
     const parsedSnapshot = tournamentTvSnapshotPayloadSchema.parse(snapshot);
 
@@ -764,12 +772,14 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
       2,
       streamKey(streamId, this.keyPrefix),
       publisherLeaseKey(streamId, this.keyPrefix),
+      ownerTokenHash,
       publisherLeaseTokenHash,
       JSON.stringify(parsedSnapshot),
       now,
       TOURNAMENT_TV_STREAM_TTL_SECONDS,
     ]);
 
+    if (result === "unauthorized") return { status: "unauthorized" };
     if (result === "lease-lost") return { status: "lease-lost" };
     if (result === "stale") return { status: "stale" };
     if (result === "expired") return { status: "expired" };
@@ -783,9 +793,11 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
 
   async heartbeat(
     streamId: string,
+    ownerTokenHash: string,
     publisherLeaseTokenHash: string,
     now: number,
   ): Promise<TournamentTvHeartbeatResult> {
+    assertTokenHash(ownerTokenHash);
     assertTokenHash(publisherLeaseTokenHash);
 
     if (!Number.isSafeInteger(now) || now <= 0) {
@@ -799,6 +811,7 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
       streamKey(streamId, this.keyPrefix),
       publisherLeaseKey(streamId, this.keyPrefix),
       remotePendingCommandsKey(streamId, this.keyPrefix),
+      ownerTokenHash,
       publisherLeaseTokenHash,
       now,
       TOURNAMENT_TV_STREAM_TTL_SECONDS,
@@ -809,6 +822,7 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
 
     return parseScriptResult<TournamentTvHeartbeatResult>(result, [
       "refreshed",
+      "unauthorized",
       "lease-lost",
       "expired",
       "revoked",

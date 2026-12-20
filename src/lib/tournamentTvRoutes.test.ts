@@ -622,6 +622,7 @@ describe("Tournament TV HTTP routes", () => {
     expect(response.status).toBe(200);
     expect(repository.publishSnapshot).toHaveBeenCalledWith(
       STREAM_ID,
+      hashTournamentTvCapabilityToken(OWNER_TOKEN),
       hashTournamentTvCapabilityToken(LEASE_TOKEN),
       snapshot,
       expect.any(Number),
@@ -665,6 +666,20 @@ describe("Tournament TV HTTP routes", () => {
       context,
     );
     expect(leaseLost.status).toBe(423);
+
+    repository.publishSnapshot.mockResolvedValueOnce({
+      status: "unauthorized",
+    });
+    const unauthorized = await publishSnapshot(
+      makeRequest(
+        "PUT",
+        `${STREAM_PATH}/${STREAM_ID}/snapshot`,
+        snapshot,
+        ownerHeaders(LEASE_TOKEN),
+      ),
+      context,
+    );
+    expect(unauthorized.status).toBe(401);
   });
 
   it("renews the owner cookie on heartbeat and returns 410 after expiry", async () => {
@@ -680,6 +695,24 @@ describe("Tournament TV HTTP routes", () => {
 
     expect(response.status).toBe(200);
     expect(response.cookies.get(`tv_owner_${STREAM_ID}`)?.httpOnly).toBe(true);
+    expect(repository.heartbeat).toHaveBeenCalledWith(
+      STREAM_ID,
+      hashTournamentTvCapabilityToken(OWNER_TOKEN),
+      hashTournamentTvCapabilityToken(LEASE_TOKEN),
+      expect.any(Number),
+    );
+
+    repository.heartbeat.mockResolvedValueOnce("unauthorized");
+    const unauthorized = await heartbeat(
+      makeRequest(
+        "POST",
+        `${STREAM_PATH}/${STREAM_ID}/heartbeat`,
+        undefined,
+        ownerHeaders(LEASE_TOKEN),
+      ),
+      context,
+    );
+    expect(unauthorized.status).toBe(401);
 
     repository.heartbeat.mockResolvedValueOnce("expired");
     const expired = await heartbeat(
