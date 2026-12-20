@@ -179,7 +179,6 @@ integrationDescribe("Tournament TV Redis integration", () => {
       },
     });
 
-
     await expect(
       repository.claimRemoteControl(streamId, remoteHash, remoteSessionHash),
     ).resolves.toBe("acquired");
