@@ -19,6 +19,12 @@ type PublisherStatus =
   | "busy"
   | "expired";
 
+type RemoteControlPresence =
+  | "checking"
+  | "connected"
+  | "disconnected"
+  | "unavailable";
+
 interface PublisherConnection {
   streamId: string;
   publisherLeaseToken: string;
@@ -150,9 +156,8 @@ export default function TournamentTvPublisher({
   const [copyLabel, setCopyLabel] = useState("Скопировать ссылку");
   const [remoteCopyLabel, setRemoteCopyLabel] = useState("Скопировать ссылку");
   const [notice, setNotice] = useState("");
-  const [remoteControlConnected, setRemoteControlConnected] = useState<
-    boolean | null
-  >(null);
+  const [remoteControlPresence, setRemoteControlPresence] =
+    useState<RemoteControlPresence>("checking");
   const connectionRef = useRef<PublisherConnection | null>(null);
   const pendingSnapshotRef = useRef<PendingSnapshot | null>(null);
   const publishingRef = useRef(false);
@@ -204,7 +209,7 @@ export default function TournamentTvPublisher({
   const clearConnection = (message: string) => {
     connectionRef.current = null;
     setConnection(null);
-    setRemoteControlConnected(null);
+    setRemoteControlPresence("checking");
     pendingSnapshotRef.current = null;
     lastPublishedSessionUpdatedAtRef.current = null;
     try {
@@ -386,10 +391,17 @@ export default function TournamentTvPublisher({
         !Array.isArray(body.commands) ||
         typeof body.remoteConnected !== "boolean"
       ) {
+        if (connectionRef.current?.streamId === current.streamId) {
+          setRemoteControlPresence("unavailable");
+        }
         return;
       }
 
-      setRemoteControlConnected(body.remoteConnected);
+      if (connectionRef.current?.streamId === current.streamId) {
+        setRemoteControlPresence(
+          body.remoteConnected ? "connected" : "disconnected",
+        );
+      }
 
       for (const rawCommand of body.commands) {
         if (connectionRef.current?.streamId !== current.streamId) return;
@@ -445,6 +457,10 @@ export default function TournamentTvPublisher({
       }
     } catch {
       // A missed poll is harmless; the command remains available in Redis.
+      // Do not keep showing the last successful presence result as current.
+      if (connectionRef.current?.streamId === current.streamId) {
+        setRemoteControlPresence("unavailable");
+      }
     } finally {
       remotePollInFlightRef.current = false;
     }
@@ -603,7 +619,7 @@ export default function TournamentTvPublisher({
 
   useEffect(() => {
     if (!connection?.streamId) return;
-    setRemoteControlConnected(null);
+    setRemoteControlPresence("checking");
   }, [connection?.streamId]);
 
   useEffect(() => {
@@ -954,18 +970,20 @@ export default function TournamentTvPublisher({
                 aria-live="polite"
                 className={`inline-flex w-fit min-h-8 items-center rounded-md border px-2.5 text-xs font-semibold ${
                   connection.status === "connected" &&
-                  remoteControlConnected === true
+                  remoteControlPresence === "connected"
                     ? "border-[var(--ru-color-success)]/30 bg-[var(--ru-color-success)]/10 text-[var(--ru-color-success)]"
                     : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] text-[var(--ru-color-text-muted)]"
                 }`}
               >
                 {connection.status !== "connected"
                   ? "Статус мобильного пульта недоступен"
-                  : remoteControlConnected === true
+                  : remoteControlPresence === "connected"
                     ? "Мобильный пульт подключён"
-                    : remoteControlConnected === false
+                    : remoteControlPresence === "disconnected"
                       ? "Мобильный пульт не подключён"
-                      : "Проверяем подключение мобильного пульта"}
+                      : remoteControlPresence === "unavailable"
+                        ? "Не удалось проверить подключение мобильного пульта"
+                        : "Проверяем подключение мобильного пульта"}
               </div>
 
               <div>

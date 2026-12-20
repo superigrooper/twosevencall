@@ -99,6 +99,7 @@ async function mockTournamentTvApi(
     remoteCommandAckAttempts: Record<string, number>;
     failRemoteAckOnce: boolean;
     remoteControlConnected?: boolean;
+    remotePollFailure?: "http" | "network" | null;
   },
 ) {
   await context.route(`**${STREAM_PATH}**`, async (route) => {
@@ -249,6 +250,19 @@ async function mockTournamentTvApi(
           status: 423,
           contentType: "application/json",
           body: JSON.stringify({ error: "publisher_lease_lost" }),
+        });
+        return;
+      }
+
+      if (state.remotePollFailure === "network") {
+        await route.abort("failed");
+        return;
+      }
+      if (state.remotePollFailure === "http") {
+        await route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "service_unavailable" }),
         });
         return;
       }
@@ -437,6 +451,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       remoteCommandAckAttempts: {},
       failRemoteAckOnce: false,
       remoteControlConnected: false,
+      remotePollFailure: null as "http" | "network" | null,
     };
 
     await mockTournamentTvApi(managerContext, apiState);
@@ -461,6 +476,27 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await expect(remotePresence).toHaveText("Мобильный пульт подключён", {
         timeout: 10_000,
       });
+
+      apiState.remotePollFailure = "http";
+      await expect(remotePresence).toHaveText(
+        "Не удалось проверить подключение мобильного пульта",
+        { timeout: 10_000 },
+      );
+      apiState.remotePollFailure = null;
+      await expect(remotePresence).toHaveText("Мобильный пульт подключён", {
+        timeout: 10_000,
+      });
+
+      apiState.remotePollFailure = "network";
+      await expect(remotePresence).toHaveText(
+        "Не удалось проверить подключение мобильного пульта",
+        { timeout: 10_000 },
+      );
+      apiState.remotePollFailure = null;
+      await expect(remotePresence).toHaveText("Мобильный пульт подключён", {
+        timeout: 10_000,
+      });
+
       apiState.remoteControlConnected = false;
       await expect(remotePresence).toHaveText("Мобильный пульт не подключён", {
         timeout: 10_000,
