@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { tournamentTvRemoteCommandIdSchema } from "@/lib/tournamentTvRemote";
 import {
   getTournamentTvRemoteTokenHash,
   getTournamentTvRepository,
@@ -21,6 +22,13 @@ type RouteContext = {
 export async function GET(request: NextRequest, context: RouteContext) {
   const { id, commandId } = await context.params;
   if (!isValidTournamentTvStreamId(id)) return invalidStreamIdResponse();
+  if (!tournamentTvRemoteCommandIdSchema.safeParse(commandId).success) {
+    return tournamentTvError(
+      "invalid_remote_command_id",
+      "Идентификатор команды имеет неверный формат.",
+      400,
+    );
+  }
 
   const remoteSessionTokenHash = getTournamentTvRemoteTokenHash(request, id);
   if (!remoteSessionTokenHash) return unauthorizedResponse();
