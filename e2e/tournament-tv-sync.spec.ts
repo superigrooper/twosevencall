@@ -929,9 +929,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
     await mockTournamentTvApi(page.context(), apiState);
 
     await setupTournament(page);
-    await page
-      .getByRole("button", { name: "Включить ТВ-трансляцию" })
-      .click();
+    await page.getByRole("button", { name: "Включить ТВ-трансляцию" }).click();
 
     await expect(page.getByTestId("tournament-tv-share-url")).toBeVisible();
     await expect(page.getByTestId("tournament-tv-publisher-status")).toHaveText(
