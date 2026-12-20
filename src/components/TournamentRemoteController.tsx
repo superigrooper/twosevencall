@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
 import {
-  tournamentTvRemoteCommandEnvelopeSchema,
   type TournamentTvRemoteCommand,
+  tournamentTvRemoteCommandEnvelopeSchema,
 } from "@/lib/tournamentTvRemote";
 import type { TournamentTvServerSnapshot } from "@/lib/tournamentTvRepository";
 
@@ -196,23 +196,28 @@ export default function TournamentRemoteController({
     }
   }, [pendingCommandStorageKey]);
 
-  const persistPendingCommandRequest = (pending: PendingRemoteCommandRequest) => {
+  const persistPendingCommandRequest = (
+    pending: PendingRemoteCommandRequest,
+  ) => {
     setPendingCommandRequest(pending);
     try {
-      window.sessionStorage.setItem(pendingCommandStorageKey, JSON.stringify(pending));
+      window.sessionStorage.setItem(
+        pendingCommandStorageKey,
+        JSON.stringify(pending),
+      );
     } catch {
       // Keep the command in memory; the server-side ID is still reused for this page session.
     }
   };
 
-  const clearPendingCommandRequest = () => {
+  const clearPendingCommandRequest = useCallback(() => {
     setPendingCommandRequest(null);
     try {
       window.sessionStorage.removeItem(pendingCommandStorageKey);
     } catch {
       // Clearing browser storage must not block command reconciliation.
     }
-  };
+  }, [pendingCommandStorageKey]);
 
   useEffect(() => {
     if (!streamId || !/^[A-Za-z0-9_-]{16,64}$/.test(streamId)) {
@@ -804,7 +809,7 @@ export default function TournamentRemoteController({
       disposed = true;
       window.clearInterval(interval);
     };
-  }, [streamId, pendingCommandRequest]);
+  }, [streamId, pendingCommandRequest, clearPendingCommandRequest]);
 
   const canControl =
     status === "active" &&
