@@ -139,6 +139,7 @@ export type ReadPendingTournamentTvRemoteCommandsResult =
   | {
       status: "active";
       commands: TournamentTvRemoteCommandEnvelope[];
+      remoteConnected: boolean;
     }
   | { status: "lease-lost" }
   | { status: "unauthorized" }
