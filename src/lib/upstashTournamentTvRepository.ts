@@ -276,6 +276,7 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
 
     redis.call("SET", KEYS[1], cjson.encode(stream), "EX", ARGV[3])
     redis.call("EXPIRE", KEYS[2], ARGV[4])
+    redis.call("EXPIRE", KEYS[3], ARGV[5])
     return "refreshed"
   `,
   revokeStream: `
@@ -640,6 +641,7 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
     assertTokenHash(input.ownerTokenHash);
     assertTokenHash(input.viewerTokenHash);
     assertTokenHash(input.publisherLeaseTokenHash);
+    if (input.remoteTokenHash) assertTokenHash(input.remoteTokenHash);
 
     if (!Number.isSafeInteger(input.now) || input.now <= 0) {
       throw new TournamentTvRepositoryError(
@@ -759,13 +761,15 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
     const result = await this.redis.command<string>([
       "EVAL",
       TOURNAMENT_TV_REDIS_SCRIPTS.heartbeat,
-      2,
+      3,
       streamKey(streamId, this.keyPrefix),
       publisherLeaseKey(streamId, this.keyPrefix),
+      remotePendingCommandsKey(streamId, this.keyPrefix),
       publisherLeaseTokenHash,
       now,
       TOURNAMENT_TV_STREAM_TTL_SECONDS,
       TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS,
+      TOURNAMENT_TV_STREAM_TTL_SECONDS,
     ]);
 
     return parseScriptResult<TournamentTvHeartbeatResult>(result, [
@@ -1076,7 +1080,7 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
     const result = await this.redis.command<string>([
       "EVAL",
       TOURNAMENT_TV_REDIS_SCRIPTS.revokeStream,
-      2,
+      4,
       streamKey(streamId, this.keyPrefix),
       publisherLeaseKey(streamId, this.keyPrefix),
       remoteControlLeaseKey(streamId, this.keyPrefix),
