@@ -138,12 +138,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
       ),
     ).resolves.toEqual({ status: "unauthorized" });
     await expect(
-      repository.heartbeat(
-        streamId,
-        wrongOwnerHash,
-        leaseHash,
-        publishedAt,
-      ),
+      repository.heartbeat(streamId, wrongOwnerHash, leaseHash, publishedAt),
     ).resolves.toBe("unauthorized");
 
     const publishResult = await repository.publishSnapshot(
@@ -181,12 +176,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
 
     const heartbeatAt = publishedAt + 2_000;
     await expect(
-      repository.heartbeat(
-        streamId,
-        ownerHash,
-        leaseHash,
-        heartbeatAt,
-      ),
+      repository.heartbeat(streamId, ownerHash, leaseHash, heartbeatAt),
     ).resolves.toBe("refreshed");
 
     await expect(
@@ -391,12 +381,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
       repository.getViewerSnapshot(streamId, viewerHash),
     ).resolves.toEqual({ status: "revoked" });
     await expect(
-      repository.heartbeat(
-        streamId,
-        ownerHash,
-        leaseHash,
-        heartbeatAt + 2_000,
-      ),
+      repository.heartbeat(streamId, ownerHash, leaseHash, heartbeatAt + 2_000),
     ).resolves.toBe("lease-lost");
     await expect(
       repository.heartbeatRemoteControl(streamId, finalRemoteSessionHash),
