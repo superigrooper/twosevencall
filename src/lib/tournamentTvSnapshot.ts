@@ -74,6 +74,8 @@ export const tournamentTvSnapshotPayloadSchema = z
   .object({
     schemaVersion: z.literal(1),
     capturedAt: z.number().int().positive(),
+    currentRowIndex: z.number().int().min(0).max(1_000).optional(),
+    levelCount: z.number().int().positive().max(1_001).optional(),
     tournament: z.object({
       name: z.string().trim().min(1).max(MAX_DISPLAY_NAME_LENGTH),
       status: z.literal("running"),
@@ -272,6 +274,8 @@ export function projectTournamentTvSnapshot(
   return tournamentTvSnapshotPayloadSchema.parse({
     schemaVersion: 1,
     capturedAt,
+    currentRowIndex,
+    levelCount: rows.length,
     tournament: {
       name: session.name.trim().slice(0, MAX_DISPLAY_NAME_LENGTH),
       status: "running",

@@ -1,0 +1,1256 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import AppButton from "@/components/AppButton";
+import AppDialog from "@/components/AppDialog";
+import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
+import type { TournamentTvServerSnapshot } from "@/lib/tournamentTvRepository";
+
+type RemoteStatus =
+  | "connecting"
+  | "active"
+  | "busy"
+  | "invalid"
+  | "unavailable"
+  | "offline";
+
+type CommandNotice = {
+  label: string;
+  commandId?: string;
+  status: "pending" | "applied" | "rejected" | "error";
+  message: string;
+};
+
+function isCapabilityToken(value: string | null): value is string {
+  return Boolean(value && /^[A-Za-z0-9_-]{43}$/.test(value));
+}
+
+async function parseResponse(
+  response: Response,
+): Promise<Record<string, unknown>> {
+  try {
+    const body: unknown = await response.json();
+    if (typeof body === "object" && body !== null) {
+      return body as Record<string, unknown>;
+    }
+  } catch {
+    // Network proxies may return a non-JSON response.
+  }
+  return {};
+}
+
+function getResponseMessage(
+  body: Record<string, unknown>,
+  fallback: string,
+): string {
+  return typeof body.message === "string" && body.message.trim()
+    ? body.message
+    : fallback;
+}
+
+function createCommandId(): string {
+  const bytes = new Uint8Array(24);
+  window.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
+    "",
+  );
+}
+
+function formatNumber(value: number | null): string {
+  if (value === null) return "—";
+  return new Intl.NumberFormat("ru-RU", {
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+function formatTime(seconds: number): string {
+  const safe = Math.max(0, seconds);
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const remaining = safe % 60;
+  const minuteText = String(minutes).padStart(2, "0");
+  const secondText = String(remaining).padStart(2, "0");
+
+  return hours > 0
+    ? `${hours}:${minuteText}:${secondText}`
+    : `${minuteText}:${secondText}`;
+}
+
+function getRemoteStatusLabel(status: RemoteStatus): string {
+  switch (status) {
+    case "connecting":
+      return "Подключаем пульт";
+    case "active":
+      return "Пульт подключён";
+    case "busy":
+      return "Пульт уже используется";
+    case "invalid":
+      return "Нет доступа";
+    case "unavailable":
+      return "Трансляция остановлена";
+    case "offline":
+      return "Нет соединения";
+  }
+}
+
+function getCommandStatusLabel(status: CommandNotice["status"]): string {
+  switch (status) {
+    case "pending":
+      return "Ожидает подтверждения";
+    case "applied":
+      return "Команда выполнена";
+    case "rejected":
+      return "Команда отклонена";
+    case "error":
+      return "Не удалось отправить";
+  }
+}
+
+export default function TournamentRemoteController({
+  streamId,
+}: {
+  streamId: string;
+}) {
+  const [status, setStatus] = useState<RemoteStatus>("connecting");
+  const [message, setMessage] = useState("");
+  const [snapshot, setSnapshot] = useState<TournamentTvServerSnapshot | null>(
+    null,
+  );
+  const [managerOnline, setManagerOnline] = useState(false);
+  const [now, setNow] = useState(0);
+  const [selectedParticipantId, setSelectedParticipantId] = useState("");
+  const [stackValue, setStackValue] = useState("");
+  const [lateParticipantName, setLateParticipantName] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [showEliminateConfirmation, setShowEliminateConfirmation] =
+    useState(false);
+  const [commandNotice, setCommandNotice] = useState<CommandNotice | null>(
+    null,
+  );
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const interval = window.setInterval(() => setNow(Date.now()), 1_000);
+    return () => {
+      mountedRef.current = false;
+      window.clearInterval(interval);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!streamId || !/^[A-Za-z0-9_-]{16,64}$/.test(streamId)) {
+      setStatus("invalid");
+      setMessage("Ссылка на пульт имеет неверный формат.");
+      return;
+    }
+
+    let disposed = false;
+    let connected = false;
+    let snapshotInFlight = false;
+    let heartbeatInFlight = false;
+    let pendingViewerToken: string | null = null;
+    let shouldClearLinkTokens = false;
+    const remoteTokenStorageKey = `twosevencall:tv-remote-session:v1:${streamId}`;
+
+    const stopWithStatus = (nextStatus: RemoteStatus, nextMessage: string) => {
+      if (disposed) return;
+      connected = false;
+      setStatus(nextStatus);
+      setMessage(nextMessage);
+    };
+
+    const claimViewerAccess = async (
+      viewerToken: string,
+    ): Promise<Response> => {
+      return fetch(`/api/tournament-tv/streams/${streamId}/claim`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ viewerToken }),
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+    };
+
+    const loadSnapshot = async (): Promise<boolean> => {
+      if (disposed || !connected || snapshotInFlight) return false;
+      snapshotInFlight = true;
+
+      try {
+        let response = await fetch(`/api/tournament-tv/streams/${streamId}`, {
+          method: "GET",
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+
+        if (response.status === 401 && pendingViewerToken) {
+          const claimResponse = await claimViewerAccess(pendingViewerToken);
+          if (disposed) return false;
+          if (!claimResponse.ok) {
+            if (claimResponse.status === 410) {
+              stopWithStatus(
+                "unavailable",
+                "ТВ-трансляция остановлена или срок её действия истёк.",
+              );
+            } else if (claimResponse.status === 401) {
+              stopWithStatus(
+                "invalid",
+                "Ссылка для просмотра недействительна. Создайте новый пульт на компьютере организатора.",
+              );
+            } else {
+              setStatus("offline");
+              setMessage("Не удалось подтвердить доступ к снимку турнира.");
+            }
+            return false;
+          }
+          response = await fetch(`/api/tournament-tv/streams/${streamId}`, {
+            method: "GET",
+            cache: "no-store",
+            credentials: "same-origin",
+          });
+        }
+
+        if (disposed) return false;
+        const body = await parseResponse(response);
+
+        if (response.status === 401) {
+          stopWithStatus(
+            "invalid",
+            "Нет доступа к турниру. Откройте пульт по QR-коду организатора.",
+          );
+          return false;
+        }
+        if (response.status === 410) {
+          stopWithStatus(
+            "unavailable",
+            "ТВ-трансляция остановлена или срок её действия истёк.",
+          );
+          return false;
+        }
+        if (!response.ok) {
+          setStatus("offline");
+          setMessage(
+            getResponseMessage(body, "Не удалось обновить состояние турнира."),
+          );
+          setManagerOnline(false);
+          return false;
+        }
+
+        if (
+          typeof body.snapshot !== "object" ||
+          body.snapshot === null ||
+          typeof body.serverNow !== "number" ||
+          typeof body.lastHeartbeatAt !== "number"
+        ) {
+          setStatus("offline");
+          setMessage("Сервер вернул неполные данные турнира.");
+          return false;
+        }
+
+        setSnapshot(body.snapshot as TournamentTvServerSnapshot);
+        const online = body.connectionStatus === "online";
+        setManagerOnline(online);
+        setStatus("active");
+        setMessage(
+          online
+            ? ""
+            : "Компьютер организатора временно не отвечает. Команды пока недоступны.",
+        );
+
+        if (shouldClearLinkTokens) {
+          shouldClearLinkTokens = false;
+          window.history.replaceState(
+            window.history.state,
+            "",
+            `${window.location.pathname}${window.location.search}`,
+          );
+        }
+        return true;
+      } catch {
+        if (!disposed) {
+          setStatus("offline");
+          setMessage(
+            "Нет связи с сервером. Проверьте подключение к интернету.",
+          );
+          setManagerOnline(false);
+        }
+        return false;
+      } finally {
+        snapshotInFlight = false;
+      }
+    };
+
+    const sendHeartbeat = async () => {
+      if (disposed || !connected || heartbeatInFlight) return;
+      heartbeatInFlight = true;
+      try {
+        const response = await fetch(
+          `/api/tournament-tv/streams/${streamId}/remote/heartbeat`,
+          {
+            method: "POST",
+            cache: "no-store",
+            credentials: "same-origin",
+          },
+        );
+        const body = await parseResponse(response);
+        if (disposed) return;
+
+        if (response.status === 423) {
+          stopWithStatus(
+            "busy",
+            "Время управления истекло или пульт открыт на другом устройстве. Подключитесь повторно.",
+          );
+          return;
+        }
+        if (response.status === 401) {
+          stopWithStatus(
+            "invalid",
+            "Сессия пульта завершилась. Откройте ссылку из QR-кода заново.",
+          );
+          return;
+        }
+        if (response.status === 410) {
+          stopWithStatus(
+            "unavailable",
+            "ТВ-трансляция остановлена или срок её действия истёк.",
+          );
+          return;
+        }
+        if (!response.ok) {
+          setStatus("offline");
+          setMessage(
+            getResponseMessage(
+              body,
+              "Не удалось подтвердить связь с турниром.",
+            ),
+          );
+          return;
+        }
+
+        setStatus("active");
+      } catch {
+        if (!disposed) {
+          setStatus("offline");
+          setMessage("Не удалось подтвердить связь с сервером.");
+        }
+      } finally {
+        heartbeatInFlight = false;
+      }
+    };
+
+    const connect = async () => {
+      setStatus("connecting");
+      setMessage("");
+
+      const fragment = new URLSearchParams(window.location.hash.slice(1));
+      let remoteToken = fragment.get("remote");
+      let viewerToken = fragment.get("viewer");
+
+      if (!isCapabilityToken(remoteToken) || !isCapabilityToken(viewerToken)) {
+        try {
+          const storedTokens = window.sessionStorage.getItem(
+            remoteTokenStorageKey,
+          );
+          const parsedTokens: unknown = storedTokens
+            ? JSON.parse(storedTokens)
+            : null;
+          if (typeof parsedTokens === "object" && parsedTokens !== null) {
+            const candidate = parsedTokens as Record<string, unknown>;
+            if (
+              typeof candidate.remoteToken === "string" &&
+              isCapabilityToken(candidate.remoteToken) &&
+              typeof candidate.viewerToken === "string" &&
+              isCapabilityToken(candidate.viewerToken)
+            ) {
+              remoteToken = candidate.remoteToken;
+              viewerToken = candidate.viewerToken;
+            }
+          }
+        } catch {
+          // Keep the original fragment as the recovery path if storage is unavailable.
+        }
+      }
+
+      if (isCapabilityToken(remoteToken) && isCapabilityToken(viewerToken)) {
+        pendingViewerToken = viewerToken;
+
+        try {
+          const claimRemoteAccess = () =>
+            fetch(`/api/tournament-tv/streams/${streamId}/remote/claim`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ remoteToken }),
+              cache: "no-store",
+              credentials: "same-origin",
+            });
+
+          let remoteAccessEstablished = false;
+          let claimResponse = await claimRemoteAccess();
+
+          if (claimResponse.ok) {
+            remoteAccessEstablished = true;
+          } else if (claimResponse.status === 423) {
+            const heartbeatResponse = await fetch(
+              `/api/tournament-tv/streams/${streamId}/remote/heartbeat`,
+              {
+                method: "POST",
+                cache: "no-store",
+                credentials: "same-origin",
+              },
+            );
+
+            if (heartbeatResponse.ok) {
+              remoteAccessEstablished = true;
+            } else if (
+              heartbeatResponse.status === 401 ||
+              heartbeatResponse.status === 423
+            ) {
+              // The old lease may have expired while this tab was asleep.
+              // Retry the claim; another active device will still receive 423.
+              claimResponse = await claimRemoteAccess();
+              remoteAccessEstablished = claimResponse.ok;
+            } else if (heartbeatResponse.status === 410) {
+              stopWithStatus(
+                "unavailable",
+                "ТВ-трансляция остановлена или срок её действия истёк.",
+              );
+              return;
+            } else {
+              stopWithStatus(
+                "offline",
+                "Не удалось восстановить аренду управления. Проверьте интернет.",
+              );
+              return;
+            }
+          }
+
+          if (disposed) return;
+          if (!remoteAccessEstablished) {
+            if (claimResponse.status === 423) {
+              stopWithStatus(
+                "busy",
+                "Управление уже занято на другом устройстве. Попробуйте подключиться после освобождения пульта.",
+              );
+            } else if (
+              claimResponse.status === 401 ||
+              claimResponse.status === 400
+            ) {
+              stopWithStatus(
+                "invalid",
+                "Ссылка для управления недействительна. Создайте новый QR-код на компьютере организатора.",
+              );
+            } else if (claimResponse.status === 410) {
+              stopWithStatus(
+                "unavailable",
+                "ТВ-трансляция остановлена или срок её действия истёк.",
+              );
+            } else {
+              stopWithStatus(
+                "offline",
+                "Не удалось подключить мобильный пульт. Проверьте интернет и повторите попытку.",
+              );
+            }
+            return;
+          }
+
+          try {
+            window.sessionStorage.setItem(
+              remoteTokenStorageKey,
+              JSON.stringify({ remoteToken, viewerToken }),
+            );
+            shouldClearLinkTokens = true;
+          } catch {
+            // Keep the fragment so the user can reconnect if the lease expires.
+          }
+
+          const viewerClaimResponse = await claimViewerAccess(viewerToken);
+          if (disposed) return;
+          if (!viewerClaimResponse.ok) {
+            if (viewerClaimResponse.status === 410) {
+              stopWithStatus(
+                "unavailable",
+                "ТВ-трансляция остановлена или срок её действия истёк.",
+              );
+            } else if (viewerClaimResponse.status === 401) {
+              stopWithStatus(
+                "invalid",
+                "Ссылка на просмотр недействительна. Создайте новый QR-код на компьютере организатора.",
+              );
+            } else {
+              stopWithStatus(
+                "offline",
+                "Не удалось получить доступ к снимку турнира. Повторите подключение.",
+              );
+            }
+            return;
+          }
+        } catch {
+          stopWithStatus(
+            "offline",
+            "Не удалось подключить мобильный пульт. Проверьте интернет и повторите попытку.",
+          );
+          return;
+        }
+      } else {
+        const heartbeatResponse = await fetch(
+          `/api/tournament-tv/streams/${streamId}/remote/heartbeat`,
+          {
+            method: "POST",
+            cache: "no-store",
+            credentials: "same-origin",
+          },
+        );
+        if (disposed) return;
+        if (heartbeatResponse.status === 423) {
+          stopWithStatus(
+            "busy",
+            "Управление уже занято или срок аренды истёк. Откройте исходную ссылку пульта.",
+          );
+          return;
+        }
+        if (heartbeatResponse.status === 401) {
+          stopWithStatus(
+            "invalid",
+            "Ссылка не содержит ключ доступа, а сохранённая сессия пульта не найдена.",
+          );
+          return;
+        }
+        if (heartbeatResponse.status === 410) {
+          stopWithStatus(
+            "unavailable",
+            "ТВ-трансляция остановлена или срок её действия истёк.",
+          );
+          return;
+        }
+        if (!heartbeatResponse.ok) {
+          stopWithStatus(
+            "offline",
+            "Не удалось восстановить подключение к пульту.",
+          );
+          return;
+        }
+      }
+
+      if (disposed) return;
+      connected = true;
+      await loadSnapshot();
+    };
+
+    void connect();
+
+    const snapshotInterval = window.setInterval(() => {
+      if (connected) void loadSnapshot();
+    }, 2_500);
+    const heartbeatInterval = window.setInterval(() => {
+      if (connected) void sendHeartbeat();
+    }, 20_000);
+
+    return () => {
+      disposed = true;
+      connected = false;
+      window.clearInterval(snapshotInterval);
+      window.clearInterval(heartbeatInterval);
+    };
+  }, [streamId]);
+
+  const participants = snapshot?.participants ?? [];
+  const selectedParticipant = participants.find(
+    (participant) => participant.id === selectedParticipantId,
+  );
+
+  useEffect(() => {
+    if (participants.length === 0) {
+      setSelectedParticipantId("");
+      return;
+    }
+    if (
+      !participants.some(
+        (participant) => participant.id === selectedParticipantId,
+      )
+    ) {
+      const firstActive = participants.find(
+        (participant) => participant.status === "active",
+      );
+      setSelectedParticipantId(firstActive?.id ?? participants[0].id);
+    }
+  }, [participants, selectedParticipantId]);
+
+  const pendingCommandId =
+    commandNotice?.status === "pending" ? commandNotice.commandId : undefined;
+
+  useEffect(() => {
+    if (!pendingCommandId) return;
+
+    let disposed = false;
+    let inFlight = false;
+
+    const updatePendingNotice = (
+      nextStatus: CommandNotice["status"],
+      nextMessage: string,
+    ) => {
+      setCommandNotice((current) =>
+        current?.commandId === pendingCommandId && current.status === "pending"
+          ? { ...current, status: nextStatus, message: nextMessage }
+          : current,
+      );
+    };
+
+    const pollCommandStatus = async () => {
+      if (disposed || inFlight) return;
+      inFlight = true;
+
+      try {
+        const response = await fetch(
+          `/api/tournament-tv/streams/${streamId}/remote/commands/${pendingCommandId}`,
+          {
+            method: "GET",
+            cache: "no-store",
+            credentials: "same-origin",
+          },
+        );
+        const body = await parseResponse(response);
+        if (disposed) return;
+
+        if (response.status === 401 || response.status === 423) {
+          setStatus(response.status === 423 ? "busy" : "invalid");
+          setMessage("Сессия пульта потеряна. Подключите его повторно.");
+          updatePendingNotice(
+            "error",
+            "Не удалось получить подтверждение от компьютера.",
+          );
+          return;
+        }
+        if (response.status === 410) {
+          setStatus("unavailable");
+          setMessage("ТВ-трансляция остановлена.");
+          updatePendingNotice("error", "Трансляция больше недоступна.");
+          return;
+        }
+        if (response.status === 404) {
+          updatePendingNotice(
+            "error",
+            "Команда не найдена или срок её хранения истёк.",
+          );
+          return;
+        }
+        if (!response.ok) return;
+
+        const remoteCommand =
+          typeof body.command === "object" && body.command !== null
+            ? (body.command as Record<string, unknown>)
+            : null;
+        if (
+          remoteCommand?.status !== "applied" &&
+          remoteCommand?.status !== "rejected"
+        ) {
+          return;
+        }
+
+        const applied = remoteCommand.status === "applied";
+        const resultMessage =
+          typeof remoteCommand.message === "string"
+            ? remoteCommand.message
+            : applied
+              ? "Изменение принято."
+              : "Компьютер отклонил изменение.";
+        updatePendingNotice(applied ? "applied" : "rejected", resultMessage);
+      } catch {
+        // Keep the command pending and retry after the next interval.
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    void pollCommandStatus();
+    const interval = window.setInterval(() => {
+      void pollCommandStatus();
+    }, 1_000);
+
+    return () => {
+      disposed = true;
+      window.clearInterval(interval);
+    };
+  }, [streamId, pendingCommandId]);
+
+  const canControl =
+    status === "active" &&
+    managerOnline &&
+    !isSending &&
+    commandNotice?.status !== "pending";
+  const currentRowIndex = snapshot?.currentRowIndex;
+  const levelCount = snapshot?.levelCount;
+  const canMoveToPreviousLevel =
+    typeof currentRowIndex === "number" && currentRowIndex > 0;
+  const canMoveToNextLevel =
+    typeof currentRowIndex === "number" &&
+    typeof levelCount === "number" &&
+    currentRowIndex + 1 < levelCount;
+  const remainingSeconds = snapshot
+    ? snapshot.serverDeadlineAt === null
+      ? snapshot.timer.remainingSecondsAtCapture
+      : Math.max(0, Math.ceil((snapshot.serverDeadlineAt - now) / 1_000))
+    : 0;
+
+  const submitCommand = async (
+    command: TournamentTvRemoteCommand,
+    label: string,
+  ): Promise<boolean> => {
+    if (!canControl) return false;
+
+    const commandId = createCommandId();
+    setIsSending(true);
+    setCommandNotice({
+      label,
+      status: "pending",
+      message: "Передаём команду компьютеру организатора.",
+    });
+
+    try {
+      const response = await fetch(
+        `/api/tournament-tv/streams/${streamId}/remote/commands`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ commandId, command }),
+          cache: "no-store",
+          credentials: "same-origin",
+        },
+      );
+      const body = await parseResponse(response);
+
+      if (response.status === 423) {
+        setStatus("busy");
+        setMessage("Срок управления истёк. Подключите пульт повторно.");
+        setCommandNotice({
+          label,
+          status: "error",
+          message: "Сессия управления потеряна.",
+        });
+        return false;
+      }
+      if (response.status === 401) {
+        setStatus("invalid");
+        setMessage("Сессия пульта завершилась. Откройте QR-код заново.");
+        setCommandNotice({
+          label,
+          status: "error",
+          message: "Нет доступа к пульту.",
+        });
+        return false;
+      }
+      if (response.status === 410) {
+        setStatus("unavailable");
+        setMessage("ТВ-трансляция остановлена.");
+        setCommandNotice({
+          label,
+          status: "error",
+          message: "Трансляция больше недоступна.",
+        });
+        return false;
+      }
+      if (!response.ok) {
+        setCommandNotice({
+          label,
+          status: "error",
+          message: getResponseMessage(body, "Команду не удалось отправить."),
+        });
+        return false;
+      }
+
+      const submittedCommand =
+        typeof body.command === "object" && body.command !== null
+          ? (body.command as Record<string, unknown>)
+          : null;
+      if (
+        submittedCommand?.status === "applied" ||
+        submittedCommand?.status === "rejected"
+      ) {
+        const applied = submittedCommand.status === "applied";
+        const resultMessage =
+          typeof submittedCommand.message === "string"
+            ? submittedCommand.message
+            : applied
+              ? "Изменение принято."
+              : "Компьютер отклонил изменение.";
+        setCommandNotice({
+          label,
+          status: applied ? "applied" : "rejected",
+          message: resultMessage,
+        });
+        return applied;
+      }
+
+      setCommandNotice({
+        label,
+        commandId,
+        status: "pending",
+        message:
+          "Команда отправлена. Новые действия будут доступны после подтверждения компьютером организатора.",
+      });
+      return false;
+    } catch {
+      setCommandNotice({
+        label,
+        status: "error",
+        message:
+          "Нет связи с сервером. Проверьте подключение и повторите попытку.",
+      });
+      return false;
+    } finally {
+      if (mountedRef.current) setIsSending(false);
+    }
+  };
+
+  const handleLateRegistration = async () => {
+    const name = lateParticipantName.trim();
+    if (!name) return;
+    const applied = await submitCommand(
+      { type: "participant.register-late", name },
+      "Поздняя регистрация",
+    );
+    if (applied) setLateParticipantName("");
+  };
+
+  const handleStackUpdate = async () => {
+    const stack = Number(stackValue);
+    if (!selectedParticipant || !Number.isSafeInteger(stack) || stack < 0) {
+      setCommandNotice({
+        label: "Изменение стека",
+        status: "error",
+        message: "Введите целое неотрицательное количество фишек.",
+      });
+      return;
+    }
+    const applied = await submitCommand(
+      {
+        type: "participant.set-stack",
+        participantId: selectedParticipant.id,
+        stack,
+      },
+      "Изменение стека",
+    );
+    if (applied) setStackValue("");
+  };
+
+  const statusTone =
+    status === "active"
+      ? "border-[var(--ru-color-success)]/30 bg-[var(--ru-color-success)]/10 text-[var(--ru-color-success)]"
+      : status === "busy" || status === "unavailable"
+        ? "border-[var(--ru-color-warning)]/30 bg-[var(--ru-color-warning)]/10 text-[var(--ru-color-warning)]"
+        : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] text-[var(--ru-color-text-muted)]";
+
+  return (
+    <main className="min-h-dvh bg-[var(--ru-color-app-bg)] px-4 py-6 text-[var(--ru-color-text)] sm:px-6">
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+        <header className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold tracking-[0.2em] text-[var(--ru-color-text-muted)]">
+              TWOSEVENCALL
+            </p>
+            <h1 className="mt-1 text-xl font-semibold tracking-tight">
+              Мобильный пульт
+            </h1>
+          </div>
+          <span
+            data-testid="tournament-remote-status"
+            className={`inline-flex min-h-8 items-center rounded-md border px-2.5 text-xs font-semibold ${statusTone}`}
+          >
+            {getRemoteStatusLabel(status)}
+          </span>
+        </header>
+
+        {message && (
+          <output
+            aria-live="polite"
+            className="rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-sm leading-5 text-[var(--ru-color-text-muted)]"
+          >
+            {message}
+          </output>
+        )}
+
+        {status === "busy" && (
+          <AppButton
+            variant="secondary"
+            className="w-full"
+            onClick={() => window.location.reload()}
+          >
+            Повторить подключение
+          </AppButton>
+        )}
+
+        {snapshot && (
+          <section className="rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-[var(--ru-color-text-muted)]">
+                  Текущий турнир
+                </p>
+                <h2 className="mt-1 truncate text-base font-semibold">
+                  {snapshot.tournament.name}
+                </h2>
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-[var(--ru-color-text-muted)]">
+                  {snapshot.timer.isPaused ? "Пауза" : "До конца уровня"}
+                </p>
+                <p
+                  className="mt-1 font-mono text-2xl font-semibold tabular-nums"
+                  data-testid="tournament-remote-timer"
+                >
+                  {formatTime(remainingSeconds)}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--ru-color-border)] pt-3">
+              <div>
+                <p className="text-[11px] text-[var(--ru-color-text-muted)]">
+                  Текущий уровень
+                </p>
+                <p className="mt-1 text-sm font-semibold">
+                  {snapshot.currentLevel?.label ?? "Не определён"}
+                </p>
+                {snapshot.currentLevel && !snapshot.currentLevel.isBreak && (
+                  <p className="text-xs text-[var(--ru-color-text-muted)]">
+                    {formatNumber(snapshot.currentLevel.smallBlind)} /{" "}
+                    {formatNumber(snapshot.currentLevel.bigBlind)}
+                    {snapshot.currentLevel.ante
+                      ? ` · анте ${formatNumber(snapshot.currentLevel.ante)}`
+                      : ""}
+                  </p>
+                )}
+              </div>
+              <div className="text-right">
+                <p className="text-[11px] text-[var(--ru-color-text-muted)]">
+                  Игроки в игре
+                </p>
+                <p className="mt-1 text-sm font-semibold tabular-nums">
+                  {snapshot.stats.activePlayers} /{" "}
+                  {snapshot.stats.registeredPlayers}
+                </p>
+                <p className="text-xs text-[var(--ru-color-text-muted)]">
+                  Средний стек: {formatNumber(snapshot.stats.averageStack)}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {snapshot && (
+          <>
+            <section className="rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-4">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold">Таймер</h2>
+                <span className="text-xs text-[var(--ru-color-text-muted)]">
+                  {snapshot.timer.isPaused ? "На паузе" : "Идёт"}
+                </span>
+              </div>
+              <AppButton
+                variant="primary"
+                className="mt-3 w-full min-h-12"
+                disabled={!canControl}
+                onClick={() =>
+                  void submitCommand(
+                    {
+                      type: snapshot.timer.isPaused
+                        ? "timer.resume"
+                        : "timer.pause",
+                    },
+                    snapshot.timer.isPaused ? "Продолжение таймера" : "Пауза",
+                  )
+                }
+              >
+                {snapshot.timer.isPaused
+                  ? "Продолжить таймер"
+                  : "Поставить на паузу"}
+              </AppButton>
+            </section>
+
+            <section className="rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-4">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold">Уровень блайндов</h2>
+                <span className="text-xs tabular-nums text-[var(--ru-color-text-muted)]">
+                  {typeof currentRowIndex === "number" &&
+                  typeof levelCount === "number"
+                    ? `${currentRowIndex + 1} / ${levelCount}`
+                    : "—"}
+                </span>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <AppButton
+                  variant="secondary"
+                  className="w-full px-2"
+                  disabled={!canControl || !canMoveToPreviousLevel}
+                  onClick={() =>
+                    void submitCommand(
+                      {
+                        type: "timer.set-level",
+                        rowIndex: (currentRowIndex ?? 0) - 1,
+                      },
+                      "Предыдущий уровень",
+                    )
+                  }
+                >
+                  Предыдущий
+                </AppButton>
+                <AppButton
+                  variant="secondary"
+                  className="w-full px-2"
+                  disabled={!canControl || !canMoveToNextLevel}
+                  onClick={() =>
+                    void submitCommand(
+                      {
+                        type: "timer.set-level",
+                        rowIndex: (currentRowIndex ?? 0) + 1,
+                      },
+                      "Следующий уровень",
+                    )
+                  }
+                >
+                  Следующий
+                </AppButton>
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-4">
+              <h2 className="text-sm font-semibold">Участники</h2>
+              {participants.length > 0 ? (
+                <>
+                  <label
+                    htmlFor="tournament-remote-player"
+                    className="mt-3 block text-xs font-medium text-[var(--ru-color-text-muted)]"
+                  >
+                    Выберите игрока
+                  </label>
+                  <select
+                    id="tournament-remote-player"
+                    data-testid="tournament-remote-player"
+                    value={selectedParticipantId}
+                    onChange={(event) =>
+                      setSelectedParticipantId(event.target.value)
+                    }
+                    className="mt-1 min-h-11 w-full rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none focus-visible:border-[var(--ru-color-focus)]"
+                  >
+                    {participants.map((participant) => (
+                      <option key={participant.id} value={participant.id}>
+                        {participant.displayName} ·{" "}
+                        {participant.status === "active"
+                          ? `${formatNumber(participant.stack)} фишек`
+                          : "выбыл"}
+                      </option>
+                    ))}
+                  </select>
+
+                  {selectedParticipant && (
+                    <div className="mt-3 rounded-lg bg-[var(--ru-color-surface-muted)] p-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="truncate text-sm font-semibold">
+                          {selectedParticipant.displayName}
+                        </span>
+                        <span className="text-xs text-[var(--ru-color-text-muted)]">
+                          {selectedParticipant.status === "active"
+                            ? "В игре"
+                            : "Выбыл"}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
+                        Стек: {formatNumber(selectedParticipant.stack)}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <AppButton
+                      variant="secondary"
+                      className="w-full px-2"
+                      disabled={
+                        !canControl || selectedParticipant?.status !== "active"
+                      }
+                      onClick={() => {
+                        if (selectedParticipant) {
+                          void submitCommand(
+                            {
+                              type: "participant.rebuy",
+                              participantId: selectedParticipant.id,
+                            },
+                            `Ребай: ${selectedParticipant.displayName}`,
+                          );
+                        }
+                      }}
+                    >
+                      Ребай
+                    </AppButton>
+                    <AppButton
+                      variant="secondary"
+                      className="w-full px-2"
+                      disabled={
+                        !canControl || selectedParticipant?.status !== "active"
+                      }
+                      onClick={() => {
+                        if (selectedParticipant) {
+                          void submitCommand(
+                            {
+                              type: "participant.addon",
+                              participantId: selectedParticipant.id,
+                            },
+                            `Аддон: ${selectedParticipant.displayName}`,
+                          );
+                        }
+                      }}
+                    >
+                      Аддон
+                    </AppButton>
+                  </div>
+
+                  <div className="mt-4 border-t border-[var(--ru-color-border)] pt-3">
+                    <label
+                      htmlFor="tournament-remote-stack"
+                      className="block text-xs font-medium text-[var(--ru-color-text-muted)]"
+                    >
+                      Изменить стек
+                    </label>
+                    <div className="mt-1 flex gap-2">
+                      <input
+                        id="tournament-remote-stack"
+                        data-testid="tournament-remote-stack"
+                        type="number"
+                        min="0"
+                        step="1"
+                        inputMode="numeric"
+                        value={stackValue}
+                        onChange={(event) => setStackValue(event.target.value)}
+                        placeholder="Количество фишек"
+                        className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none focus-visible:border-[var(--ru-color-focus)]"
+                      />
+                      <AppButton
+                        variant="secondary"
+                        className="shrink-0 px-3"
+                        disabled={
+                          !canControl || !selectedParticipant || !stackValue
+                        }
+                        onClick={() => void handleStackUpdate()}
+                      >
+                        Сохранить
+                      </AppButton>
+                    </div>
+                  </div>
+
+                  <div className="mt-3">
+                    {selectedParticipant?.status === "active" ? (
+                      <AppButton
+                        variant="danger"
+                        className="w-full"
+                        disabled={!canControl}
+                        onClick={() => setShowEliminateConfirmation(true)}
+                      >
+                        Отметить выбытие
+                      </AppButton>
+                    ) : (
+                      <AppButton
+                        variant="secondary"
+                        className="w-full"
+                        disabled={!canControl || !selectedParticipant}
+                        onClick={() => {
+                          if (selectedParticipant) {
+                            void submitCommand(
+                              {
+                                type: "participant.reinstate",
+                                participantId: selectedParticipant.id,
+                              },
+                              `Возврат: ${selectedParticipant.displayName}`,
+                            );
+                          }
+                        }}
+                      >
+                        Вернуть в игру
+                      </AppButton>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <p className="mt-3 text-sm text-[var(--ru-color-text-muted)]">
+                  В турнире пока нет участников.
+                </p>
+              )}
+
+              <div className="mt-4 border-t border-[var(--ru-color-border)] pt-3">
+                <label
+                  htmlFor="tournament-remote-late-name"
+                  className="block text-xs font-medium text-[var(--ru-color-text-muted)]"
+                >
+                  Поздняя регистрация
+                </label>
+                <div className="mt-1 flex gap-2">
+                  <input
+                    id="tournament-remote-late-name"
+                    value={lateParticipantName}
+                    onChange={(event) =>
+                      setLateParticipantName(event.target.value)
+                    }
+                    maxLength={80}
+                    placeholder="Имя игрока"
+                    className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none focus-visible:border-[var(--ru-color-focus)]"
+                  />
+                  <AppButton
+                    variant="secondary"
+                    className="shrink-0 px-3"
+                    disabled={!canControl || !lateParticipantName.trim()}
+                    onClick={() => void handleLateRegistration()}
+                  >
+                    Добавить
+                  </AppButton>
+                </div>
+              </div>
+            </section>
+          </>
+        )}
+
+        {commandNotice && (
+          <section
+            data-testid="tournament-remote-command-status"
+            className="rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-4"
+            aria-live="polite"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold">{commandNotice.label}</h2>
+              <span className="text-xs font-semibold text-[var(--ru-color-text-muted)]">
+                {getCommandStatusLabel(commandNotice.status)}
+              </span>
+            </div>
+            <p className="mt-1 text-xs leading-5 text-[var(--ru-color-text-muted)]">
+              {commandNotice.message}
+            </p>
+          </section>
+        )}
+
+        <p className="px-1 text-center text-[11px] leading-5 text-[var(--ru-color-text-muted)]">
+          Компьютер организатора остаётся источником данных. Закрытие пульта
+          автоматически освободит управление после окончания срока аренды.
+        </p>
+      </div>
+
+      {showEliminateConfirmation && selectedParticipant && (
+        <AppDialog
+          title="Отметить выбытие?"
+          description={`${selectedParticipant.displayName} будет отмечен как выбывший. Изменение применится на компьютере организатора.`}
+          confirmLabel="Подтвердить выбытие"
+          cancelLabel="Отмена"
+          danger
+          dialogRole="alertdialog"
+          closeOnBackdrop
+          onConfirm={() => {
+            void submitCommand(
+              {
+                type: "participant.eliminate",
+                participantId: selectedParticipant.id,
+              },
+              `Выбытие: ${selectedParticipant.displayName}`,
+            );
+            setShowEliminateConfirmation(false);
+          }}
+          onCancel={() => setShowEliminateConfirmation(false)}
+        />
+      )}
+    </main>
+  );
+}

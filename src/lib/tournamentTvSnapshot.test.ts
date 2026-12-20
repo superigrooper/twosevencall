@@ -140,6 +140,8 @@ describe("projectTournamentTvSnapshot", () => {
     expect(snapshot).toMatchObject({
       schemaVersion: 1,
       capturedAt,
+      currentRowIndex: 0,
+      levelCount: 3,
       tournament: {
         name: "Friday Tournament",
         status: "running",
