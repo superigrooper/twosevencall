@@ -82,11 +82,25 @@ integrationDescribe("Tournament TV Redis integration", () => {
     const ownerHash = createTokenHash(`${runId}:owner`);
     const viewerHash = createTokenHash(`${runId}:viewer`);
     const leaseHash = createTokenHash(`${runId}:lease`);
+    const remoteHash = createTokenHash(`${runId}:remote`);
+    const remoteSessionHash = createTokenHash(`${runId}:remote-session`);
+    const remoteCommandId = randomUUID().replaceAll("-", "");
     const now = Date.now();
     const streamKey = `${keyPrefix}:stream:${streamId}`;
     const leaseKey = `${streamKey}:publisher-lease`;
+    const remoteLeaseKey = `${streamKey}:remote-control-lease`;
+    const remoteQueueKey = `${streamKey}:remote:pending`;
+    const remoteCommandKey = `${streamKey}:remote:command:${remoteCommandId}`;
+    const remoteCommandStatusKey = `${remoteCommandKey}:status`;
 
-    cleanupKeys.push(streamKey, leaseKey);
+    cleanupKeys.push(
+      streamKey,
+      leaseKey,
+      remoteLeaseKey,
+      remoteQueueKey,
+      remoteCommandKey,
+      remoteCommandStatusKey,
+    );
 
     const initialSnapshot = createSnapshot(now);
     const input = {
@@ -94,6 +108,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
       ownerTokenHash: ownerHash,
       viewerTokenHash: viewerHash,
       publisherLeaseTokenHash: leaseHash,
+      remoteTokenHash: remoteHash,
       snapshot: initialSnapshot,
       now,
     };
@@ -164,6 +179,124 @@ integrationDescribe("Tournament TV Redis integration", () => {
       },
     });
 
+    await expect(
+      repository.claimRemoteControl(streamId, remoteHash, remoteSessionHash),
+    ).resolves.toBe("acquired");
+    await expect(
+      repository.claimRemoteControl(
+        streamId,
+        remoteHash,
+        createTokenHash("another-remote-session"),
+      ),
+    ).resolves.toBe("busy");
+    await expect(
+      repository.heartbeatRemoteControl(streamId, remoteSessionHash),
+    ).resolves.toBe("refreshed");
+
+    const remoteCommand = {
+      commandId: remoteCommandId,
+      createdAt: heartbeatAt + 1_000,
+      command: { type: "timer.pause" as const },
+    };
+    await expect(
+      repository.enqueueRemoteCommand(
+        streamId,
+        remoteSessionHash,
+        remoteCommand,
+      ),
+    ).resolves.toBe("queued");
+    await expect(
+      repository.enqueueRemoteCommand(
+        streamId,
+        remoteSessionHash,
+        remoteCommand,
+      ),
+    ).resolves.toBe("duplicate");
+
+    await expect(
+      repository.getPendingRemoteCommands(streamId, ownerHash, leaseHash),
+    ).resolves.toMatchObject({
+      status: "active",
+      commands: [remoteCommand],
+    });
+
+    // The manager heartbeat extends pending payload and status TTLs along with the queue.
+    await redis.sendCommand(["EXPIRE", remoteCommandKey, "5"]);
+    await redis.sendCommand(["EXPIRE", remoteCommandStatusKey, "5"]);
+    await expect(
+      repository.heartbeat(streamId, leaseHash, heartbeatAt + 1_500),
+    ).resolves.toBe("refreshed");
+
+    const pendingPayloadTtl = Number(
+      await redis.sendCommand(["TTL", remoteCommandKey]),
+    );
+    const pendingStatusTtl = Number(
+      await redis.sendCommand(["TTL", remoteCommandStatusKey]),
+    );
+    expect(pendingPayloadTtl).toBeGreaterThan(800);
+    expect(pendingStatusTtl).toBeGreaterThan(800);
+    await expect(
+      repository.getRemoteCommandStatus(
+        streamId,
+        remoteSessionHash,
+        remoteCommandId,
+      ),
+    ).resolves.toMatchObject({
+      status: "active",
+      commandStatus: { commandId: remoteCommandId, status: "pending" },
+    });
+
+    await expect(
+      repository.acknowledgeRemoteCommand(
+        streamId,
+        ownerHash,
+        leaseHash,
+        remoteCommandId,
+        "applied",
+        null,
+        heartbeatAt + 2_000,
+      ),
+    ).resolves.toBe("acknowledged");
+    await expect(
+      repository.acknowledgeRemoteCommand(
+        streamId,
+        ownerHash,
+        leaseHash,
+        remoteCommandId,
+        "applied",
+        null,
+        heartbeatAt + 2_001,
+      ),
+    ).resolves.toBe("already-completed");
+    await expect(
+      repository.getRemoteCommandStatus(
+        streamId,
+        remoteSessionHash,
+        remoteCommandId,
+      ),
+    ).resolves.toMatchObject({
+      status: "active",
+      commandStatus: { commandId: remoteCommandId, status: "applied" },
+    });
+
+    // A retry with the same ID after acknowledgement must not enqueue again.
+    await expect(
+      repository.enqueueRemoteCommand(
+        streamId,
+        remoteSessionHash,
+        remoteCommand,
+      ),
+    ).resolves.toBe("duplicate");
+    await expect(
+      repository.getPendingRemoteCommands(streamId, ownerHash, leaseHash),
+    ).resolves.toMatchObject({ status: "active", commands: [] });
+
+    const remoteLeaseTtl = Number(
+      await redis.sendCommand(["TTL", remoteLeaseKey]),
+    );
+    expect(remoteLeaseTtl).toBeGreaterThan(0);
+    expect(remoteLeaseTtl).toBeLessThanOrEqual(45);
+
     const streamTtl = Number(await redis.sendCommand(["TTL", streamKey]));
     const leaseTtl = Number(await redis.sendCommand(["TTL", leaseKey]));
     expect(streamTtl).toBeGreaterThan(0);
@@ -180,6 +313,9 @@ integrationDescribe("Tournament TV Redis integration", () => {
     await expect(
       repository.heartbeat(streamId, leaseHash, heartbeatAt + 2_000),
     ).resolves.toBe("lease-lost");
+    await expect(
+      repository.heartbeatRemoteControl(streamId, remoteSessionHash),
+    ).resolves.toBe("revoked");
   });
 
   it("enforces concurrent rate limits atomically against Redis", async () => {

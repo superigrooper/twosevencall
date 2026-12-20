@@ -3,6 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as claimViewer } from "@/app/api/tournament-tv/streams/[id]/claim/route";
 import { POST as heartbeat } from "@/app/api/tournament-tv/streams/[id]/heartbeat/route";
 import { POST as claimLease } from "@/app/api/tournament-tv/streams/[id]/lease/route";
+import { POST as claimRemoteControl } from "@/app/api/tournament-tv/streams/[id]/remote/claim/route";
+import { POST as acknowledgeRemoteCommand } from "@/app/api/tournament-tv/streams/[id]/remote/commands/[commandId]/ack/route";
+import { GET as getRemoteCommandStatus } from "@/app/api/tournament-tv/streams/[id]/remote/commands/[commandId]/route";
+import {
+  GET as getPendingRemoteCommands,
+  POST as submitRemoteCommand,
+} from "@/app/api/tournament-tv/streams/[id]/remote/commands/route";
+import { POST as remoteControlHeartbeat } from "@/app/api/tournament-tv/streams/[id]/remote/heartbeat/route";
 import {
   GET as getViewerSnapshot,
   DELETE as revokeStream,
@@ -30,6 +38,9 @@ const ORIGIN = "https://tv.test";
 const STREAM_ID = "S".repeat(32);
 const OWNER_TOKEN = "O".repeat(43);
 const VIEWER_TOKEN = "V".repeat(43);
+const REMOTE_TOKEN = "R".repeat(43);
+const REMOTE_SESSION_TOKEN = "M".repeat(43);
+const REMOTE_COMMAND_ID = "C".repeat(32);
 const LEASE_TOKEN = "L".repeat(43);
 const NOW = 1_800_000_000_000;
 const STREAM_PATH = "/api/tournament-tv/streams";
@@ -62,6 +73,12 @@ let repository: TournamentTvRepository & {
   getViewerSnapshot: ReturnType<typeof vi.fn>;
   revokeStream: ReturnType<typeof vi.fn>;
   consumeRateLimit: ReturnType<typeof vi.fn>;
+  claimRemoteControl: ReturnType<typeof vi.fn>;
+  heartbeatRemoteControl: ReturnType<typeof vi.fn>;
+  enqueueRemoteCommand: ReturnType<typeof vi.fn>;
+  getRemoteCommandStatus: ReturnType<typeof vi.fn>;
+  getPendingRemoteCommands: ReturnType<typeof vi.fn>;
+  acknowledgeRemoteCommand: ReturnType<typeof vi.fn>;
 };
 
 function makeRepository() {
@@ -80,6 +97,24 @@ function makeRepository() {
     }),
     revokeStream: vi.fn().mockResolvedValue("revoked"),
     consumeRateLimit: vi.fn().mockResolvedValue(true),
+    claimRemoteControl: vi.fn().mockResolvedValue("acquired"),
+    heartbeatRemoteControl: vi.fn().mockResolvedValue("refreshed"),
+    enqueueRemoteCommand: vi.fn().mockResolvedValue("queued"),
+    getRemoteCommandStatus: vi.fn().mockResolvedValue({
+      status: "active",
+      commandStatus: {
+        commandId: REMOTE_COMMAND_ID,
+        status: "pending",
+        createdAt: NOW,
+        completedAt: null,
+        message: null,
+      },
+    }),
+    getPendingRemoteCommands: vi.fn().mockResolvedValue({
+      status: "active",
+      commands: [],
+    }),
+    acknowledgeRemoteCommand: vi.fn().mockResolvedValue("acknowledged"),
   } as unknown as typeof repository;
 }
 
@@ -123,8 +158,17 @@ function viewerHeaders() {
   };
 }
 
+function remoteHeaders() {
+  return {
+    cookie: `tv_remote_${STREAM_ID}=${REMOTE_SESSION_TOKEN}`,
+  };
+}
+
 const context: RouteContext = {
   params: Promise.resolve({ id: STREAM_ID }),
+};
+const remoteCommandContext = {
+  params: Promise.resolve({ id: STREAM_ID, commandId: REMOTE_COMMAND_ID }),
 };
 
 describe("Tournament TV HTTP routes", () => {
@@ -155,6 +199,7 @@ describe("Tournament TV HTTP routes", () => {
     expect(body.streamId).toMatch(/^[A-Za-z0-9_-]{32}$/);
     expect(body.viewerToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(body.publisherLeaseToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(body.remoteToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(repository.createStream).toHaveBeenCalledWith(
       expect.objectContaining({
         snapshot,
@@ -163,6 +208,7 @@ describe("Tournament TV HTTP routes", () => {
         publisherLeaseTokenHash: hashTournamentTvCapabilityToken(
           body.publisherLeaseToken,
         ),
+        remoteTokenHash: hashTournamentTvCapabilityToken(body.remoteToken),
       }),
     );
 
@@ -174,6 +220,189 @@ describe("Tournament TV HTTP routes", () => {
     );
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+  });
+
+  it("claims a separate remote-control capability with an exclusive HttpOnly cookie", async () => {
+    const response = await claimRemoteControl(
+      makeRequest("POST", `${STREAM_PATH}/${STREAM_ID}/remote/claim`, {
+        remoteToken: REMOTE_TOKEN,
+      }),
+      context,
+    );
+
+    expect(response.status).toBe(200);
+    expect(repository.claimRemoteControl).toHaveBeenCalledWith(
+      STREAM_ID,
+      hashTournamentTvCapabilityToken(REMOTE_TOKEN),
+      expect.any(String),
+    );
+    const remoteCookie = response.cookies.get(`tv_remote_${STREAM_ID}`);
+    expect(remoteCookie?.httpOnly).toBe(true);
+    expect(remoteCookie?.sameSite).toBe("strict");
+    expect(remoteCookie?.path).toBe(`${STREAM_PATH}/${STREAM_ID}`);
+    expect(remoteCookie?.value).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(remoteCookie?.value).not.toBe(REMOTE_TOKEN);
+  });
+
+  it("does not claim the remote controller when the remote token is wrong or another device owns the lease", async () => {
+    repository.claimRemoteControl.mockResolvedValueOnce("unauthorized");
+    const denied = await claimRemoteControl(
+      makeRequest("POST", `${STREAM_PATH}/${STREAM_ID}/remote/claim`, {
+        remoteToken: REMOTE_TOKEN,
+      }),
+      context,
+    );
+    expect(denied.status).toBe(401);
+    expect(denied.cookies.get(`tv_remote_${STREAM_ID}`)).toBe(undefined);
+
+    repository.claimRemoteControl.mockResolvedValueOnce("busy");
+    const busy = await claimRemoteControl(
+      makeRequest("POST", `${STREAM_PATH}/${STREAM_ID}/remote/claim`, {
+        remoteToken: REMOTE_TOKEN,
+      }),
+      context,
+    );
+    expect(busy.status).toBe(423);
+    expect(busy.headers.get("retry-after")).toBe("45");
+  });
+
+  it("submits a validated command through the remote capability", async () => {
+    const response = await submitRemoteCommand(
+      makeRequest(
+        "POST",
+        `${STREAM_PATH}/${STREAM_ID}/remote/commands`,
+        {
+          commandId: REMOTE_COMMAND_ID,
+          command: { type: "timer.pause" },
+        },
+        remoteHeaders(),
+      ),
+      context,
+    );
+
+    expect(response.status).toBe(202);
+    expect(repository.enqueueRemoteCommand).toHaveBeenCalledWith(
+      STREAM_ID,
+      hashTournamentTvCapabilityToken(REMOTE_SESSION_TOKEN),
+      {
+        commandId: REMOTE_COMMAND_ID,
+        command: { type: "timer.pause" },
+        createdAt: expect.any(Number),
+      },
+    );
+    await expect(response.json()).resolves.toMatchObject({
+      command: { commandId: REMOTE_COMMAND_ID, status: "pending" },
+    });
+  });
+
+  it("rejects malformed or unauthenticated remote commands", async () => {
+    const malformed = await submitRemoteCommand(
+      makeRequest(
+        "POST",
+        `${STREAM_PATH}/${STREAM_ID}/remote/commands`,
+        { commandId: "bad", command: { type: "timer.pause" } },
+        remoteHeaders(),
+      ),
+      context,
+    );
+    expect(malformed.status).toBe(400);
+
+    const unauthenticated = await submitRemoteCommand(
+      makeRequest("POST", `${STREAM_PATH}/${STREAM_ID}/remote/commands`, {
+        commandId: REMOTE_COMMAND_ID,
+        command: { type: "timer.pause" },
+      }),
+      context,
+    );
+    expect(unauthenticated.status).toBe(401);
+    expect(repository.enqueueRemoteCommand).not.toHaveBeenCalled();
+  });
+
+  it("allows only the active publisher to poll pending remote commands", async () => {
+    repository.getPendingRemoteCommands.mockResolvedValueOnce({
+      status: "active",
+      commands: [
+        {
+          commandId: REMOTE_COMMAND_ID,
+          createdAt: NOW,
+          command: { type: "timer.pause" },
+        },
+      ],
+    });
+    const response = await getPendingRemoteCommands(
+      makeRequest(
+        "GET",
+        `${STREAM_PATH}/${STREAM_ID}/remote/commands`,
+        undefined,
+        ownerHeaders(LEASE_TOKEN),
+      ),
+      context,
+    );
+    expect(response.status).toBe(200);
+    expect(repository.getPendingRemoteCommands).toHaveBeenCalledWith(
+      STREAM_ID,
+      hashTournamentTvCapabilityToken(OWNER_TOKEN),
+      hashTournamentTvCapabilityToken(LEASE_TOKEN),
+    );
+    await expect(response.json()).resolves.toMatchObject({
+      commands: [{ commandId: REMOTE_COMMAND_ID }],
+    });
+  });
+
+  it("returns a command status to the remote phone and accepts owner acknowledgement", async () => {
+    const statusResponse = await getRemoteCommandStatus(
+      makeRequest(
+        "GET",
+        `${STREAM_PATH}/${STREAM_ID}/remote/commands/${REMOTE_COMMAND_ID}`,
+        undefined,
+        remoteHeaders(),
+      ),
+      remoteCommandContext,
+    );
+    expect(statusResponse.status).toBe(200);
+    expect(repository.getRemoteCommandStatus).toHaveBeenCalledWith(
+      STREAM_ID,
+      hashTournamentTvCapabilityToken(REMOTE_SESSION_TOKEN),
+      REMOTE_COMMAND_ID,
+    );
+
+    const ackResponse = await acknowledgeRemoteCommand(
+      makeRequest(
+        "POST",
+        `${STREAM_PATH}/${STREAM_ID}/remote/commands/${REMOTE_COMMAND_ID}/ack`,
+        { status: "applied" },
+        ownerHeaders(LEASE_TOKEN),
+      ),
+      remoteCommandContext,
+    );
+    expect(ackResponse.status).toBe(200);
+    expect(repository.acknowledgeRemoteCommand).toHaveBeenCalledWith(
+      STREAM_ID,
+      hashTournamentTvCapabilityToken(OWNER_TOKEN),
+      hashTournamentTvCapabilityToken(LEASE_TOKEN),
+      REMOTE_COMMAND_ID,
+      "applied",
+      null,
+      expect.any(Number),
+    );
+  });
+
+  it("renews only the active remote controller lease", async () => {
+    const response = await remoteControlHeartbeat(
+      makeRequest(
+        "POST",
+        `${STREAM_PATH}/${STREAM_ID}/remote/heartbeat`,
+        undefined,
+        remoteHeaders(),
+      ),
+      context,
+    );
+    expect(response.status).toBe(200);
+    expect(repository.heartbeatRemoteControl).toHaveBeenCalledWith(
+      STREAM_ID,
+      hashTournamentTvCapabilityToken(REMOTE_SESSION_TOKEN),
+    );
+    expect(response.cookies.get(`tv_remote_${STREAM_ID}`)?.httpOnly).toBe(true);
   });
 
   it("logs sanitized storage diagnostics when viewer claim fails", async () => {

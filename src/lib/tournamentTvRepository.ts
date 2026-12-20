@@ -1,4 +1,8 @@
 import { z } from "zod";
+import type {
+  TournamentTvRemoteCommandEnvelope,
+  TournamentTvRemoteCommandStatus,
+} from "@/lib/tournamentTvRemote";
 import {
   type TournamentTvSnapshotPayload,
   tournamentTvSnapshotPayloadSchema,
@@ -25,6 +29,7 @@ export const tournamentTvStoredStreamSchema = z
     status: z.enum(["active", "revoked"]),
     ownerTokenHash: tokenHashSchema,
     viewerTokenHash: tokenHashSchema,
+    remoteTokenHash: tokenHashSchema.nullable().default(null),
     createdAt: timestampSchema,
     updatedAt: timestampSchema,
     lastHeartbeatAt: timestampSchema,
@@ -65,6 +70,7 @@ export interface CreateTournamentTvStreamInput {
   ownerTokenHash: string;
   viewerTokenHash: string;
   publisherLeaseTokenHash: string;
+  remoteTokenHash?: string;
   snapshot: TournamentTvSnapshotPayload;
   now: number;
 }
@@ -94,6 +100,53 @@ export type RevokeTournamentTvStreamResult =
   | "already-revoked"
   | "unauthorized"
   | "expired";
+
+export type ClaimTournamentTvRemoteResult =
+  | "acquired"
+  | "busy"
+  | "unauthorized"
+  | "expired"
+  | "revoked";
+
+export type TournamentTvRemoteLeaseResult =
+  | "refreshed"
+  | "lease-lost"
+  | "expired"
+  | "revoked";
+
+export type SubmitTournamentTvRemoteCommandResult =
+  | "queued"
+  | "duplicate"
+  | "queue-full"
+  | "unauthorized"
+  | "expired"
+  | "revoked";
+
+export type ReadTournamentTvRemoteCommandStatusResult =
+  | { status: "active"; commandStatus: TournamentTvRemoteCommandStatus }
+  | { status: "unauthorized" }
+  | { status: "expired" }
+  | { status: "revoked" }
+  | { status: "not-found" };
+
+export type ReadPendingTournamentTvRemoteCommandsResult =
+  | {
+      status: "active";
+      commands: TournamentTvRemoteCommandEnvelope[];
+    }
+  | { status: "lease-lost" }
+  | { status: "unauthorized" }
+  | { status: "expired" }
+  | { status: "revoked" };
+
+export type AcknowledgeTournamentTvRemoteCommandResult =
+  | "acknowledged"
+  | "already-completed"
+  | "not-found"
+  | "lease-lost"
+  | "unauthorized"
+  | "expired"
+  | "revoked";
 
 export type ReadTournamentTvStreamResult =
   | {
@@ -137,6 +190,45 @@ export interface TournamentTvRepository {
     streamId: string,
     viewerTokenHash: string,
   ): Promise<ReadTournamentTvStreamResult>;
+
+  claimRemoteControl(
+    streamId: string,
+    remoteTokenHash: string,
+    remoteSessionTokenHash: string,
+  ): Promise<ClaimTournamentTvRemoteResult>;
+
+  heartbeatRemoteControl(
+    streamId: string,
+    remoteSessionTokenHash: string,
+  ): Promise<TournamentTvRemoteLeaseResult>;
+
+  enqueueRemoteCommand(
+    streamId: string,
+    remoteSessionTokenHash: string,
+    command: TournamentTvRemoteCommandEnvelope,
+  ): Promise<SubmitTournamentTvRemoteCommandResult>;
+
+  getRemoteCommandStatus(
+    streamId: string,
+    remoteSessionTokenHash: string,
+    commandId: string,
+  ): Promise<ReadTournamentTvRemoteCommandStatusResult>;
+
+  getPendingRemoteCommands(
+    streamId: string,
+    ownerTokenHash: string,
+    publisherLeaseTokenHash: string,
+  ): Promise<ReadPendingTournamentTvRemoteCommandsResult>;
+
+  acknowledgeRemoteCommand(
+    streamId: string,
+    ownerTokenHash: string,
+    publisherLeaseTokenHash: string,
+    commandId: string,
+    status: "applied" | "rejected",
+    message: string | null,
+    now: number,
+  ): Promise<AcknowledgeTournamentTvRemoteCommandResult>;
 
   revokeStream(
     streamId: string,

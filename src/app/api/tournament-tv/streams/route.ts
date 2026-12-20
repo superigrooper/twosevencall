@@ -59,6 +59,7 @@ export async function POST(request: NextRequest) {
     const ownerToken = createTournamentTvCapabilityToken();
     const viewerToken = createTournamentTvCapabilityToken();
     const publisherLeaseToken = createTournamentTvCapabilityToken();
+    const remoteToken = createTournamentTvCapabilityToken();
     const now = Date.now();
 
     const created = await repository.createStream({
@@ -67,6 +68,7 @@ export async function POST(request: NextRequest) {
       viewerTokenHash: hashTournamentTvCapabilityToken(viewerToken),
       publisherLeaseTokenHash:
         hashTournamentTvCapabilityToken(publisherLeaseToken),
+      remoteTokenHash: hashTournamentTvCapabilityToken(remoteToken),
       snapshot: parsedSnapshot.data,
       now,
     });
@@ -78,6 +80,7 @@ export async function POST(request: NextRequest) {
         streamId,
         viewerToken,
         publisherLeaseToken,
+        remoteToken,
         expiresInSeconds: TOURNAMENT_TV_STREAM_TTL_SECONDS,
       },
       201,

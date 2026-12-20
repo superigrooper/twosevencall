@@ -26,11 +26,12 @@ const CAPABILITY_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 export const TOURNAMENT_TV_MAX_BODY_BYTES = 256 * 1024;
 export const TOURNAMENT_TV_CREATE_RATE_LIMIT = 5;
 export const TOURNAMENT_TV_CLAIM_RATE_LIMIT = 20;
+export const TOURNAMENT_TV_REMOTE_COMMAND_RATE_LIMIT = 60;
 export const TOURNAMENT_TV_HEARTBEAT_TIMEOUT_MS = 60_000;
 export const TOURNAMENT_TV_PUBLISHER_LEASE_HEADER =
   "x-tournament-tv-publisher-lease";
 
-export type TournamentTvCapabilityKind = "owner" | "viewer";
+export type TournamentTvCapabilityKind = "owner" | "viewer" | "remote";
 
 export function isValidTournamentTvStreamId(value: string): boolean {
   return STREAM_ID_PATTERN.test(value);
@@ -195,6 +196,11 @@ export function clearTournamentTvCookies(
     "",
     cookieOptions,
   );
+  response.cookies.set(
+    tournamentTvCookieName("remote", streamId),
+    "",
+    cookieOptions,
+  );
 }
 
 export type ReadJsonBodyResult =
@@ -341,6 +347,24 @@ export function getTournamentTvViewerTokenHash(
 ): string | null {
   return hashTournamentTvToken(
     readTournamentTvCookie(request, "viewer", streamId),
+  );
+}
+
+export function getTournamentTvRemoteTokenHash(
+  request: NextRequest,
+  streamId: string,
+): string | null {
+  return hashTournamentTvToken(
+    readTournamentTvCookie(request, "remote", streamId),
+  );
+}
+
+export function remoteControlBusyResponse(): NextResponse {
+  return tournamentTvError(
+    "remote_control_busy",
+    "С другого устройства уже управляют этим турниром.",
+    423,
+    { "Retry-After": "45" },
   );
 }
 
