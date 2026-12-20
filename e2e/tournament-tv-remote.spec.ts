@@ -57,6 +57,7 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const submittedCommands: Array<Record<string, unknown>> = [];
+  const commandStatusReads = new Map<string, number>();
 
   await page.route("**/api/tournament-tv/streams/**", async (route) => {
     const request = route.request();
@@ -105,14 +106,17 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
       path.startsWith(`${basePath}/remote/commands/`)
     ) {
       const commandId = path.slice(`${basePath}/remote/commands/`.length);
+      const readCount = (commandStatusReads.get(commandId) ?? 0) + 1;
+      commandStatusReads.set(commandId, readCount);
+      const status = readCount === 1 ? "pending" : "applied";
       await route.fulfill({
         json: {
           command: {
             commandId,
-            status: "applied",
+            status,
             createdAt: Date.now() - 1_000,
-            completedAt: Date.now(),
-            message: "Изменение принято.",
+            completedAt: status === "pending" ? null : Date.now(),
+            message: status === "pending" ? null : "Изменение принято.",
           },
         },
       });
@@ -166,6 +170,9 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   );
 
   await page.getByRole("button", { name: "Поставить на паузу" }).click();
+  await expect(
+    page.getByRole("button", { name: "Поставить на паузу" }),
+  ).toBeDisabled();
   await expect(
     page.getByTestId("tournament-remote-command-status"),
   ).toContainText("Команда выполнена");
