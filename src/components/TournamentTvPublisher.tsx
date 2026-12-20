@@ -164,7 +164,9 @@ export default function TournamentTvPublisher({
   const heartbeatInFlightRef = useRef(false);
   const remotePollInFlightRef = useRef(false);
   const remoteCommandAckPendingRef = useRef(false);
-  const publisherLeaseRecoveryRef = useRef<Promise<PublisherConnection | null> | null>(null);
+  const publisherLeaseRecoveryRef = useRef<
+    Promise<PublisherConnection | null> | null
+  >(null);
   const sendHeartbeatRef = useRef<() => Promise<void>>(async () => {});
   const pollRemoteCommandsRef = useRef<() => Promise<void>>(async () => {});
   const flushPendingSnapshotRef = useRef<() => Promise<void>>(async () => {});
