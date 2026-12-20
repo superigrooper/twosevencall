@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
 import { getTournamentIcmSettlementPreview } from "@/lib/tournamentIcmSettlement";
 import {
   calculateTournamentPrizePool,
@@ -14,10 +15,12 @@ import type {
   NewTournamentEvent,
   TournamentEntry,
   TournamentEvent,
+  ProcessedTournamentRemoteCommand,
   TournamentParticipant,
   TournamentSession,
   TournamentSettings,
   TournamentStore,
+  TournamentRemoteCommandApplicationResult,
   TournamentTemplate,
   UpdateTournamentDraftInput,
 } from "@/types/tournament";
@@ -25,7 +28,7 @@ import createSafeJSONStorage from "@/utils/createSafeJSONStorage";
 import { cloneStructureSpec } from "@/utils/structureSpec";
 
 const STORE_NAME = "raise-up-tournaments";
-const STORE_VERSION = 3;
+const STORE_VERSION = 4;
 let persistenceReady = false;
 
 type PersistedTournamentState = Pick<
@@ -189,6 +192,393 @@ function updateSession(
   return sessions.map((session) =>
     session.id === sessionId ? updater(session) : session,
   );
+}
+
+
+function applyRemoteCommandToSession(
+  session: TournamentSession,
+  command: TournamentTvRemoteCommand,
+  now: number,
+): {
+  session: TournamentSession;
+  status: "applied" | "rejected";
+  message: string | null;
+} {
+  if (session.status !== "running") {
+    return {
+      session,
+      status: "rejected",
+      message: "Турнир уже не запущен.",
+    };
+  }
+
+  switch (command.type) {
+    case "timer.pause": {
+      if (session.timer.isPaused) {
+        return { session, status: "applied", message: null };
+      }
+
+      const recovered = recoverSessionTimer(session, now);
+      return {
+        session: {
+          ...session,
+          timer: { ...recovered.timer, isPaused: true, updatedAt: now },
+          updatedAt: now,
+        },
+        status: "applied",
+        message: null,
+      };
+    }
+
+    case "timer.resume": {
+      if (!session.timer.isPaused) {
+        return { session, status: "applied", message: null };
+      }
+      if (session.timer.secondsRemaining <= 0) {
+        return {
+          session,
+          status: "rejected",
+          message: "Таймер завершил последнюю ступень.",
+        };
+      }
+
+      return {
+        session: {
+          ...session,
+          timer: { ...session.timer, isPaused: false, updatedAt: now },
+          updatedAt: now,
+        },
+        status: "applied",
+        message: null,
+      };
+    }
+
+    case "timer.set-level": {
+      const row = session.settings.blindStructure.rows[command.rowIndex];
+      if (!row) {
+        return {
+          session,
+          status: "rejected",
+          message: "Такого уровня нет в структуре блайндов.",
+        };
+      }
+
+      return {
+        session: {
+          ...session,
+          timer: {
+            ...session.timer,
+            currentRowIndex: command.rowIndex,
+            secondsRemaining: row.duration * 60,
+            updatedAt: now,
+          },
+          updatedAt: now,
+        },
+        status: "applied",
+        message: null,
+      };
+    }
+
+    case "participant.register-late": {
+      const name = command.name.trim();
+      if (
+        !name ||
+        !getTournamentActionAvailability(
+          session.settings,
+          session.timer.currentRowIndex,
+        ).canRegisterLate
+      ) {
+        return {
+          session,
+          status: "rejected",
+          message: "Поздняя регистрация сейчас закрыта.",
+        };
+      }
+
+      const participant = createParticipant(name, session.settings, now);
+      const event = createEvent(
+        { type: "participant-registered", participantId: participant.id },
+        now,
+      );
+      return {
+        session: {
+          ...session,
+          participants: [...session.participants, participant],
+          events: [...session.events, event],
+          updatedAt: now,
+        },
+        status: "applied",
+        message: null,
+      };
+    }
+
+    case "participant.rebuy": {
+      const participant = session.participants.find(
+        (item) => item.id === command.participantId,
+      );
+      if (
+        !participant ||
+        participant.status !== "active" ||
+        !canParticipantRebuy(
+          session.settings,
+          participant,
+          session.timer.currentRowIndex,
+        )
+      ) {
+        return {
+          session,
+          status: "rejected",
+          message: "Ребай для этого игрока сейчас недоступен.",
+        };
+      }
+
+      const levelNumber = getLevelNumberAtRow(
+        session.settings,
+        session.timer.currentRowIndex,
+      );
+      const entry = createEntry(
+        "rebuy",
+        session.settings.rebuy.price,
+        session.settings.rebuy.chips,
+        levelNumber,
+        now,
+      );
+      const event = createEvent(
+        {
+          type: "rebuy-purchased",
+          participantId: participant.id,
+          entryId: entry.id,
+          levelNumber,
+        },
+        now,
+      );
+
+      return {
+        session: {
+          ...session,
+          participants: session.participants.map((item) =>
+            item.id === participant.id
+              ? {
+                  ...item,
+                  entries: [...item.entries, entry],
+                  ...(typeof item.currentStack === "number"
+                    ? { currentStack: item.currentStack + entry.chips }
+                    : {}),
+                }
+              : item,
+          ),
+          events: [...session.events, event],
+          updatedAt: now,
+        },
+        status: "applied",
+        message: null,
+      };
+    }
+
+    case "participant.addon": {
+      const participant = session.participants.find(
+        (item) => item.id === command.participantId,
+      );
+      if (
+        !participant ||
+        participant.status !== "active" ||
+        !canParticipantPurchaseAddon(
+          session.settings,
+          participant,
+          session.timer.currentRowIndex,
+        )
+      ) {
+        return {
+          session,
+          status: "rejected",
+          message: "Аддон для этого игрока сейчас недоступен.",
+        };
+      }
+
+      const levelNumber = getLevelNumberAtRow(
+        session.settings,
+        session.timer.currentRowIndex,
+      );
+      const entry = createEntry(
+        "addon",
+        session.settings.addon.price,
+        session.settings.addon.chips,
+        levelNumber,
+        now,
+      );
+      const event = createEvent(
+        {
+          type: "addon-purchased",
+          participantId: participant.id,
+          entryId: entry.id,
+          levelNumber,
+        },
+        now,
+      );
+
+      return {
+        session: {
+          ...session,
+          participants: session.participants.map((item) =>
+            item.id === participant.id
+              ? {
+                  ...item,
+                  entries: [...item.entries, entry],
+                  ...(typeof item.currentStack === "number"
+                    ? { currentStack: item.currentStack + entry.chips }
+                    : {}),
+                }
+              : item,
+          ),
+          events: [...session.events, event],
+          updatedAt: now,
+        },
+        status: "applied",
+        message: null,
+      };
+    }
+
+    case "participant.set-stack": {
+      if (!Number.isSafeInteger(command.stack) || command.stack < 0) {
+        return {
+          session,
+          status: "rejected",
+          message: "Размер стека должен быть целым неотрицательным числом.",
+        };
+      }
+      const participant = session.participants.find(
+        (item) => item.id === command.participantId,
+      );
+      if (!participant || participant.status !== "active") {
+        return {
+          session,
+          status: "rejected",
+          message: "Активный игрок не найден.",
+        };
+      }
+
+      return {
+        session: {
+          ...session,
+          participants: session.participants.map((item) =>
+            item.id === participant.id
+              ? { ...item, currentStack: command.stack }
+              : item,
+          ),
+          updatedAt: now,
+        },
+        status: "applied",
+        message: null,
+      };
+    }
+
+    case "participant.eliminate": {
+      const activeParticipants = session.participants.filter(
+        (participant) => participant.status === "active",
+      );
+      const participant = activeParticipants.find(
+        (item) => item.id === command.participantId,
+      );
+      if (!participant || activeParticipants.length <= 1) {
+        return {
+          session,
+          status: "rejected",
+          message: "Игрока нельзя выбыть в текущем состоянии турнира.",
+        };
+      }
+
+      const levelNumber =
+        getLevelNumberAtRow(
+          session.settings,
+          session.timer.currentRowIndex,
+        ) ?? 1;
+      const finishPlace = activeParticipants.length;
+      const event = createEvent(
+        {
+          type: "participant-eliminated",
+          participantId: participant.id,
+          levelNumber,
+          finishPlace,
+        },
+        now,
+      );
+      const isFinalElimination = activeParticipants.length === 2;
+      const winner = isFinalElimination
+        ? activeParticipants.find((item) => item.id !== participant.id)
+        : undefined;
+      const completedEvent = isFinalElimination
+        ? createEvent({ type: "tournament-completed" }, now)
+        : null;
+
+      return {
+        session: {
+          ...session,
+          status: isFinalElimination ? "completed" : session.status,
+          participants: session.participants.map((item) => {
+            if (item.id === participant.id) {
+              return {
+                ...item,
+                status: "eliminated",
+                eliminatedAtLevel: levelNumber,
+                finishPlace,
+              };
+            }
+            if (winner && item.id === winner.id) {
+              return { ...item, finishPlace: 1 };
+            }
+            return item;
+          }),
+          timer: isFinalElimination
+            ? { ...session.timer, isPaused: true, updatedAt: now }
+            : session.timer,
+          events: completedEvent
+            ? [...session.events, event, completedEvent]
+            : [...session.events, event],
+          completedAt: isFinalElimination ? now : session.completedAt,
+          updatedAt: now,
+        },
+        status: "applied",
+        message: null,
+      };
+    }
+
+    case "participant.reinstate": {
+      const participant = session.participants.find(
+        (item) => item.id === command.participantId,
+      );
+      if (!participant || participant.status !== "eliminated") {
+        return {
+          session,
+          status: "rejected",
+          message: "Выбывший игрок не найден.",
+        };
+      }
+
+      const event = createEvent(
+        { type: "participant-reinstated", participantId: participant.id },
+        now,
+      );
+      return {
+        session: {
+          ...session,
+          participants: session.participants.map((item) =>
+            item.id === participant.id
+              ? {
+                  ...item,
+                  status: "active",
+                  eliminatedAtLevel: null,
+                  finishPlace: null,
+                }
+              : item,
+          ),
+          events: [...session.events, event],
+          updatedAt: now,
+        },
+        status: "applied",
+        message: null,
+      };
+    }
+  }
 }
 
 function createInitialState() {
@@ -436,6 +826,66 @@ export const useTournamentStore = create<TournamentStore>()(
           return;
         }
         set({ activeSessionId: sessionId });
+      },
+
+      applyRemoteCommand: (sessionId, commandId, command, now = Date.now()) => {
+        let result: TournamentRemoteCommandApplicationResult | null = null;
+
+        set((state) => {
+          const session = getSession(state.sessions, sessionId);
+          if (!session) {
+            result = {
+              status: "rejected",
+              message: "Активный турнир не найден.",
+              duplicate: false,
+            };
+            return state;
+          }
+
+          const previous = session.processedRemoteCommands?.find(
+            (item) => item.commandId === commandId,
+          );
+          if (previous) {
+            result = {
+              status: previous.status,
+              message: previous.message,
+              duplicate: true,
+            };
+            return state;
+          }
+
+          const outcome = applyRemoteCommandToSession(session, command, now);
+          const processed: ProcessedTournamentRemoteCommand = {
+            commandId,
+            status: outcome.status,
+            message: outcome.message,
+            processedAt: now,
+          };
+          const nextSession: TournamentSession = {
+            ...outcome.session,
+            processedRemoteCommands: [
+              ...(session.processedRemoteCommands ?? []),
+              processed,
+            ],
+          };
+
+          result = {
+            status: outcome.status,
+            message: outcome.message,
+            duplicate: false,
+          };
+          return {
+            sessions: updateSession(state.sessions, sessionId, () => nextSession),
+          };
+        });
+
+        return (
+          result ?? {
+            status: "rejected",
+            message: "Не удалось обработать команду.",
+            duplicate: false,
+          }
+        );
       },
 
       startTournament: (sessionId, now = Date.now()) => {
