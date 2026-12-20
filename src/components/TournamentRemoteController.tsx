@@ -1088,7 +1088,6 @@ export default function TournamentRemoteController({
         // The server already released the lease; session storage is only a local recovery aid.
       }
 
-      const pendingCommandWillContinue = commandNotice?.status === "pending";
       setStatus("released");
       setManagerOnline(false);
       setSnapshot(null);
@@ -1096,9 +1095,7 @@ export default function TournamentRemoteController({
       setMessage(
         body.status === "already-released"
           ? "Управление уже было освобождено. Можно подключить другое устройство."
-          : pendingCommandWillContinue
-            ? "Управление освобождено. Ранее отправленная команда остаётся в очереди и может выполниться после восстановления связи с компьютером."
-            : "Управление освобождено. Теперь можно подключить другое устройство.",
+          : "Управление освобождено. Теперь можно подключить другое устройство.",
       );
     } catch {
       setStatus("offline");
