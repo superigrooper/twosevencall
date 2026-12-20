@@ -151,8 +151,7 @@ export default function TournamentRemoteController({
     let heartbeatInFlight = false;
     let pendingViewerToken: string | null = null;
     let shouldClearLinkTokens = false;
-    const remoteTokenStorageKey =
-      `twosevencall:tv-remote-session:v1:${streamId}`;
+    const remoteTokenStorageKey = `twosevencall:tv-remote-session:v1:${streamId}`;
 
     const stopWithStatus = (nextStatus: RemoteStatus, nextMessage: string) => {
       if (disposed) return;
@@ -377,16 +376,13 @@ export default function TournamentRemoteController({
 
         try {
           const claimRemoteAccess = () =>
-            fetch(
-              `/api/tournament-tv/streams/${streamId}/remote/claim`,
-              {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ remoteToken }),
-                cache: "no-store",
-                credentials: "same-origin",
-              },
-            );
+            fetch(`/api/tournament-tv/streams/${streamId}/remote/claim`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ remoteToken }),
+              cache: "no-store",
+              credentials: "same-origin",
+            });
 
           let remoteAccessEstablished = false;
           let claimResponse = await claimRemoteAccess();
@@ -1032,8 +1028,8 @@ export default function TournamentRemoteController({
                     data-testid="tournament-remote-player"
                     value={selectedParticipantId}
                     onChange={(event) =>
-                        setSelectedParticipantId(event.target.value)
-                      }
+                    setSelectedParticipantId(event.target.value)
+                  }
                     className="mt-1 min-h-11 w-full rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none focus-visible:border-[var(--ru-color-focus)]"
                   >
                     {participants.map((participant) => (
@@ -1190,8 +1186,8 @@ export default function TournamentRemoteController({
                     id="tournament-remote-late-name"
                     value={lateParticipantName}
                     onChange={(event) =>
-                        setLateParticipantName(event.target.value)
-                      }
+                    setLateParticipantName(event.target.value)
+                  }
                     maxLength={80}
                     placeholder="Имя игрока"
                     className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none focus-visible:border-[var(--ru-color-focus)]"
