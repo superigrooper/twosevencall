@@ -75,7 +75,7 @@ export const tournamentTvRemoteCommandAckSchema = z
 
 export const tournamentTvRemoteCommandStatusSchema = z
   .object({
-    commandId: commandIdSchema,
+    commandId: tournamentTvRemoteCommandIdSchema,
     status: z.enum(["pending", "applied", "rejected"]),
     createdAt: z.number().int().positive(),
     completedAt: z.number().int().positive().nullable(),
