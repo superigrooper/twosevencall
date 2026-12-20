@@ -1,0 +1,204 @@
+import { createHash, randomUUID } from "node:crypto";
+import { createClient } from "@redis/client";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS,
+  TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
+  TOURNAMENT_TV_STREAM_TTL_SECONDS,
+  type TournamentTvRepository,
+} from "@/lib/tournamentTvRepository";
+import { tournamentTvSnapshotPayloadSchema } from "@/lib/tournamentTvSnapshot";
+import type { UpstashRedisCommandPart } from "@/lib/upstashRedisRestClient";
+import { UpstashTournamentTvRepository } from "@/lib/upstashTournamentTvRepository";
+
+const redisUrl = process.env.TOURNAMENT_TV_REDIS_INTEGRATION_URL;
+const integrationDescribe = describe.skipIf(!redisUrl);
+
+function createSnapshot(capturedAt: number) {
+  return tournamentTvSnapshotPayloadSchema.parse({
+    schemaVersion: 1,
+    capturedAt,
+    tournament: {
+      name: "Redis integration test",
+      status: "running",
+    },
+    timer: {
+      isPaused: false,
+      remainingSecondsAtCapture: 75,
+    },
+    currentLevel: null,
+    nextLevel: null,
+    participants: [],
+    stats: {
+      activePlayers: 0,
+      registeredPlayers: 0,
+      averageStack: null,
+      averageStackInBigBlinds: null,
+    },
+  });
+}
+
+function createTokenHash(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+integrationDescribe("Tournament TV Redis integration", () => {
+  const runId = randomUUID().replaceAll("-", "");
+  const keyPrefix = `twosevencall:tv:integration:${runId}`;
+  const redis = createClient({
+    url: redisUrl || "redis://127.0.0.1:6379",
+    socket: { connectTimeout: 5_000 },
+  });
+  const cleanupKeys: string[] = [];
+  let repository: TournamentTvRepository;
+
+  redis.on("error", (error) => {
+    process.stderr.write(`Redis integration connection error: ${error.name}\n`);
+  });
+
+  beforeAll(async () => {
+    await redis.connect();
+    repository = new UpstashTournamentTvRepository(
+      {
+        async command<Result>(parts: readonly UpstashRedisCommandPart[]) {
+          return (await redis.sendCommand(parts.map(String))) as Result;
+        },
+      },
+      keyPrefix,
+    );
+  });
+
+  afterAll(async () => {
+    if (redis.isOpen) {
+      if (cleanupKeys.length > 0) {
+        await redis.sendCommand(["DEL", ...cleanupKeys]);
+      }
+      await redis.quit();
+    }
+  });
+
+  it("executes stream lifecycle operations against real Redis", async () => {
+    const streamId = randomUUID().replaceAll("-", "");
+    const ownerHash = createTokenHash(`${runId}:owner`);
+    const viewerHash = createTokenHash(`${runId}:viewer`);
+    const leaseHash = createTokenHash(`${runId}:lease`);
+    const now = Date.now();
+    const streamKey = `${keyPrefix}:stream:${streamId}`;
+    const leaseKey = `${streamKey}:publisher-lease`;
+
+    cleanupKeys.push(streamKey, leaseKey);
+
+    const initialSnapshot = createSnapshot(now);
+    const input = {
+      streamId,
+      ownerTokenHash: ownerHash,
+      viewerTokenHash: viewerHash,
+      publisherLeaseTokenHash: leaseHash,
+      snapshot: initialSnapshot,
+      now,
+    };
+
+    await expect(repository.createStream(input)).resolves.toBe(true);
+    await expect(repository.createStream(input)).resolves.toBe(false);
+
+    await expect(
+      repository.claimPublisherLease(
+        streamId,
+        ownerHash,
+        createTokenHash("new-lease"),
+      ),
+    ).resolves.toBe("busy");
+
+    const publishedAt = now + 2_000;
+    const updatedSnapshot = createSnapshot(now + 1_000);
+    const publishResult = await repository.publishSnapshot(
+      streamId,
+      leaseHash,
+      updatedSnapshot,
+      publishedAt,
+    );
+
+    expect(publishResult.status).toBe("published");
+    if (publishResult.status !== "published") {
+      throw new Error(
+        "Expected Redis to publish the updated tournament snapshot.",
+      );
+    }
+
+    expect(publishResult.snapshot).toMatchObject({
+      revision: 2,
+      capturedAt: now + 1_000,
+      publishedAt,
+      serverDeadlineAt: publishedAt + 75_000,
+      participants: [],
+    });
+
+    await expect(
+      repository.publishSnapshot(
+        streamId,
+        leaseHash,
+        updatedSnapshot,
+        publishedAt + 1_000,
+      ),
+    ).resolves.toEqual({ status: "stale" });
+
+    const heartbeatAt = publishedAt + 2_000;
+    await expect(
+      repository.heartbeat(streamId, leaseHash, heartbeatAt),
+    ).resolves.toBe("refreshed");
+
+    await expect(
+      repository.getViewerSnapshot(streamId, createTokenHash("wrong-viewer")),
+    ).resolves.toEqual({ status: "unauthorized" });
+
+    const viewerResult = await repository.getViewerSnapshot(
+      streamId,
+      viewerHash,
+    );
+    expect(viewerResult).toMatchObject({
+      status: "active",
+      lastHeartbeatAt: heartbeatAt,
+      snapshot: {
+        revision: 2,
+        participants: [],
+      },
+    });
+
+    const streamTtl = Number(await redis.sendCommand(["TTL", streamKey]));
+    const leaseTtl = Number(await redis.sendCommand(["TTL", leaseKey]));
+    expect(streamTtl).toBeGreaterThan(0);
+    expect(streamTtl).toBeLessThanOrEqual(TOURNAMENT_TV_STREAM_TTL_SECONDS);
+    expect(leaseTtl).toBeGreaterThan(0);
+    expect(leaseTtl).toBeLessThanOrEqual(TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS);
+
+    await expect(
+      repository.revokeStream(streamId, ownerHash, heartbeatAt + 1_000),
+    ).resolves.toBe("revoked");
+    await expect(
+      repository.getViewerSnapshot(streamId, viewerHash),
+    ).resolves.toEqual({ status: "revoked" });
+    await expect(
+      repository.heartbeat(streamId, leaseHash, heartbeatAt + 2_000),
+    ).resolves.toBe("lease-lost");
+  });
+
+  it("enforces concurrent rate limits atomically against Redis", async () => {
+    const bucketHash = createTokenHash(`${runId}:rate-limit`);
+    const rateLimitKey = `${keyPrefix}:rate:${bucketHash}`;
+    cleanupKeys.push(rateLimitKey);
+
+    const limit = 3;
+    const results = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        repository.consumeRateLimit(bucketHash, limit),
+      ),
+    );
+
+    expect(results.filter(Boolean)).toHaveLength(limit);
+    expect(results.filter((allowed) => !allowed)).toHaveLength(5);
+
+    const ttl = Number(await redis.sendCommand(["TTL", rateLimitKey]));
+    expect(ttl).toBeGreaterThan(0);
+    expect(ttl).toBeLessThanOrEqual(TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
+  });
+});
