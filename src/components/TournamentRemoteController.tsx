@@ -837,11 +837,7 @@ export default function TournamentRemoteController({
   };
 
   const releaseRemoteControl = async () => {
-    if (
-      status !== "active" ||
-      isReleasing ||
-      isSending
-    ) {
+    if (status !== "active" || isReleasing || isSending) {
       return;
     }
 
@@ -883,8 +879,7 @@ export default function TournamentRemoteController({
         // The server already released the lease; session storage is only a local recovery aid.
       }
 
-      const pendingCommandWillContinue =
-        commandNotice?.status === "pending";
+      const pendingCommandWillContinue = commandNotice?.status === "pending";
       setStatus("released");
       setManagerOnline(false);
       setSnapshot(null);
@@ -1306,14 +1301,15 @@ export default function TournamentRemoteController({
               {isReleasing ? "Освобождаем пульт…" : "Освободить пульт"}
             </AppButton>
             <p className="mt-2 text-center text-[11px] leading-5 text-[var(--ru-color-text-muted)]">
-              Передать управление другому устройству без ожидания окончания аренды.
+              Передать управление другому устройству без ожидания окончания
+              аренды.
             </p>
           </section>
         )}
 
         <p className="px-1 text-center text-[11px] leading-5 text-[var(--ru-color-text-muted)]">
-          Компьютер организатора остаётся источником данных. Если телефон отключится
-          без освобождения пульта, аренда завершится автоматически.
+          Компьютер организатора остаётся источником данных. Если телефон
+          отключится без освобождения пульта, аренда завершится автоматически.
         </p>
       </div>
 
