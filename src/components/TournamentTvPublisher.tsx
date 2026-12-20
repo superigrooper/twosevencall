@@ -340,7 +340,6 @@ export default function TournamentTvPublisher({
     }
   };
 
-
   const pollRemoteCommands = async () => {
     if (remotePollInFlightRef.current || session.status !== "running") return;
 
@@ -382,9 +381,8 @@ export default function TournamentTvPublisher({
       for (const rawCommand of body.commands) {
         if (connectionRef.current?.streamId !== current.streamId) return;
 
-        const parsed = tournamentTvRemoteCommandEnvelopeSchema.safeParse(
-          rawCommand,
-        );
+        const parsed =
+          tournamentTvRemoteCommandEnvelopeSchema.safeParse(rawCommand);
         if (!parsed.success) continue;
 
         const application = useTournamentStore
@@ -589,7 +587,6 @@ export default function TournamentTvPublisher({
 
     return () => window.clearInterval(interval);
   }, [connection?.streamId]);
-
 
   useEffect(() => {
     if (!connection?.streamId) return;
