@@ -1298,23 +1298,18 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       const secondaryStatus = secondaryPage.getByTestId(
         "tournament-tv-publisher-status",
       );
-      await expect(secondaryStatus).toHaveText(
-        "Управление в другой вкладке",
-        { timeout: 10_000 },
-      );
+      await expect(secondaryStatus).toHaveText("Управление в другой вкладке", {
+        timeout: 10_000,
+      });
       await expect(
         secondaryPage.getByRole("button", { name: "Запросить управление" }),
       ).toBeVisible();
-      await expect
-        .poll(() => apiState.leaseConflictCount)
-        .toBeGreaterThan(0);
+      await expect.poll(() => apiState.leaseConflictCount).toBeGreaterThan(0);
 
       await secondaryPage
         .getByRole("button", { name: "Запросить управление" })
         .click();
-      await expect(secondaryStatus).toHaveText(
-        "Управление в другой вкладке",
-      );
+      await expect(secondaryStatus).toHaveText("Управление в другой вкладке");
       expect(apiState.activeLeaseToken).toBe(PUBLISHER_LEASE_TOKEN);
       expect(new Set(apiState.snapshotLeaseTokens)).toEqual(
         new Set([PUBLISHER_LEASE_TOKEN]),
@@ -1361,9 +1356,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         .toBe(true);
       expect(
         apiState.snapshotLeaseTokens.every(
-          (token) =>
-            token === PUBLISHER_LEASE_TOKEN ||
-            token === replacementLeaseToken,
+          (token) => token === PUBLISHER_LEASE_TOKEN || token === replacementLeaseToken,
         ),
       ).toBe(true);
     } finally {
