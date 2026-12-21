@@ -344,6 +344,7 @@ async function mockTournamentTvApi(
 
       if (state.failRemoteAckOnce) {
         state.failRemoteAckOnce = false;
+        state.suspendRemoteCommandDelivery = true;
         state.events?.push("command-ack-failed");
         await route.fulfill({
           status: 503,
