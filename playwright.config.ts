@@ -31,6 +31,12 @@ export default defineConfig({
     env: {
       NEXT_TELEMETRY_DISABLED: "1",
       NEXT_DIST_DIR: nextDistDir,
+      TOURNAMENT_TV_REDIS_URL:
+        env.TOURNAMENT_TV_REDIS_URL ?? "redis://127.0.0.1:6379",
+      TOURNAMENT_TV_REDIS_KEY_PREFIX:
+        env.TOURNAMENT_TV_REDIS_KEY_PREFIX ?? "twosevencall:tv:e2e",
+      VERCEL: "0",
+      VERCEL_ENV: "",
     },
   },
 });
