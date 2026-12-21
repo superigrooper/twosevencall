@@ -235,13 +235,7 @@ async function mockTournamentTvApi(
     ) {
       state.remoteCommandPostRequests =
         (state.remoteCommandPostRequests ?? 0) + 1;
-      if (
-        !hasCookie(
-          request,
-          `tv_remote_${STREAM_ID}`,
-          REMOTE_SESSION_TOKEN,
-        )
-      ) {
+      if (!hasCookie(request, `tv_remote_${STREAM_ID}`, REMOTE_SESSION_TOKEN)) {
         await route.fulfill({
           status: 401,
           contentType: "application/json",
@@ -1664,11 +1658,12 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
 
       await remotePage.setViewportSize({ width: 390, height: 844 });
       await remotePage.goto(remoteShareUrl);
-      await expect(remotePage.getByTestId("tournament-remote-status")).toContainText(
-        "Пульт подключён",
-      );
-      await expect(remotePage.getByRole("button", { name: "Поставить на паузу" }))
-        .toBeEnabled();
+      await expect(
+        remotePage.getByTestId("tournament-remote-status"),
+      ).toContainText("Пульт подключён");
+      await expect(
+        remotePage.getByRole("button", { name: "Поставить на паузу" }),
+      ).toBeEnabled();
 
       await remotePage
         .getByRole("button", { name: "Поставить на паузу" })
@@ -1684,7 +1679,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         command: { type: string };
       };
       expect(queuedCommand.command.type).toBe("timer.pause");
-      expect(apiState.remoteCommandAcks[queuedCommand.commandId]).toBeUndefined();
+      expect(
+        apiState.remoteCommandAcks[queuedCommand.commandId],
+      ).toBeUndefined();
 
       await managerContext.close();
       managerContext = null;
@@ -1707,9 +1704,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
           name: "Запросить управление",
         }),
       ).toBeVisible();
-      await expect(remotePage.getByTestId("tournament-remote-status")).toContainText(
-        "Пульт подключён",
-      );
+      await expect(
+        remotePage.getByTestId("tournament-remote-status"),
+      ).toContainText("Пульт подключён");
       expect(apiState.remoteControlConnected).toBe(true);
       expect(apiState.remotePhoneHeartbeatRequests).toBeGreaterThan(0);
       expect(apiState.activeLeaseToken).toBe(PUBLISHER_LEASE_TOKEN);
@@ -1735,7 +1732,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         .poll(() => apiState.latestPayload?.timer.isPaused)
         .toBe(true);
       expect(apiState.remoteCommandPostRequests).toBe(1);
-      expect(apiState.remoteCommandAckAttempts[queuedCommand.commandId]).toBe(1);
+      expect(apiState.remoteCommandAckAttempts[queuedCommand.commandId]).toBe(
+        1,
+      );
       expect(apiState.remoteCommandAcks[queuedCommand.commandId]?.status).toBe(
         "applied",
       );
