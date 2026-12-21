@@ -1356,7 +1356,8 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         .toBe(true);
       expect(
         apiState.snapshotLeaseTokens.every(
-          (token) => token === PUBLISHER_LEASE_TOKEN || token === replacementLeaseToken,
+          (token) =>
+            token === PUBLISHER_LEASE_TOKEN || token === replacementLeaseToken,
         ),
       ).toBe(true);
     } finally {
