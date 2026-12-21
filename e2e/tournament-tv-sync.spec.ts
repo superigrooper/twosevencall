@@ -105,6 +105,9 @@ async function mockTournamentTvApi(
     remoteCommandPollRequests: number;
     remoteCommandAckAttempts: Record<string, number>;
     failRemoteAckOnce: boolean;
+    losePublisherLeaseOnAckOnce?: boolean;
+    publisherLeaseClaimTokens?: string[];
+    remoteCommandAckLeaseTokens?: Record<string, string[]>;
     remoteControlConnected?: boolean;
     remotePollFailure?: "http" | "network" | null;
     suspendRemoteCommandDelivery?: boolean;
@@ -319,6 +322,7 @@ async function mockTournamentTvApi(
         return;
       }
       state.activeLeaseToken = body.publisherLeaseToken;
+      state.publisherLeaseClaimTokens?.push(body.publisherLeaseToken);
       if (state.simulatePublisherLeaseRecoveryRace) {
         state.recoveryLeaseToken = body.publisherLeaseToken;
       }
@@ -444,6 +448,12 @@ async function mockTournamentTvApi(
       const commandId = pathname.slice(remoteAckPrefix.length, -"/ack".length);
       state.remoteCommandAckAttempts[commandId] =
         (state.remoteCommandAckAttempts[commandId] ?? 0) + 1;
+      if (state.remoteCommandAckLeaseTokens) {
+        state.remoteCommandAckLeaseTokens[commandId] ??= [];
+        state.remoteCommandAckLeaseTokens[commandId].push(
+          request.headers()["x-tournament-tv-publisher-lease"] ?? "",
+        );
+      }
 
       if (state.stopped) {
         await route.fulfill({
@@ -458,6 +468,19 @@ async function mockTournamentTvApi(
         request.headers()["x-tournament-tv-publisher-lease"] !==
           state.activeLeaseToken
       ) {
+        await route.fulfill({
+          status: 423,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "publisher_lease_lost" }),
+        });
+        return;
+      }
+
+      if (state.losePublisherLeaseOnAckOnce) {
+        state.losePublisherLeaseOnAckOnce = false;
+        state.activeLeaseToken = null;
+        state.suspendRemoteCommandDelivery = true;
+        state.events?.push("publisher-lease-lost-before-ack");
         await route.fulfill({
           status: 423,
           contentType: "application/json",
@@ -1068,6 +1091,204 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await expect(annaRow).toContainText(/23\s?400/);
     } finally {
       await context.close();
+    }
+  });
+
+  test("передаёт подтверждение второму организатору после потери publisher lease без повторного применения команды", async ({
+    browser,
+  }) => {
+    let context: BrowserContext | null = await browser.newContext();
+    let reopenedContext: BrowserContext | null = null;
+    const apiState = {
+      latestPayload: null as SnapshotPayload | null,
+      revision: 0,
+      stopped: false,
+      claimUnavailableOnce: false,
+      viewerUnavailable: false,
+      heartbeatUnauthorizedOnce: false,
+      activeLeaseToken: null as string | null,
+      leaseRequests: 0,
+      heartbeatRequests: 0,
+      snapshotRequests: 0,
+      viewerGetRequests: 0,
+      viewerClaimRequests: 0,
+      pendingRemoteCommands: [] as unknown[],
+      remoteCommandAcks: {} as Record<
+        string,
+        { status: string; message?: string }
+      >,
+      remoteCommandPollRequests: 0,
+      remoteCommandAckAttempts: {} as Record<string, number>,
+      remoteCommandAckLeaseTokens: {} as Record<string, string[]>,
+      publisherLeaseClaimTokens: [] as string[],
+      failRemoteAckOnce: false,
+      losePublisherLeaseOnAckOnce: true,
+      enforceSinglePublisherLease: true,
+      suspendRemoteCommandDelivery: false,
+      events: [] as string[],
+    };
+
+    try {
+      const page = await context.newPage();
+      await mockTournamentTvApi(context, apiState);
+      await setupTournament(page, { enableRebuys: true });
+      const sessionUrl = page.url();
+      const sessionId = new URL(sessionUrl).searchParams.get("id") ?? "";
+      expect(sessionId).not.toBe("");
+
+      await page
+        .getByRole("button", { name: "Включить ТВ-трансляцию" })
+        .click();
+      await expect(page.getByTestId("tournament-tv-share-url")).toBeVisible();
+      await expect
+        .poll(() => apiState.latestPayload?.participants.length)
+        .toBe(2);
+
+      const participantId = apiState.latestPayload?.participants[0].id;
+      expect(participantId).toBeTruthy();
+      const commandId = "remote-manager-lease-takeover-001";
+
+      apiState.pendingRemoteCommands.push({
+        commandId,
+        createdAt: Date.now(),
+        command: {
+          type: "participant.rebuy",
+          participantId,
+        },
+      });
+
+      await expect
+        .poll(
+          () =>
+            apiState.events.includes("publisher-lease-lost-before-ack"),
+          { timeout: 15_000 },
+        )
+        .toBe(true);
+      expect(apiState.activeLeaseToken).toBeNull();
+      expect(apiState.remoteCommandAckAttempts[commandId]).toBe(1);
+      expect(apiState.remoteCommandAckLeaseTokens[commandId]).toEqual([
+        PUBLISHER_LEASE_TOKEN,
+      ]);
+      expect(apiState.remoteCommandAcks[commandId]).toBeUndefined();
+      expect(apiState.pendingRemoteCommands).toHaveLength(1);
+
+      const readStoredRebuyState = (targetPage: Page) =>
+        targetPage.evaluate(
+          ({ currentSessionId, remoteCommandId, playerId }) => {
+            const raw = window.localStorage.getItem("raise-up-tournaments");
+            if (!raw) return null;
+            const persisted = JSON.parse(raw) as {
+              state?: {
+                sessions?: Array<{
+                  id: string;
+                  participants?: Array<{
+                    id: string;
+                    entries?: Array<{ kind: string }>;
+                  }>;
+                  events?: Array<{
+                    type: string;
+                    participantId?: string;
+                  }>;
+                  processedRemoteCommands?: Array<{ commandId: string }>;
+                }>;
+              };
+            };
+            const session = persisted.state?.sessions?.find(
+              (item) => item.id === currentSessionId,
+            );
+            if (!session) return null;
+            const participant = session.participants?.find(
+              (item) => item.id === playerId,
+            );
+            return {
+              processedCommands:
+                session.processedRemoteCommands?.filter(
+                  (item) => item.commandId === remoteCommandId,
+                ).length ?? 0,
+              rebuyEntries:
+                participant?.entries?.filter((item) => item.kind === "rebuy")
+                  .length ?? 0,
+              rebuyEvents:
+                session.events?.filter(
+                  (item) =>
+                    item.type === "rebuy-purchased" &&
+                    item.participantId === playerId,
+                ).length ?? 0,
+            };
+          },
+          { currentSessionId: sessionId, remoteCommandId: commandId, playerId: participantId },
+        );
+
+      await expect
+        .poll(() => readStoredRebuyState(page), { timeout: 10_000 })
+        .toEqual({
+          processedCommands: 1,
+          rebuyEntries: 1,
+          rebuyEvents: 1,
+        });
+
+      const managerStorageState = await context.storageState();
+      await context.close();
+      context = null;
+
+      reopenedContext = await browser.newContext({
+        storageState: managerStorageState,
+      });
+      await mockTournamentTvApi(reopenedContext, apiState);
+      const reopenedPage = await reopenedContext.newPage();
+      await reopenedPage.goto(sessionUrl);
+
+      const publisherStatus = reopenedPage.getByTestId(
+        "tournament-tv-publisher-status",
+      );
+      await expect(publisherStatus).toHaveText("Трансляция работает", {
+        timeout: 10_000,
+      });
+      await expect.poll(() => apiState.leaseRequests).toBeGreaterThan(0);
+
+      const replacementLeaseToken = apiState.activeLeaseToken;
+      expect(replacementLeaseToken).toBeTruthy();
+      expect(replacementLeaseToken).not.toBe(PUBLISHER_LEASE_TOKEN);
+      expect(apiState.publisherLeaseClaimTokens).toContain(
+        replacementLeaseToken,
+      );
+      expect(apiState.pendingRemoteCommands).toHaveLength(1);
+      expect(apiState.remoteCommandAckAttempts[commandId]).toBe(1);
+
+      apiState.suspendRemoteCommandDelivery = false;
+
+      await expect
+        .poll(() => apiState.remoteCommandAckAttempts[commandId] ?? 0, {
+          timeout: 15_000,
+        })
+        .toBe(2);
+      await expect
+        .poll(() => apiState.remoteCommandAcks[commandId]?.status, {
+          timeout: 10_000,
+        })
+        .toBe("applied");
+      await expect
+        .poll(() => apiState.pendingRemoteCommands.length)
+        .toBe(0);
+
+      expect(apiState.remoteCommandAckLeaseTokens[commandId]).toEqual([
+        PUBLISHER_LEASE_TOKEN,
+        replacementLeaseToken,
+      ]);
+      expect(apiState.events).toEqual([
+        "publisher-lease-lost-before-ack",
+        "command-acknowledged",
+      ]);
+      await expect
+        .poll(() => readStoredRebuyState(reopenedPage), { timeout: 10_000 })
+        .toEqual({
+          processedCommands: 1,
+          rebuyEntries: 1,
+          rebuyEvents: 1,
+        });
+    } finally {
+      if (context) await context.close();
+      if (reopenedContext) await reopenedContext.close();
     }
   });
 
