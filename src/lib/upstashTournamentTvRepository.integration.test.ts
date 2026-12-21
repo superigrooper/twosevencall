@@ -428,26 +428,26 @@ integrationDescribe("Tournament TV Redis integration", () => {
 
   it("reclaims an expired remote lease without allowing the previous phone to act", async () => {
     const streamId = randomUUID().replaceAll("-", "");
-    const ownerHash = createTokenHash(\`\${runId}:expired-lease-owner\`);
-    const viewerHash = createTokenHash(\`\${runId}:expired-lease-viewer\`);
+    const ownerHash = createTokenHash(`${runId}:expired-lease-owner`);
+    const viewerHash = createTokenHash(`${runId}:expired-lease-viewer`);
     const publisherLeaseHash = createTokenHash(
-      \`\${runId}:expired-lease-publisher\`,
+      `${runId}:expired-lease-publisher`,
     );
-    const remoteHash = createTokenHash(\`\${runId}:expired-lease-remote\`);
+    const remoteHash = createTokenHash(`${runId}:expired-lease-remote`);
     const oldRemoteSessionHash = createTokenHash(
-      \`\${runId}:expired-lease-old-session\`,
+      `${runId}:expired-lease-old-session`,
     );
     const newRemoteSessionHash = createTokenHash(
-      \`\${runId}:expired-lease-new-session\`,
+      `${runId}:expired-lease-new-session`,
     );
     const commandId = randomUUID().replaceAll("-", "");
     const now = Date.now();
-    const streamKey = \`\${keyPrefix}:stream:\${streamId}\`;
-    const publisherLeaseKey = \`\${streamKey}:publisher-lease\`;
-    const remoteLeaseKey = \`\${streamKey}:remote-control-lease\`;
-    const remoteQueueKey = \`\${streamKey}:remote:pending\`;
-    const remoteCommandKey = \`\${streamKey}:remote:command:\${commandId}\`;
-    const remoteCommandStatusKey = \`\${remoteCommandKey}:status\`;
+    const streamKey = `${keyPrefix}:stream:${streamId}`;
+    const publisherLeaseKey = `${streamKey}:publisher-lease`;
+    const remoteLeaseKey = `${streamKey}:remote-control-lease`;
+    const remoteQueueKey = `${streamKey}:remote:pending`;
+    const remoteCommandKey = `${streamKey}:remote:command:${commandId}`;
+    const remoteCommandStatusKey = `${remoteCommandKey}:status`;
 
     cleanupKeys.push(
       streamKey,
