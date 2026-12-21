@@ -736,9 +736,9 @@ integrationDescribe("Tournament TV Redis integration", () => {
 
     expect(queued).toHaveLength(32);
     expect(rejected).toHaveLength(8);
-    expect(results.every((item) => ["queued", "queue-full"].includes(item.result))).toBe(
-      true,
-    );
+    expect(
+      results.every((item) => ["queued", "queue-full"].includes(item.result)),
+    ).toBe(true);
 
     const initialQueue = await repository.getPendingRemoteCommands(
       streamId,
@@ -750,9 +750,9 @@ integrationDescribe("Tournament TV Redis integration", () => {
       throw new Error("Expected an active remote command queue.");
     }
     expect(initialQueue.commands).toHaveLength(32);
-    expect(new Set(initialQueue.commands.map((item) => item.commandId)).size).toBe(
-      32,
-    );
+    expect(
+      new Set(initialQueue.commands.map((item) => item.commandId)).size,
+    ).toBe(32);
 
     const acknowledgedCommand = queued[0].command;
     await expect(
@@ -801,7 +801,10 @@ integrationDescribe("Tournament TV Redis integration", () => {
       ),
     ).resolves.toMatchObject({
       status: "active",
-      commandStatus: { commandId: acknowledgedCommand.commandId, status: "applied" },
+      commandStatus: {
+        commandId: acknowledgedCommand.commandId,
+        status: "applied",
+      },
     });
     await expect(
       repository.getRemoteCommandStatus(
@@ -811,7 +814,10 @@ integrationDescribe("Tournament TV Redis integration", () => {
       ),
     ).resolves.toMatchObject({
       status: "active",
-      commandStatus: { commandId: retryCommand.commandId, status: "pending" },
+      commandStatus: {
+        commandId: retryCommand.commandId,
+        status: "pending",
+      },
     });
   });
 
