@@ -526,11 +526,11 @@ test("восстанавливает мобильное управление п�
   await page.route("**/api/tournament-tv/streams/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    const basePath = \`/api/tournament-tv/streams/\${streamId}\`;
+    const basePath = `/api/tournament-tv/streams/${streamId}`;
 
     if (
       request.method() === "POST" &&
-      url.pathname === \`\${basePath}/remote/claim\`
+      url.pathname === `${basePath}/remote/claim`
     ) {
       remoteClaimCount += 1;
       await route.fulfill({ json: { status: "claimed" } });
@@ -539,7 +539,7 @@ test("восстанавливает мобильное управление п�
 
     if (
       request.method() === "POST" &&
-      url.pathname === \`\${basePath}/claim\`
+      url.pathname === `${basePath}/claim`
     ) {
       await route.fulfill({ json: { status: "claimed" } });
       return;
@@ -547,7 +547,7 @@ test("восстанавливает мобильное управление п�
 
     if (
       request.method() === "POST" &&
-      url.pathname === \`\${basePath}/remote/heartbeat\`
+      url.pathname === `${basePath}/remote/heartbeat`
     ) {
       remoteHeartbeatCount += 1;
       if (remoteHeartbeatCount <= 2) {
@@ -564,7 +564,7 @@ test("восстанавливает мобильное управление п�
 
     if (
       request.method() === "POST" &&
-      url.pathname === \`\${basePath}/remote/commands\`
+      url.pathname === `${basePath}/remote/commands`
     ) {
       const body = request.postDataJSON() as { commandId: string };
       commandPostCount += 1;
@@ -585,10 +585,10 @@ test("восстанавливает мобильное управление п�
 
     if (
       request.method() === "GET" &&
-      url.pathname.startsWith(\`\${basePath}/remote/commands/\`)
+      url.pathname.startsWith(`${basePath}/remote/commands/`)
     ) {
       const commandId = url.pathname.slice(
-        \`\${basePath}/remote/commands/\`.length,
+        `${basePath}/remote/commands/`.length,
       );
       await route.fulfill({
         json: {
@@ -629,7 +629,7 @@ test("восстанавливает мобильное управление п�
   });
 
   await page.goto(
-    \`/tournaments/remote?id=\${streamId}#remote=\${remoteToken}&viewer=\${viewerToken}\`,
+    `/tournaments/remote?id=${streamId}#remote=${remoteToken}&viewer=${viewerToken}`,
   );
 
   const status = page.getByTestId("tournament-remote-status");
