@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { createElement, StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import TournamentTvViewer from "@/components/TournamentTvViewer";
@@ -69,7 +75,10 @@ afterEach(() => {
 
 describe("TournamentTvViewer initial connection", () => {
   it("allows switching themes from the TV screen", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(createViewerResponse())));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse(createViewerResponse())),
+    );
     usePokerStore.getState().setTheme("navy");
 
     render(createElement(TournamentTvViewer, { streamId: STREAM_ID }));
@@ -134,7 +143,10 @@ describe("TournamentTvViewer initial connection", () => {
     });
 
     try {
-      vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(createViewerResponse())));
+      vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse(createViewerResponse())),
+    );
       render(createElement(TournamentTvViewer, { streamId: STREAM_ID }));
 
       await screen.findByTestId("tournament-tv-name");
