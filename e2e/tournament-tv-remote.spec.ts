@@ -643,3 +643,159 @@ test("восстанавливает ожидающую команду посл�
   await expect(commandStatus).toContainText("Изменение принято.");
   expect(commandPostCount).toBe(1);
 });
+
+test("reconnects the mobile remote after a network interruption and expired lease", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install({ time: new Date("2026-12-21T07:00:00.000Z") });
+
+  const basePath = `/api/tournament-tv/streams/${streamId}`;
+  const remoteCookieName = `tv_remote_${streamId}`;
+  const issuedSessionTokens = ["s".repeat(43), "t".repeat(43)];
+  let activeRemoteSession: string | null = null;
+  let issuedSessionCount = 0;
+  let remoteClaimRequests = 0;
+  let remoteHeartbeatRequests = 0;
+  let failNextHeartbeat = false;
+
+  await page.route("**/api/tournament-tv/streams/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname;
+
+    if (request.method() === "POST" && path === `${basePath}/remote/claim`) {
+      remoteClaimRequests += 1;
+      if (activeRemoteSession !== null) {
+        await route.fulfill({
+          status: 423,
+          json: { error: "remote_control_busy" },
+        });
+        return;
+      }
+
+      const sessionToken = issuedSessionTokens[issuedSessionCount];
+      if (!sessionToken) {
+        await route.fulfill({
+          status: 500,
+          json: { error: "test_session_tokens_exhausted" },
+        });
+        return;
+      }
+      issuedSessionCount += 1;
+      activeRemoteSession = sessionToken;
+
+      await route.fulfill({
+        status: 200,
+        headers: {
+          "Set-Cookie": `${remoteCookieName}=${sessionToken}; Path=${basePath}; HttpOnly; SameSite=Strict; Max-Age=900`,
+        },
+        json: { status: "claimed" },
+      });
+      return;
+    }
+
+    if (request.method() === "POST" && path === `${basePath}/claim`) {
+      await route.fulfill({ json: { status: "claimed" } });
+      return;
+    }
+
+    if (
+      request.method() === "POST" &&
+      path === `${basePath}/remote/heartbeat`
+    ) {
+      remoteHeartbeatRequests += 1;
+      if (failNextHeartbeat) {
+        failNextHeartbeat = false;
+        await route.abort("failed");
+        return;
+      }
+
+      const cookie = (request.headers().cookie ?? "")
+        .split(";")
+        .map((part) => part.trim())
+        .find((part) => part.startsWith(`${remoteCookieName}=`));
+      const sessionToken = cookie?.slice(remoteCookieName.length + 1) ?? null;
+      if (!sessionToken || sessionToken !== activeRemoteSession) {
+        await route.fulfill({
+          status: 423,
+          json: { error: "remote_control_busy" },
+        });
+        return;
+      }
+
+      await route.fulfill({
+        status: 200,
+        json: { status: "connected" },
+      });
+      return;
+    }
+
+    if (request.method() === "GET" && path === basePath) {
+      const serverNow = Date.now();
+      await route.fulfill({
+        json: {
+          snapshot: {
+            ...snapshot,
+            revision: 1,
+            publishedAt: serverNow,
+            serverDeadlineAt: serverNow + 180_000,
+          },
+          serverNow,
+          lastHeartbeatAt: serverNow,
+          connectionStatus: "online",
+        },
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 404,
+      json: { error: "not_found", message: "Unexpected test request." },
+    });
+  });
+
+  await page.goto(
+    `/tournaments/remote?id=${streamId}#remote=${remoteToken}&viewer=${viewerToken}`,
+  );
+
+  const status = page.getByTestId("tournament-remote-status");
+  await expect(status).toContainText("Пульт подключён");
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/tournaments/remote" &&
+      url.searchParams.get("id") === streamId &&
+      url.hash === "",
+  );
+  expect(activeRemoteSession).toBe(issuedSessionTokens[0]);
+
+  const originalCookie = (await page.context().cookies()).find(
+    (cookie) => cookie.name === remoteCookieName,
+  );
+  expect(originalCookie?.value).toBe(issuedSessionTokens[0]);
+
+  failNextHeartbeat = true;
+  await page.clock.fastForward(20_000);
+  await expect(status).toContainText("Нет соединения");
+  await expect(page.getByTestId("tournament-remote-retry")).toBeVisible();
+  expect(remoteHeartbeatRequests).toBe(1);
+
+  // The old lease expires while the mobile device is offline.
+  activeRemoteSession = null;
+  await page.getByTestId("tournament-remote-retry").click();
+
+  await expect(page.getByTestId("tournament-remote-status")).toContainText(
+    "Пульт подключён",
+  );
+  expect(remoteClaimRequests).toBe(2);
+  expect(issuedSessionCount).toBe(2);
+  expect(activeRemoteSession).toBe(issuedSessionTokens[1]);
+
+  const recoveredCookie = (await page.context().cookies()).find(
+    (cookie) => cookie.name === remoteCookieName,
+  );
+  expect(recoveredCookie?.value).toBe(issuedSessionTokens[1]);
+  await expect(
+    page.getByRole("button", { name: "Поставить на паузу" }),
+  ).toBeEnabled();
+});
