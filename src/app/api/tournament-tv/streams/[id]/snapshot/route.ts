@@ -83,7 +83,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
 
     const response = tournamentTvJson({ snapshot: result.snapshot });
     const ownerToken = readTournamentTvCookie(request, "owner", id);
-    if (ownerToken) setTournamentTvCookie(response, "owner", id, ownerToken);
+    if (ownerToken) setTournamentTvCookie(request, response, "owner", id, ownerToken);
     return response;
   } catch (error) {
     logTournamentTvRouteError("snapshot_publish", error);
