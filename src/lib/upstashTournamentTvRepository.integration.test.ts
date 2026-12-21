@@ -197,21 +197,50 @@ integrationDescribe("Tournament TV Redis integration", () => {
     });
 
     const firstRemoteSessionHash = remoteSessionHash;
-    await expect(
+    const competingRemoteSessionHash = createTokenHash(
+      `${runId}:concurrent-remote-session`,
+    );
+    const competingClaimResults = await Promise.all([
       repository.claimRemoteControl(
         streamId,
-        remoteHash,
         firstRemoteSessionHash,
       ),
-    ).resolves.toBe("acquired");
+      repository.claimRemoteControl(
+        streamId,
+        competingRemoteSessionHash,
+      ),
+    ]);
+
+    expect(
+      competingClaimResults.filter((result) => result === "acquired"),
+    ).toHaveLength(1);
+    expect(
+      competingClaimResults.filter((result) => result === "busy"),
+    ).toHaveLength(1);
+
+    const rejectedRemoteSessionHash =
+      competingClaimResults[0] === "acquired"
+        ? competingRemoteSessionHash
+        : firstRemoteSessionHash;
+    remoteSessionHash =
+      competingClaimResults[0] === "acquired"
+        ? firstRemoteSessionHash
+        : competingRemoteSessionHash;
+
     await expect(
-      repository.heartbeatRemoteControl(streamId, firstRemoteSessionHash),
+      repository.releaseRemoteControl(streamId, rejectedRemoteSessionHash),
+    ).resolves.toBe("lease-lost");
+    await expect(
+      repository.heartbeatRemoteControl(streamId, rejectedRemoteSessionHash),
+    ).resolves.toBe("lease-lost");
+    await expect(
+      repository.heartbeatRemoteControl(streamId, remoteSessionHash),
     ).resolves.toBe("refreshed");
     await expect(
-      repository.releaseRemoteControl(streamId, firstRemoteSessionHash),
+      repository.releaseRemoteControl(streamId, remoteSessionHash),
     ).resolves.toBe("released");
     await expect(
-      repository.heartbeatRemoteControl(streamId, firstRemoteSessionHash),
+      repository.heartbeatRemoteControl(streamId, remoteSessionHash),
     ).resolves.toBe("lease-lost");
 
     remoteSessionHash = createTokenHash(`${runId}:replacement-remote-session`);
@@ -237,6 +266,13 @@ integrationDescribe("Tournament TV Redis integration", () => {
       createdAt: heartbeatAt + 1_000,
       command: { type: "timer.pause" as const },
     };
+    await expect(
+      repository.enqueueRemoteCommand(
+        streamId,
+        rejectedRemoteSessionHash,
+        remoteCommand,
+      ),
+    ).resolves.toBe("unauthorized");
     await expect(
       repository.enqueueRemoteCommand(
         streamId,
