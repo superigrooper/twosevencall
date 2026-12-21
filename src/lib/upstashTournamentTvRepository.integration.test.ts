@@ -821,6 +821,106 @@ integrationDescribe("Tournament TV Redis integration", () => {
     });
   });
 
+  it("does not replace a queued command when its ID is reused with a different payload", async () => {
+    const streamId = randomUUID().replaceAll("-", "");
+    const ownerHash = createTokenHash(`${runId}:command-id-collision-owner`);
+    const viewerHash = createTokenHash(`${runId}:command-id-collision-viewer`);
+    const publisherLeaseHash = createTokenHash(
+      `${runId}:command-id-collision-publisher`,
+    );
+    const remoteHash = createTokenHash(`${runId}:command-id-collision-remote`);
+    const remoteSessionHash = createTokenHash(
+      `${runId}:command-id-collision-remote-session`,
+    );
+    const commandId = randomUUID().replaceAll("-", "");
+    const now = Date.now();
+    const streamKey = `${keyPrefix}:stream:${streamId}`;
+    const publisherLeaseKey = `${streamKey}:publisher-lease`;
+    const remoteLeaseKey = `${streamKey}:remote-control-lease`;
+    const remoteQueueKey = `${streamKey}:remote:pending`;
+    const commandKey = `${streamKey}:remote:command:${commandId}`;
+    const commandStatusKey = `${commandKey}:status`;
+
+    cleanupKeys.push(
+      streamKey,
+      publisherLeaseKey,
+      remoteLeaseKey,
+      remoteQueueKey,
+      commandKey,
+      commandStatusKey,
+    );
+
+    await expect(
+      repository.createStream({
+        streamId,
+        ownerTokenHash: ownerHash,
+        viewerTokenHash: viewerHash,
+        publisherLeaseTokenHash: publisherLeaseHash,
+        remoteTokenHash: remoteHash,
+        snapshot: createSnapshot(now),
+        now,
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      repository.claimRemoteControl(streamId, remoteHash, remoteSessionHash),
+    ).resolves.toBe("acquired");
+
+    const originalCommand = {
+      commandId,
+      createdAt: now + 1_000,
+      command: { type: "timer.pause" as const },
+    };
+    const conflictingCommand = {
+      commandId,
+      createdAt: now + 2_000,
+      command: { type: "timer.resume" as const },
+    };
+
+    await expect(
+      repository.enqueueRemoteCommand(
+        streamId,
+        remoteSessionHash,
+        originalCommand,
+      ),
+    ).resolves.toBe("queued");
+    await expect(
+      repository.enqueueRemoteCommand(
+        streamId,
+        remoteSessionHash,
+        conflictingCommand,
+      ),
+    ).resolves.toBe("duplicate");
+
+    const pending = await repository.getPendingRemoteCommands(
+      streamId,
+      ownerHash,
+      publisherLeaseHash,
+    );
+    expect(pending.status).toBe("active");
+    if (pending.status !== "active") {
+      throw new Error("Expected the original remote command to remain queued.");
+    }
+    expect(pending.commands).toEqual([originalCommand]);
+    expect(Number(await redis.sendCommand(["LLEN", remoteQueueKey]))).toBe(1);
+
+    await expect(
+      repository.getRemoteCommandStatus(
+        streamId,
+        remoteSessionHash,
+        commandId,
+      ),
+    ).resolves.toMatchObject({
+      status: "active",
+      commandStatus: {
+        commandId,
+        status: "pending",
+        createdAt: originalCommand.createdAt,
+        completedAt: null,
+        message: null,
+      },
+    });
+  });
+
   it("enforces concurrent rate limits atomically against Redis", async () => {
     const bucketHash = createTokenHash(`${runId}:rate-limit`);
     const rateLimitKey = `${keyPrefix}:rate:${bucketHash}`;
