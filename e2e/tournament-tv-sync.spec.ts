@@ -112,6 +112,9 @@ async function mockTournamentTvApi(
     simulatePublisherLeaseRecoveryRace?: boolean;
     leaseMismatchRequests?: number;
     recoveryLeaseToken?: string | null;
+    enforceSinglePublisherLease?: boolean;
+    leaseConflictCount?: number;
+    snapshotLeaseTokens?: string[];
   },
 ) {
   await context.route(`**${STREAM_PATH}**`, async (route) => {
@@ -194,6 +197,19 @@ async function mockTournamentTvApi(
         state.simulatePublisherLeaseRecoveryRace &&
         state.recoveryLeaseToken
       ) {
+        await route.fulfill({
+          status: 423,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "publisher_lease_busy" }),
+        });
+        return;
+      }
+      if (
+        state.enforceSinglePublisherLease &&
+        state.activeLeaseToken &&
+        state.activeLeaseToken !== body.publisherLeaseToken
+      ) {
+        state.leaseConflictCount = (state.leaseConflictCount ?? 0) + 1;
         await route.fulfill({
           status: 423,
           contentType: "application/json",
@@ -411,6 +427,11 @@ async function mockTournamentTvApi(
           body: JSON.stringify({ error: "publisher_lease_busy" }),
         });
         return;
+      }
+      const acceptedLeaseToken =
+        request.headers()["x-tournament-tv-publisher-lease"];
+      if (acceptedLeaseToken) {
+        state.snapshotLeaseTokens?.push(acceptedLeaseToken);
       }
       state.latestPayload = request.postDataJSON() as SnapshotPayload;
       state.revision += 1;
@@ -1217,6 +1238,176 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         "command-acknowledged",
         "stream-revoked",
       ]);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("не допускает публикацию из двух вкладок организатора и передаёт управление после освобождения lease", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext();
+    const ownerPage = await context.newPage();
+    const secondaryPage = await context.newPage();
+    const apiState = {
+      latestPayload: null as SnapshotPayload | null,
+      revision: 0,
+      stopped: false,
+      claimUnavailableOnce: false,
+      viewerUnavailable: false,
+      heartbeatUnauthorizedOnce: false,
+      activeLeaseToken: null as string | null,
+      leaseRequests: 0,
+      heartbeatRequests: 0,
+      snapshotRequests: 0,
+      viewerGetRequests: 0,
+      viewerClaimRequests: 0,
+      pendingRemoteCommands: [] as unknown[],
+      remoteCommandAcks: {} as Record<
+        string,
+        { status: string; message?: string }
+      >,
+      remoteCommandPollRequests: 0,
+      remoteCommandAckAttempts: {} as Record<string, number>,
+      failRemoteAckOnce: false,
+      enforceSinglePublisherLease: true,
+      leaseConflictCount: 0,
+      snapshotLeaseTokens: [] as string[],
+    };
+
+    await mockTournamentTvApi(context, apiState);
+
+    try {
+      await setupTournament(ownerPage);
+      await ownerPage
+        .getByRole("button", { name: "Включить ТВ-трансляцию" })
+        .click();
+
+      await expect(
+        ownerPage.getByTestId("tournament-tv-publisher-status"),
+      ).toHaveText("Трансляция работает");
+
+      const ownerAnnaRow = ownerPage
+        .getByTestId("tournament-participants-panel")
+        .getByTestId("tournament-participant-row")
+        .filter({ hasText: "Анна" });
+      await ownerAnnaRow
+        .getByRole("button", { name: "Изменить стек Анна" })
+        .click();
+      await ownerPage
+        .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
+        .fill("14900");
+      await ownerAnnaRow
+        .getByRole("button", { name: "Сохранить стек" })
+        .click();
+
+      await expect
+        .poll(
+          () =>
+            apiState.latestPayload?.participants.find(
+              (participant) => participant.displayName === "Анна",
+            )?.stack,
+          { timeout: 10_000 },
+        )
+        .toBe(14_900);
+      await expect
+        .poll(() => apiState.snapshotLeaseTokens.length)
+        .toBeGreaterThan(0);
+      expect(new Set(apiState.snapshotLeaseTokens)).toEqual(
+        new Set([PUBLISHER_LEASE_TOKEN]),
+      );
+      const ownerSnapshotRequests = apiState.snapshotRequests;
+
+      const managerUrl = ownerPage.url();
+      await secondaryPage.goto(managerUrl);
+      const secondaryStatus = secondaryPage.getByTestId(
+        "tournament-tv-publisher-status",
+      );
+      await expect(secondaryStatus).toHaveText("Управление в другой вкладке", {
+        timeout: 10_000,
+      });
+      await expect(
+        secondaryPage.getByRole("button", { name: "Запросить управление" }),
+      ).toBeVisible();
+
+      const secondaryAnnaRow = secondaryPage
+        .getByTestId("tournament-participants-panel")
+        .getByTestId("tournament-participant-row")
+        .filter({ hasText: "Анна" });
+      await secondaryAnnaRow
+        .getByRole("button", { name: "Изменить стек Анна" })
+        .click();
+      await secondaryPage
+        .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
+        .fill("13900");
+      await secondaryAnnaRow
+        .getByRole("button", { name: "Сохранить стек" })
+        .click();
+      await expect(secondaryAnnaRow).toContainText(/13\s?900/);
+      await secondaryPage.waitForTimeout(400);
+      expect(apiState.snapshotRequests).toBe(ownerSnapshotRequests);
+      expect(
+        apiState.latestPayload?.participants.find(
+          (participant) => participant.displayName === "Анна",
+        )?.stack,
+      ).toBe(14_900);
+
+      await secondaryPage
+        .getByRole("button", { name: "Запросить управление" })
+        .click();
+      await expect(secondaryStatus).toHaveText("Управление в другой вкладке");
+      await expect.poll(() => apiState.leaseConflictCount).toBeGreaterThan(0);
+      expect(apiState.activeLeaseToken).toBe(PUBLISHER_LEASE_TOKEN);
+      expect(apiState.snapshotRequests).toBe(ownerSnapshotRequests);
+      expect(new Set(apiState.snapshotLeaseTokens)).toEqual(
+        new Set([PUBLISHER_LEASE_TOKEN]),
+      );
+
+      await ownerPage.close();
+      // Closing a tab does not release the Redis lease immediately. Simulate
+      // its expiry so the remaining organizer tab can acquire a fresh token.
+      apiState.activeLeaseToken = null;
+
+      await secondaryPage
+        .getByRole("button", { name: "Запросить управление" })
+        .click();
+      await expect(
+        secondaryPage.getByTestId("tournament-tv-publisher-status"),
+      ).toHaveText("Трансляция работает");
+      const replacementLeaseToken = apiState.activeLeaseToken;
+      expect(replacementLeaseToken).toBeTruthy();
+      expect(replacementLeaseToken).not.toBe(PUBLISHER_LEASE_TOKEN);
+
+      const annaRow = secondaryPage
+        .getByTestId("tournament-participants-panel")
+        .getByTestId("tournament-participant-row")
+        .filter({ hasText: "Анна" });
+      await annaRow.getByRole("button", { name: "Изменить стек Анна" }).click();
+      await secondaryPage
+        .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
+        .fill("14800");
+      await annaRow.getByRole("button", { name: "Сохранить стек" }).click();
+
+      await expect
+        .poll(
+          () =>
+            apiState.latestPayload?.participants.find(
+              (participant) => participant.displayName === "Анна",
+            )?.stack,
+          { timeout: 10_000 },
+        )
+        .toBe(14_800);
+      await expect
+        .poll(() =>
+          apiState.snapshotLeaseTokens.includes(replacementLeaseToken ?? ""),
+        )
+        .toBe(true);
+      expect(
+        apiState.snapshotLeaseTokens.every(
+          (token) =>
+            token === PUBLISHER_LEASE_TOKEN || token === replacementLeaseToken,
+        ),
+      ).toBe(true);
     } finally {
       await context.close();
     }
