@@ -224,7 +224,6 @@ describe("Tournament TV HTTP routes", () => {
     expect(response.headers.get("referrer-policy")).toBe("no-referrer");
   });
 
-
   it("omits Secure cookies for a local HTTP production server", async () => {
     vi.stubEnv("NODE_ENV", "production");
     const origin = "http://192.168.0.10:3000";
@@ -245,6 +244,33 @@ describe("Tournament TV HTTP routes", () => {
     expect(response.status).toBe(201);
     expect(response.cookies.get(`tv_owner_${body.streamId}`)?.secure).toBe(
       false,
+    );
+  });
+
+
+  it("keeps Secure cookies behind an HTTPS reverse proxy", async () => {
+    const origin = "https://tv.test";
+    const request = new NextRequest(
+      `http://internal-server:3000${STREAM_PATH}`,
+      {
+        method: "POST",
+        headers: {
+          origin,
+          host: "tv.test",
+          "x-forwarded-proto": "https",
+          "content-type": "application/json",
+          "x-real-ip": "203.0.113.9",
+        },
+        body: JSON.stringify(snapshot),
+      },
+    );
+
+    const response = await createStream(request);
+    const body = await response.json();
+
+    expect(response.status).toBe(201);
+    expect(response.cookies.get(`tv_owner_${body.streamId}`)?.secure).toBe(
+      true,
     );
   });
 
