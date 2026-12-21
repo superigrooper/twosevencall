@@ -247,7 +247,6 @@ describe("Tournament TV HTTP routes", () => {
     );
   });
 
-
   it("keeps Secure cookies behind an HTTPS reverse proxy", async () => {
     const origin = "https://tv.test";
     const request = new NextRequest(
