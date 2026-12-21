@@ -69,7 +69,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
 
     const response = tournamentTvJson({ status: "claimed" });
-    setTournamentTvCookie(response, "viewer", id, viewerToken);
+    setTournamentTvCookie(request, response, "viewer", id, viewerToken);
     return response;
   } catch (error) {
     logTournamentTvRouteError("viewer_claim", error);
