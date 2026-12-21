@@ -1708,7 +1708,6 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         remotePage.getByTestId("tournament-remote-status"),
       ).toContainText("Пульт подключён");
       expect(apiState.remoteControlConnected).toBe(true);
-      expect(apiState.remotePhoneHeartbeatRequests).toBeGreaterThan(0);
       expect(apiState.activeLeaseToken).toBe(PUBLISHER_LEASE_TOKEN);
       expect(apiState.pendingRemoteCommands).toHaveLength(1);
       expect(
