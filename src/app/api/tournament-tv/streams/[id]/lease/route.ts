@@ -68,7 +68,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     const response = tournamentTvJson({ status: "acquired" });
     const ownerToken = request.cookies.get(`tv_owner_${id}`)?.value;
-    if (ownerToken) setTournamentTvCookie(request, response, "owner", id, ownerToken);
+    if (ownerToken) {
+      setTournamentTvCookie(request, response, "owner", id, ownerToken);
+    }
     return response;
   } catch (error) {
     logTournamentTvRouteError("publisher_lease_claim", error);
