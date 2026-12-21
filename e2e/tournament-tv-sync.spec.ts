@@ -1159,8 +1159,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
 
       await expect
         .poll(
-          () =>
-            apiState.events.includes("publisher-lease-lost-before-ack"),
+          () => apiState.events.includes("publisher-lease-lost-before-ack"),
           { timeout: 15_000 },
         )
         .toBe(true);
