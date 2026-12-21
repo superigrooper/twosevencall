@@ -488,9 +488,9 @@ integrationDescribe("Tournament TV Redis integration", () => {
       repository.heartbeatRemoteControl(streamId, staleSessionHash),
     ).resolves.toBe("refreshed");
 
-    await expect(
-      redis.sendCommand(["PEXPIRE", remoteLeaseKey, "1"]),
-    ).resolves.toBe(1);
+    expect(
+      Number(await redis.sendCommand(["PEXPIRE", remoteLeaseKey, "1"])),
+    ).toBe(1);
     await new Promise((resolve) => setTimeout(resolve, 10));
     await expect(
       redis.sendCommand(["GET", remoteLeaseKey]),
