@@ -940,6 +940,8 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await mockTournamentTvApi(context, apiState);
       await setupTournament(page);
       const sessionUrl = page.url();
+      const sessionId = new URL(sessionUrl).searchParams.get("id") ?? "";
+      expect(sessionId).not.toBe("");
 
       await page
         .getByRole("button", { name: "Включить ТВ-трансляцию" })
@@ -1013,7 +1015,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
                 ).length ?? 0,
             };
           },
-          { sessionId: STREAM_ID, remoteCommandId: commandId, playerId: participantId },
+          { sessionId, remoteCommandId: commandId, playerId: participantId },
         );
 
       await expect
