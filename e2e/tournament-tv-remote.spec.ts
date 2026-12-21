@@ -625,6 +625,7 @@ test("восстанавливает ожидающую команду посл�
     .poll(() => commandPostCount)
     .toBe(1);
 
+  const statusReadsBeforeReload = commandStatusReads;
   await page.reload();
 
   await expect(page.getByTestId("tournament-remote-status")).toContainText(
@@ -634,7 +635,9 @@ test("восстанавливает ожидающую команду посл�
   expect(commandPostCount).toBe(1);
   expect(submittedCommandId).toMatch(/^[a-f0-9]{48}$/);
 
-  await expect.poll(() => commandStatusReads).toBeGreaterThan(0);
+  await expect
+    .poll(() => commandStatusReads)
+    .toBeGreaterThan(statusReadsBeforeReload);
   commandApplied = true;
 
   await expect(commandStatus).toContainText("Команда выполнена", {
