@@ -203,10 +203,12 @@ integrationDescribe("Tournament TV Redis integration", () => {
     const competingClaimResults = await Promise.all([
       repository.claimRemoteControl(
         streamId,
+        remoteHash,
         firstRemoteSessionHash,
       ),
       repository.claimRemoteControl(
         streamId,
+        remoteHash,
         competingRemoteSessionHash,
       ),
     ]);
