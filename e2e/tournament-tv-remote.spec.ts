@@ -403,6 +403,7 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
       ),
     )
     .toBeNull();
+});
 
 test("не возобновляет таймер по снимку, ответившему после остановки трансляции", async ({
   page,
@@ -507,6 +508,4 @@ test("не возобновляет таймер по снимку, ответи
 
   await expect(status).toContainText("Трансляция остановлена");
   await expect(timer).toHaveText(stoppedTime ?? "");
-});
-
 });
