@@ -1955,9 +1955,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         .getByRole("button", { name: "Подтвердить выбытие" })
         .click();
 
-      await expect
-        .poll(() => apiState.remoteCommandPostRequests)
-        .toBe(1);
+      await expect.poll(() => apiState.remoteCommandPostRequests).toBe(1);
       const queuedCommand = apiState.pendingRemoteCommands[0] as {
         commandId: string;
         command: { type: string; participantId: string };
@@ -1968,10 +1966,14 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       });
 
       await expect
-        .poll(() => apiState.remoteCommandAckAttempts[queuedCommand.commandId] ?? 0)
+        .poll(
+          () => apiState.remoteCommandAckAttempts[queuedCommand.commandId] ?? 0,
+        )
         .toBe(1);
       expect(apiState.events).toEqual(["command-ack-failed"]);
-      expect(apiState.remoteCommandAcks[queuedCommand.commandId]).toBeUndefined();
+      expect(
+        apiState.remoteCommandAcks[queuedCommand.commandId],
+      ).toBeUndefined();
       expect(apiState.pendingRemoteCommands).toHaveLength(1);
       expect(apiState.stopped).toBe(false);
       await expect(
@@ -1991,9 +1993,12 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         )
         .toBeGreaterThanOrEqual(2);
       await expect
-        .poll(() => apiState.remoteCommandAcks[queuedCommand.commandId]?.status, {
-          timeout: 15_000,
-        })
+        .poll(
+          () => apiState.remoteCommandAcks[queuedCommand.commandId]?.status,
+          {
+            timeout: 15_000,
+          },
+        )
         .toBe("applied");
       await expect.poll(() => apiState.stopped, { timeout: 15_000 }).toBe(true);
       await expect(
@@ -2015,7 +2020,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       ).toBeDisabled();
 
       expect(apiState.remoteCommandPostRequests).toBe(1);
-      expect(apiState.remoteCommandAckAttempts[queuedCommand.commandId]).toBe(2);
+      expect(apiState.remoteCommandAckAttempts[queuedCommand.commandId]).toBe(
+        2,
+      );
       expect(apiState.pendingRemoteCommands).toEqual([]);
       expect(apiState.events).toEqual([
         "command-ack-failed",
