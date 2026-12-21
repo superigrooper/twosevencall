@@ -584,11 +584,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
     await new Promise<void>((resolve) => setTimeout(resolve, 225));
 
     await expect(
-      repository.claimPublisherLease(
-        streamId,
-        ownerHash,
-        replacementLeaseHash,
-      ),
+      repository.claimPublisherLease(streamId, ownerHash, replacementLeaseHash),
     ).resolves.toBe("acquired");
 
     await expect(
@@ -620,11 +616,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
       commands: [command],
     });
     await expect(
-      repository.getRemoteCommandStatus(
-        streamId,
-        remoteSessionHash,
-        commandId,
-      ),
+      repository.getRemoteCommandStatus(streamId, remoteSessionHash, commandId),
     ).resolves.toMatchObject({
       status: "active",
       commandStatus: { commandId, status: "pending" },
