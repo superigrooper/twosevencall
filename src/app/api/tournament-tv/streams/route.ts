@@ -85,7 +85,13 @@ export async function POST(request: NextRequest) {
       },
       201,
     );
-    setTournamentTvCookie(request, response, "owner", streamId, ownerToken);
+    setTournamentTvCookie(
+      request,
+      response,
+      "owner",
+      streamId,
+      ownerToken,
+    );
     return response;
   } catch (error) {
     logTournamentTvRouteError("create_stream", error);
