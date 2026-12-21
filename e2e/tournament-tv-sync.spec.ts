@@ -29,7 +29,10 @@ interface SnapshotPayload {
   };
 }
 
-async function setupTournament(page: Page) {
+async function setupTournament(
+  page: Page,
+  options: { enableRebuys?: boolean } = {},
+) {
   await page.goto("/tournaments/new");
   await page.getByLabel("Название турнира").fill("ТВ-турнир");
   const addPlayer = page.getByRole("button", { name: /Добавить игрока/ });
@@ -39,6 +42,9 @@ async function setupTournament(page: Page) {
   await addPlayer.click();
 
   await page.getByRole("button", { name: /Далее: Блайнды/ }).click();
+  if (options.enableRebuys) {
+    await page.getByRole("checkbox", { name: "Разрешить ребаи" }).check();
+  }
   await page.getByRole("button", { name: /Далее: Ребаи и аддоны/ }).click();
   await page.getByRole("button", { name: /Далее: Выплаты/ }).click();
   await page.getByRole("button", { name: /Далее: Проверка/ }).click();
@@ -101,6 +107,7 @@ async function mockTournamentTvApi(
     remoteControlConnected?: boolean;
     remotePollFailure?: "http" | "network" | null;
     suspendRemoteCommandDelivery?: boolean;
+    suspendRemoteCommandDeliveryOnAckFailure?: boolean;
     events?: string[];
     simulatePublisherLeaseRecoveryRace?: boolean;
     leaseMismatchRequests?: number;
@@ -344,7 +351,9 @@ async function mockTournamentTvApi(
 
       if (state.failRemoteAckOnce) {
         state.failRemoteAckOnce = false;
-        state.suspendRemoteCommandDelivery = true;
+        if (state.suspendRemoteCommandDeliveryOnAckFailure) {
+          state.suspendRemoteCommandDelivery = true;
+        }
         state.events?.push("command-ack-failed");
         await route.fulfill({
           status: 503,
@@ -931,13 +940,14 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       remoteCommandAckAttempts: {} as Record<string, number>,
       failRemoteAckOnce: true,
       suspendRemoteCommandDelivery: false,
+      suspendRemoteCommandDeliveryOnAckFailure: true,
       events: [] as string[],
     };
 
     try {
       const page = await context.newPage();
       await mockTournamentTvApi(context, apiState);
-      await setupTournament(page);
+      await setupTournament(page, { enableRebuys: true });
       const sessionUrl = page.url();
       const sessionId = new URL(sessionUrl).searchParams.get("id") ?? "";
       expect(sessionId).not.toBe("");
