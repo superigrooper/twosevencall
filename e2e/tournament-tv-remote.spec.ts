@@ -512,6 +512,160 @@ test("не возобновляет таймер по снимку, ответи
   await expect(timer).toHaveText(stoppedTime ?? "");
 });
 
+test("восстанавливает мобильное управление после потери связи и истечения аренды", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const fixedNow = Date.parse("2026-12-21T07:30:00.000Z");
+  await page.clock.install({ time: new Date(fixedNow) });
+
+  let remoteClaimCount = 0;
+  let remoteHeartbeatCount = 0;
+  let commandPostCount = 0;
+  let networkAvailable = true;
+
+  await page.route("**/api/tournament-tv/streams/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const basePath = `/api/tournament-tv/streams/${streamId}`;
+
+    if (
+      request.method() === "POST" &&
+      url.pathname === `${basePath}/remote/claim`
+    ) {
+      remoteClaimCount += 1;
+      await route.fulfill({ json: { status: "claimed" } });
+      return;
+    }
+
+    if (request.method() === "POST" && url.pathname === `${basePath}/claim`) {
+      await route.fulfill({ json: { status: "claimed" } });
+      return;
+    }
+
+    if (
+      request.method() === "POST" &&
+      url.pathname === `${basePath}/remote/heartbeat`
+    ) {
+      remoteHeartbeatCount += 1;
+      if (remoteHeartbeatCount <= 2) {
+        // The phone is offline long enough for the server-side lease to expire.
+        await route.abort("failed");
+        return;
+      }
+      await route.fulfill({
+        status: 423,
+        json: { error: "remote_control_busy" },
+      });
+      return;
+    }
+
+    if (
+      request.method() === "POST" &&
+      url.pathname === `${basePath}/remote/commands`
+    ) {
+      const body = request.postDataJSON() as { commandId: string };
+      commandPostCount += 1;
+      await route.fulfill({
+        status: 202,
+        json: {
+          command: {
+            commandId: body.commandId,
+            status: "pending",
+            createdAt: Date.now(),
+            completedAt: null,
+            message: null,
+          },
+        },
+      });
+      return;
+    }
+
+    if (
+      request.method() === "GET" &&
+      url.pathname.startsWith(`${basePath}/remote/commands/`)
+    ) {
+      const commandId = url.pathname.slice(
+        `${basePath}/remote/commands/`.length,
+      );
+      await route.fulfill({
+        json: {
+          command: {
+            commandId,
+            status: "applied",
+            createdAt: Date.now() - 1_000,
+            completedAt: Date.now(),
+            message: "Изменение принято.",
+          },
+        },
+      });
+      return;
+    }
+
+    if (request.method() === "GET" && url.pathname === basePath) {
+      if (!networkAvailable) {
+        await route.abort("failed");
+        return;
+      }
+      const serverNow = Date.now();
+      await route.fulfill({
+        json: {
+          snapshot: {
+            ...snapshot,
+            revision: 1,
+            publishedAt: serverNow,
+            serverDeadlineAt: serverNow + 180_000,
+          },
+          serverNow,
+          lastHeartbeatAt: serverNow,
+          connectionStatus: "online",
+        },
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 404,
+      json: { error: "not_found" },
+    });
+  });
+
+  await page.goto(
+    `/tournaments/remote?id=${streamId}#remote=${remoteToken}&viewer=${viewerToken}`,
+  );
+
+  const status = page.getByTestId("tournament-remote-status");
+  await expect(status).toContainText("Пульт подключён");
+  networkAvailable = false;
+
+  await page.clock.fastForward(20_000);
+  await expect.poll(() => remoteHeartbeatCount).toBe(1);
+  await expect(status).toContainText("Нет соединения");
+
+  await page.clock.fastForward(20_000);
+  await expect.poll(() => remoteHeartbeatCount).toBe(2);
+  await expect(status).toContainText("Нет соединения");
+
+  networkAvailable = true;
+  await page.clock.fastForward(20_000);
+  await expect.poll(() => remoteHeartbeatCount).toBe(3);
+  await expect(status).toContainText("Пульт уже используется");
+
+  const retryButton = page.getByTestId("tournament-remote-retry");
+  await expect(retryButton).toBeVisible();
+  await retryButton.click();
+
+  await expect(status).toContainText("Пульт подключён");
+  expect(remoteClaimCount).toBe(2);
+  expect(remoteHeartbeatCount).toBe(3);
+
+  await page.getByRole("button", { name: "Поставить на паузу" }).click();
+  await expect(
+    page.getByTestId("tournament-remote-command-status"),
+  ).toContainText("Команда выполнена");
+  expect(commandPostCount).toBe(1);
+});
+
 test("восстанавливает ожидающую команду после перезагрузки телефона без повторной отправки", async ({
   page,
 }) => {

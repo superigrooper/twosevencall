@@ -426,6 +426,92 @@ integrationDescribe("Tournament TV Redis integration", () => {
     ).resolves.toBe("revoked");
   });
 
+  it("reclaims an expired remote lease without allowing the previous phone to act", async () => {
+    const streamId = randomUUID().replaceAll("-", "");
+    const ownerHash = createTokenHash(`${runId}:expired-lease-owner`);
+    const viewerHash = createTokenHash(`${runId}:expired-lease-viewer`);
+    const publisherLeaseHash = createTokenHash(
+      `${runId}:expired-lease-publisher`,
+    );
+    const remoteHash = createTokenHash(`${runId}:expired-lease-remote`);
+    const oldRemoteSessionHash = createTokenHash(
+      `${runId}:expired-lease-old-session`,
+    );
+    const newRemoteSessionHash = createTokenHash(
+      `${runId}:expired-lease-new-session`,
+    );
+    const commandId = randomUUID().replaceAll("-", "");
+    const now = Date.now();
+    const streamKey = `${keyPrefix}:stream:${streamId}`;
+    const publisherLeaseKey = `${streamKey}:publisher-lease`;
+    const remoteLeaseKey = `${streamKey}:remote-control-lease`;
+    const remoteQueueKey = `${streamKey}:remote:pending`;
+    const remoteCommandKey = `${streamKey}:remote:command:${commandId}`;
+    const remoteCommandStatusKey = `${remoteCommandKey}:status`;
+
+    cleanupKeys.push(
+      streamKey,
+      publisherLeaseKey,
+      remoteLeaseKey,
+      remoteQueueKey,
+      remoteCommandKey,
+      remoteCommandStatusKey,
+    );
+
+    await expect(
+      repository.createStream({
+        streamId,
+        ownerTokenHash: ownerHash,
+        viewerTokenHash: viewerHash,
+        publisherLeaseTokenHash: publisherLeaseHash,
+        remoteTokenHash: remoteHash,
+        snapshot: createSnapshot(now),
+        now,
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      repository.claimRemoteControl(streamId, remoteHash, oldRemoteSessionHash),
+    ).resolves.toBe("acquired");
+
+    await expect(
+      redis.sendCommand(["PEXPIRE", remoteLeaseKey, "100"]),
+    ).resolves.toBe(1);
+    await new Promise<void>((resolve) => setTimeout(resolve, 150));
+
+    await expect(
+      repository.claimRemoteControl(streamId, remoteHash, newRemoteSessionHash),
+    ).resolves.toBe("acquired");
+    await expect(
+      repository.heartbeatRemoteControl(streamId, oldRemoteSessionHash),
+    ).resolves.toBe("lease-lost");
+    await expect(
+      repository.releaseRemoteControl(streamId, oldRemoteSessionHash),
+    ).resolves.toBe("lease-lost");
+
+    const command = {
+      commandId,
+      createdAt: now + 1_000,
+      command: { type: "timer.pause" as const },
+    };
+    await expect(
+      repository.enqueueRemoteCommand(streamId, oldRemoteSessionHash, command),
+    ).resolves.toBe("unauthorized");
+    await expect(
+      repository.enqueueRemoteCommand(streamId, newRemoteSessionHash, command),
+    ).resolves.toBe("queued");
+    await expect(
+      repository.getPendingRemoteCommands(
+        streamId,
+        ownerHash,
+        publisherLeaseHash,
+      ),
+    ).resolves.toMatchObject({
+      status: "active",
+      commands: [command],
+      remoteConnected: true,
+    });
+  });
+
   it("enforces concurrent rate limits atomically against Redis", async () => {
     const bucketHash = createTokenHash(`${runId}:rate-limit`);
     const rateLimitKey = `${keyPrefix}:rate:${bucketHash}`;
