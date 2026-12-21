@@ -522,6 +522,7 @@ test("восстанавливает мобильное управление п�
   let remoteClaimCount = 0;
   let remoteHeartbeatCount = 0;
   let commandPostCount = 0;
+  let networkAvailable = true;
 
   await page.route("**/api/tournament-tv/streams/**", async (route) => {
     const request = route.request();
@@ -602,6 +603,10 @@ test("восстанавливает мобильное управление п�
     }
 
     if (request.method() === "GET" && url.pathname === basePath) {
+      if (!networkAvailable) {
+        await route.abort("failed");
+        return;
+      }
       const serverNow = Date.now();
       await route.fulfill({
         json: {
@@ -631,6 +636,7 @@ test("восстанавливает мобильное управление п�
 
   const status = page.getByTestId("tournament-remote-status");
   await expect(status).toContainText("Пульт подключён");
+  networkAvailable = false;
 
   await page.clock.fastForward(20_000);
   await expect.poll(() => remoteHeartbeatCount).toBe(1);
@@ -640,6 +646,7 @@ test("восстанавливает мобильное управление п�
   await expect.poll(() => remoteHeartbeatCount).toBe(2);
   await expect(status).toContainText("Нет соединения");
 
+  networkAvailable = true;
   await page.clock.fastForward(20_000);
   await expect.poll(() => remoteHeartbeatCount).toBe(3);
   await expect(status).toContainText("Пульт уже используется");
