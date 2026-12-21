@@ -100,6 +100,7 @@ async function mockTournamentTvApi(
     failRemoteAckOnce: boolean;
     remoteControlConnected?: boolean;
     remotePollFailure?: "http" | "network" | null;
+    suspendRemoteCommandDelivery?: boolean;
     events?: string[];
     simulatePublisherLeaseRecoveryRace?: boolean;
     leaseMismatchRequests?: number;
@@ -301,7 +302,9 @@ async function mockTournamentTvApi(
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          commands: state.pendingRemoteCommands,
+          commands: state.suspendRemoteCommandDelivery
+            ? []
+            : state.pendingRemoteCommands,
           remoteConnected: state.remoteControlConnected ?? false,
         }),
       });
@@ -341,6 +344,7 @@ async function mockTournamentTvApi(
 
       if (state.failRemoteAckOnce) {
         state.failRemoteAckOnce = false;
+        state.events?.push("command-ack-failed");
         await route.fulfill({
           status: 503,
           contentType: "application/json",
@@ -896,6 +900,173 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await expect(annaRow).toContainText(/23\s?400/);
     } finally {
       await context.close();
+    }
+  });
+
+
+
+  test("не применяет повторно команду после перезапуска организатора до подтверждения", async ({
+    browser,
+  }) => {
+    let context: BrowserContext | null = await browser.newContext();
+    let reopenedContext: BrowserContext | null = null;
+    const apiState = {
+      latestPayload: null as SnapshotPayload | null,
+      revision: 0,
+      stopped: false,
+      claimUnavailableOnce: false,
+      viewerUnavailable: false,
+      heartbeatUnauthorizedOnce: false,
+      activeLeaseToken: null as string | null,
+      leaseRequests: 0,
+      heartbeatRequests: 0,
+      snapshotRequests: 0,
+      viewerGetRequests: 0,
+      viewerClaimRequests: 0,
+      pendingRemoteCommands: [] as unknown[],
+      remoteCommandAcks: {} as Record<
+        string,
+        { status: string; message?: string }
+      >,
+      remoteCommandPollRequests: 0,
+      remoteCommandAckAttempts: {} as Record<string, number>,
+      failRemoteAckOnce: true,
+      suspendRemoteCommandDelivery: false,
+      events: [] as string[],
+    };
+
+    try {
+      const page = await context.newPage();
+      await mockTournamentTvApi(context, apiState);
+      await setupTournament(page);
+      const sessionUrl = page.url();
+
+      await page
+        .getByRole("button", { name: "Включить ТВ-трансляцию" })
+        .click();
+      await expect(page.getByTestId("tournament-tv-share-url")).toBeVisible();
+      await expect
+        .poll(() => apiState.latestPayload?.participants.length)
+        .toBe(2);
+
+      const participantId = apiState.latestPayload?.participants[0].id;
+      expect(participantId).toBeTruthy();
+      const commandId = "remote-manager-rebuy-restart-001";
+
+      apiState.pendingRemoteCommands.push({
+        commandId,
+        createdAt: Date.now(),
+        command: {
+          type: "participant.rebuy",
+          participantId,
+        },
+      });
+
+      await expect
+        .poll(() => apiState.events.includes("command-ack-failed"), {
+          timeout: 15_000,
+        })
+        .toBe(true);
+      expect(apiState.remoteCommandAckAttempts[commandId]).toBe(1);
+
+      const readStoredRebuyState = (targetPage: Page) =>
+        targetPage.evaluate(
+          ({ sessionId, remoteCommandId, playerId }) => {
+            const raw = window.localStorage.getItem("raise-up-tournaments");
+            if (!raw) return null;
+            const persisted = JSON.parse(raw) as {
+              state?: {
+                sessions?: Array<{
+                  id: string;
+                  participants?: Array<{
+                    id: string;
+                    entries?: Array<{ kind: string }>;
+                  }>;
+                  events?: Array<{
+                    type: string;
+                    participantId?: string;
+                  }>;
+                  processedRemoteCommands?: Array<{ commandId: string }>;
+                }>;
+              };
+            };
+            const session = persisted.state?.sessions?.find(
+              (item) => item.id === sessionId,
+            );
+            if (!session) return null;
+            const participant = session.participants?.find(
+              (item) => item.id === playerId,
+            );
+            return {
+              processedCommands:
+                session.processedRemoteCommands?.filter(
+                  (item) => item.commandId === remoteCommandId,
+                ).length ?? 0,
+              rebuyEntries:
+                participant?.entries?.filter((item) => item.kind === "rebuy")
+                  .length ?? 0,
+              rebuyEvents:
+                session.events?.filter(
+                  (item) =>
+                    item.type === "rebuy-purchased" &&
+                    item.participantId === playerId,
+                ).length ?? 0,
+            };
+          },
+          { sessionId: STREAM_ID, remoteCommandId: commandId, playerId: participantId },
+        );
+
+      await expect
+        .poll(() => readStoredRebuyState(page), { timeout: 10_000 })
+        .toEqual({
+          processedCommands: 1,
+          rebuyEntries: 1,
+          rebuyEvents: 1,
+        });
+
+      // The first acknowledgement failed. Keep the durable command in the mock
+      // queue, but stop delivering it to the old page while its context closes.
+      apiState.suspendRemoteCommandDelivery = true;
+      const managerStorageState = await context.storageState();
+      await context.close();
+      context = null;
+
+      reopenedContext = await browser.newContext({
+        storageState: managerStorageState,
+      });
+      const reopenedPage = await reopenedContext.newPage();
+      await mockTournamentTvApi(reopenedContext, apiState);
+      apiState.suspendRemoteCommandDelivery = false;
+
+      await reopenedPage.goto(sessionUrl);
+      await expect(
+        reopenedPage.getByTestId("tournament-tv-publisher-status"),
+      ).toHaveText("Трансляция работает", { timeout: 10_000 });
+
+      await expect
+        .poll(() => apiState.remoteCommandAckAttempts[commandId] ?? 0, {
+          timeout: 15_000,
+        })
+        .toBe(2);
+      await expect
+        .poll(() => apiState.remoteCommandAcks[commandId]?.status, {
+          timeout: 10_000,
+        })
+        .toBe("applied");
+      await expect
+        .poll(() => apiState.pendingRemoteCommands)
+        .toEqual([]);
+
+      await expect
+        .poll(() => readStoredRebuyState(reopenedPage), { timeout: 10_000 })
+        .toEqual({
+          processedCommands: 1,
+          rebuyEntries: 1,
+          rebuyEvents: 1,
+        });
+    } finally {
+      if (context) await context.close();
+      if (reopenedContext) await reopenedContext.close();
     }
   });
 
