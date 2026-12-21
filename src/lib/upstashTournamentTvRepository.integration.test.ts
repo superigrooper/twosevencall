@@ -512,6 +512,158 @@ integrationDescribe("Tournament TV Redis integration", () => {
     });
   });
 
+  it("keeps a pending remote command when an expired publisher lease tries to acknowledge it", async () => {
+    const streamId = randomUUID().replaceAll("-", "");
+    const ownerHash = createTokenHash(`${runId}:publisher-takeover-owner`);
+    const viewerHash = createTokenHash(`${runId}:publisher-takeover-viewer`);
+    const initialLeaseHash = createTokenHash(
+      `${runId}:publisher-takeover-initial-lease`,
+    );
+    const replacementLeaseHash = createTokenHash(
+      `${runId}:publisher-takeover-replacement-lease`,
+    );
+    const remoteHash = createTokenHash(`${runId}:publisher-takeover-remote`);
+    const remoteSessionHash = createTokenHash(
+      `${runId}:publisher-takeover-remote-session`,
+    );
+    const commandId = randomUUID().replaceAll("-", "");
+    const now = Date.now();
+    const streamKey = `${keyPrefix}:stream:${streamId}`;
+    const publisherLeaseKey = `${streamKey}:publisher-lease`;
+    const remoteLeaseKey = `${streamKey}:remote-control-lease`;
+    const remoteQueueKey = `${streamKey}:remote:pending`;
+    const remoteCommandKey = `${streamKey}:remote:command:${commandId}`;
+    const remoteCommandStatusKey = `${remoteCommandKey}:status`;
+
+    cleanupKeys.push(
+      streamKey,
+      publisherLeaseKey,
+      remoteLeaseKey,
+      remoteQueueKey,
+      remoteCommandKey,
+      remoteCommandStatusKey,
+    );
+
+    await expect(
+      repository.createStream({
+        streamId,
+        ownerTokenHash: ownerHash,
+        viewerTokenHash: viewerHash,
+        publisherLeaseTokenHash: initialLeaseHash,
+        remoteTokenHash: remoteHash,
+        snapshot: createSnapshot(now),
+        now,
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      repository.claimRemoteControl(streamId, remoteHash, remoteSessionHash),
+    ).resolves.toBe("acquired");
+
+    const command = {
+      commandId,
+      createdAt: now + 1_000,
+      command: { type: "timer.pause" as const },
+    };
+    await expect(
+      repository.enqueueRemoteCommand(streamId, remoteSessionHash, command),
+    ).resolves.toBe("queued");
+    await expect(
+      repository.getPendingRemoteCommands(
+        streamId,
+        ownerHash,
+        initialLeaseHash,
+      ),
+    ).resolves.toMatchObject({
+      status: "active",
+      commands: [command],
+    });
+
+    await expect(
+      redis.sendCommand(["PEXPIRE", publisherLeaseKey, "150"]),
+    ).resolves.toBe(1);
+    await new Promise<void>((resolve) => setTimeout(resolve, 225));
+
+    await expect(
+      repository.claimPublisherLease(streamId, ownerHash, replacementLeaseHash),
+    ).resolves.toBe("acquired");
+
+    await expect(
+      repository.getPendingRemoteCommands(
+        streamId,
+        ownerHash,
+        initialLeaseHash,
+      ),
+    ).resolves.toEqual({ status: "lease-lost" });
+    await expect(
+      repository.acknowledgeRemoteCommand(
+        streamId,
+        ownerHash,
+        initialLeaseHash,
+        commandId,
+        "applied",
+        null,
+        now + 2_000,
+      ),
+    ).resolves.toBe("lease-lost");
+    await expect(
+      repository.getPendingRemoteCommands(
+        streamId,
+        ownerHash,
+        replacementLeaseHash,
+      ),
+    ).resolves.toMatchObject({
+      status: "active",
+      commands: [command],
+    });
+    await expect(
+      repository.getRemoteCommandStatus(streamId, remoteSessionHash, commandId),
+    ).resolves.toMatchObject({
+      status: "active",
+      commandStatus: { commandId, status: "pending" },
+    });
+
+    await expect(
+      repository.acknowledgeRemoteCommand(
+        streamId,
+        ownerHash,
+        replacementLeaseHash,
+        commandId,
+        "applied",
+        null,
+        now + 3_000,
+      ),
+    ).resolves.toBe("acknowledged");
+    await expect(
+      repository.acknowledgeRemoteCommand(
+        streamId,
+        ownerHash,
+        initialLeaseHash,
+        commandId,
+        "applied",
+        null,
+        now + 4_000,
+      ),
+    ).resolves.toBe("lease-lost");
+    await expect(
+      repository.getPendingRemoteCommands(
+        streamId,
+        ownerHash,
+        replacementLeaseHash,
+      ),
+    ).resolves.toMatchObject({ status: "active", commands: [] });
+    await expect(
+      repository.getRemoteCommandStatus(streamId, remoteSessionHash, commandId),
+    ).resolves.toMatchObject({
+      status: "active",
+      commandStatus: {
+        commandId,
+        status: "applied",
+        completedAt: now + 3_000,
+        message: null,
+      },
+    });
+  });
+
   it("enforces concurrent rate limits atomically against Redis", async () => {
     const bucketHash = createTokenHash(`${runId}:rate-limit`);
     const rateLimitKey = `${keyPrefix}:rate:${bucketHash}`;
