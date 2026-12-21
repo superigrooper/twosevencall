@@ -664,6 +664,163 @@ integrationDescribe("Tournament TV Redis integration", () => {
     });
   });
 
+  it("enforces the remote command queue limit atomically under concurrent submissions", async () => {
+    const streamId = randomUUID().replaceAll("-", "");
+    const ownerHash = createTokenHash(`${runId}:queue-capacity-owner`);
+    const viewerHash = createTokenHash(`${runId}:queue-capacity-viewer`);
+    const publisherLeaseHash = createTokenHash(
+      `${runId}:queue-capacity-publisher`,
+    );
+    const remoteHash = createTokenHash(`${runId}:queue-capacity-remote`);
+    const remoteSessionHash = createTokenHash(
+      `${runId}:queue-capacity-remote-session`,
+    );
+    const now = Date.now();
+    const streamKey = `${keyPrefix}:stream:${streamId}`;
+    const publisherLeaseKey = `${streamKey}:publisher-lease`;
+    const remoteLeaseKey = `${streamKey}:remote-control-lease`;
+    const remoteQueueKey = `${streamKey}:remote:pending`;
+    const submissions = Array.from({ length: 40 }, (_, index) => {
+      const commandId = randomUUID().replaceAll("-", "");
+      const command = {
+        commandId,
+        createdAt: now + index,
+        command: { type: "timer.pause" as const },
+      };
+      const commandKey = `${streamKey}:remote:command:${commandId}`;
+      return {
+        command,
+        commandKey,
+        commandStatusKey: `${commandKey}:status`,
+      };
+    });
+
+    cleanupKeys.push(
+      streamKey,
+      publisherLeaseKey,
+      remoteLeaseKey,
+      remoteQueueKey,
+      ...submissions.flatMap((item) => [
+        item.commandKey,
+        item.commandStatusKey,
+      ]),
+    );
+
+    await expect(
+      repository.createStream({
+        streamId,
+        ownerTokenHash: ownerHash,
+        viewerTokenHash: viewerHash,
+        publisherLeaseTokenHash: publisherLeaseHash,
+        remoteTokenHash: remoteHash,
+        snapshot: createSnapshot(now),
+        now,
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      repository.claimRemoteControl(streamId, remoteHash, remoteSessionHash),
+    ).resolves.toBe("acquired");
+
+    const results = await Promise.all(
+      submissions.map(async ({ command }) => ({
+        command,
+        result: await repository.enqueueRemoteCommand(
+          streamId,
+          remoteSessionHash,
+          command,
+        ),
+      })),
+    );
+    const queued = results.filter((item) => item.result === "queued");
+    const rejected = results.filter((item) => item.result === "queue-full");
+
+    expect(queued).toHaveLength(32);
+    expect(rejected).toHaveLength(8);
+    expect(
+      results.every((item) => ["queued", "queue-full"].includes(item.result)),
+    ).toBe(true);
+
+    const initialQueue = await repository.getPendingRemoteCommands(
+      streamId,
+      ownerHash,
+      publisherLeaseHash,
+    );
+    expect(initialQueue.status).toBe("active");
+    if (initialQueue.status !== "active") {
+      throw new Error("Expected an active remote command queue.");
+    }
+    expect(initialQueue.commands).toHaveLength(32);
+    expect(
+      new Set(initialQueue.commands.map((item) => item.commandId)).size,
+    ).toBe(32);
+
+    const acknowledgedCommand = queued[0].command;
+    await expect(
+      repository.acknowledgeRemoteCommand(
+        streamId,
+        ownerHash,
+        publisherLeaseHash,
+        acknowledgedCommand.commandId,
+        "applied",
+        null,
+        now + 50_000,
+      ),
+    ).resolves.toBe("acknowledged");
+
+    const retryCommand = rejected[0].command;
+    await expect(
+      repository.enqueueRemoteCommand(
+        streamId,
+        remoteSessionHash,
+        retryCommand,
+      ),
+    ).resolves.toBe("queued");
+
+    const recoveredQueue = await repository.getPendingRemoteCommands(
+      streamId,
+      ownerHash,
+      publisherLeaseHash,
+    );
+    expect(recoveredQueue.status).toBe("active");
+    if (recoveredQueue.status !== "active") {
+      throw new Error("Expected the queue to remain active after an ACK.");
+    }
+    expect(recoveredQueue.commands).toHaveLength(32);
+    expect(recoveredQueue.commands.map((item) => item.commandId)).toContain(
+      retryCommand.commandId,
+    );
+    expect(recoveredQueue.commands.map((item) => item.commandId)).not.toContain(
+      acknowledgedCommand.commandId,
+    );
+
+    await expect(
+      repository.getRemoteCommandStatus(
+        streamId,
+        remoteSessionHash,
+        acknowledgedCommand.commandId,
+      ),
+    ).resolves.toMatchObject({
+      status: "active",
+      commandStatus: {
+        commandId: acknowledgedCommand.commandId,
+        status: "applied",
+      },
+    });
+    await expect(
+      repository.getRemoteCommandStatus(
+        streamId,
+        remoteSessionHash,
+        retryCommand.commandId,
+      ),
+    ).resolves.toMatchObject({
+      status: "active",
+      commandStatus: {
+        commandId: retryCommand.commandId,
+        status: "pending",
+      },
+    });
+  });
+
   it("enforces concurrent rate limits atomically against Redis", async () => {
     const bucketHash = createTokenHash(`${runId}:rate-limit`);
     const rateLimitKey = `${keyPrefix}:rate:${bucketHash}`;
