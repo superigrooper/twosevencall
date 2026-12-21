@@ -904,11 +904,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
     expect(Number(await redis.sendCommand(["LLEN", remoteQueueKey]))).toBe(1);
 
     await expect(
-      repository.getRemoteCommandStatus(
-        streamId,
-        remoteSessionHash,
-        commandId,
-      ),
+      repository.getRemoteCommandStatus(streamId, remoteSessionHash, commandId),
     ).resolves.toMatchObject({
       status: "active",
       commandStatus: {
