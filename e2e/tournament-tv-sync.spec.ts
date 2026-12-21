@@ -1341,7 +1341,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await secondaryAnnaRow
         .getByRole("button", { name: "Сохранить стек" })
         .click();
-      await expect(secondaryAnnaRow).toContainText(/13\\s?900/);
+      await expect(secondaryAnnaRow).toContainText(/13\s?900/);
       await secondaryPage.waitForTimeout(400);
       expect(apiState.snapshotRequests).toBe(ownerSnapshotRequests);
       expect(
