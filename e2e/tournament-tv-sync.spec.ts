@@ -1286,12 +1286,35 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await expect(
         ownerPage.getByTestId("tournament-tv-publisher-status"),
       ).toHaveText("Трансляция работает");
+
+      const ownerAnnaRow = ownerPage
+        .getByTestId("tournament-participants-panel")
+        .getByTestId("tournament-participant-row")
+        .filter({ hasText: "Анна" });
+      await ownerAnnaRow
+        .getByRole("button", { name: "Изменить стек Анна" })
+        .click();
+      await ownerPage
+        .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
+        .fill("14900");
+      await ownerAnnaRow.getByRole("button", { name: "Сохранить стек" }).click();
+
+      await expect
+        .poll(
+          () =>
+            apiState.latestPayload?.participants.find(
+              (participant) => participant.displayName === "Анна",
+            )?.stack,
+          { timeout: 10_000 },
+        )
+        .toBe(14_900);
       await expect
         .poll(() => apiState.snapshotLeaseTokens.length)
         .toBeGreaterThan(0);
       expect(new Set(apiState.snapshotLeaseTokens)).toEqual(
         new Set([PUBLISHER_LEASE_TOKEN]),
       );
+      const ownerSnapshotRequests = apiState.snapshotRequests;
 
       const managerUrl = ownerPage.url();
       await secondaryPage.goto(managerUrl);
@@ -1304,13 +1327,36 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await expect(
         secondaryPage.getByRole("button", { name: "Запросить управление" }),
       ).toBeVisible();
-      await expect.poll(() => apiState.leaseConflictCount).toBeGreaterThan(0);
+
+      const secondaryAnnaRow = secondaryPage
+        .getByTestId("tournament-participants-panel")
+        .getByTestId("tournament-participant-row")
+        .filter({ hasText: "Анна" });
+      await secondaryAnnaRow
+        .getByRole("button", { name: "Изменить стек Анна" })
+        .click();
+      await secondaryPage
+        .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
+        .fill("13900");
+      await secondaryAnnaRow
+        .getByRole("button", { name: "Сохранить стек" })
+        .click();
+      await expect(secondaryAnnaRow).toContainText(/13\\s?900/);
+      await secondaryPage.waitForTimeout(400);
+      expect(apiState.snapshotRequests).toBe(ownerSnapshotRequests);
+      expect(
+        apiState.latestPayload?.participants.find(
+          (participant) => participant.displayName === "Анна",
+        )?.stack,
+      ).toBe(14_900);
 
       await secondaryPage
         .getByRole("button", { name: "Запросить управление" })
         .click();
       await expect(secondaryStatus).toHaveText("Управление в другой вкладке");
+      await expect.poll(() => apiState.leaseConflictCount).toBeGreaterThan(0);
       expect(apiState.activeLeaseToken).toBe(PUBLISHER_LEASE_TOKEN);
+      expect(apiState.snapshotRequests).toBe(ownerSnapshotRequests);
       expect(new Set(apiState.snapshotLeaseTokens)).toEqual(
         new Set([PUBLISHER_LEASE_TOKEN]),
       );
