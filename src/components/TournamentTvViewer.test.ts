@@ -1,9 +1,16 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { createElement, StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import TournamentTvViewer from "@/components/TournamentTvViewer";
+import { usePokerStore } from "@/store/usePokerStore";
 
 const STREAM_ID = "S".repeat(32);
 const VIEWER_TOKEN = "V".repeat(43);
@@ -63,9 +70,145 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   window.history.replaceState(window.history.state, "", "/");
+  usePokerStore.getState().setTheme("light");
 });
 
 describe("TournamentTvViewer initial connection", () => {
+  it("allows switching themes from the TV screen", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse(createViewerResponse())),
+    );
+    usePokerStore.getState().setTheme("navy");
+
+    render(createElement(TournamentTvViewer, { streamId: STREAM_ID }));
+
+    await screen.findByTestId("tournament-tv-name");
+    expect(document.documentElement.classList.contains("navy")).toBe(true);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Светло: светлая тема" }),
+    );
+
+    expect(document.documentElement.classList.contains("light")).toBe(true);
+    expect(document.documentElement.classList.contains("navy")).toBe(false);
+  });
+
+  it("updates the fullscreen control label and exits fullscreen", async () => {
+    const originalFullscreenEnabled = Object.getOwnPropertyDescriptor(
+      document,
+      "fullscreenEnabled",
+    );
+    const originalFullscreenElement = Object.getOwnPropertyDescriptor(
+      document,
+      "fullscreenElement",
+    );
+    const originalRequestFullscreen = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "requestFullscreen",
+    );
+    const originalExitFullscreen = Object.getOwnPropertyDescriptor(
+      document,
+      "exitFullscreen",
+    );
+
+    Object.defineProperty(document, "fullscreenEnabled", {
+      configurable: true,
+      value: true,
+    });
+
+    const requestFullscreen = vi.fn(function (this: HTMLElement) {
+      Object.defineProperty(document, "fullscreenElement", {
+        configurable: true,
+        value: this,
+      });
+      document.dispatchEvent(new Event("fullscreenchange"));
+      return Promise.resolve();
+    });
+    const exitFullscreen = vi.fn(async () => {
+      Object.defineProperty(document, "fullscreenElement", {
+        configurable: true,
+        value: null,
+      });
+      document.dispatchEvent(new Event("fullscreenchange"));
+    });
+
+    Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+      configurable: true,
+      value: requestFullscreen,
+    });
+    Object.defineProperty(document, "exitFullscreen", {
+      configurable: true,
+      value: exitFullscreen,
+    });
+
+    try {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => jsonResponse(createViewerResponse())),
+      );
+      render(createElement(TournamentTvViewer, { streamId: STREAM_ID }));
+
+      await screen.findByTestId("tournament-tv-name");
+      const enterButton = await screen.findByRole("button", {
+        name: "На весь экран",
+      });
+
+      fireEvent.click(enterButton);
+
+      const exitButton = await screen.findByRole("button", {
+        name: "Выйти из полного экрана",
+      });
+      expect(requestFullscreen).toHaveBeenCalledOnce();
+
+      fireEvent.click(exitButton);
+
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("button", { name: "На весь экран" }),
+        ).not.toBeNull();
+      });
+      expect(exitFullscreen).toHaveBeenCalledOnce();
+    } finally {
+      if (originalFullscreenEnabled) {
+        Object.defineProperty(
+          document,
+          "fullscreenEnabled",
+          originalFullscreenEnabled,
+        );
+      } else {
+        Reflect.deleteProperty(document, "fullscreenEnabled");
+      }
+      if (originalFullscreenElement) {
+        Object.defineProperty(
+          document,
+          "fullscreenElement",
+          originalFullscreenElement,
+        );
+      } else {
+        Reflect.deleteProperty(document, "fullscreenElement");
+      }
+      if (originalRequestFullscreen) {
+        Object.defineProperty(
+          HTMLElement.prototype,
+          "requestFullscreen",
+          originalRequestFullscreen,
+        );
+      } else {
+        Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
+      }
+      if (originalExitFullscreen) {
+        Object.defineProperty(
+          document,
+          "exitFullscreen",
+          originalExitFullscreen,
+        );
+      } else {
+        Reflect.deleteProperty(document, "exitFullscreen");
+      }
+    }
+  });
+
   it("reclaims viewer access when the first snapshot GET races cookie availability", async () => {
     window.history.replaceState(
       window.history.state,
