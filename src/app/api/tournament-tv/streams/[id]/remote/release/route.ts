@@ -46,7 +46,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const response = tournamentTvJson({
       status: result === "released" ? "released" : "already-released",
     });
-    clearTournamentTvCookie(response, "remote", id);
+    clearTournamentTvCookie(request, response, "remote", id);
     return response;
   } catch (error) {
     logTournamentTvRouteError("remote_control_release", error);
