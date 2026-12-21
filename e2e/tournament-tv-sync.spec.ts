@@ -1747,4 +1747,137 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       if (reopenedManagerContext) await reopenedManagerContext.close();
     }
   });
+
+  test("останавливает мобильный пульт после выбытия последнего соперника", async ({
+    browser,
+  }) => {
+    const apiState = {
+      latestPayload: null as SnapshotPayload | null,
+      revision: 0,
+      stopped: false,
+      claimUnavailableOnce: false,
+      viewerUnavailable: false,
+      heartbeatUnauthorizedOnce: false,
+      activeLeaseToken: null as string | null,
+      leaseRequests: 0,
+      heartbeatRequests: 0,
+      snapshotRequests: 0,
+      viewerGetRequests: 0,
+      viewerClaimRequests: 0,
+      pendingRemoteCommands: [] as unknown[],
+      remoteCommandAcks: {} as Record<
+        string,
+        { status: string; message?: string }
+      >,
+      remoteCommandPollRequests: 0,
+      remoteCommandAckAttempts: {} as Record<string, number>,
+      failRemoteAckOnce: false,
+      remoteControlConnected: false,
+      remotePhoneHeartbeatRequests: 0,
+      remoteCommandPostRequests: 0,
+      enforceSinglePublisherLease: true,
+      leaseConflictCount: 0,
+      events: [] as string[],
+    };
+    const managerContext = await browser.newContext();
+    const remoteContext = await browser.newContext();
+    const managerPage = await managerContext.newPage();
+    const remotePage = await remoteContext.newPage();
+
+    try {
+      await mockTournamentTvApi(managerContext, apiState);
+      await mockTournamentTvApi(remoteContext, apiState);
+
+      await setupTournament(managerPage);
+      await managerPage
+        .getByRole("button", { name: "Включить ТВ-трансляцию" })
+        .click();
+      await expect(
+        managerPage.getByTestId("tournament-tv-publisher-status"),
+      ).toHaveText("Трансляция работает");
+
+      await expect
+        .poll(() => apiState.latestPayload?.participants.length)
+        .toBe(2);
+      const opponent = apiState.latestPayload?.participants.find(
+        (participant) => participant.displayName === "Борис",
+      );
+      expect(opponent?.id).toBeTruthy();
+
+      const remoteShareUrl = await managerPage
+        .getByTestId("tournament-remote-share-url")
+        .inputValue();
+      await remotePage.setViewportSize({ width: 390, height: 844 });
+      await remotePage.goto(remoteShareUrl);
+      await expect(
+        remotePage.getByTestId("tournament-remote-status"),
+      ).toHaveText("Пульт подключён");
+      await expect(
+        remotePage.getByRole("button", { name: "Поставить на паузу" }),
+      ).toBeEnabled();
+
+      await remotePage
+        .getByTestId("tournament-remote-player")
+        .selectOption(opponent?.id ?? "");
+      await remotePage
+        .getByRole("button", { name: "Отметить выбытие" })
+        .click();
+      await remotePage
+        .getByRole("button", { name: "Подтвердить выбытие" })
+        .click();
+
+      await expect
+        .poll(() => apiState.remoteCommandPostRequests)
+        .toBe(1);
+      const queuedCommand = apiState.pendingRemoteCommands[0] as {
+        commandId: string;
+        command: { type: string; participantId: string };
+      };
+      expect(queuedCommand.command).toEqual({
+        type: "participant.eliminate",
+        participantId: opponent?.id,
+      });
+
+      await expect
+        .poll(() => apiState.remoteCommandAcks[queuedCommand.commandId]?.status, {
+          timeout: 15_000,
+        })
+        .toBe("applied");
+      await expect
+        .poll(() => apiState.stopped, { timeout: 15_000 })
+        .toBe(true);
+      await expect(
+        remotePage.getByTestId("tournament-remote-status"),
+      ).toHaveText("Трансляция остановлена", { timeout: 15_000 });
+      await expect(
+        remotePage.getByTestId("tournament-remote-command-status"),
+      ).toContainText("Команда выполнена");
+
+      const remoteTimer = remotePage.getByTestId("tournament-remote-timer");
+      const frozenTimer = await remoteTimer.innerText();
+      await remotePage.waitForTimeout(1_500);
+      await expect(remoteTimer).toHaveText(frozenTimer);
+      await expect(
+        remotePage.getByRole("button", { name: "Продолжить таймер" }),
+      ).toBeDisabled();
+      await expect(
+        remotePage.getByRole("button", { name: "Отметить выбытие" }),
+      ).toBeDisabled();
+      await expect(
+        remotePage.getByRole("button", { name: "Освободить пульт" }),
+      ).toHaveCount(0);
+
+      expect(apiState.remoteCommandAckAttempts[queuedCommand.commandId]).toBe(
+        1,
+      );
+      expect(apiState.pendingRemoteCommands).toEqual([]);
+      expect(apiState.events).toEqual([
+        "command-acknowledged",
+        "stream-revoked",
+      ]);
+    } finally {
+      await managerContext.close();
+      await remoteContext.close();
+    }
+  });
 });
