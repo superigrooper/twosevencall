@@ -537,10 +537,7 @@ test("восстанавливает мобильное управление п�
       return;
     }
 
-    if (
-      request.method() === "POST" &&
-      url.pathname === `${basePath}/claim`
-    ) {
+    if (request.method() === "POST" && url.pathname === `${basePath}/claim`) {
       await route.fulfill({ json: { status: "claimed" } });
       return;
     }
