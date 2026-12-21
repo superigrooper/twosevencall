@@ -403,4 +403,110 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
       ),
     )
     .toBeNull();
+
+test("не возобновляет таймер по снимку, ответившему после остановки трансляции", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const fixedNow = Date.parse("2026-12-21T07:00:00.000Z");
+  await page.clock.install({ time: new Date(fixedNow) });
+
+  let snapshotReads = 0;
+  let remoteHeartbeatCount = 0;
+  let releasePendingSnapshot: (() => void) | null = null;
+  let finishPendingSnapshot: (() => void) | null = null;
+  let notifyPendingSnapshotStarted: (() => void) | null = null;
+
+  const pendingSnapshotStarted = new Promise<void>((resolve) => {
+    notifyPendingSnapshotStarted = resolve;
+  });
+  const pendingSnapshotFinished = new Promise<void>((resolve) => {
+    finishPendingSnapshot = resolve;
+  });
+
+  await page.route("**/api/tournament-tv/streams/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const basePath = `/api/tournament-tv/streams/${streamId}`;
+
+    if (
+      request.method() === "POST" &&
+      (url.pathname === `${basePath}/remote/claim` ||
+        url.pathname === `${basePath}/claim`)
+    ) {
+      await route.fulfill({ json: { status: "claimed" } });
+      return;
+    }
+
+    if (
+      request.method() === "POST" &&
+      url.pathname === `${basePath}/remote/heartbeat`
+    ) {
+      remoteHeartbeatCount += 1;
+      await route.fulfill({
+        status: 410,
+        json: { error: "stream_unavailable" },
+      });
+      return;
+    }
+
+    if (request.method() === "GET" && url.pathname === basePath) {
+      snapshotReads += 1;
+      const responseServerNow = fixedNow;
+      const responseBody = {
+        snapshot: {
+          ...snapshot,
+          revision: snapshotReads,
+          publishedAt: responseServerNow,
+          serverDeadlineAt: responseServerNow + 60_000,
+        },
+        serverNow: responseServerNow,
+        lastHeartbeatAt: responseServerNow,
+        connectionStatus: "online",
+      };
+
+      if (snapshotReads === 2) {
+        notifyPendingSnapshotStarted?.();
+        await new Promise<void>((resolve) => {
+          releasePendingSnapshot = resolve;
+        });
+      }
+
+      await route.fulfill({ json: responseBody });
+      if (snapshotReads === 2) finishPendingSnapshot?.();
+      return;
+    }
+
+    await route.fulfill({
+      status: 404,
+      json: { error: "not_found" },
+    });
+  });
+
+  await page.goto(
+    `/tournaments/remote?id=${streamId}#remote=${remoteToken}&viewer=${viewerToken}`,
+  );
+
+  const status = page.getByTestId("tournament-remote-status");
+  const timer = page.getByTestId("tournament-remote-timer");
+  await expect(status).toContainText("Пульт подключён");
+  await expect(timer).toHaveText("01:00");
+
+  await page.clock.fastForward(2_500);
+  await pendingSnapshotStarted;
+  await page.clock.fastForward(17_500);
+
+  await expect.poll(() => remoteHeartbeatCount).toBe(1);
+  await expect(status).toContainText("Трансляция остановлена");
+  const stoppedTime = await timer.textContent();
+  expect(stoppedTime).toBe("00:40");
+
+  releasePendingSnapshot?.();
+  await pendingSnapshotFinished;
+  await page.clock.fastForward(3_000);
+
+  await expect(status).toContainText("Трансляция остановлена");
+  await expect(timer).toHaveText(stoppedTime ?? "");
+});
+
 });
