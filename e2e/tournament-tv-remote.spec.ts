@@ -414,7 +414,7 @@ test("не возобновляет таймер по снимку, ответи
 
   let snapshotReads = 0;
   let remoteHeartbeatCount = 0;
-  let releasePendingSnapshot: (() => void) | null = null;
+  let releasePendingSnapshot: () => void = () => {};
   let finishPendingSnapshot: (() => void) | null = null;
   let notifyPendingSnapshotStarted: (() => void) | null = null;
 
@@ -502,7 +502,7 @@ test("не возобновляет таймер по снимку, ответи
   const stoppedTime = await timer.textContent();
   expect(stoppedTime).toBe("00:40");
 
-  releasePendingSnapshot?.();
+  releasePendingSnapshot();
   await pendingSnapshotFinished;
   await page.clock.fastForward(3_000);
 
