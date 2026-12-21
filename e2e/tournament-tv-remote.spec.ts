@@ -512,7 +512,6 @@ test("не возобновляет таймер по снимку, ответи
   await expect(timer).toHaveText(stoppedTime ?? "");
 });
 
-
 test("восстанавливает ожидающую команду после перезагрузки телефона без повторной отправки", async ({
   page,
 }) => {
@@ -621,9 +620,7 @@ test("восстанавливает ожидающую команду посл�
   const commandStatus = page.getByTestId("tournament-remote-command-status");
   await expect(commandStatus).toContainText("Ожидает подтверждения");
   await expect(commandStatus).toContainText("Пауза");
-  await expect
-    .poll(() => commandPostCount)
-    .toBe(1);
+  await expect.poll(() => commandPostCount).toBe(1);
 
   const statusReadsBeforeReload = commandStatusReads;
   await page.reload();
