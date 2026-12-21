@@ -1297,7 +1297,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await ownerPage
         .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
         .fill("14900");
-      await ownerAnnaRow.getByRole("button", { name: "Сохранить стек" }).click();
+      await ownerAnnaRow
+        .getByRole("button", { name: "Сохранить стек" })
+        .click();
 
       await expect
         .poll(
