@@ -294,7 +294,7 @@ export default function TournamentRemoteController({
 
         if (response.status === 401 && pendingViewerToken) {
           const claimResponse = await claimViewerAccess(pendingViewerToken);
-          if (disposed) return false;
+          if (disposed || !connected) return false;
           if (!claimResponse.ok) {
             if (claimResponse.status === 410) {
               stopWithStatus(
@@ -319,8 +319,9 @@ export default function TournamentRemoteController({
           });
         }
 
-        if (disposed) return false;
+        if (disposed || !connected) return false;
         const body = await parseResponse(response);
+        if (disposed || !connected) return false;
 
         if (response.status === 401) {
           stopWithStatus(
@@ -376,7 +377,7 @@ export default function TournamentRemoteController({
         }
         return true;
       } catch {
-        if (!disposed) {
+        if (!disposed && connected) {
           setStatus("offline");
           setMessage(
             "Нет связи с сервером. Проверьте подключение к интернету.",
@@ -402,7 +403,7 @@ export default function TournamentRemoteController({
           },
         );
         const body = await parseResponse(response);
-        if (disposed) return;
+        if (disposed || !connected) return;
 
         if (response.status === 423) {
           stopWithStatus(
@@ -438,7 +439,7 @@ export default function TournamentRemoteController({
 
         setStatus("active");
       } catch {
-        if (!disposed) {
+        if (!disposed && connected) {
           setStatus("offline");
           setMessage("Не удалось подтвердить связь с сервером.");
         }
