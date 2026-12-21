@@ -42,10 +42,10 @@ async function setupTournament(
   await addPlayer.click();
 
   await page.getByRole("button", { name: /Далее: Блайнды/ }).click();
+  await page.getByRole("button", { name: /Далее: Ребаи и аддоны/ }).click();
   if (options.enableRebuys) {
     await page.getByRole("checkbox", { name: "Разрешить ребаи" }).check();
   }
-  await page.getByRole("button", { name: /Далее: Ребаи и аддоны/ }).click();
   await page.getByRole("button", { name: /Далее: Выплаты/ }).click();
   await page.getByRole("button", { name: /Далее: Проверка/ }).click();
   await page.getByRole("button", { name: "Начать турнир" }).click();
@@ -1213,6 +1213,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
 
       expect(apiState.pendingRemoteCommands).toEqual([]);
       expect(apiState.events).toEqual([
+        "command-ack-failed",
         "command-acknowledged",
         "stream-revoked",
       ]);
