@@ -4,6 +4,7 @@ const STREAM_ID = "S".repeat(32);
 const VIEWER_TOKEN = "V".repeat(43);
 const OWNER_TOKEN = "O".repeat(43);
 const REMOTE_TOKEN = "R".repeat(43);
+const REMOTE_SESSION_TOKEN = "M".repeat(43);
 const PUBLISHER_LEASE_TOKEN = "L".repeat(43);
 const STREAM_PATH = "/api/tournament-tv/streams";
 
@@ -115,6 +116,8 @@ async function mockTournamentTvApi(
     enforceSinglePublisherLease?: boolean;
     leaseConflictCount?: number;
     snapshotLeaseTokens?: string[];
+    remotePhoneHeartbeatRequests?: number;
+    remoteCommandPostRequests?: number;
   },
 ) {
   await context.route(`**${STREAM_PATH}**`, async (route) => {
@@ -173,6 +176,104 @@ async function mockTournamentTvApi(
             ? { status: "claimed" }
             : { error: "unauthorized" },
         ),
+      });
+      return;
+    }
+
+    if (
+      pathname === `${STREAM_PATH}/${STREAM_ID}/remote/claim` &&
+      method === "POST"
+    ) {
+      const body = request.postDataJSON() as { remoteToken?: string };
+      const isValidRemoteToken = body.remoteToken === REMOTE_TOKEN;
+      if (isValidRemoteToken) state.remoteControlConnected = true;
+      await route.fulfill({
+        status: isValidRemoteToken ? 200 : 401,
+        ...(isValidRemoteToken
+          ? {
+              headers: {
+                "Set-Cookie": `tv_remote_${STREAM_ID}=${REMOTE_SESSION_TOKEN}; Path=${STREAM_PATH}/${STREAM_ID}; HttpOnly; SameSite=Strict; Max-Age=900`,
+              },
+            }
+          : {}),
+        contentType: "application/json",
+        body: JSON.stringify(
+          isValidRemoteToken
+            ? { status: "claimed" }
+            : { error: "unauthorized" },
+        ),
+      });
+      return;
+    }
+
+    if (
+      pathname === `${STREAM_PATH}/${STREAM_ID}/remote/heartbeat` &&
+      method === "POST"
+    ) {
+      state.remotePhoneHeartbeatRequests =
+        (state.remotePhoneHeartbeatRequests ?? 0) + 1;
+      const isValidRemoteSession = hasCookie(
+        request,
+        `tv_remote_${STREAM_ID}`,
+        REMOTE_SESSION_TOKEN,
+      );
+      await route.fulfill({
+        status: isValidRemoteSession ? 200 : 401,
+        contentType: "application/json",
+        body: JSON.stringify(
+          isValidRemoteSession
+            ? { status: "connected" }
+            : { error: "unauthorized" },
+        ),
+      });
+      return;
+    }
+
+    if (
+      pathname === `${STREAM_PATH}/${STREAM_ID}/remote/commands` &&
+      method === "POST"
+    ) {
+      state.remoteCommandPostRequests =
+        (state.remoteCommandPostRequests ?? 0) + 1;
+      if (!hasCookie(request, `tv_remote_${STREAM_ID}`, REMOTE_SESSION_TOKEN)) {
+        await route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "unauthorized" }),
+        });
+        return;
+      }
+
+      const body = request.postDataJSON() as {
+        commandId: string;
+        command: Record<string, unknown>;
+      };
+      const existing = state.pendingRemoteCommands.some(
+        (item) =>
+          typeof item === "object" &&
+          item !== null &&
+          "commandId" in item &&
+          item.commandId === body.commandId,
+      );
+      if (!existing) {
+        state.pendingRemoteCommands.push({
+          commandId: body.commandId,
+          createdAt: Date.now(),
+          command: body.command,
+        });
+      }
+      await route.fulfill({
+        status: 202,
+        contentType: "application/json",
+        body: JSON.stringify({
+          command: {
+            commandId: body.commandId,
+            status: "pending",
+            createdAt: Date.now(),
+            completedAt: null,
+            message: null,
+          },
+        }),
       });
       return;
     }
@@ -396,6 +497,42 @@ async function mockTournamentTvApi(
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({ status: "acknowledged" }),
+      });
+      return;
+    }
+
+    if (
+      method === "GET" &&
+      pathname.startsWith(remoteAckPrefix) &&
+      !pathname.endsWith("/ack")
+    ) {
+      const commandId = pathname.slice(remoteAckPrefix.length);
+      const acknowledgement = state.remoteCommandAcks[commandId];
+      const isValidRemoteSession = hasCookie(
+        request,
+        `tv_remote_${STREAM_ID}`,
+        REMOTE_SESSION_TOKEN,
+      );
+      if (!isValidRemoteSession) {
+        await route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "unauthorized" }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          command: {
+            commandId,
+            status: acknowledgement?.status ?? "pending",
+            createdAt: Date.now() - 1_000,
+            completedAt: acknowledgement ? Date.now() : null,
+            message: acknowledgement?.message ?? null,
+          },
+        }),
       });
       return;
     }
@@ -1460,6 +1597,154 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await expect(page.getByTestId("tournament-tv-share-url")).toBeVisible();
     } finally {
       await context.close();
+    }
+  });
+
+  test("сохраняет мобильный пульт и применяет ожидающую команду после перезапуска организатора", async ({
+    browser,
+  }) => {
+    const apiState = {
+      latestPayload: null as SnapshotPayload | null,
+      revision: 0,
+      stopped: false,
+      claimUnavailableOnce: false,
+      viewerUnavailable: false,
+      heartbeatUnauthorizedOnce: false,
+      activeLeaseToken: null as string | null,
+      leaseRequests: 0,
+      heartbeatRequests: 0,
+      snapshotRequests: 0,
+      viewerGetRequests: 0,
+      viewerClaimRequests: 0,
+      pendingRemoteCommands: [] as unknown[],
+      remoteCommandAcks: {} as Record<
+        string,
+        { status: string; message?: string }
+      >,
+      remoteCommandPollRequests: 0,
+      remoteCommandAckAttempts: {} as Record<string, number>,
+      failRemoteAckOnce: false,
+      remoteControlConnected: false,
+      remotePhoneHeartbeatRequests: 0,
+      remoteCommandPostRequests: 0,
+      enforceSinglePublisherLease: true,
+      leaseConflictCount: 0,
+      suspendRemoteCommandDelivery: true,
+    };
+    let managerContext: BrowserContext | null = await browser.newContext();
+    const remoteContext = await browser.newContext();
+    let reopenedManagerContext: BrowserContext | null = null;
+
+    try {
+      const managerPage = await managerContext.newPage();
+      const remotePage = await remoteContext.newPage();
+      remotePage.setDefaultTimeout(10_000);
+      await mockTournamentTvApi(managerContext, apiState);
+      await mockTournamentTvApi(remoteContext, apiState);
+
+      await setupTournament(managerPage);
+      await managerPage
+        .getByRole("button", { name: "Включить ТВ-трансляцию" })
+        .click();
+      await expect(
+        managerPage.getByTestId("tournament-tv-publisher-status"),
+      ).toHaveText("Трансляция работает");
+
+      const sessionUrl = managerPage.url();
+      const remoteShareUrl = await managerPage
+        .getByTestId("tournament-remote-share-url")
+        .inputValue();
+      const managerStorageState = await managerContext.storageState();
+
+      await remotePage.setViewportSize({ width: 390, height: 844 });
+      await remotePage.goto(remoteShareUrl);
+      await expect(
+        remotePage.getByTestId("tournament-remote-status"),
+      ).toContainText("Пульт подключён");
+      await expect(
+        remotePage.getByRole("button", { name: "Поставить на паузу" }),
+      ).toBeEnabled();
+
+      await remotePage
+        .getByRole("button", { name: "Поставить на паузу" })
+        .click();
+      const commandNotice = remotePage.getByTestId(
+        "tournament-remote-command-status",
+      );
+      await expect(commandNotice).toContainText("Ожидает подтверждения");
+      await expect.poll(() => apiState.remoteCommandPostRequests).toBe(1);
+      await expect.poll(() => apiState.pendingRemoteCommands.length).toBe(1);
+      const queuedCommand = apiState.pendingRemoteCommands[0] as {
+        commandId: string;
+        command: { type: string };
+      };
+      expect(queuedCommand.command.type).toBe("timer.pause");
+      expect(
+        apiState.remoteCommandAcks[queuedCommand.commandId],
+      ).toBeUndefined();
+
+      await managerContext.close();
+      managerContext = null;
+
+      reopenedManagerContext = await browser.newContext({
+        storageState: managerStorageState,
+      });
+      await mockTournamentTvApi(reopenedManagerContext, apiState);
+      const reopenedManagerPage = await reopenedManagerContext.newPage();
+      await reopenedManagerPage.goto(sessionUrl);
+
+      const publisherStatus = reopenedManagerPage.getByTestId(
+        "tournament-tv-publisher-status",
+      );
+      await expect(publisherStatus).toHaveText("Управление в другой вкладке", {
+        timeout: 10_000,
+      });
+      await expect(
+        reopenedManagerPage.getByRole("button", {
+          name: "Запросить управление",
+        }),
+      ).toBeVisible();
+      await expect(
+        remotePage.getByTestId("tournament-remote-status"),
+      ).toContainText("Пульт подключён");
+      expect(apiState.remoteControlConnected).toBe(true);
+      expect(apiState.activeLeaseToken).toBe(PUBLISHER_LEASE_TOKEN);
+      expect(apiState.pendingRemoteCommands).toHaveLength(1);
+      expect(
+        apiState.remoteCommandAcks[queuedCommand.commandId],
+      ).toBeUndefined();
+
+      // The old publisher lease remains valid until its Redis TTL expires.
+      // Keep the mobile remote lease alive while simulating that expiry.
+      apiState.activeLeaseToken = null;
+      apiState.suspendRemoteCommandDelivery = false;
+      await reopenedManagerPage
+        .getByRole("button", { name: "Запросить управление" })
+        .click();
+
+      await expect(publisherStatus).toHaveText("Трансляция работает");
+      await expect(commandNotice).toContainText("Команда выполнена", {
+        timeout: 10_000,
+      });
+      await expect(
+        remotePage.getByTestId("tournament-remote-status"),
+      ).toContainText("Пульт подключён");
+      await expect
+        .poll(() => apiState.latestPayload?.timer.isPaused)
+        .toBe(true);
+      expect(apiState.remoteCommandPostRequests).toBe(1);
+      expect(apiState.remoteCommandAckAttempts[queuedCommand.commandId]).toBe(
+        1,
+      );
+      expect(apiState.remoteCommandAcks[queuedCommand.commandId]?.status).toBe(
+        "applied",
+      );
+      expect(apiState.pendingRemoteCommands).toEqual([]);
+      expect(apiState.remoteControlConnected).toBe(true);
+    } finally {
+      if (managerContext) await managerContext.close();
+      await remoteContext.close();
+      if (reopenedManagerContext) await reopenedManagerContext.close();
     }
   });
 });
