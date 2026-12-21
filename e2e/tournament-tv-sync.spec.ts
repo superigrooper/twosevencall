@@ -1054,9 +1054,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
           timeout: 10_000,
         })
         .toBe("applied");
-      await expect
-        .poll(() => apiState.pendingRemoteCommands)
-        .toEqual([]);
+      await expect.poll(() => apiState.pendingRemoteCommands).toEqual([]);
 
       await expect
         .poll(() => readStoredRebuyState(reopenedPage), { timeout: 10_000 })
