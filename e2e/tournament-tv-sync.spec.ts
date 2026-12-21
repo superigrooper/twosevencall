@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { createClient } from "@redis/client";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { createClient } from "@redis/client";
 
 const STREAM_ID = "S".repeat(32);
 const VIEWER_TOKEN = "V".repeat(43);
@@ -1129,7 +1129,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         .inputValue();
       const streamId = new URL(remoteShareUrl).searchParams.get("id");
       if (!streamId) {
-        throw new Error("The created TV stream ID is missing from the remote URL.");
+        throw new Error(
+          "The created TV stream ID is missing from the remote URL.",
+        );
       }
 
       const streamKey = `${redisKeyPrefix}:stream:${streamId}`;
@@ -1154,16 +1156,17 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
             }>;
           };
         };
-        return persisted.state?.sessions
-          ?.find((item) => item.id === currentSessionId)
-          ?.participants?.[0]?.id ?? null;
+        return (
+          persisted.state?.sessions?.find(
+            (item) => item.id === currentSessionId,
+          )?.participants?.[0]?.id ?? null
+        );
       }, sessionId);
       if (!participantId) {
         throw new Error("The first tournament participant ID is missing.");
       }
 
-      const ackRoutePattern =
-        `**/api/tournament-tv/streams/${streamId}/remote/commands/*/ack`;
+      const ackRoutePattern = `**/api/tournament-tv/streams/${streamId}/remote/commands/*/ack`;
       let firstAckIntercepted = false;
       let firstAckStatus: number | null = null;
       let commandId: string | null = null;
