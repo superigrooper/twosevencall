@@ -470,11 +470,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
       }),
     ).resolves.toBe(true);
     await expect(
-      repository.claimRemoteControl(
-        streamId,
-        remoteHash,
-        oldRemoteSessionHash,
-      ),
+      repository.claimRemoteControl(streamId, remoteHash, oldRemoteSessionHash),
     ).resolves.toBe("acquired");
 
     await expect(
@@ -483,11 +479,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
     await new Promise<void>((resolve) => setTimeout(resolve, 150));
 
     await expect(
-      repository.claimRemoteControl(
-        streamId,
-        remoteHash,
-        newRemoteSessionHash,
-      ),
+      repository.claimRemoteControl(streamId, remoteHash, newRemoteSessionHash),
     ).resolves.toBe("acquired");
     await expect(
       repository.heartbeatRemoteControl(streamId, oldRemoteSessionHash),
@@ -502,18 +494,10 @@ integrationDescribe("Tournament TV Redis integration", () => {
       command: { type: "timer.pause" as const },
     };
     await expect(
-      repository.enqueueRemoteCommand(
-        streamId,
-        oldRemoteSessionHash,
-        command,
-      ),
+      repository.enqueueRemoteCommand(streamId, oldRemoteSessionHash, command),
     ).resolves.toBe("unauthorized");
     await expect(
-      repository.enqueueRemoteCommand(
-        streamId,
-        newRemoteSessionHash,
-        command,
-      ),
+      repository.enqueueRemoteCommand(streamId, newRemoteSessionHash, command),
     ).resolves.toBe("queued");
     await expect(
       repository.getPendingRemoteCommands(
