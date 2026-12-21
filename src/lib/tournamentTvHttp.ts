@@ -158,7 +158,21 @@ export function readPublisherLeaseHash(request: NextRequest): string | null {
   return hashTournamentTvToken(token);
 }
 
+function isSecureTournamentTvRequest(request: NextRequest): boolean {
+  const forwardedProtocol = request.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim()
+    .toLowerCase();
+  const protocol =
+    forwardedProtocol ||
+    new URL(request.url).protocol.replace(/:$/, "").toLowerCase();
+
+  return protocol === "https";
+}
+
 export function setTournamentTvCookie(
+  request: NextRequest,
   response: NextResponse,
   kind: TournamentTvCapabilityKind,
   streamId: string,
@@ -166,7 +180,7 @@ export function setTournamentTvCookie(
 ): void {
   response.cookies.set(tournamentTvCookieName(kind, streamId), token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecureTournamentTvRequest(request),
     sameSite: "strict",
     path: tournamentTvCookiePath(streamId),
     maxAge: TOURNAMENT_TV_STREAM_TTL_SECONDS,
@@ -174,13 +188,14 @@ export function setTournamentTvCookie(
 }
 
 export function clearTournamentTvCookie(
+  request: NextRequest,
   response: NextResponse,
   kind: TournamentTvCapabilityKind,
   streamId: string,
 ): void {
   response.cookies.set(tournamentTvCookieName(kind, streamId), "", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecureTournamentTvRequest(request),
     sameSite: "strict",
     path: tournamentTvCookiePath(streamId),
     maxAge: 0,
@@ -189,12 +204,13 @@ export function clearTournamentTvCookie(
 }
 
 export function clearTournamentTvCookies(
+  request: NextRequest,
   response: NextResponse,
   streamId: string,
 ): void {
-  clearTournamentTvCookie(response, "owner", streamId);
-  clearTournamentTvCookie(response, "viewer", streamId);
-  clearTournamentTvCookie(response, "remote", streamId);
+  clearTournamentTvCookie(request, response, "owner", streamId);
+  clearTournamentTvCookie(request, response, "viewer", streamId);
+  clearTournamentTvCookie(request, response, "remote", streamId);
 }
 
 export type ReadJsonBodyResult =
