@@ -1711,7 +1711,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       expect(apiState.remotePhoneHeartbeatRequests).toBeGreaterThan(0);
       expect(apiState.activeLeaseToken).toBe(PUBLISHER_LEASE_TOKEN);
       expect(apiState.pendingRemoteCommands).toHaveLength(1);
-      expect(apiState.remoteCommandAcks[queuedCommand.commandId]).toBeUndefined();
+      expect(
+        apiState.remoteCommandAcks[queuedCommand.commandId],
+      ).toBeUndefined();
 
       // The old publisher lease remains valid until its Redis TTL expires.
       // Keep the mobile remote lease alive while simulating that expiry.
@@ -1725,9 +1727,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await expect(commandNotice).toContainText("Команда выполнена", {
         timeout: 10_000,
       });
-      await expect(remotePage.getByTestId("tournament-remote-status")).toContainText(
-        "Пульт подключён",
-      );
+      await expect(
+        remotePage.getByTestId("tournament-remote-status"),
+      ).toContainText("Пульт подключён");
       await expect
         .poll(() => apiState.latestPayload?.timer.isPaused)
         .toBe(true);
