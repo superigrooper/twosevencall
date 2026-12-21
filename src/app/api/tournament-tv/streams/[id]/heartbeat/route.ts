@@ -56,7 +56,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
       lastHeartbeatAt: Date.now(),
     });
     const ownerToken = readTournamentTvCookie(request, "owner", id);
-    if (ownerToken) setTournamentTvCookie(response, "owner", id, ownerToken);
+    if (ownerToken) {
+      setTournamentTvCookie(request, response, "owner", id, ownerToken);
+    }
     return response;
   } catch (error) {
     logTournamentTvRouteError("publisher_heartbeat", error);

@@ -38,7 +38,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     if (result.status === "unauthorized") return unauthorizedResponse();
     if (result.status === "expired" || result.status === "revoked") {
       const response = unavailableStreamResponse();
-      clearTournamentTvCookies(response, id);
+      clearTournamentTvCookies(request, response, id);
       return response;
     }
 
@@ -54,7 +54,9 @@ export async function GET(request: NextRequest, context: RouteContext) {
       connectionStatus,
     });
     const viewerToken = request.cookies.get(`tv_viewer_${id}`)?.value;
-    if (viewerToken) setTournamentTvCookie(response, "viewer", id, viewerToken);
+    if (viewerToken) {
+      setTournamentTvCookie(request, response, "viewer", id, viewerToken);
+    }
     return response;
   } catch (error) {
     logTournamentTvRouteError("viewer_snapshot_read", error);
@@ -90,7 +92,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     if (result === "expired") return unavailableStreamResponse();
 
     const response = tournamentTvEmpty();
-    clearTournamentTvCookies(response, id);
+    clearTournamentTvCookies(request, response, id);
     return response;
   } catch (error) {
     logTournamentTvRouteError("stream_revoke", error);

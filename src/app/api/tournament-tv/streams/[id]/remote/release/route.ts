@@ -39,14 +39,14 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     if (result === "expired" || result === "revoked") {
       const response = unavailableStreamResponse();
-      clearTournamentTvCookie(response, "remote", id);
+      clearTournamentTvCookie(request, response, "remote", id);
       return response;
     }
 
     const response = tournamentTvJson({
       status: result === "released" ? "released" : "already-released",
     });
-    clearTournamentTvCookie(response, "remote", id);
+    clearTournamentTvCookie(request, response, "remote", id);
     return response;
   } catch (error) {
     logTournamentTvRouteError("remote_control_release", error);
