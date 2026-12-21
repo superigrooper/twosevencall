@@ -4,6 +4,8 @@
 
 Исходный репозиторий: [github.com/superigrooper/twosevencall](https://github.com/superigrooper/twosevencall).
 
+Отдельная инструкция для тестового развёртывания в Timeweb Cloud: [docs/TIMEWEB_CLOUD.md](./TIMEWEB_CLOUD.md).
+
 ## 1. Что потребуется
 
 - **Node.js 24** — рекомендуемая версия для разработки и сборки проекта. Она же используется в GitHub Actions проекта.
