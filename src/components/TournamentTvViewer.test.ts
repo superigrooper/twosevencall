@@ -84,14 +84,14 @@ describe("TournamentTvViewer initial connection", () => {
     render(createElement(TournamentTvViewer, { streamId: STREAM_ID }));
 
     await screen.findByTestId("tournament-tv-name");
-    expect(document.documentElement).toHaveClass("navy");
+    expect(document.documentElement.classList.contains("navy")).toBe(true);
 
     fireEvent.click(
       screen.getByRole("button", { name: "Светло: светлая тема" }),
     );
 
-    expect(document.documentElement).toHaveClass("light");
-    expect(document.documentElement).not.toHaveClass("navy");
+    expect(document.documentElement.classList.contains("light")).toBe(true);
+    expect(document.documentElement.classList.contains("navy")).toBe(false);
   });
 
   it("updates the fullscreen control label and exits fullscreen", async () => {
@@ -165,8 +165,8 @@ describe("TournamentTvViewer initial connection", () => {
 
       await waitFor(() => {
         expect(
-          screen.getByRole("button", { name: "На весь экран" }),
-        ).toBeInTheDocument();
+          screen.queryByRole("button", { name: "На весь экран" }),
+        ).not.toBeNull();
       });
       expect(exitFullscreen).toHaveBeenCalledOnce();
     } finally {
