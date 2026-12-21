@@ -78,7 +78,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (result === "busy") return remoteControlBusyResponse();
 
     const response = tournamentTvJson({ status: "claimed" });
-    setTournamentTvCookie(request, response, "remote", id, remoteSessionToken);
+    setTournamentTvCookie(
+      request,
+      response,
+      "remote",
+      id,
+      remoteSessionToken,
+    );
     return response;
   } catch (error) {
     logTournamentTvRouteError("remote_control_claim", error);
