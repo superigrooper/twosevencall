@@ -144,9 +144,9 @@ describe("TournamentTvViewer initial connection", () => {
 
     try {
       vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => jsonResponse(createViewerResponse())),
-    );
+        "fetch",
+        vi.fn(async () => jsonResponse(createViewerResponse())),
+      );
       render(createElement(TournamentTvViewer, { streamId: STREAM_ID }));
 
       await screen.findByTestId("tournament-tv-name");
