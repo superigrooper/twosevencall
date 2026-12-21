@@ -1826,9 +1826,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         .getByRole("button", { name: "Подтвердить выбытие" })
         .click();
 
-      await expect
-        .poll(() => apiState.remoteCommandPostRequests)
-        .toBe(1);
+      await expect.poll(() => apiState.remoteCommandPostRequests).toBe(1);
       const queuedCommand = apiState.pendingRemoteCommands[0] as {
         commandId: string;
         command: { type: string; participantId: string };
@@ -1839,13 +1837,14 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       });
 
       await expect
-        .poll(() => apiState.remoteCommandAcks[queuedCommand.commandId]?.status, {
-          timeout: 15_000,
-        })
+        .poll(
+          () => apiState.remoteCommandAcks[queuedCommand.commandId]?.status,
+          {
+            timeout: 15_000,
+          },
+        )
         .toBe("applied");
-      await expect
-        .poll(() => apiState.stopped, { timeout: 15_000 })
-        .toBe(true);
+      await expect.poll(() => apiState.stopped, { timeout: 15_000 }).toBe(true);
       await expect(
         remotePage.getByTestId("tournament-remote-status"),
       ).toHaveText("Трансляция остановлена", { timeout: 15_000 });
