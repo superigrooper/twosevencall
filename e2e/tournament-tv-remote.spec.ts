@@ -511,3 +511,135 @@ test("не возобновляет таймер по снимку, ответи
   await expect(status).toContainText("Трансляция остановлена");
   await expect(timer).toHaveText(stoppedTime ?? "");
 });
+
+test("восстанавливает ожидающую команду после перезагрузки телефона без повторной отправки", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let commandPostCount = 0;
+  let commandStatusReads = 0;
+  let commandApplied = false;
+  let submittedCommandId: string | null = null;
+
+  await page.route("**/api/tournament-tv/streams/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const basePath = `/api/tournament-tv/streams/${streamId}`;
+
+    if (
+      request.method() === "POST" &&
+      (url.pathname === `${basePath}/remote/claim` ||
+        url.pathname === `${basePath}/claim`)
+    ) {
+      await route.fulfill({ json: { status: "claimed" } });
+      return;
+    }
+
+    if (
+      request.method() === "POST" &&
+      url.pathname === `${basePath}/remote/heartbeat`
+    ) {
+      await route.fulfill({ json: { status: "connected" } });
+      return;
+    }
+
+    if (request.method() === "GET" && url.pathname === basePath) {
+      const serverNow = Date.now();
+      await route.fulfill({
+        json: {
+          snapshot: {
+            ...snapshot,
+            revision: 1,
+            publishedAt: serverNow,
+            serverDeadlineAt: serverNow + 180_000,
+          },
+          serverNow,
+          lastHeartbeatAt: serverNow,
+          connectionStatus: "online",
+        },
+      });
+      return;
+    }
+
+    if (
+      request.method() === "POST" &&
+      url.pathname === `${basePath}/remote/commands`
+    ) {
+      const body = request.postDataJSON() as { commandId: string };
+      commandPostCount += 1;
+      submittedCommandId = body.commandId;
+      await route.fulfill({
+        status: 202,
+        json: {
+          command: {
+            commandId: body.commandId,
+            status: "pending",
+            createdAt: Date.now(),
+            completedAt: null,
+            message: null,
+          },
+        },
+      });
+      return;
+    }
+
+    if (
+      request.method() === "GET" &&
+      url.pathname.startsWith(`${basePath}/remote/commands/`)
+    ) {
+      commandStatusReads += 1;
+      await route.fulfill({
+        json: {
+          command: {
+            commandId: submittedCommandId,
+            status: commandApplied ? "applied" : "pending",
+            createdAt: Date.now() - 1_000,
+            completedAt: commandApplied ? Date.now() : null,
+            message: commandApplied ? "Изменение принято." : null,
+          },
+        },
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 404,
+      json: { error: "not_found" },
+    });
+  });
+
+  await page.goto(
+    `/tournaments/remote?id=${streamId}#remote=${remoteToken}&viewer=${viewerToken}`,
+  );
+
+  await expect(page.getByTestId("tournament-remote-status")).toContainText(
+    "Пульт подключён",
+  );
+  await page.getByRole("button", { name: "Поставить на паузу" }).click();
+
+  const commandStatus = page.getByTestId("tournament-remote-command-status");
+  await expect(commandStatus).toContainText("Ожидает подтверждения");
+  await expect(commandStatus).toContainText("Пауза");
+  await expect.poll(() => commandPostCount).toBe(1);
+
+  const statusReadsBeforeReload = commandStatusReads;
+  await page.reload();
+
+  await expect(page.getByTestId("tournament-remote-status")).toContainText(
+    "Пульт подключён",
+  );
+  await expect(commandStatus).toContainText("Ожидает подтверждения");
+  expect(commandPostCount).toBe(1);
+  expect(submittedCommandId).toMatch(/^[a-f0-9]{48}$/);
+
+  await expect
+    .poll(() => commandStatusReads)
+    .toBeGreaterThan(statusReadsBeforeReload);
+  commandApplied = true;
+
+  await expect(commandStatus).toContainText("Команда выполнена", {
+    timeout: 5_000,
+  });
+  await expect(commandStatus).toContainText("Изменение принято.");
+  expect(commandPostCount).toBe(1);
+});
