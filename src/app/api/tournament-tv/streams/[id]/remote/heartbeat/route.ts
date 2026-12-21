@@ -48,7 +48,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
 
     const response = tournamentTvJson({ status: "connected" });
-    setTournamentTvCookie(request, response, "remote", id, remoteSessionToken);
+    setTournamentTvCookie(
+      request,
+      response,
+      "remote",
+      id,
+      remoteSessionToken,
+    );
     return response;
   } catch (error) {
     logTournamentTvRouteError("remote_control_heartbeat", error);
