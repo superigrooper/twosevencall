@@ -350,7 +350,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
             Проверяем доступ и получаем актуальное состояние турнира.
           </p>
           {!serverReachable && (
-            <p className="mt-4 text-sm text-amber-300">
+            <p className="mt-4 text-sm text-[var(--ru-color-warning)]">
               Нет соединения с сервером трансляции.
             </p>
           )}
@@ -503,7 +503,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                 </p>
                 <p
                   data-testid="tournament-tv-current-ante"
-                  className="mt-4 text-[clamp(0.7rem,1.1vw,1.25rem)] font-bold uppercase tracking-[0.12em] text-amber-300"
+                  className="mt-4 text-[clamp(0.7rem,1.1vw,1.25rem)] font-bold uppercase tracking-[0.12em] text-[var(--ru-color-warning)]"
                 >
                   {currentLevel?.isBreak ? (
                     <>Перерыв · {currentLevel.durationMinutes} мин</>
