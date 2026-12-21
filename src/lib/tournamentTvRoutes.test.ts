@@ -215,12 +215,37 @@ describe("Tournament TV HTTP routes", () => {
 
     const ownerCookie = response.cookies.get(`tv_owner_${body.streamId}`);
     expect(ownerCookie?.httpOnly).toBe(true);
+    expect(ownerCookie?.secure).toBe(true);
     expect(ownerCookie?.sameSite).toBe("strict");
     expect(ownerCookie?.path).toBe(
       `/api/tournament-tv/streams/${body.streamId}`,
     );
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+  });
+
+
+  it("omits Secure cookies for a local HTTP production server", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const origin = "http://192.168.0.10:3000";
+    const request = new NextRequest(`${origin}${STREAM_PATH}`, {
+      method: "POST",
+      headers: {
+        origin,
+        host: "192.168.0.10:3000",
+        "content-type": "application/json",
+        "x-real-ip": "192.168.0.11",
+      },
+      body: JSON.stringify(snapshot),
+    });
+
+    const response = await createStream(request);
+    const body = await response.json();
+
+    expect(response.status).toBe(201);
+    expect(response.cookies.get(`tv_owner_${body.streamId}`)?.secure).toBe(
+      false,
+    );
   });
 
   it("claims a separate remote-control capability with an exclusive HttpOnly cookie", async () => {
