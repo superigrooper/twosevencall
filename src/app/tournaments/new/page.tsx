@@ -768,7 +768,7 @@ export default function NewTournamentPage() {
                 <button
                   type="submit"
                   disabled={!newPlayerName.trim()}
-                  className="min-h-11 w-full rounded-xl bg-[var(--ru-color-accent)] px-4 py-2.5 text-sm font-bold text-[var(--ru-color-on-accent)] hover:bg-[var(--ru-color-accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
+                  className="min-h-11 w-full shrink-0 rounded-xl bg-[var(--ru-color-accent)] px-4 py-2.5 text-sm font-bold text-[var(--ru-color-on-accent)] hover:bg-[var(--ru-color-accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100 sm:w-auto"
                 >
                   + Добавить игрока
                 </button>
