@@ -1259,11 +1259,21 @@ export default function NewTournamentPage() {
                   </colgroup>
                   <thead className="sticky top-0 bg-[var(--ru-color-surface)] text-[var(--ru-color-text-muted)]">
                     <tr>
-                      <th className="whitespace-nowrap px-1.5 py-2 sm:px-3">Уровень</th>
-                      <th className="whitespace-nowrap px-1 py-2 sm:px-3">SB</th>
-                      <th className="whitespace-nowrap px-1 py-2 sm:px-3">BB</th>
-                      <th className="whitespace-nowrap px-1 py-2 sm:px-3">Анте</th>
-                      <th className="whitespace-nowrap px-1 py-2 text-right sm:px-3">Мин.</th>
+                      <th className="whitespace-nowrap px-1.5 py-2 sm:px-3">
+                        Уровень
+                      </th>
+                      <th className="whitespace-nowrap px-1 py-2 sm:px-3">
+                        SB
+                      </th>
+                      <th className="whitespace-nowrap px-1 py-2 sm:px-3">
+                        BB
+                      </th>
+                      <th className="whitespace-nowrap px-1 py-2 sm:px-3">
+                        Анте
+                      </th>
+                      <th className="whitespace-nowrap px-1 py-2 text-right sm:px-3">
+                        Мин.
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--ru-color-border)]">
@@ -1281,9 +1291,15 @@ export default function NewTournamentPage() {
                           <td className="overflow-hidden text-ellipsis whitespace-nowrap px-1.5 py-2 font-semibold text-[var(--ru-color-text)] sm:px-3">
                             {row.labelText}
                           </td>
-                          <td className="overflow-hidden text-ellipsis whitespace-nowrap px-1 py-2 tabular-nums sm:px-3">{row.sb}</td>
-                          <td className="overflow-hidden text-ellipsis whitespace-nowrap px-1 py-2 tabular-nums sm:px-3">{row.bb}</td>
-                          <td className="overflow-hidden text-ellipsis whitespace-nowrap px-1 py-2 tabular-nums sm:px-3">{row.ante}</td>
+                          <td className="overflow-hidden text-ellipsis whitespace-nowrap px-1 py-2 tabular-nums sm:px-3">
+                                {row.sb}
+                              </td>
+                          <td className="overflow-hidden text-ellipsis whitespace-nowrap px-1 py-2 tabular-nums sm:px-3">
+                                {row.bb}
+                              </td>
+                          <td className="overflow-hidden text-ellipsis whitespace-nowrap px-1 py-2 tabular-nums sm:px-3">
+                                {row.ante}
+                              </td>
                           <td className="overflow-hidden text-ellipsis whitespace-nowrap px-1 py-2 text-right tabular-nums sm:px-3">
                             {row.duration}
                           </td>
