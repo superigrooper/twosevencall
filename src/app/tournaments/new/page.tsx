@@ -833,7 +833,7 @@ export default function NewTournamentPage() {
                     турнир и изменить.
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
                   <button
                     type="button"
                     disabled={players.every((player) => !player.name.trim())}
@@ -842,7 +842,7 @@ export default function NewTournamentPage() {
                       setNewPlayerListName("");
                       setPlayerListFeedback("");
                     }}
-                    className="min-h-10 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
+                    className="min-h-10 w-full rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] disabled:cursor-not-allowed sm:w-auto disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
                   >
                     Сохранить список игроков
                   </button>
@@ -851,7 +851,7 @@ export default function NewTournamentPage() {
                       type="button"
                       disabled={players.every((player) => !player.name.trim())}
                       onClick={updateActivePlayerList}
-                      className="min-h-10 rounded-lg border border-[var(--ru-color-accent)]/40 bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs font-bold text-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
+                      className="min-h-10 w-full rounded-lg border border-[var(--ru-color-accent)]/40 bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs font-bold text-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] disabled:cursor-not-allowed sm:w-auto disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
                     >
                       Обновить список
                     </button>
@@ -1966,6 +1966,9 @@ export default function NewTournamentPage() {
             >
               Сохранить как шаблон
             </button>
+            <p className="max-w-xs px-1 text-[11px] leading-relaxed text-[var(--ru-color-text-subtle)] sm:self-center">
+              Шаблон сохраняет настройки турнира, но не список игроков.
+            </p>
           </div>
           {activeStep < steps.length - 1 ? (
             <button
