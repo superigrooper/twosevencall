@@ -269,3 +269,32 @@ test("растягивает основные кнопки и выравнива
     ).toBeVisible();
   }
 });
+
+test("выравнивает поле и кнопку добавления игрока в одну строку на десктопе", async ({
+  page,
+}) => {
+  for (const width of [1024, 1280, 1600]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/tournaments/new");
+
+    const input = page.getByLabel("Имя нового игрока");
+    const button = page.getByRole("button", { name: "+ Добавить игрока" });
+    const form = input.locator("xpath=..");
+
+    const [inputBounds, buttonBounds, formBounds] = await Promise.all([
+      input.boundingBox(),
+      button.boundingBox(),
+      form.boundingBox(),
+    ]);
+
+    if (!inputBounds || !buttonBounds || !formBounds) {
+      throw new Error("Поле, кнопка и форма добавления игрока должны иметь размеры");
+    }
+
+    expect(Math.abs(inputBounds.y - buttonBounds.y)).toBeLessThanOrEqual(1);
+    expect(inputBounds.width).toBeGreaterThan(buttonBounds.width);
+    expect(buttonBounds.x + buttonBounds.width).toBeLessThanOrEqual(
+      formBounds.x + formBounds.width + 1,
+    );
+  }
+});
