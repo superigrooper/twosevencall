@@ -648,7 +648,6 @@ export default function NewTournamentPage() {
                 setErrors([]);
                 setActiveStep(index);
               }}
-              aria-label={`${index + 1} ${step.title}`}
               title={`Перейти к этапу «${step.title}»`}
               aria-current={index === activeStep ? "step" : undefined}
               className={`flex min-h-11 min-w-0 cursor-pointer flex-col items-center justify-center rounded-lg border px-1.5 py-2 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] sm:items-start sm:px-3 sm:text-left ${index === activeStep ? "border-[var(--ru-color-accent)] bg-[var(--ru-color-accent)]/10 text-[var(--ru-color-accent)]" : index < activeStep ? "border-[var(--ru-color-success)]/40 bg-[var(--ru-color-success)]/10 text-[var(--ru-color-success)]" : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] text-[var(--ru-color-text-subtle)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-accent)]"}`}
@@ -656,11 +655,7 @@ export default function NewTournamentPage() {
               <span className="block text-xs font-black sm:text-xs">
                 {index + 1}
               </span>
-              <span className="sr-only">{step.title}</span>
-              <span
-                aria-hidden="true"
-                className="mt-0.5 hidden truncate text-[9px] font-bold sm:block sm:text-xs"
-              >
+              <span className="sr-only sm:not-sr-only sm:mt-0.5 sm:block sm:truncate sm:text-[9px] sm:font-bold sm:text-xs">
                 {step.title}
               </span>
             </button>

@@ -117,7 +117,7 @@ test("предпросмотр структуры помещается без г
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/tournaments/new");
     await page
-      .getByRole("button", { name: "5 Проверка. Перейти к этапу" })
+      .getByRole("button", { name: "5 Проверка", exact: true })
       .click();
 
     const viewport = page.getByTestId("tournament-structure-preview-scroll");
