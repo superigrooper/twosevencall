@@ -454,18 +454,20 @@ export default function TournamentStructureEditor({
             event.stopPropagation();
             setActiveMobileMenuIndex(isOpen ? null : index);
           }}
-          className={`inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border text-xs font-semibold shadow-sm transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] md:hidden ${
+          data-testid="tournament-structure-insert-trigger"
+          title={`Добавить уровень или перерыв ${positionLabel}`}
+          className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--ru-color-accent)]/40 text-sm font-bold shadow-sm transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] md:hidden ${
             isOpen
               ? "rotate-45 border-[var(--ru-color-accent)] bg-[var(--ru-color-accent)] text-[var(--ru-color-on-accent)]"
-              : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] text-[var(--ru-color-text-muted)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-accent)]"
+              : "border-[var(--ru-color-accent)]/40 bg-[var(--ru-color-surface)] text-[var(--ru-color-accent)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-accent)]/10"
           }`}
-          aria-label={`Открыть меню добавления строк ${positionLabel}`}
+          aria-label={`Добавить уровень или перерыв ${positionLabel}`}
           aria-expanded={isOpen}
           aria-controls={isOpen ? menuId : undefined}
         >
           +
         </button>
-        <div className="hidden items-center gap-1 rounded-full border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-2 py-1 shadow-sm transition-all md:flex md:scale-95 md:opacity-0 md:group-hover:scale-100 md:group-hover:opacity-100 md:focus-within:scale-100 md:focus-within:opacity-100">
+        <div className="hidden items-center gap-1 rounded-full border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-2 py-1 shadow-sm transition-all md:flex md:scale-95 md:opacity-60 md:group-hover:scale-100 md:group-hover:opacity-100 md:focus-within:scale-100 md:focus-within:opacity-100">
           <button
             type="button"
             onClick={() => insertDraftRow(index, false)}
@@ -751,7 +753,7 @@ export default function TournamentStructureEditor({
                         onChange={(duration) =>
                           updateDraftRow(index, { duration })
                         }
-                        className="w-14 rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] py-1 text-center text-xs text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-focus)]"
+                        className="w-full rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] py-1 text-center text-xs text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-focus)]"
                       />
                     </div>
                   </div>
@@ -771,7 +773,7 @@ export default function TournamentStructureEditor({
                         blindScale
                         customValues={draftCustomBlindValues}
                         onChange={(bb) => updateDraftRow(index, { bb })}
-                        className="w-16 rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] py-1 text-center text-xs font-extrabold text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-focus)]"
+                        className="w-full rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] py-1 text-center text-xs font-extrabold text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-focus)]"
                       />
                     </div>
 
@@ -786,7 +788,7 @@ export default function TournamentStructureEditor({
                         step={0.5}
                         allowDecimal
                         onChange={(sb) => updateDraftRow(index, { sb })}
-                        className="w-16 rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] py-1 text-center text-xs text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-focus)]"
+                        className="w-full rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] py-1 text-center text-xs text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-focus)]"
                       />
                     </div>
 
@@ -800,7 +802,7 @@ export default function TournamentStructureEditor({
                         min={0}
                         disabled={!draftConfig.useAnte}
                         onChange={(ante) => updateDraftRow(index, { ante })}
-                        className="w-14 rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] py-1 text-center text-xs text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-focus)] disabled:cursor-not-allowed disabled:opacity-30"
+                        className="w-full rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] py-1 text-center text-xs text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-focus)] disabled:cursor-not-allowed disabled:opacity-30"
                       />
                     </div>
 
@@ -818,7 +820,7 @@ export default function TournamentStructureEditor({
                         onChange={(duration) =>
                           updateDraftRow(index, { duration })
                         }
-                        className="w-14 rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] py-1 text-center text-xs text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-focus)]"
+                        className="w-full rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] py-1 text-center text-xs text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-focus)]"
                       />
                     </div>
 
