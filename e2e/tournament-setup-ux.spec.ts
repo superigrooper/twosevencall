@@ -148,7 +148,9 @@ test("растягивает основные кнопки и выравнива
       nextButton.boundingBox(),
     ]);
     if (!mainBounds || !nextBounds) {
-      throw new Error("Основная кнопка и контейнер мастера должны иметь размеры");
+      throw new Error(
+        "Основная кнопка и контейнер мастера должны иметь размеры",
+      );
     }
     expect(nextBounds.width).toBeGreaterThanOrEqual(mainBounds.width - 2);
 
