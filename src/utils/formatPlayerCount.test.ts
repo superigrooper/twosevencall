@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import formatPlayerCount from "./formatPlayerCount";
 
 describe("formatPlayerCount", () => {
-  it.each([
+  it.each<[number, string]>([
     [0, "0 игроков"],
     [1, "1 игрок"],
     [2, "2 игрока"],
