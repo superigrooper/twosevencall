@@ -1,0 +1,162 @@
+import { expect, test } from "@playwright/test";
+
+test("открывает подробное руководство по турнирному менеджеру из списка турниров", async ({
+  page,
+}) => {
+  await page.goto("/tournaments");
+  await page
+    .getByRole("link", { name: /Руководство по турнирному менеджеру/ })
+    .click();
+
+  await expect(
+    page.getByRole("heading", { name: "Турнирный менеджер" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      name: "Черновики и шаблоны — в чём разница",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Пять этапов создания турнира" }),
+  ).toBeVisible();
+  await expect(page.getByText("Список участников, таймер и состояние конкретного турнира в шаблон не входят.")).toBeVisible();
+});
+
+test("позволяет переходить между всеми этапами мастера без потери черновика", async ({
+  page,
+}) => {
+  await page.goto("/tournaments/new");
+
+  const progress = page.getByTestId("tournament-setup-progress");
+  const playersStep = progress.getByRole("button", {
+    name: "Перейти к этапу 1: Игроки",
+  });
+  const blindsStep = progress.getByRole("button", {
+    name: "Перейти к этапу 2: Блайнды",
+  });
+  const reviewStep = progress.getByRole("button", {
+    name: "Перейти к этапу 5: Проверка",
+  });
+
+  await page.getByLabel("Название турнира").fill("Тестовый турнир");
+  await reviewStep.click();
+  await expect(reviewStep).toHaveAttribute("aria-current", "step");
+  await expect(
+    page.getByRole("heading", { name: "Проверка", exact: true }),
+  ).toBeVisible();
+
+  await blindsStep.click();
+  await expect(blindsStep).toHaveAttribute("aria-current", "step");
+  await expect(
+    page.getByRole("heading", { name: "Блайнды", exact: true }),
+  ).toBeVisible();
+
+  const presetSelect = page.getByLabel("Готовая структура");
+  await presetSelect.selectOption("regular");
+  await expect(presetSelect).toHaveValue("regular");
+
+  await playersStep.click();
+  await expect(playersStep).toHaveAttribute("aria-current", "step");
+  await expect(page.getByLabel("Название турнира")).toHaveValue(
+    "Тестовый турнир",
+  );
+});
+
+test("показывает понятную разницу между автосохранением черновика и шаблоном", async ({
+  page,
+}) => {
+  await page.goto("/tournaments/new");
+
+  await expect(page.getByText("Черновик сохраняется автоматически")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "К списку турниров" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Сохранить и выйти" }),
+  ).toHaveCount(0);
+
+  const saveTemplate = page.getByRole("button", {
+    name: "Сохранить как шаблон",
+  });
+  await expect(saveTemplate).toBeVisible();
+  await saveTemplate.click();
+  await expect(page.getByRole("status")).toContainText(
+    "Шаблон настроек сохранён",
+  );
+});
+
+test("корректно склоняет количество игроков в мастере", async ({ page }) => {
+  await page.goto("/tournaments/new");
+
+  const addPlayer = async (name: string) => {
+    await page.getByLabel("Имя нового игрока").fill(name);
+    await page.getByRole("button", { name: "+ Добавить игрока" }).click();
+  };
+
+  await expect(page.getByText("0 игроков", { exact: true })).toHaveCount(2);
+  await addPlayer("Игрок 1");
+  await expect(page.getByText("1 игрок", { exact: true })).toHaveCount(2);
+  await addPlayer("Игрок 2");
+  await expect(page.getByText("2 игрока", { exact: true })).toHaveCount(2);
+  await addPlayer("Игрок 3");
+  await addPlayer("Игрок 4");
+  await addPlayer("Игрок 5");
+  await expect(page.getByText("5 игроков", { exact: true })).toHaveCount(2);
+});
+
+test("растягивает основные кнопки и выравнивает поля сетки на мобильных разрешениях", async ({
+  page,
+}) => {
+  for (const width of [320, 360, 375, 390, 430]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/tournaments/new");
+
+    const nextButton = page.getByRole("button", {
+      name: /Далее: Блайнды/,
+    });
+    const [mainBounds, nextBounds] = await Promise.all([
+      page.getByTestId("app-content-container").boundingBox(),
+      nextButton.boundingBox(),
+    ]);
+    if (!mainBounds || !nextBounds) {
+      throw new Error("Основная кнопка и контейнер мастера должны иметь размеры");
+    }
+    expect(nextBounds.width).toBeGreaterThanOrEqual(mainBounds.width - 2);
+
+    await nextButton.click();
+    await page.getByRole("button", { name: "Настроить сетку вручную" }).click();
+
+    const firstRow = page
+      .getByTestId("tournament-structure-row")
+      .filter({ has: page.getByRole("spinbutton", { name: "Большой блайнд, Уровень 1" }) });
+    const fieldLabels = [
+      "Большой блайнд, Уровень 1",
+      "Малый блайнд, Уровень 1",
+      "Анте, Уровень 1",
+      "Длительность, Уровень 1",
+    ];
+    const widths: number[] = [];
+    for (const label of fieldLabels) {
+      const field = firstRow.getByRole("spinbutton", { name: label, exact: true });
+      await expect(field).toBeVisible();
+      const bounds = await field.boundingBox();
+      if (!bounds) throw new Error(`Поле «${label}» должно иметь размеры`);
+      widths.push(bounds.width);
+    }
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+
+    const insertTrigger = page.getByTestId(
+      "tournament-structure-insert-trigger",
+    ).first();
+    await expect(insertTrigger).toBeVisible();
+    await expect(insertTrigger).toHaveCSS("cursor", "pointer");
+    const triggerBounds = await insertTrigger.boundingBox();
+    if (!triggerBounds) throw new Error("Кнопка добавления должна иметь размеры");
+    expect(triggerBounds.width).toBeGreaterThanOrEqual(32);
+    expect(triggerBounds.height).toBeGreaterThanOrEqual(32);
+    await insertTrigger.click();
+    await expect(
+      page.getByTestId("tournament-structure-insertion-menu"),
+    ).toBeVisible();
+  }
+});
