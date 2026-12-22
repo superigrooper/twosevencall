@@ -19,7 +19,9 @@ test("открывает подробное руководство по турн
   await expect(
     page.getByRole("heading", { name: "Пять этапов создания турнира" }),
   ).toBeVisible();
-  await expect(page.getByText("Список участников, таймер и состояние конкретного турнира в шаблон не входят.")).toBeVisible();
+  await expect(
+    page.getByText(/Список участников, таймер и состояние конкретного турнира в шаблон не входят/),
+  ).toBeVisible();
 });
 
 test("позволяет переходить между всеми этапами мастера без потери черновика", async ({
@@ -67,7 +69,9 @@ test("показывает понятную разницу между автос
 }) => {
   await page.goto("/tournaments/new");
 
-  await expect(page.getByText("Черновик сохраняется автоматически")).toBeVisible();
+  await expect(
+    page.getByText("Черновик сохраняется автоматически"),
+  ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "К списку турниров" }),
   ).toBeVisible();
@@ -93,15 +97,23 @@ test("корректно склоняет количество игроков в
     await page.getByRole("button", { name: "+ Добавить игрока" }).click();
   };
 
-  await expect(page.getByText("0 игроков", { exact: true })).toHaveCount(2);
+  await expect(
+    page.getByText("0 игроков", { exact: true }),
+  ).toHaveCount(2);
   await addPlayer("Игрок 1");
-  await expect(page.getByText("1 игрок", { exact: true })).toHaveCount(2);
+  await expect(
+    page.getByText("1 игрок", { exact: true }),
+  ).toHaveCount(2);
   await addPlayer("Игрок 2");
-  await expect(page.getByText("2 игрока", { exact: true })).toHaveCount(2);
+  await expect(
+    page.getByText("2 игрока", { exact: true }),
+  ).toHaveCount(2);
   await addPlayer("Игрок 3");
   await addPlayer("Игрок 4");
   await addPlayer("Игрок 5");
-  await expect(page.getByText("5 игроков", { exact: true })).toHaveCount(2);
+  await expect(
+    page.getByText("5 игроков", { exact: true }),
+  ).toHaveCount(2);
 });
 
 test("растягивает основные кнопки и выравнивает поля сетки на мобильных разрешениях", async ({
@@ -109,6 +121,23 @@ test("растягивает основные кнопки и выравнива
 }) => {
   for (const width of [320, 360, 375, 390, 430]) {
     await page.setViewportSize({ width, height: 900 });
+    await page.goto("/tournaments");
+
+    const tournamentsMain = page.getByTestId("app-content-container");
+    const createTournamentButton = page.getByRole("link", {
+      name: "Создать турнир",
+    });
+    const [tournamentsBounds, createBounds] = await Promise.all([
+      tournamentsMain.boundingBox(),
+      createTournamentButton.boundingBox(),
+    ]);
+    if (!tournamentsBounds || !createBounds) {
+      throw new Error("Кнопка создания турнира должна иметь размеры");
+    }
+    expect(createBounds.width).toBeGreaterThanOrEqual(
+      tournamentsBounds.width - 2,
+    );
+
     await page.goto("/tournaments/new");
 
     const nextButton = page.getByRole("button", {
@@ -123,12 +152,22 @@ test("растягивает основные кнопки и выравнива
     }
     expect(nextBounds.width).toBeGreaterThanOrEqual(mainBounds.width - 2);
 
+    const addPlayerButton = page.getByRole("button", {
+      name: "+ Добавить игрока",
+    });
+    const saveTemplateButton = page.getByRole("button", {
+      name: "Сохранить как шаблон",
+    });
+    for (const button of [addPlayerButton, saveTemplateButton]) {
+      const bounds = await button.boundingBox();
+      if (!bounds) throw new Error("Кнопка мастера должна иметь размеры");
+      expect(bounds.width).toBeGreaterThanOrEqual(mainBounds.width - 2);
+    }
+
     await nextButton.click();
     await page.getByRole("button", { name: "Настроить сетку вручную" }).click();
 
-    const firstRow = page
-      .getByTestId("tournament-structure-row")
-      .filter({ has: page.getByRole("spinbutton", { name: "Большой блайнд, Уровень 1" }) });
+    const firstRow = page.getByTestId("tournament-structure-row").first();
     const fieldLabels = [
       "Большой блайнд, Уровень 1",
       "Малый блайнд, Уровень 1",
@@ -137,7 +176,10 @@ test("растягивает основные кнопки и выравнива
     ];
     const widths: number[] = [];
     for (const label of fieldLabels) {
-      const field = firstRow.getByRole("spinbutton", { name: label, exact: true });
+      const field = firstRow.getByRole("spinbutton", {
+        name: label,
+        exact: true,
+      });
       await expect(field).toBeVisible();
       const bounds = await field.boundingBox();
       if (!bounds) throw new Error(`Поле «${label}» должно иметь размеры`);
@@ -151,7 +193,9 @@ test("растягивает основные кнопки и выравнива
     await expect(insertTrigger).toBeVisible();
     await expect(insertTrigger).toHaveCSS("cursor", "pointer");
     const triggerBounds = await insertTrigger.boundingBox();
-    if (!triggerBounds) throw new Error("Кнопка добавления должна иметь размеры");
+    if (!triggerBounds) {
+      throw new Error("Кнопка добавления должна иметь размеры");
+    }
     expect(triggerBounds.width).toBeGreaterThanOrEqual(32);
     expect(triggerBounds.height).toBeGreaterThanOrEqual(32);
     await insertTrigger.click();
