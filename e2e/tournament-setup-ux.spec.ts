@@ -20,7 +20,9 @@ test("открывает подробное руководство по турн
     page.getByRole("heading", { name: "Пять этапов создания турнира" }),
   ).toBeVisible();
   await expect(
-    page.getByText(/Список участников, таймер и состояние конкретного турнира в шаблон не входят/),
+    page.getByText(
+      /Список участников, таймер и состояние конкретного турнира в шаблон не входят/,
+    ),
   ).toBeVisible();
 });
 
@@ -97,23 +99,15 @@ test("корректно склоняет количество игроков в
     await page.getByRole("button", { name: "+ Добавить игрока" }).click();
   };
 
-  await expect(
-    page.getByText("0 игроков", { exact: true }),
-  ).toHaveCount(2);
+  await expect(page.getByText("0 игроков", { exact: true })).toHaveCount(2);
   await addPlayer("Игрок 1");
-  await expect(
-    page.getByText("1 игрок", { exact: true }),
-  ).toHaveCount(2);
+  await expect(page.getByText("1 игрок", { exact: true })).toHaveCount(2);
   await addPlayer("Игрок 2");
-  await expect(
-    page.getByText("2 игрока", { exact: true }),
-  ).toHaveCount(2);
+  await expect(page.getByText("2 игрока", { exact: true })).toHaveCount(2);
   await addPlayer("Игрок 3");
   await addPlayer("Игрок 4");
   await addPlayer("Игрок 5");
-  await expect(
-    page.getByText("5 игроков", { exact: true }),
-  ).toHaveCount(2);
+  await expect(page.getByText("5 игроков", { exact: true })).toHaveCount(2);
 });
 
 test("растягивает основные кнопки и выравнивает поля сетки на мобильных разрешениях", async ({
@@ -189,9 +183,9 @@ test("растягивает основные кнопки и выравнива
     }
     expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
 
-    const insertTrigger = page.getByTestId(
-      "tournament-structure-insert-trigger",
-    ).first();
+    const insertTrigger = page
+      .getByTestId("tournament-structure-insert-trigger")
+      .first();
     await expect(insertTrigger).toBeVisible();
     await expect(insertTrigger).toHaveCSS("cursor", "pointer");
     const triggerBounds = await insertTrigger.boundingBox();
