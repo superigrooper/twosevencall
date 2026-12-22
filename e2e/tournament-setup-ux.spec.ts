@@ -288,7 +288,9 @@ test("выравнивает поле и кнопку добавления иг�
     ]);
 
     if (!inputBounds || !buttonBounds || !formBounds) {
-      throw new Error("Поле, кнопка и форма добавления игрока должны иметь размеры");
+      throw new Error(
+        "Поле, кнопка и форма добавления игрока должны иметь размеры",
+      );
     }
 
     expect(Math.abs(inputBounds.y - buttonBounds.y)).toBeLessThanOrEqual(1);
