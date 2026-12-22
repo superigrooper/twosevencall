@@ -70,7 +70,8 @@ export default function TournamentStructureEditor({
   >(null);
   const [presetName, setPresetName] = useState("");
   const [savedPresetName, setSavedPresetName] = useState("");
-  const [isRecalculationDialogOpen, setIsRecalculationDialogOpen] = useState(false);
+  const [isRecalculationDialogOpen, setIsRecalculationDialogOpen] =
+    useState(false);
   const [structureFileMessage, setStructureFileMessage] = useState<{
     kind: "info" | "success" | "error";
     text: string;
