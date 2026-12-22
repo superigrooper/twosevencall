@@ -33,6 +33,7 @@ import { useTournamentStore } from "@/store/useTournamentStore";
 import type { TournamentConfig, TournamentRow } from "@/types/poker";
 import { DEFAULT_BLIND_GENERATION_RULE } from "@/types/poker";
 import type { PayoutProfileId, TournamentSettings } from "@/types/tournament";
+import formatPlayerCount from "@/utils/formatPlayerCount";
 import generateBlindsGrid from "@/utils/generateBlindsGrid";
 import getThemeClass from "@/utils/getThemeClass";
 import {
@@ -128,6 +129,7 @@ export default function NewTournamentPage() {
   const draftInitializedRef = useRef(false);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [activeStep, setActiveStep] = useState(0);
+  const [selectedBlindPresetId, setSelectedBlindPresetId] = useState("");
   const [newPlayerName, setNewPlayerName] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const [feedback, setFeedback] = useState("");
@@ -638,14 +640,13 @@ export default function NewTournamentPage() {
               type="button"
               key={step.title}
               onClick={() => {
-                if (index <= activeStep) {
-                  setErrors([]);
-                  setActiveStep(index);
-                }
+                setErrors([]);
+                setActiveStep(index);
               }}
-              disabled={index > activeStep}
+              aria-label={`Перейти к этапу ${index + 1}: ${step.title}`}
+              title={`Перейти к этапу «${step.title}»`}
               aria-current={index === activeStep ? "step" : undefined}
-              className={`flex min-h-11 min-w-0 flex-col items-center justify-center rounded-lg border px-1.5 py-2 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] sm:items-start sm:px-3 sm:text-left ${index === activeStep ? "border-[var(--ru-color-accent)] bg-[var(--ru-color-accent)]/10 text-[var(--ru-color-accent)]" : index < activeStep ? "border-[var(--ru-color-success)]/40 bg-[var(--ru-color-success)]/10 text-[var(--ru-color-success)]" : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] text-[var(--ru-color-text-subtle)]"}`}
+              className={`flex min-h-11 min-w-0 cursor-pointer flex-col items-center justify-center rounded-lg border px-1.5 py-2 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] sm:items-start sm:px-3 sm:text-left ${index === activeStep ? "border-[var(--ru-color-accent)] bg-[var(--ru-color-accent)]/10 text-[var(--ru-color-accent)]" : index < activeStep ? "border-[var(--ru-color-success)]/40 bg-[var(--ru-color-success)]/10 text-[var(--ru-color-success)]" : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] text-[var(--ru-color-text-subtle)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-accent)]"}`}
             >
               <span className="block text-xs font-black sm:text-xs">
                 {index + 1}
@@ -674,7 +675,7 @@ export default function NewTournamentPage() {
             </p>
           </div>
           <span className="inline-flex min-h-9 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-xs font-medium text-[var(--ru-color-text-muted)] sm:shrink-0">
-            {players.length} игроков
+            {formatPlayerCount(players.length)}
           </span>
         </div>
 
@@ -747,7 +748,7 @@ export default function NewTournamentPage() {
                   </p>
                 </div>
                 <span className="rounded-lg bg-[var(--ru-color-surface-muted)] px-2.5 py-1.5 text-xs font-bold text-[var(--ru-color-text-muted)]">
-                  {players.length} игроков
+                  {formatPlayerCount(players.length)}
                 </span>
               </div>
               <form
@@ -767,7 +768,7 @@ export default function NewTournamentPage() {
                 <button
                   type="submit"
                   disabled={!newPlayerName.trim()}
-                  className="min-h-11 rounded-xl bg-[var(--ru-color-accent)] px-4 py-2.5 text-sm font-bold text-[var(--ru-color-on-accent)] hover:bg-[var(--ru-color-accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
+                  className="min-h-11 w-full rounded-xl bg-[var(--ru-color-accent)] px-4 py-2.5 text-sm font-bold text-[var(--ru-color-on-accent)] hover:bg-[var(--ru-color-accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
                 >
                   + Добавить игрока
                 </button>
@@ -1076,9 +1077,10 @@ export default function NewTournamentPage() {
                 <span className={labelClass}>Готовая структура</span>
                 <select
                   className={fieldClass}
-                  value=""
+                  value={selectedBlindPresetId}
                   onChange={(event) => {
                     const value = event.target.value;
+                    setSelectedBlindPresetId(value);
                     if (value.startsWith("custom:")) {
                       chooseCustomStructure(value.slice(7));
                     } else if (value) {
@@ -1935,8 +1937,8 @@ export default function NewTournamentPage() {
           </div>
         )}
 
-        <footer className="flex flex-col-reverse justify-between gap-2 border-t border-[var(--ru-color-border)] pt-4 sm:flex-row">
-          <div className="flex flex-wrap gap-2">
+        <footer className="flex flex-col-reverse justify-between gap-3 border-t border-[var(--ru-color-border)] pt-4 sm:flex-row sm:items-center">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             {activeStep > 0 ? (
               <button
                 type="button"
@@ -1944,39 +1946,32 @@ export default function NewTournamentPage() {
                   setErrors([]);
                   setActiveStep((current) => Math.max(0, current - 1));
                 }}
-                className="min-h-11 rounded-xl border border-[var(--ru-color-border)] px-4 py-2.5 text-sm font-bold text-[var(--ru-color-text-muted)] hover:border-[var(--ru-color-accent)]"
+                className="min-h-11 w-full rounded-xl border border-[var(--ru-color-border)] px-4 py-2.5 text-sm font-bold text-[var(--ru-color-text-muted)] hover:border-[var(--ru-color-accent)] sm:w-auto"
               >
                 ← Назад
               </button>
-            ) : (
-              <Link
-                href="/tournaments"
-                className="rounded-xl border border-[var(--ru-color-border)] px-4 py-2.5 text-sm font-bold text-[var(--ru-color-text-muted)] hover:border-[var(--ru-color-accent)]"
-              >
-                Сохранить и выйти
-              </Link>
-            )}
+            ) : null}
             <button
               type="button"
               onClick={() => {
                 const templateId = saveTemplate(session.id, session.name);
                 setFeedback(
                   templateId
-                    ? "Шаблон настроек сохранён."
+                    ? "Шаблон настроек сохранён. В него входят настройки, но не список игроков."
                     : "Не удалось сохранить шаблон.",
                 );
                 setErrors([]);
               }}
-              className="min-h-11 rounded-xl border border-[var(--ru-color-border)] px-4 py-2.5 text-sm font-bold text-[var(--ru-color-text-muted)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
+              className="min-h-11 w-full rounded-xl border border-[var(--ru-color-border)] px-4 py-2.5 text-sm font-bold text-[var(--ru-color-text-muted)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] sm:w-auto"
             >
-              Сохранить шаблон
+              Сохранить как шаблон
             </button>
           </div>
           {activeStep < steps.length - 1 ? (
             <button
               type="button"
               onClick={goNext}
-              className="min-h-11 rounded-lg bg-[var(--ru-color-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--ru-color-on-accent)] transition-colors hover:bg-[var(--ru-color-accent-hover)]"
+              className="min-h-11 w-full rounded-lg bg-[var(--ru-color-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--ru-color-on-accent)] transition-colors hover:bg-[var(--ru-color-accent-hover)] sm:w-auto"
             >
               Далее: {steps[activeStep + 1]?.title} →
             </button>
@@ -1985,7 +1980,7 @@ export default function NewTournamentPage() {
               type="button"
               onClick={handleStart}
               disabled={validationErrors.length > 0}
-              className="min-h-11 rounded-xl bg-[var(--ru-color-accent)] px-6 py-2.5 text-sm font-bold text-white hover:bg-[var(--ru-color-accent-hover)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
+              className="min-h-11 w-full rounded-xl bg-[var(--ru-color-accent)] px-6 py-2.5 text-sm font-bold text-white hover:bg-[var(--ru-color-accent-hover)] disabled:cursor-not-allowed sm:w-auto disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
             >
               Начать турнир
             </button>
