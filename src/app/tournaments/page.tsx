@@ -104,10 +104,16 @@ export default function TournamentsPage() {
             <p className="mt-2 max-w-2xl text-sm text-[var(--ru-color-text-muted)]">
               Черновики, текущие турниры, результаты и сохранённые настройки.
             </p>
+            <Link
+              href="/guide#tournament-manager"
+              className="mt-2 inline-flex min-h-9 items-center text-sm font-semibold text-[var(--ru-color-accent)] transition-colors hover:underline"
+            >
+              Руководство по турнирному менеджеру →
+            </Link>
           </div>
           <Link
             href="/tournaments/new"
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-[var(--ru-color-accent)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--ru-color-accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] navy:text-[#111827]"
+            className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-lg bg-[var(--ru-color-accent)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--ru-color-accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] navy:text-[#111827] sm:w-auto"
           >
             Создать турнир
           </Link>

@@ -83,12 +83,12 @@ export default function ValidatedNumberInput({
   };
 
   return (
-    <div className="inline-flex items-stretch">
+    <div className="flex w-full min-w-0 items-stretch">
       <button
         type="button"
         disabled={disabled || value <= min}
         onClick={() => changeByButton(-1)}
-        className="rounded-l-md border border-r-0 border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-2 text-sm font-bold text-[var(--ru-color-text-muted)] transition-colors hover:bg-[var(--ru-color-surface)] hover:text-[var(--ru-color-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] disabled:cursor-not-allowed disabled:opacity-40"
+        className="shrink-0 rounded-l-md border border-r-0 border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-2 text-sm font-bold text-[var(--ru-color-text-muted)] transition-colors hover:bg-[var(--ru-color-surface)] hover:text-[var(--ru-color-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] disabled:cursor-not-allowed disabled:opacity-40"
         aria-label={
           controlLabel
             ? `Уменьшить значение поля ${controlLabel}`
@@ -113,13 +113,13 @@ export default function ValidatedNumberInput({
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
         }}
-        className={`${className ?? ""} [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none rounded-none`}
+        className={`${className ?? ""} min-w-0 flex-1 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none rounded-none`}
       />
       <button
         type="button"
         disabled={disabled || (max !== undefined && value >= max)}
         onClick={() => changeByButton(1)}
-        className="rounded-r-md border border-l-0 border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-2 text-sm font-bold text-[var(--ru-color-text-muted)] transition-colors hover:bg-[var(--ru-color-surface)] hover:text-[var(--ru-color-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] disabled:cursor-not-allowed disabled:opacity-40"
+        className="shrink-0 rounded-r-md border border-l-0 border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-2 text-sm font-bold text-[var(--ru-color-text-muted)] transition-colors hover:bg-[var(--ru-color-surface)] hover:text-[var(--ru-color-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] disabled:cursor-not-allowed disabled:opacity-40"
         aria-label={
           controlLabel
             ? `Увеличить значение поля ${controlLabel}`

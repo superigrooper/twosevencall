@@ -104,7 +104,7 @@ test.describe("Клавиатурное управление сеткой тур
     const rows = page.getByTestId("tournament-structure-row");
     const initialCount = await rows.count();
     const openInsertionMenu = page.getByRole("button", {
-      name: "Открыть меню добавления строк перед первым блоком",
+      name: "+ Добавить уровень или перерыв перед первым блоком",
       exact: true,
     });
 
