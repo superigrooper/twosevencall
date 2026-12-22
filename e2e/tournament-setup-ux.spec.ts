@@ -33,13 +33,13 @@ test("позволяет переходить между всеми этапам
 
   const progress = page.getByTestId("tournament-setup-progress");
   const playersStep = progress.getByRole("button", {
-    name: "1 Игроки. Перейти к этапу",
+    name: "1 Игроки",
   });
   const blindsStep = progress.getByRole("button", {
-    name: "2 Блайнды. Перейти к этапу",
+    name: "2 Блайнды",
   });
   const reviewStep = progress.getByRole("button", {
-    name: "5 Проверка. Перейти к этапу",
+    name: "5 Проверка",
   });
 
   await page.getByLabel("Название турнира").fill("Тестовый турнир");
