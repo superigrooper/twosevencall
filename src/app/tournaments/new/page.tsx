@@ -205,6 +205,12 @@ export default function NewTournamentPage() {
     }
   }, [hasLoadedSavedPlayerLists, savedPlayerLists]);
 
+  useEffect(() => {
+    if (!feedback) return;
+    const timeoutId = window.setTimeout(() => setFeedback(""), 3500);
+    return () => window.clearTimeout(timeoutId);
+  }, [feedback]);
+
   const updateSettings = useCallback(
     (updater: (current: TournamentSettings) => TournamentSettings) => {
       if (!draftId) return;
@@ -1236,15 +1242,28 @@ export default function NewTournamentPage() {
                   {settings.blindStructure.rows.length} строк
                 </span>
               </div>
-              <div className="max-h-80 min-w-0 max-w-full overflow-x-auto overflow-y-auto">
-                <table className="w-full min-w-[360px] text-left text-xs">
+              <div
+                data-testid="tournament-structure-preview-scroll"
+                className="max-h-80 min-w-0 max-w-full overflow-y-auto"
+              >
+                <table
+                  data-testid="tournament-structure-preview-table"
+                  className="w-full min-w-0 table-fixed text-left text-[11px] sm:text-xs"
+                >
+                  <colgroup>
+                    <col className="w-[33%]" />
+                    <col className="w-[17%]" />
+                    <col className="w-[17%]" />
+                    <col className="w-[17%]" />
+                    <col className="w-[16%]" />
+                  </colgroup>
                   <thead className="sticky top-0 bg-[var(--ru-color-surface)] text-[var(--ru-color-text-muted)]">
                     <tr>
-                      <th className="px-3 py-2">Уровень</th>
-                      <th className="px-3 py-2">SB</th>
-                      <th className="px-3 py-2">BB</th>
-                      <th className="px-3 py-2">Анте</th>
-                      <th className="px-3 py-2 text-right">Мин.</th>
+                      <th className="whitespace-nowrap px-1.5 py-2 sm:px-3">Уровень</th>
+                      <th className="whitespace-nowrap px-1 py-2 sm:px-3">SB</th>
+                      <th className="whitespace-nowrap px-1 py-2 sm:px-3">BB</th>
+                      <th className="whitespace-nowrap px-1 py-2 sm:px-3">Анте</th>
+                      <th className="whitespace-nowrap px-1 py-2 text-right sm:px-3">Мин.</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--ru-color-border)]">
@@ -1259,13 +1278,13 @@ export default function NewTournamentPage() {
                               : ""
                           }
                         >
-                          <td className="px-3 py-2 font-semibold text-[var(--ru-color-text)]">
+                          <td className="overflow-hidden text-ellipsis whitespace-nowrap px-1.5 py-2 font-semibold text-[var(--ru-color-text)] sm:px-3">
                             {row.labelText}
                           </td>
-                          <td className="px-3 py-2">{row.sb}</td>
-                          <td className="px-3 py-2">{row.bb}</td>
-                          <td className="px-3 py-2">{row.ante}</td>
-                          <td className="px-3 py-2 text-right">
+                          <td className="overflow-hidden text-ellipsis whitespace-nowrap px-1 py-2 tabular-nums sm:px-3">{row.sb}</td>
+                          <td className="overflow-hidden text-ellipsis whitespace-nowrap px-1 py-2 tabular-nums sm:px-3">{row.bb}</td>
+                          <td className="overflow-hidden text-ellipsis whitespace-nowrap px-1 py-2 tabular-nums sm:px-3">{row.ante}</td>
+                          <td className="overflow-hidden text-ellipsis whitespace-nowrap px-1 py-2 text-right tabular-nums sm:px-3">
                             {row.duration}
                           </td>
                         </tr>
@@ -1919,20 +1938,16 @@ export default function NewTournamentPage() {
           </section>
         )}
 
-        {(errors.length > 0 || feedback) && (
+        {errors.length > 0 && (
           <div
-            role={errors.length > 0 ? "alert" : "status"}
-            className={`rounded-xl border p-3 text-sm ${errors.length > 0 ? "border-[var(--ru-color-danger)]/40 bg-[var(--ru-color-surface-muted)] text-[var(--ru-color-danger)] " : "border-[var(--ru-color-accent)]/40 bg-[var(--ru-color-surface-muted)] text-[var(--ru-color-accent)] "}`}
+            role="alert"
+            className="rounded-xl border border-[var(--ru-color-danger)]/40 bg-[var(--ru-color-surface-muted)] p-3 text-sm text-[var(--ru-color-danger)]"
           >
-            {errors.length > 0 ? (
-              <ul className="list-disc space-y-1 pl-5">
-                {errors.map((error) => (
-                  <li key={error}>{error}</li>
-                ))}
-              </ul>
-            ) : (
-              feedback
-            )}
+            <ul className="list-disc space-y-1 pl-5">
+              {errors.map((error) => (
+                <li key={error}>{error}</li>
+              ))}
+            </ul>
           </div>
         )}
 
@@ -1950,21 +1965,31 @@ export default function NewTournamentPage() {
                 ← Назад
               </button>
             ) : null}
-            <button
-              type="button"
-              onClick={() => {
-                const templateId = saveTemplate(session.id, session.name);
-                setFeedback(
-                  templateId
-                    ? "Шаблон настроек сохранён. В него входят настройки, но не список игроков."
-                    : "Не удалось сохранить шаблон.",
-                );
-                setErrors([]);
-              }}
-              className="min-h-11 w-full rounded-xl border border-[var(--ru-color-border)] px-4 py-2.5 text-sm font-bold text-[var(--ru-color-text-muted)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] sm:w-auto"
-            >
-              Сохранить как шаблон
-            </button>
+            <div className="flex w-full flex-col gap-1 sm:w-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  const templateId = saveTemplate(session.id, session.name);
+                  setFeedback(
+                    templateId ? "Шаблон сохранён." : "Не удалось сохранить шаблон.",
+                  );
+                  setErrors([]);
+                }}
+                className="min-h-11 w-full rounded-xl border border-[var(--ru-color-border)] px-4 py-2.5 text-sm font-bold text-[var(--ru-color-text-muted)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] sm:w-auto"
+              >
+                Сохранить как шаблон
+              </button>
+              {feedback && (
+                <output
+                  data-testid="template-save-feedback"
+                  role="status"
+                  aria-live="polite"
+                  className={`text-xs font-medium ${feedback.startsWith("Не удалось") ? "text-[var(--ru-color-danger)]" : "text-[var(--ru-color-success)]"}`}
+                >
+                  {feedback}
+                </output>
+              )}
+            </div>
             <p className="max-w-xs px-1 text-[11px] leading-relaxed text-[var(--ru-color-text-subtle)] sm:self-center">
               Шаблон сохраняет настройки турнира, но не список игроков.
             </p>

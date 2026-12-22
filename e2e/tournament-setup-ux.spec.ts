@@ -86,9 +86,9 @@ test("показывает понятную разницу между автос
   });
   await expect(saveTemplate).toBeVisible();
   await saveTemplate.click();
-  await expect(page.getByRole("status")).toContainText(
-    "Шаблон настроек сохранён",
-  );
+  const feedback = page.getByTestId("template-save-feedback");
+  await expect(feedback).toContainText("Шаблон сохранён");
+  await expect(feedback).toHaveCount(0, { timeout: 5000 });
 });
 
 test("корректно склоняет количество игроков в мастере", async ({ page }) => {
@@ -108,6 +108,43 @@ test("корректно склоняет количество игроков в
   await addPlayer("Игрок 4");
   await addPlayer("Игрок 5");
   await expect(page.getByText("5 игроков", { exact: true })).toHaveCount(2);
+});
+
+test("предпросмотр структуры помещается без горизонтальной прокрутки на узких экранах", async ({
+  page,
+}) => {
+  for (const width of [320, 360, 375, 390, 414, 430, 450]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/tournaments/new");
+    await page
+      .getByRole("button", { name: "5 Проверка. Перейти к этапу" })
+      .click();
+
+    const viewport = page.getByTestId("tournament-structure-preview-scroll");
+    const table = page.getByTestId("tournament-structure-preview-table");
+    await expect(table).toBeVisible();
+
+    const dimensions = await viewport.evaluate((element) => {
+      const tableElement = element.querySelector("table");
+      return {
+        clientWidth: element.clientWidth,
+        scrollWidth: element.scrollWidth,
+        tableWidth: tableElement?.getBoundingClientRect().width ?? 0,
+        documentClientWidth: document.documentElement.clientWidth,
+        documentScrollWidth: document.documentElement.scrollWidth,
+      };
+    });
+
+    expect(dimensions.scrollWidth).toBeLessThanOrEqual(
+      dimensions.clientWidth + 1,
+    );
+    expect(dimensions.tableWidth).toBeLessThanOrEqual(
+      dimensions.clientWidth + 1,
+    );
+    expect(dimensions.documentScrollWidth).toBeLessThanOrEqual(
+      dimensions.documentClientWidth + 1,
+    );
+  }
 });
 
 test("показывает подтверждение после пересчёта последующих блайндов", async ({
