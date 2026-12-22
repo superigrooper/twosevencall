@@ -2000,7 +2000,6 @@ export default function NewTournamentPage() {
               {feedback && (
                 <output
                   data-testid="template-save-feedback"
-                  role="status"
                   aria-live="polite"
                   className={`text-xs font-medium ${feedback.startsWith("Не удалось") ? "text-[var(--ru-color-danger)]" : "text-[var(--ru-color-success)]"}`}
                 >
