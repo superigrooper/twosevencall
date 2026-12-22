@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import AppDialog from "@/components/AppDialog";
 import DraftNumberInput from "@/components/DraftNumberInput";
 import ValidatedNumberInput from "@/components/ValidatedNumberInput";
 import { usePokerStore } from "@/store/usePokerStore";
@@ -69,6 +70,7 @@ export default function TournamentStructureEditor({
   >(null);
   const [presetName, setPresetName] = useState("");
   const [savedPresetName, setSavedPresetName] = useState("");
+  const [isRecalculationDialogOpen, setIsRecalculationDialogOpen] = useState(false);
   const [structureFileMessage, setStructureFileMessage] = useState<{
     kind: "info" | "success" | "error";
     text: string;
@@ -203,6 +205,11 @@ export default function TournamentStructureEditor({
         };
       });
     });
+  };
+
+  const handleRecalculateFollowingBlinds = (index: number) => {
+    recalculateFollowingBlinds(index);
+    setIsRecalculationDialogOpen(true);
   };
 
   const updateDraftRow = (index: number, fields: Partial<TournamentRow>) => {
@@ -461,7 +468,7 @@ export default function TournamentStructureEditor({
               ? "rotate-45 border-[var(--ru-color-accent)] bg-[var(--ru-color-accent)] text-[var(--ru-color-on-accent)]"
               : "border-[var(--ru-color-accent)]/40 bg-[var(--ru-color-surface)] text-[var(--ru-color-accent)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-accent)]/10"
           }`}
-          aria-label={`Добавить уровень или перерыв ${positionLabel}`}
+          aria-label={`+ Добавить уровень или перерыв ${positionLabel}`}
           aria-expanded={isOpen}
           aria-controls={isOpen ? menuId : undefined}
         >
@@ -832,7 +839,8 @@ export default function TournamentStructureEditor({
                             .slice(index + 1)
                             .some((nextRow) => !nextRow.isBreak)
                         }
-                        onClick={() => recalculateFollowingBlinds(index)}
+                        onClick={() => handleRecalculateFollowingBlinds(index)}
+                        data-testid="tournament-structure-recalculate"
                         aria-label={`Пересчитать ниже: последующие ББ, начиная с ${row.labelText}`}
                         title={
                           draftCustomBlindValues
@@ -986,6 +994,16 @@ export default function TournamentStructureEditor({
       >
         Сохранить сетку для турнира
       </button>
+      {isRecalculationDialogOpen && (
+        <AppDialog
+          title="Блайнды пересчитаны"
+          description="Значения больших блайндов для последующих уровней пересчитаны по выбранному правилу. Автоматические значения малого блайнда и анте обновлены, а вручную заданные значения сохранены."
+          confirmLabel="Понятно"
+          cancelLabel=""
+          onConfirm={() => setIsRecalculationDialogOpen(false)}
+          onCancel={() => setIsRecalculationDialogOpen(false)}
+        />
+      )}
     </section>
   );
 }

@@ -33,13 +33,13 @@ test("позволяет переходить между всеми этапам
 
   const progress = page.getByTestId("tournament-setup-progress");
   const playersStep = progress.getByRole("button", {
-    name: "Перейти к этапу 1: Игроки",
+    name: "1 Игроки. Перейти к этапу",
   });
   const blindsStep = progress.getByRole("button", {
-    name: "Перейти к этапу 2: Блайнды",
+    name: "2 Блайнды. Перейти к этапу",
   });
   const reviewStep = progress.getByRole("button", {
-    name: "Перейти к этапу 5: Проверка",
+    name: "5 Проверка. Перейти к этапу",
   });
 
   await page.getByLabel("Название турнира").fill("Тестовый турнир");
@@ -110,6 +110,28 @@ test("корректно склоняет количество игроков в
   await expect(page.getByText("5 игроков", { exact: true })).toHaveCount(2);
 });
 
+test("показывает подтверждение после пересчёта последующих блайндов", async ({
+  page,
+}) => {
+  await page.goto("/tournaments/new");
+  await page.getByRole("button", { name: /Далее: Блайнды/ }).click();
+  await page.getByRole("button", { name: "Настроить сетку вручную" }).click();
+
+  const recalculateButton = page
+    .getByTestId("tournament-structure-recalculate")
+    .first();
+  await expect(recalculateButton).toBeEnabled();
+  await recalculateButton.click();
+
+  const dialog = page.getByRole("dialog", { name: "Блайнды пересчитаны" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(
+    "Значения больших блайндов для последующих уровней пересчитаны",
+  );
+  await dialog.getByRole("button", { name: "Понятно" }).click();
+  await expect(dialog).toHaveCount(0);
+});
+
 test("растягивает основные кнопки и выравнивает поля сетки на мобильных разрешениях", async ({
   page,
 }) => {
@@ -155,9 +177,21 @@ test("растягивает основные кнопки и выравнива
       name: "Сохранить как шаблон",
     });
     for (const button of [addPlayerButton, saveTemplateButton]) {
-      const bounds = await button.boundingBox();
+      const [bounds, availableWidth] = await Promise.all([
+        button.boundingBox(),
+        button.evaluate((element) => {
+          const parent = element.parentElement;
+          if (!parent) return 0;
+          const styles = window.getComputedStyle(parent);
+          return (
+            parent.clientWidth -
+            Number.parseFloat(styles.paddingLeft) -
+            Number.parseFloat(styles.paddingRight)
+          );
+        }),
+      ]);
       if (!bounds) throw new Error("Кнопка мастера должна иметь размеры");
-      expect(bounds.width).toBeGreaterThanOrEqual(mainBounds.width - 2);
+      expect(bounds.width).toBeGreaterThanOrEqual(availableWidth - 2);
     }
 
     await nextButton.click();

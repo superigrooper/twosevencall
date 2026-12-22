@@ -119,7 +119,7 @@ test.describe("Базовая дизайн-система", () => {
         .click();
 
       const menuTrigger = page
-        .locator('button[aria-label^="Открыть меню добавления строк"]')
+        .getByTestId("tournament-structure-insert-trigger")
         .first();
       await menuTrigger.click();
 
