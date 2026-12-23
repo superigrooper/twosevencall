@@ -29,6 +29,7 @@ export const TOURNAMENT_TV_CREATE_RATE_LIMIT = 5;
 export const TOURNAMENT_TV_CLAIM_RATE_LIMIT = 20;
 export const TOURNAMENT_TV_REMOTE_CLAIM_RATE_LIMIT = 20;
 export const TOURNAMENT_TV_REMOTE_COMMAND_RATE_LIMIT = 60;
+export const TOURNAMENT_TV_VIEWER_READ_RATE_LIMIT = 100;
 export const TOURNAMENT_TV_HEARTBEAT_TIMEOUT_MS = 60_000;
 export const TOURNAMENT_TV_PUBLISHER_LEASE_HEADER =
   "x-tournament-tv-publisher-lease";
@@ -323,12 +324,9 @@ export async function readTournamentTvJsonBody(
   }
 }
 
-export async function isTournamentTvRateLimitAllowed(
+export function resolveTournamentTvRateLimitIdentity(
   request: NextRequest,
-  repository: TournamentTvRepository,
-  scope: TournamentTvRateLimitScope,
-  limit: number,
-): Promise<boolean> {
+): string {
   // Vercel overwrites these headers with the public client IP. Prefer
   // x-vercel-forwarded-for when an additional proxy may be in front of Vercel.
   const vercelIp = process.env.VERCEL
@@ -361,6 +359,17 @@ export async function isTournamentTvRateLimitAllowed(
       if (candidate && isIP(candidate)) identity = candidate;
     }
   }
+
+  return identity;
+}
+
+export async function isTournamentTvRateLimitAllowed(
+  request: NextRequest,
+  repository: TournamentTvRepository,
+  scope: TournamentTvRateLimitScope,
+  limit: number,
+): Promise<boolean> {
+  const identity = resolveTournamentTvRateLimitIdentity(request);
   const bucketHash = createTournamentTvRateLimitBucketHash(scope, identity);
 
   return repository.consumeRateLimit(bucketHash, limit);
