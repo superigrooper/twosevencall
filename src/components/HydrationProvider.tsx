@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import StorageRecoveryNotice from "@/components/StorageRecoveryNotice";
+import { useHorseStore } from "@/store/useHorseStore";
 import { usePokerStore } from "@/store/usePokerStore";
 import { useTournamentStore } from "@/store/useTournamentStore";
 import type { Theme } from "@/types/poker";
@@ -155,6 +157,52 @@ export function HydrationProvider({ children }: { children: React.ReactNode }) {
     void hydrate();
   }, [hasHydrated]);
 
+  // Перекрёстная синхронизация локальных stores между вкладками.
+  // Сравнение перед записью в storage helper дополнительно блокирует stale write.
+  useEffect(() => {
+    let syncQueue = Promise.resolve();
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.storageArea && event.storageArea !== window.localStorage) {
+        return;
+      }
+
+      if (
+        event.key !== "poker-timer" &&
+        event.key !== "raise-up-tournaments" &&
+        event.key !== "horse-mode"
+      ) {
+        return;
+      }
+
+      syncQueue = syncQueue.then(async () => {
+        try {
+          if (event.key === "poker-timer") {
+            await usePokerStore.persist.rehydrate();
+            const theme = usePokerStore.getState().theme;
+            document.documentElement.classList.remove("dark", "navy", "light");
+            document.documentElement.classList.add(theme);
+          } else if (event.key === "raise-up-tournaments") {
+            await useTournamentStore.persist.rehydrate();
+          } else if (
+            event.key === "horse-mode" &&
+            useHorseStore.getState()._hasHydrated
+          ) {
+            await useHorseStore.persist.rehydrate();
+          }
+        } catch (error) {
+          console.error(
+            "[HydrationProvider] Не удалось синхронизировать данные из другой вкладки.",
+            error,
+          );
+        }
+      });
+    };
+
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, []);
+
   // Подписка на изменение системной темы во время сессии
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -175,5 +223,10 @@ export function HydrationProvider({ children }: { children: React.ReactNode }) {
     return () => mediaQuery.removeEventListener("change", handleChange);
   }, []);
 
-  return <>{children}</>;
+  return (
+    <>
+      <StorageRecoveryNotice />
+      {children}
+    </>
+  );
 }

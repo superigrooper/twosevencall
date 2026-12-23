@@ -12,7 +12,7 @@ import {
   remoteControlBusyResponse,
   requestHasSameOrigin,
   setTournamentTvCookie,
-  TOURNAMENT_TV_CLAIM_RATE_LIMIT,
+  TOURNAMENT_TV_REMOTE_CLAIM_RATE_LIMIT,
   tournamentTvError,
   tournamentTvJson,
   unauthorizedResponse,
@@ -41,8 +41,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const allowed = await isTournamentTvRateLimitAllowed(
       request,
       repository,
-      "remote",
-      TOURNAMENT_TV_CLAIM_RATE_LIMIT,
+      "remote-claim",
+      TOURNAMENT_TV_REMOTE_CLAIM_RATE_LIMIT,
     );
     if (!allowed) return rateLimitExceededResponse();
 
