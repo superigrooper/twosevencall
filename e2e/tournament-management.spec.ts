@@ -1492,5 +1492,4 @@ test.describe("Экран запущенного турнира", () => {
     await expect(findResult("Анна")).toContainText("2 место");
     await expect(findResult("Борис")).toContainText("4 место");
   });
-
 });
