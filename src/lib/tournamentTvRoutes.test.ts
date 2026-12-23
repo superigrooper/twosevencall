@@ -323,7 +323,6 @@ describe("Tournament TV HTTP routes", () => {
     expect(busy.headers.get("retry-after")).toBe("45");
   });
 
-
   it("uses independent rate-limit buckets for remote claims and remote commands", async () => {
     const clientIp = "203.0.113.8";
     const claimResponse = await claimRemoteControl(
