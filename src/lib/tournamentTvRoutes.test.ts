@@ -22,7 +22,9 @@ import {
   logTournamentTvRouteError,
   requestHasSameOrigin,
   TOURNAMENT_TV_REMOTE_CLAIM_RATE_LIMIT,
+  TOURNAMENT_TV_REMOTE_COMMAND_QUEUE_READ_RATE_LIMIT,
   TOURNAMENT_TV_REMOTE_COMMAND_RATE_LIMIT,
+  TOURNAMENT_TV_REMOTE_COMMAND_STATUS_READ_RATE_LIMIT,
   TOURNAMENT_TV_VIEWER_READ_RATE_LIMIT,
 } from "@/lib/tournamentTvHttp";
 import {
@@ -488,11 +490,50 @@ describe("Tournament TV HTTP routes", () => {
       STREAM_ID,
       hashTournamentTvCapabilityToken(OWNER_TOKEN),
       hashTournamentTvCapabilityToken(LEASE_TOKEN),
+      {
+        bucketHash: createTournamentTvRateLimitBucketHash(
+          "remote-command-queue-read",
+          `${STREAM_ID}:${hashTournamentTvCapabilityToken(LEASE_TOKEN)}`,
+        ),
+        limit: TOURNAMENT_TV_REMOTE_COMMAND_QUEUE_READ_RATE_LIMIT,
+      },
     );
     await expect(response.json()).resolves.toMatchObject({
       commands: [{ commandId: REMOTE_COMMAND_ID }],
       remoteConnected: true,
     });
+  });
+
+  it("returns 429 when the publisher exceeds the remote command queue read budget", async () => {
+    repository.getPendingRemoteCommands.mockResolvedValueOnce({
+      status: "rate-limited",
+    });
+
+    const response = await getPendingRemoteCommands(
+      makeRequest(
+        "GET",
+        `${STREAM_PATH}/${STREAM_ID}/remote/commands`,
+        undefined,
+        ownerHeaders(LEASE_TOKEN),
+      ),
+      context,
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("60");
+    expect(repository.getPendingRemoteCommands).toHaveBeenCalledWith(
+      STREAM_ID,
+      hashTournamentTvCapabilityToken(OWNER_TOKEN),
+      hashTournamentTvCapabilityToken(LEASE_TOKEN),
+      {
+        bucketHash: createTournamentTvRateLimitBucketHash(
+          "remote-command-queue-read",
+          `${STREAM_ID}:${hashTournamentTvCapabilityToken(LEASE_TOKEN)}`,
+        ),
+        limit: TOURNAMENT_TV_REMOTE_COMMAND_QUEUE_READ_RATE_LIMIT,
+      },
+    );
+    expect(repository.consumeRateLimit).not.toHaveBeenCalled();
   });
 
   it("returns a command status to the remote phone and accepts owner acknowledgement", async () => {
@@ -510,6 +551,13 @@ describe("Tournament TV HTTP routes", () => {
       STREAM_ID,
       hashTournamentTvCapabilityToken(REMOTE_SESSION_TOKEN),
       REMOTE_COMMAND_ID,
+      {
+        bucketHash: createTournamentTvRateLimitBucketHash(
+          "remote-command-status-read",
+          `${STREAM_ID}:${hashTournamentTvCapabilityToken(REMOTE_SESSION_TOKEN)}`,
+        ),
+        limit: TOURNAMENT_TV_REMOTE_COMMAND_STATUS_READ_RATE_LIMIT,
+      },
     );
 
     const ackResponse = await acknowledgeRemoteCommand(
@@ -531,6 +579,38 @@ describe("Tournament TV HTTP routes", () => {
       null,
       expect.any(Number),
     );
+  });
+
+  it("returns 429 when the remote phone exceeds the command status read budget", async () => {
+    repository.getRemoteCommandStatus.mockResolvedValueOnce({
+      status: "rate-limited",
+    });
+
+    const response = await getRemoteCommandStatus(
+      makeRequest(
+        "GET",
+        `${STREAM_PATH}/${STREAM_ID}/remote/commands/${REMOTE_COMMAND_ID}`,
+        undefined,
+        remoteHeaders(),
+      ),
+      remoteCommandContext,
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("60");
+    expect(repository.getRemoteCommandStatus).toHaveBeenCalledWith(
+      STREAM_ID,
+      hashTournamentTvCapabilityToken(REMOTE_SESSION_TOKEN),
+      REMOTE_COMMAND_ID,
+      {
+        bucketHash: createTournamentTvRateLimitBucketHash(
+          "remote-command-status-read",
+          `${STREAM_ID}:${hashTournamentTvCapabilityToken(REMOTE_SESSION_TOKEN)}`,
+        ),
+        limit: TOURNAMENT_TV_REMOTE_COMMAND_STATUS_READ_RATE_LIMIT,
+      },
+    );
+    expect(repository.consumeRateLimit).not.toHaveBeenCalled();
   });
 
   it("renews only the active remote controller lease", async () => {

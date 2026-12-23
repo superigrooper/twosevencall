@@ -5,12 +5,15 @@ import {
   invalidStreamIdResponse,
   isValidTournamentTvStreamId,
   logTournamentTvRouteError,
+  rateLimitExceededResponse,
+  TOURNAMENT_TV_REMOTE_COMMAND_STATUS_READ_RATE_LIMIT,
   tournamentTvError,
   tournamentTvJson,
   unauthorizedResponse,
   unavailableStreamResponse,
 } from "@/lib/tournamentTvHttp";
 import { tournamentTvRemoteCommandIdSchema } from "@/lib/tournamentTvRemote";
+import { createTournamentTvRateLimitBucketHash } from "@/lib/tournamentTvSecurity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,8 +42,16 @@ export async function GET(request: NextRequest, context: RouteContext) {
       id,
       remoteSessionTokenHash,
       commandId,
+      {
+        bucketHash: createTournamentTvRateLimitBucketHash(
+          "remote-command-status-read",
+          `${id}:${remoteSessionTokenHash}`,
+        ),
+        limit: TOURNAMENT_TV_REMOTE_COMMAND_STATUS_READ_RATE_LIMIT,
+      },
     );
 
+    if (result.status === "rate-limited") return rateLimitExceededResponse();
     if (result.status === "unauthorized") return unauthorizedResponse();
     if (result.status === "expired" || result.status === "revoked") {
       return unavailableStreamResponse();

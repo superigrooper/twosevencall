@@ -13,6 +13,7 @@ import {
   readPublisherLeaseHash,
   readTournamentTvJsonBody,
   requestHasSameOrigin,
+  TOURNAMENT_TV_REMOTE_COMMAND_QUEUE_READ_RATE_LIMIT,
   TOURNAMENT_TV_REMOTE_COMMAND_RATE_LIMIT,
   tournamentTvError,
   tournamentTvJson,
@@ -23,6 +24,7 @@ import {
   tournamentTvRemoteCommandStatusSchema,
   tournamentTvRemoteCommandSubmissionSchema,
 } from "@/lib/tournamentTvRemote";
+import { createTournamentTvRateLimitBucketHash } from "@/lib/tournamentTvSecurity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -144,8 +146,16 @@ export async function GET(request: NextRequest, context: RouteContext) {
       id,
       ownerTokenHash,
       publisherLeaseTokenHash,
+      {
+        bucketHash: createTournamentTvRateLimitBucketHash(
+          "remote-command-queue-read",
+          `${id}:${publisherLeaseTokenHash}`,
+        ),
+        limit: TOURNAMENT_TV_REMOTE_COMMAND_QUEUE_READ_RATE_LIMIT,
+      },
     );
 
+    if (result.status === "rate-limited") return rateLimitExceededResponse();
     if (result.status === "unauthorized") return unauthorizedResponse();
     if (result.status === "lease-lost") return invalidPublisherLeaseResponse();
     if (result.status === "expired" || result.status === "revoked") {

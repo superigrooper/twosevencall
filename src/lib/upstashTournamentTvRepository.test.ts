@@ -449,6 +449,33 @@ describe("UpstashTournamentTvRepository", () => {
     );
   });
 
+  it("applies the remote queue read budget after validating the publisher lease in one Lua call", async () => {
+    const { client, calls } = createRedisStub(() =>
+      JSON.stringify({ commands: [], remoteConnected: false }),
+    );
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.getPendingRemoteCommands(streamId, ownerHash, leaseHash, {
+        bucketHash: rateBucketHash,
+        limit: 120,
+      }),
+    ).resolves.toMatchObject({ status: "active", commands: [] });
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0][1]).toBe(
+      TOURNAMENT_TV_REDIS_SCRIPTS.getPendingRemoteCommands,
+    );
+    expect(calls[0][2]).toBe(5);
+    expect(calls[0][7]).toBe(`twosevencall:tv:v1:rate:${rateBucketHash}`);
+    expect(calls[0]).toContain(120);
+    expect(calls[0]).toContain(TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
+    const script = String(calls[0][1]);
+    expect(
+      script.indexOf('if redis.call("GET", KEYS[2]) ~= ARGV[2]'),
+    ).toBeLessThan(script.indexOf('redis.call("INCR", KEYS[5])'));
+  });
+
   it("normalizes an empty remote command queue returned as an object by Lua CJSON", async () => {
     const { client } = createRedisStub(() =>
       JSON.stringify({ commands: {}, remoteConnected: false }),
@@ -488,6 +515,82 @@ describe("UpstashTournamentTvRepository", () => {
     );
     expect(calls[0][2]).toBe(3);
     expect(calls[0]).toContain(remoteSessionHash);
+  });
+
+  it("applies the remote command status read budget after validating the remote lease in one Lua call", async () => {
+    const expected = tournamentTvRemoteCommandStatusSchema.parse({
+      commandId: remoteCommandId,
+      status: "pending",
+      createdAt: now,
+      completedAt: null,
+      message: null,
+    });
+    const { client, calls } = createRedisStub(() => JSON.stringify(expected));
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.getRemoteCommandStatus(
+        streamId,
+        remoteSessionHash,
+        remoteCommandId,
+        { bucketHash: rateBucketHash, limit: 120 },
+      ),
+    ).resolves.toEqual({ status: "active", commandStatus: expected });
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0][1]).toBe(
+      TOURNAMENT_TV_REDIS_SCRIPTS.getRemoteCommandStatus,
+    );
+    expect(calls[0][2]).toBe(4);
+    expect(calls[0][6]).toBe(`twosevencall:tv:v1:rate:${rateBucketHash}`);
+    expect(calls[0]).toContain(120);
+    expect(calls[0]).toContain(TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
+    const script = String(calls[0][1]);
+    expect(
+      script.indexOf('if redis.call("GET", KEYS[2]) ~= ARGV[1]'),
+    ).toBeLessThan(script.indexOf('redis.call("INCR", KEYS[4])'));
+    expect(script.indexOf('redis.call("INCR", KEYS[4])')).toBeLessThan(
+      script.indexOf('local status = redis.call("GET", KEYS[3])'),
+    );
+  });
+
+  it("maps rate-limited read results and rejects invalid budgets before Redis access", async () => {
+    const { client, calls } = createRedisStub(() => "rate-limited");
+    const repository = new UpstashTournamentTvRepository(client);
+    const rateLimit = { bucketHash: rateBucketHash, limit: 120 };
+
+    await expect(
+      repository.getPendingRemoteCommands(
+        streamId,
+        ownerHash,
+        leaseHash,
+        rateLimit,
+      ),
+    ).resolves.toEqual({ status: "rate-limited" });
+    await expect(
+      repository.getRemoteCommandStatus(
+        streamId,
+        remoteSessionHash,
+        remoteCommandId,
+        rateLimit,
+      ),
+    ).resolves.toEqual({ status: "rate-limited" });
+
+    await expect(
+      repository.getPendingRemoteCommands(streamId, ownerHash, leaseHash, {
+        bucketHash: rateBucketHash,
+        limit: 121,
+      }),
+    ).rejects.toThrow(TournamentTvRepositoryError);
+    await expect(
+      repository.getRemoteCommandStatus(
+        streamId,
+        remoteSessionHash,
+        remoteCommandId,
+        { bucketHash: rateBucketHash, limit: 121 },
+      ),
+    ).rejects.toThrow(TournamentTvRepositoryError);
+    expect(calls).toHaveLength(2);
   });
 
   it("restores nullable fields omitted from an acknowledged status by Lua CJSON", async () => {
