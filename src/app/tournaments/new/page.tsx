@@ -965,14 +965,14 @@ export default function NewTournamentPage() {
               )}
 
               {hasLoadedSavedPlayerLists && !canPersistSavedPlayerLists && (
-                  <output
-                    data-testid="saved-player-lists-readonly"
-                    className="mt-3 block rounded-lg bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs text-[var(--ru-color-warning)]"
-                  >
-                    Сохранённые списки доступны только для чтения. Их исходные
-                    данные не будут перезаписаны в этой вкладке.
-                  </output>
-                )}
+                <output
+                  data-testid="saved-player-lists-readonly"
+                  className="mt-3 block rounded-lg bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs text-[var(--ru-color-warning)]"
+                >
+                  Сохранённые списки доступны только для чтения. Их исходные
+                  данные не будут перезаписаны в этой вкладке.
+                </output>
+              )}
               {playerListFeedback && (
                 <output className="mt-3 text-xs font-semibold text-[var(--ru-color-success)]">
                   {playerListFeedback}
