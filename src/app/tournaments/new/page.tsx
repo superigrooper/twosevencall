@@ -373,6 +373,7 @@ export default function NewTournamentPage() {
   };
 
   const saveCurrentPlayerList = () => {
+    if (!canPersistSavedPlayerLists) return;
     const name = newPlayerListName.trim();
     const entries = createSavedPlayerEntries(
       players.map((player) => player.name),
@@ -408,6 +409,7 @@ export default function NewTournamentPage() {
   };
 
   const updateActivePlayerList = () => {
+    if (!canPersistSavedPlayerLists) return;
     if (!activeSavedListId) return;
     const entries = createSavedPlayerEntries(
       players.map((player) => player.name),
@@ -447,6 +449,7 @@ export default function NewTournamentPage() {
   };
 
   const startEditingSavedPlayerList = (list: SavedPlayerList) => {
+    if (!canPersistSavedPlayerLists) return;
     setEditingSavedPlayerList({
       ...list,
       players: list.players.map((player) => ({ ...player })),
@@ -468,6 +471,7 @@ export default function NewTournamentPage() {
   };
 
   const saveEditedPlayerList = () => {
+    if (!canPersistSavedPlayerLists) return;
     if (!editingSavedPlayerList) return;
     const name = editingSavedPlayerList.name.trim();
     const entries = editingSavedPlayerList.players
@@ -487,6 +491,7 @@ export default function NewTournamentPage() {
   };
 
   const deleteSavedPlayerList = (list: SavedPlayerList) => {
+    if (!canPersistSavedPlayerLists) return;
     setSavedPlayerLists((current) =>
       current.filter((item) => item.id !== list.id),
     );
@@ -896,7 +901,11 @@ export default function NewTournamentPage() {
                 <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
                   <button
                     type="button"
-                    disabled={players.every((player) => !player.name.trim())}
+                    disabled={
+                      !hasLoadedSavedPlayerLists ||
+                      !canPersistSavedPlayerLists ||
+                      players.every((player) => !player.name.trim())
+                    }
                     onClick={() => {
                       setIsSavingPlayerList((current) => !current);
                       setNewPlayerListName("");
@@ -909,7 +918,11 @@ export default function NewTournamentPage() {
                   {activeSavedListId && (
                     <button
                       type="button"
-                      disabled={players.every((player) => !player.name.trim())}
+                      disabled={
+                        !hasLoadedSavedPlayerLists ||
+                        !canPersistSavedPlayerLists ||
+                        players.every((player) => !player.name.trim())
+                      }
                       onClick={updateActivePlayerList}
                       className="min-h-10 w-full rounded-lg border border-[var(--ru-color-accent)]/40 bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs font-bold text-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] disabled:cursor-not-allowed sm:w-auto disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
                     >
@@ -940,6 +953,7 @@ export default function NewTournamentPage() {
                   <button
                     type="submit"
                     disabled={
+                      !canPersistSavedPlayerLists ||
                       !newPlayerListName.trim() ||
                       players.every((player) => !player.name.trim())
                     }
@@ -957,6 +971,16 @@ export default function NewTournamentPage() {
                 </form>
               )}
 
+              {hasLoadedSavedPlayerLists &&
+                !canPersistSavedPlayerLists && (
+                  <output
+                    data-testid="saved-player-lists-readonly"
+                    className="mt-3 block rounded-lg bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs text-[var(--ru-color-warning)]"
+                  >
+                    Сохранённые списки доступны только для чтения. Их исходные
+                    данные не будут перезаписаны в этой вкладке.
+                  </output>
+                )}
               {playerListFeedback && (
                 <output className="mt-3 text-xs font-semibold text-[var(--ru-color-success)]">
                   {playerListFeedback}
@@ -998,6 +1022,7 @@ export default function NewTournamentPage() {
                         <button
                           type="button"
                           aria-label={`Редактировать «${list.name}»`}
+                          disabled={!canPersistSavedPlayerLists}
                           onClick={() => startEditingSavedPlayerList(list)}
                           className="min-h-9 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
                         >
@@ -1006,6 +1031,7 @@ export default function NewTournamentPage() {
                         <button
                           type="button"
                           aria-label={`Удалить «${list.name}»`}
+                          disabled={!canPersistSavedPlayerLists}
                           onClick={() => setSavedPlayerListToDelete(list)}
                           className="min-h-9 rounded-lg border border-[var(--ru-color-danger)]/40 px-3 py-2 text-[11px] font-bold text-[var(--ru-color-danger)] hover:bg-[var(--ru-color-surface-muted)]"
                         >
@@ -1112,6 +1138,7 @@ export default function NewTournamentPage() {
                       <button
                         type="button"
                         disabled={
+                          !canPersistSavedPlayerLists ||
                           !editingSavedPlayerList.name.trim() ||
                           editingSavedPlayerList.players.every(
                             (player) => !player.name.trim(),
