@@ -113,17 +113,17 @@ describe("createSafeJSONStorage", () => {
     const { storage, values } = installStorage(rawValue);
     const dispatchEvent = installWindow();
 
-    const recovery = preserveCorruptStorageValue("saved-lists", rawValue);
+    const recovery = preserveCorruptStorageValue("test-store", rawValue);
 
     expect(recovery).toMatchObject({
       backupSaved: true,
       sourceRemoved: true,
     });
-    expect(storage.removeItem).toHaveBeenCalledWith("saved-lists");
-    expect(values.has("saved-lists")).toBe(false);
+    expect(storage.removeItem).toHaveBeenCalledWith("test-store");
+    expect(values.has("test-store")).toBe(false);
     expect(values.get(recovery.backupKey ?? "")).toBe(rawValue);
     expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
-      storeName: "saved-lists",
+      storeName: "test-store",
       issue: "corrupt-data",
       rawValue,
       backupKey: recovery.backupKey,
@@ -139,14 +139,14 @@ describe("createSafeJSONStorage", () => {
       throw new Error("storage quota exceeded");
     });
 
-    const recovery = preserveCorruptStorageValue("saved-lists", rawValue);
+    const recovery = preserveCorruptStorageValue("test-store", rawValue);
 
     expect(recovery).toMatchObject({
       backupKey: null,
       backupSaved: false,
       sourceRemoved: false,
     });
-    expect(values.get("saved-lists")).toBe(rawValue);
+    expect(values.get("test-store")).toBe(rawValue);
     expect(storage.removeItem).not.toHaveBeenCalled();
     expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
       issue: "corrupt-data",
@@ -163,11 +163,11 @@ describe("createSafeJSONStorage", () => {
       throw new Error("storage is read-only");
     });
 
-    const recovery = preserveCorruptStorageValue("saved-lists", rawValue);
+    const recovery = preserveCorruptStorageValue("test-store", rawValue);
 
     expect(recovery.backupSaved).toBe(true);
     expect(recovery.sourceRemoved).toBe(false);
-    expect(values.get("saved-lists")).toBe(rawValue);
+    expect(values.get("test-store")).toBe(rawValue);
     expect(values.get(recovery.backupKey ?? "")).toBe(rawValue);
     expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
       issue: "corrupt-data",
@@ -179,18 +179,18 @@ describe("createSafeJSONStorage", () => {
   it("announces raw local storage read and write failures", () => {
     const dispatchEvent = installWindow();
 
-    notifyStorageAccessFailure("saved-lists", "read-failed");
+    notifyStorageAccessFailure("test-store", "read-failed");
     expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
-      storeName: "saved-lists",
+      storeName: "test-store",
       issue: "read-failed",
     });
 
-    notifyStorageAccessFailure("saved-lists", "write-failed", "{unwritten");
+    notifyStorageAccessFailure("test-store", "write-failed", "{unwritten");
     const lastEvent = dispatchEvent.mock.calls.at(-1)?.[0] as
       | CustomEvent<StorageRecoveryNotice>
       | undefined;
     expect(lastEvent?.detail).toMatchObject({
-      storeName: "saved-lists",
+      storeName: "test-store",
       issue: "write-failed",
       rawValue: "{unwritten",
     });
