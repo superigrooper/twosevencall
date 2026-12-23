@@ -47,7 +47,9 @@ function notifyStorageRecovery(
   };
 
   try {
-    const event = new Event(STORAGE_RECOVERY_EVENT) as CustomEvent<StorageRecoveryNotice>;
+    const event = new Event(
+      STORAGE_RECOVERY_EVENT,
+    ) as CustomEvent<StorageRecoveryNotice>;
     Object.defineProperty(event, "detail", { value: detail });
     window.dispatchEvent(event);
   } catch {

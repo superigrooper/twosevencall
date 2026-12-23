@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import {
-  STORAGE_RECOVERY_EVENT,
   type StorageRecoveryNotice as RecoveryNotice,
+  STORAGE_RECOVERY_EVENT,
 } from "@/utils/createSafeJSONStorage";
 
 function downloadRecoveryCopy(notice: RecoveryNotice): void {
@@ -41,7 +41,8 @@ export default function StorageRecoveryNotice() {
     };
 
     window.addEventListener(STORAGE_RECOVERY_EVENT, handleRecovery);
-    return () => window.removeEventListener(STORAGE_RECOVERY_EVENT, handleRecovery);
+    return () =>
+      window.removeEventListener(STORAGE_RECOVERY_EVENT, handleRecovery);
   }, []);
 
   if (!notice) return null;

@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 import StorageRecoveryNotice from "@/components/StorageRecoveryNotice";
 import { usePokerStore } from "@/store/usePokerStore";
-import { useTournamentStore } from "@/store/useTournamentStore";
 import { useHorseStore } from "@/store/useHorseStore";
+import { useTournamentStore } from "@/store/useTournamentStore";
 import type { Theme } from "@/types/poker";
 
 declare global {
