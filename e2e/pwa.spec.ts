@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 import packageJson from "../package.json" with { type: "json" };
 
 test.describe("PWA resources", () => {
-
   test("protects the app from being embedded in third-party frames", async ({
     request,
   }) => {
