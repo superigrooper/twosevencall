@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import createSafeJSONStorage, {
   notifyExternalStorageChange,
+  notifyStorageAccessFailure,
+  preserveCorruptStorageValue,
   STORAGE_RECOVERY_EVENT,
   type StorageRecoveryNotice,
 } from "./createSafeJSONStorage";
@@ -104,6 +106,94 @@ describe("createSafeJSONStorage", () => {
     expect(dispatchEvent).toHaveBeenCalledWith(
       expect.objectContaining({ type: STORAGE_RECOVERY_EVENT }),
     );
+  });
+
+  it("preserves raw JSON before a caller normalizes a non-Zustand value", () => {
+    const rawValue = JSON.stringify([{ damaged: true }]);
+    const { storage, values } = installStorage(rawValue);
+    const dispatchEvent = installWindow();
+
+    const recovery = preserveCorruptStorageValue("test-store", rawValue);
+
+    expect(recovery).toMatchObject({
+      backupSaved: true,
+      sourceRemoved: true,
+    });
+    expect(storage.removeItem).toHaveBeenCalledWith("test-store");
+    expect(values.has("test-store")).toBe(false);
+    expect(values.get(recovery.backupKey ?? "")).toBe(rawValue);
+    expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
+      storeName: "test-store",
+      issue: "corrupt-data",
+      rawValue,
+      backupKey: recovery.backupKey,
+      backupSaved: true,
+    });
+  });
+
+  it("keeps a raw value untouched when its recovery copy cannot be written", () => {
+    const rawValue = "{damaged";
+    const { storage, values } = installStorage(rawValue);
+    const dispatchEvent = installWindow();
+    storage.setItem.mockImplementation(() => {
+      throw new Error("storage quota exceeded");
+    });
+
+    const recovery = preserveCorruptStorageValue("test-store", rawValue);
+
+    expect(recovery).toMatchObject({
+      backupKey: null,
+      backupSaved: false,
+      sourceRemoved: false,
+    });
+    expect(values.get("test-store")).toBe(rawValue);
+    expect(storage.removeItem).not.toHaveBeenCalled();
+    expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
+      issue: "corrupt-data",
+      rawValue,
+      backupSaved: false,
+    });
+  });
+
+  it("does not allow raw storage replacement when the original cannot be removed", () => {
+    const rawValue = "{damaged";
+    const { storage, values } = installStorage(rawValue);
+    const dispatchEvent = installWindow();
+    storage.removeItem.mockImplementation(() => {
+      throw new Error("storage is read-only");
+    });
+
+    const recovery = preserveCorruptStorageValue("test-store", rawValue);
+
+    expect(recovery.backupSaved).toBe(true);
+    expect(recovery.sourceRemoved).toBe(false);
+    expect(values.get("test-store")).toBe(rawValue);
+    expect(values.get(recovery.backupKey ?? "")).toBe(rawValue);
+    expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
+      issue: "corrupt-data",
+      backupSaved: true,
+      rawValue,
+    });
+  });
+
+  it("announces raw local storage read and write failures", () => {
+    const dispatchEvent = installWindow();
+
+    notifyStorageAccessFailure("test-store", "read-failed");
+    expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
+      storeName: "test-store",
+      issue: "read-failed",
+    });
+
+    notifyStorageAccessFailure("test-store", "write-failed", "{unwritten");
+    const lastEvent = dispatchEvent.mock.calls.at(-1)?.[0] as
+      | CustomEvent<StorageRecoveryNotice>
+      | undefined;
+    expect(lastEvent?.detail).toMatchObject({
+      storeName: "test-store",
+      issue: "write-failed",
+      rawValue: "{unwritten",
+    });
   });
 
   it.each([
