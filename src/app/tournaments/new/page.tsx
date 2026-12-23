@@ -32,11 +32,11 @@ import { useTournamentStore } from "@/store/useTournamentStore";
 import type { TournamentConfig, TournamentRow } from "@/types/poker";
 import { DEFAULT_BLIND_GENERATION_RULE } from "@/types/poker";
 import type { PayoutProfileId, TournamentSettings } from "@/types/tournament";
-import formatPlayerCount from "@/utils/formatPlayerCount";
 import {
   notifyStorageAccessFailure,
   preserveCorruptStorageValue,
 } from "@/utils/createSafeJSONStorage";
+import formatPlayerCount from "@/utils/formatPlayerCount";
 import generateBlindsGrid from "@/utils/generateBlindsGrid";
 import getThemeClass from "@/utils/getThemeClass";
 import {
@@ -194,10 +194,7 @@ export default function NewTournamentPage() {
     try {
       saved = window.localStorage.getItem(SAVED_PLAYER_LISTS_STORAGE_KEY);
     } catch {
-      notifyStorageAccessFailure(
-        SAVED_PLAYER_LISTS_STORAGE_KEY,
-        "read-failed",
-      );
+      notifyStorageAccessFailure(SAVED_PLAYER_LISTS_STORAGE_KEY, "read-failed");
       setCanPersistSavedPlayerLists(false);
       setPlayerListFeedback(
         "Браузер не разрешил прочитать сохранённые списки. Сохранение и изменение списков отключено, чтобы не затереть существующие данные.",
@@ -259,11 +256,7 @@ export default function NewTournamentPage() {
         "Не удалось сохранить список игроков. Последние изменения остались только в этой вкладке.",
       );
     }
-  }, [
-    canPersistSavedPlayerLists,
-    hasLoadedSavedPlayerLists,
-    savedPlayerLists,
-  ]);
+  }, [canPersistSavedPlayerLists, hasLoadedSavedPlayerLists, savedPlayerLists]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -971,8 +964,7 @@ export default function NewTournamentPage() {
                 </form>
               )}
 
-              {hasLoadedSavedPlayerLists &&
-                !canPersistSavedPlayerLists && (
+              {hasLoadedSavedPlayerLists && !canPersistSavedPlayerLists && (
                   <output
                     data-testid="saved-player-lists-readonly"
                     className="mt-3 block rounded-lg bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs text-[var(--ru-color-warning)]"
