@@ -1444,4 +1444,52 @@ test.describe("Экран запущенного турнира", () => {
       page.getByTestId("tournament-management-sidebar"),
     ).toBeVisible();
   });
+  test("сохраняет уникальные места после возвращения выбывшего игрока", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await createTournament(page, undefined, undefined, undefined, 2);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const findParticipant = (name: string) =>
+      participants
+        .getByTestId("tournament-participant-row")
+        .filter({ has: page.getByText(name, { exact: true }) });
+    const anna = findParticipant("Анна");
+    const boris = findParticipant("Борис");
+    const thirdPlayer = findParticipant("Игрок 3");
+    const fourthPlayer = findParticipant("Игрок 4");
+
+    await anna.getByRole("button", { name: "Выбыл" }).click();
+    await expect(anna).toContainText("Выбыл · 4 место");
+
+    await boris.getByRole("button", { name: "Выбыл" }).click();
+    await expect(boris).toContainText("Выбыл · 3 место");
+
+    await anna.getByRole("button", { name: "Вернуть" }).click();
+    await expect(anna).toContainText("В игре");
+    await expect(boris).toContainText("Выбыл · 4 место");
+
+    await thirdPlayer.getByRole("button", { name: "Выбыл" }).click();
+    await expect(thirdPlayer).toContainText("Выбыл · 3 место");
+
+    await anna.getByRole("button", { name: "Выбыл" }).click();
+    await expect(anna).toContainText("Выбыл · 2 место");
+    await expect(fourthPlayer).toContainText("Победитель · 1 место");
+
+    const resultRows = page.getByTestId("tournament-result-row");
+    await expect(resultRows).toHaveCount(4);
+    const findResult = (name: string) =>
+      resultRows.filter({ has: page.getByText(name, { exact: true }) });
+    await expect(findResult("Игрок 4")).toContainText("1 место");
+    await expect(findResult("Анна")).toContainText("2 место");
+    await expect(findResult("Игрок 3")).toContainText("3 место");
+    await expect(findResult("Борис")).toContainText("4 место");
+
+    await page.reload();
+    await expect(page.getByTestId("tournament-results-panel")).toBeVisible();
+    await expect(resultRows).toHaveCount(4);
+    await expect(findResult("Анна")).toContainText("2 место");
+    await expect(findResult("Борис")).toContainText("4 место");
+  });
 });

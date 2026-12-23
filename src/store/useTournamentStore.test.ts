@@ -618,11 +618,14 @@ describe("useTournamentStore — running tournament", () => {
     ).toHaveLength(1);
   });
 
-  it("records elimination order, permits correction, and completes with one player left", () => {
+  it("keeps finish places unique after a participant is reinstated", () => {
     const sessionId = createValidDraft();
     useTournamentStore.getState().addDraftParticipant(sessionId, "Вера", NOW);
+    useTournamentStore
+      .getState()
+      .addDraftParticipant(sessionId, "Григорий", NOW);
     useTournamentStore.getState().startTournament(sessionId, NOW);
-    const [first, second, third] =
+    const [first, second, third, fourth] =
       useTournamentStore.getState().sessions[0].participants;
 
     useTournamentStore
@@ -632,25 +635,14 @@ describe("useTournamentStore — running tournament", () => {
     expect(session.status).toBe("running");
     expect(session.participants[0]).toMatchObject({
       status: "eliminated",
-      finishPlace: 3,
+      finishPlace: 4,
       eliminatedAtLevel: 1,
     });
 
     useTournamentStore
       .getState()
-      .reinstateParticipant(sessionId, first.id, NOW + 2);
+      .eliminateParticipant(sessionId, second.id, NOW + 2);
     session = useTournamentStore.getState().sessions[0];
-    expect(session.participants[0]).toMatchObject({
-      status: "active",
-      finishPlace: null,
-      eliminatedAtLevel: null,
-    });
-
-    useTournamentStore
-      .getState()
-      .eliminateParticipant(sessionId, second.id, NOW + 3);
-    session = useTournamentStore.getState().sessions[0];
-    expect(session.status).toBe("running");
     expect(session.participants[1]).toMatchObject({
       status: "eliminated",
       finishPlace: 3,
@@ -658,23 +650,54 @@ describe("useTournamentStore — running tournament", () => {
 
     useTournamentStore
       .getState()
-      .eliminateParticipant(sessionId, first.id, NOW + 4);
+      .reinstateParticipant(sessionId, first.id, NOW + 3);
+    session = useTournamentStore.getState().sessions[0];
+    expect(session.participants[0]).toMatchObject({
+      status: "active",
+      finishPlace: null,
+      eliminatedAtLevel: null,
+    });
+    expect(session.participants[1]).toMatchObject({
+      status: "eliminated",
+      finishPlace: 4,
+    });
+
+    useTournamentStore
+      .getState()
+      .eliminateParticipant(sessionId, third.id, NOW + 4);
+    session = useTournamentStore.getState().sessions[0];
+    expect(session.participants[2]).toMatchObject({
+      status: "eliminated",
+      finishPlace: 3,
+    });
+
+    useTournamentStore
+      .getState()
+      .eliminateParticipant(sessionId, first.id, NOW + 5);
     session = useTournamentStore.getState().sessions[0];
     expect(session).toMatchObject({
       status: "completed",
-      completedAt: NOW + 4,
+      completedAt: NOW + 5,
       timer: { isPaused: true },
     });
     expect(session.participants[0]).toMatchObject({
       status: "eliminated",
       finishPlace: 2,
     });
+    expect(session.participants[1].finishPlace).toBe(4);
+    expect(session.participants[2].finishPlace).toBe(3);
     expect(
-      session.participants.find((participant) => participant.id === third.id),
+      session.participants.find((participant) => participant.id === fourth.id),
     ).toMatchObject({
       status: "active",
       finishPlace: 1,
     });
+
+    const finishPlaces = session.participants.map(
+      (participant) => participant.finishPlace,
+    );
+    expect(new Set(finishPlaces).size).toBe(4);
+    expect(finishPlaces.sort()).toEqual([1, 2, 3, 4]);
     expect(session.events.at(-1)?.type).toBe("tournament-completed");
   });
 

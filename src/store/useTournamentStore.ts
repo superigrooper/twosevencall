@@ -1190,6 +1190,7 @@ export const useTournamentStore = create<TournamentStore>()(
         );
         if (!participant || participant.status !== "eliminated") return;
 
+        const reinstatedFinishPlace = participant.finishPlace;
         const event = createEvent(
           { type: "participant-reinstated", participantId },
           now,
@@ -1197,16 +1198,28 @@ export const useTournamentStore = create<TournamentStore>()(
         set((state) => ({
           sessions: updateSession(state.sessions, sessionId, (current) => ({
             ...current,
-            participants: current.participants.map((item) =>
-              item.id === participantId
-                ? {
-                    ...item,
-                    status: "active",
-                    eliminatedAtLevel: null,
-                    finishPlace: null,
-                  }
-                : item,
-            ),
+            participants: current.participants.map((item) => {
+              if (item.id === participantId) {
+                return {
+                  ...item,
+                  status: "active",
+                  eliminatedAtLevel: null,
+                  finishPlace: null,
+                };
+              }
+
+              // Later eliminations move down one place when a player returns.
+              if (
+                reinstatedFinishPlace !== null &&
+                item.status === "eliminated" &&
+                item.finishPlace !== null &&
+                item.finishPlace < reinstatedFinishPlace
+              ) {
+                return { ...item, finishPlace: item.finishPlace + 1 };
+              }
+
+              return item;
+            }),
             events: [...current.events, event],
             updatedAt: now,
           })),
