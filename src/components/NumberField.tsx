@@ -19,7 +19,7 @@ export default function NumberField({
   onChange,
 }: NumberFieldProps) {
   return (
-    <div className="flex min-w-0 items-center justify-between gap-3">
+    <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_10rem] items-center gap-3">
       <label
         htmlFor={id}
         className="min-w-0 text-sm font-medium text-[var(--ru-color-text-muted)]"
