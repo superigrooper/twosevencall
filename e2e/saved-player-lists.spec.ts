@@ -222,5 +222,4 @@ test.describe("Сохранённые списки игроков", () => {
     expect(persisted.value).toBe(rawValue);
     expect(persisted.recoveryKeys).toHaveLength(0);
   });
-
 });
