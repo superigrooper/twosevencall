@@ -951,6 +951,137 @@ integrationDescribe("Tournament TV Redis integration", () => {
     });
   });
 
+  it("limits both remote command polling routes only after validating their active capabilities", async () => {
+    const streamId = randomUUID().replaceAll("-", "");
+    const ownerHash = createTokenHash(`${runId}:poll-owner`);
+    const viewerHash = createTokenHash(`${runId}:poll-viewer`);
+    const publisherLeaseHash = createTokenHash(`${runId}:poll-publisher-lease`);
+    const remoteTokenHash = createTokenHash(`${runId}:poll-remote-token`);
+    const remoteSessionHash = createTokenHash(`${runId}:poll-remote-session`);
+    const wrongHash = createTokenHash(`${runId}:poll-wrong-capability`);
+    const commandId = randomUUID().replaceAll("-", "");
+    const now = Date.now();
+    const streamKey = `${keyPrefix}:stream:${streamId}`;
+    const publisherLeaseKey = `${streamKey}:publisher-lease`;
+    const remoteLeaseKey = `${streamKey}:remote-control-lease`;
+    const commandStatusKey = `${streamKey}:remote:command:${commandId}:status`;
+    const ownerBucket = createTokenHash(`${runId}:poll-owner-bucket`);
+    const remoteBucket = createTokenHash(`${runId}:poll-remote-bucket`);
+    const ownerRateKey = `${keyPrefix}:rate:${ownerBucket}`;
+    const remoteRateKey = `${keyPrefix}:rate:${remoteBucket}`;
+    cleanupKeys.push(
+      streamKey,
+      publisherLeaseKey,
+      remoteLeaseKey,
+      commandStatusKey,
+      ownerRateKey,
+      remoteRateKey,
+    );
+
+    await repository.createStream({
+      streamId,
+      ownerTokenHash: ownerHash,
+      viewerTokenHash: viewerHash,
+      publisherLeaseTokenHash: publisherLeaseHash,
+      snapshot: createSnapshot(now),
+      now,
+    });
+    await repository.claimRemoteControl(
+      streamId,
+      remoteTokenHash,
+      remoteSessionHash,
+    );
+    await redis.sendCommand([
+      "SET",
+      commandStatusKey,
+      JSON.stringify({
+        commandId,
+        status: "pending",
+        createdAt: now,
+        completedAt: null,
+        message: null,
+      }),
+      "EX",
+      String(TOURNAMENT_TV_STREAM_TTL_SECONDS),
+    ]);
+
+    const ownerReadLimit = { bucketHash: ownerBucket, limit: 2 };
+    const remoteReadLimit = { bucketHash: remoteBucket, limit: 2 };
+
+    await expect(
+      repository.getPendingRemoteCommands(
+        streamId,
+        wrongHash,
+        publisherLeaseHash,
+        ownerReadLimit,
+      ),
+    ).resolves.toEqual({ status: "unauthorized" });
+    await expect(
+      repository.getPendingRemoteCommands(
+        streamId,
+        ownerHash,
+        wrongHash,
+        ownerReadLimit,
+      ),
+    ).resolves.toEqual({ status: "lease-lost" });
+    await expect(
+      repository.getRemoteCommandStatus(
+        streamId,
+        wrongHash,
+        commandId,
+        remoteReadLimit,
+      ),
+    ).resolves.toEqual({ status: "unauthorized" });
+
+    for (let index = 0; index < 2; index += 1) {
+      await expect(
+        repository.getPendingRemoteCommands(
+          streamId,
+          ownerHash,
+          publisherLeaseHash,
+          ownerReadLimit,
+        ),
+      ).resolves.toMatchObject({ status: "active" });
+      await expect(
+        repository.getRemoteCommandStatus(
+          streamId,
+          remoteSessionHash,
+          commandId,
+          remoteReadLimit,
+        ),
+      ).resolves.toMatchObject({
+        status: "active",
+        commandStatus: { status: "pending" },
+      });
+    }
+
+    await expect(
+      repository.getPendingRemoteCommands(
+        streamId,
+        ownerHash,
+        publisherLeaseHash,
+        ownerReadLimit,
+      ),
+    ).resolves.toEqual({ status: "rate-limited" });
+    await expect(
+      repository.getRemoteCommandStatus(
+        streamId,
+        remoteSessionHash,
+        commandId,
+        remoteReadLimit,
+      ),
+    ).resolves.toEqual({ status: "rate-limited" });
+
+    const [ownerTtl, remoteTtl] = await Promise.all([
+      redis.sendCommand(["TTL", ownerRateKey]),
+      redis.sendCommand(["TTL", remoteRateKey]),
+    ]);
+    expect(Number(ownerTtl)).toBeGreaterThan(0);
+    expect(Number(ownerTtl)).toBeLessThanOrEqual(TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
+    expect(Number(remoteTtl)).toBeGreaterThan(0);
+    expect(Number(remoteTtl)).toBeLessThanOrEqual(TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
+  });
+
   it("enforces concurrent rate limits atomically against Redis", async () => {
     const bucketHash = createTokenHash(`${runId}:rate-limit`);
     const rateLimitKey = `${keyPrefix}:rate:${bucketHash}`;

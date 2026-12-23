@@ -480,7 +480,17 @@ GET снимка также ограничен: не более 100 успешн
 превышении API отвечает `429` с `Retry-After: 60`. Проверка квоты и чтение
 снимка выполняются одной Redis-командой, без дополнительного сетевого запроса
 на каждый обычный poll. В Redis сохраняется только хеш bucket identity; IP
-не хранится в открытом виде. Owner и viewer cookies имеют
+не хранится в открытом виде.
+
+GET `/remote/commands/:commandId` и GET `/remote/commands` также ограничены
+120 чтениями за 60 секунд: отдельно на хеш активной remote-сессии и на хеш
+publisher lease. Lua проверяет действующую capability/lease до увеличения
+счётчика и в одной атомарной команде возвращает статус либо очередь. Это
+оставляет двукратный запас относительно штатного polling (около одного
+запроса в секунду с телефона и одного запроса в 1,2 секунды с компьютера).
+При превышении квоты API отвечает `429` с `Retry-After: 60`; лишних Redis
+round-trip на чтение не появляется. В Redis находятся только хеши bucket
+identity, а не исходные capability-токены. Owner и viewer cookies имеют
 `HttpOnly`, `SameSite=Strict`, `Secure` в production и path, ограниченный
 конкретным stream. Их срок действия продлевается heartbeat и успешным чтением
 снимка, но не может пережить TTL записи трансляции в Redis.
@@ -508,6 +518,8 @@ GET снимка также ограничен: не более 100 успешн
 - Публичные endpoints создания и обмена секрета защищаются rate limit.
 - GET снимка ограничен по stream и доверенно определённому client IP; квота
   проверяется в Redis только после валидации viewer capability.
+- GET очереди и статуса remote-команд имеют отдельные квоты 120/60 секунд на
+  действующий publisher lease и remote-сессию; Lua проверяет права до счётчика.
 - Повторная публикация не может изменить настройки доступа или роль клиента.
 - Отзыв трансляции немедленно прекращает выдачу снимка; повторное открытие
   старого QR не возвращает доступ.
@@ -693,8 +705,8 @@ remote token. Он отличается от owner token, viewer token и publis
 | POST /api/tournament-tv/streams/:id/remote/heartbeat | Продление remote lease | Remote cookie |
 | POST /api/tournament-tv/streams/:id/remote/release | Досрочно освободить remote lease | Remote cookie |
 | POST /api/tournament-tv/streams/:id/remote/commands | Отправка команды | Remote cookie |
-| GET /api/tournament-tv/streams/:id/remote/commands/:commandId | Проверка результата | Remote cookie |
-| GET /api/tournament-tv/streams/:id/remote/commands | Получение ожидающих команд | Owner cookie + publisher lease |
+| GET /api/tournament-tv/streams/:id/remote/commands/:commandId | Проверка результата | Remote cookie + 120 чтений/60 секунд на remote-сессию |
+| GET /api/tournament-tv/streams/:id/remote/commands | Получение ожидающих команд | Owner cookie + publisher lease + 120 чтений/60 секунд на lease |
 | POST /api/tournament-tv/streams/:id/remote/commands/:commandId/ack | Подтверждение результата | Owner cookie + publisher lease |
 
 Маршруты записи проверяют Origin, размер тела, Zod-схему и rate limit.
