@@ -196,6 +196,40 @@ integrationDescribe("Tournament TV Redis integration", () => {
       },
     });
 
+    const viewerRateLimitHash = createTokenHash(`${runId}:viewer-read`);
+    const viewerRateLimitKey = `${keyPrefix}:rate:${viewerRateLimitHash}`;
+    cleanupKeys.push(viewerRateLimitKey);
+    const viewerRateLimit = {
+      bucketHash: viewerRateLimitHash,
+      limit: 2,
+    };
+
+    await expect(
+      repository.getViewerSnapshot(
+        streamId,
+        createTokenHash("wrong-viewer"),
+        viewerRateLimit,
+      ),
+    ).resolves.toEqual({ status: "unauthorized" });
+
+    await expect(
+      repository.getViewerSnapshot(streamId, viewerHash, viewerRateLimit),
+    ).resolves.toMatchObject({ status: "active" });
+    await expect(
+      repository.getViewerSnapshot(streamId, viewerHash, viewerRateLimit),
+    ).resolves.toMatchObject({ status: "active" });
+    await expect(
+      repository.getViewerSnapshot(streamId, viewerHash, viewerRateLimit),
+    ).resolves.toEqual({ status: "rate-limited" });
+
+    const viewerRateTtl = Number(
+      await redis.sendCommand(["TTL", viewerRateLimitKey]),
+    );
+    expect(viewerRateTtl).toBeGreaterThan(0);
+    expect(viewerRateTtl).toBeLessThanOrEqual(
+      TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
+    );
+
     const firstRemoteSessionHash = remoteSessionHash;
     const competingRemoteSessionHash = createTokenHash(
       `${runId}:concurrent-remote-session`,
