@@ -312,6 +312,35 @@ describe("createSafeJSONStorage", () => {
     });
   });
 
+  it("blocks replacement when a recovery backup succeeds but source removal fails", () => {
+    const rawValue = "{broken-json";
+    const { storage, values } = installStorage(rawValue);
+    const dispatchEvent = installWindow();
+    storage.removeItem.mockImplementation(() => {
+      throw new Error("storage is read-only");
+    });
+    const safeStorage = createTestStorage();
+
+    expect(safeStorage.getItem("test-store")).toBeNull();
+    expect(values.get("test-store")).toBe(rawValue);
+
+    safeStorage.setItem("test-store", {
+      state: { count: 9 },
+      version: 3,
+    });
+
+    expect(storage.setItem).toHaveBeenCalledTimes(1);
+    expect(storage.setItem.mock.calls[0]?.[0]).toMatch(
+      /^twosevencall:recovery:test-store:/,
+    );
+    expect(values.get("test-store")).toBe(rawValue);
+    expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
+      issue: "corrupt-data",
+      backupSaved: true,
+      rawValue,
+    });
+  });
+
   it("keeps the application usable when removing an invalid item throws", () => {
     const storage = {
       getItem: vi.fn(() => JSON.stringify({ state: [], version: 1 })),
