@@ -327,7 +327,7 @@ export default function TournamentTvPublisher({
   const sendHeartbeat = async () => {
     if (heartbeatInFlightRef.current) return;
     const current = connectionRef.current;
-    if (!current || current.status !== "connected") {
+    if (!current || current.status === "busy" || current.status === "expired") {
       return;
     }
 
@@ -535,7 +535,7 @@ export default function TournamentTvPublisher({
 
   const sendSnapshot = async (pending: PendingSnapshot) => {
     let current = connectionRef.current;
-    if (!current || current.status === "busy" || current.status === "expired") {
+    if (!current || current.status !== "connected") {
       return;
     }
 
