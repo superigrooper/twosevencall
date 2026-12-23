@@ -157,12 +157,18 @@ export type AcknowledgeTournamentTvRemoteCommandResult =
   | "expired"
   | "revoked";
 
+export interface TournamentTvViewerReadRateLimit {
+  bucketHash: string;
+  limit: number;
+}
+
 export type ReadTournamentTvStreamResult =
   | {
       status: "active";
       snapshot: TournamentTvServerSnapshot;
       lastHeartbeatAt: number;
     }
+  | { status: "rate-limited" }
   | { status: "revoked" }
   | { status: "unauthorized" }
   | { status: "expired" };
@@ -200,6 +206,7 @@ export interface TournamentTvRepository {
   getViewerSnapshot(
     streamId: string,
     viewerTokenHash: string,
+    rateLimit?: TournamentTvViewerReadRateLimit,
   ): Promise<ReadTournamentTvStreamResult>;
 
   claimRemoteControl(
