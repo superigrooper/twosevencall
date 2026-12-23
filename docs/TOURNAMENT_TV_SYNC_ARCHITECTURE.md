@@ -210,13 +210,11 @@ Vercel runtime определяется по системным переменн
 Production продолжает использовать прежнюю Upstash database, credentials,
 префикс `twosevencall:tv:v1` и REST transport.
 
-На других Node.js-хостах (в том числе Amvera) текущий selector не выбирает
-Upstash автоматически: приложение использует TCP Redis adapter. Для такого
-развёртывания нужно задать `TOURNAMENT_TV_REDIS_URL` с адресом Redis, доступным
-из runtime приложения. Без этой переменной используется
-`redis://127.0.0.1:6379`, что подходит локальной разработке, но не является
-адресом внешнего managed Redis. Наличие `UPSTASH_REDIS_REST_*` или
-`KV_REST_API_*` само по себе не переключает non-Vercel runtime на REST adapter.
+В локальном Node.js runtime selector использует TCP Redis adapter и по
+умолчанию подключается к `redis://127.0.0.1:6379`. Для локальной разработки
+адрес можно переопределить через `TOURNAMENT_TV_REDIS_URL`. Переменные
+`UPSTASH_REDIS_REST_*` и `KV_REST_API_*` не переключают локальный runtime
+на REST adapter; Upstash REST используется только в Vercel.
 
 Официальные материалы:
 

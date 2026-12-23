@@ -1,12 +1,15 @@
 /* Generated from public/sw.template.js by scripts/generate-service-worker.mjs. */
 const CACHE_PREFIX = "raise-up-pwa-";
-const CACHE_SCHEMA_VERSION = "v6";
-const APP_VERSION = "2.7.0";
-const CACHE_NAME = `${CACHE_PREFIX}${CACHE_SCHEMA_VERSION}-${APP_VERSION}`;
+const CACHE_SCHEMA_VERSION = "v7";
+const APP_VERSION = "2.7.1";
+const SW_BUILD_ID = "source-20261223";
+const CACHE_NAME = `${CACHE_PREFIX}${CACHE_SCHEMA_VERSION}-${APP_VERSION}-${SW_BUILD_ID}`;
 const APP_ROUTES = [
   "/",
   "/backup",
   "/calculator",
+  "/color-up",
+  "/contacts",
   "/guide",
   "/handbook",
   "/handbook/flush",
@@ -20,6 +23,7 @@ const APP_ROUTES = [
   "/handbook/three-of-a-kind",
   "/handbook/two-pair",
   "/horse",
+  "/info",
   "/rules",
   "/rules/holdem",
   "/rules/horse",
@@ -27,9 +31,12 @@ const APP_ROUTES = [
   "/rules/stud",
   "/timer",
   "/timer/constructor",
+  "/tools",
   "/tournaments",
   "/tournaments/new",
+  "/tournaments/remote",
   "/tournaments/session",
+  "/tournaments/tv",
 ];
 const STATIC_PREFIX = "/_next/static/";
 const REQUEST_TIMEOUT_MS = 3500;
@@ -97,15 +104,15 @@ function getLocalStaticPath(rawUrl, baseUrl) {
   }
 }
 
-async function cacheStaticAsset(cache, rawUrl, visited) {
+async function cacheStaticAsset(cache, rawUrl, visitedAssets) {
   const url = new URL(rawUrl, self.location.origin);
   const cacheKey = url.pathname + url.search;
-  if (visited.has(cacheKey)) return;
-  visited.add(cacheKey);
+  if (visitedAssets.has(cacheKey)) return true;
+  visitedAssets.add(cacheKey);
 
   try {
     const response = await fetchForPrecache(url.href, { cache: "reload" });
-    if (!response || !response.ok) return;
+    if (!response || !response.ok) return false;
 
     if (url.pathname.endsWith(".css")) {
       const css = await response.clone().text();
@@ -118,16 +125,18 @@ async function cacheStaticAsset(cache, rawUrl, visited) {
         if (dependency) dependencies.push(dependency);
       }
 
-      await Promise.all(
+      const dependencyResults = await Promise.all(
         dependencies.map((dependency) =>
-          cacheStaticAsset(cache, dependency, visited),
+          cacheStaticAsset(cache, dependency, visitedAssets),
         ),
       );
-    } else {
-      await cache.put(url.href, response.clone());
+      return dependencyResults.every(Boolean);
     }
+
+    await cache.put(url.href, response.clone());
+    return true;
   } catch {
-    // A single missing or slow asset must not prevent the rest of the app from caching.
+    return false;
   }
 }
 
@@ -138,10 +147,10 @@ async function cachePage(cache, route, visitedAssets) {
       cache: "reload",
       headers: { Accept: "text/html" },
     });
-    if (!response || !response.ok) return;
+    if (!response || !response.ok) return false;
 
     const contentType = response.headers.get("content-type") || "";
-    if (!contentType.includes("text/html")) return;
+    if (!contentType.includes("text/html")) return false;
 
     const html = await response.text();
     await cache.put(routeUrl.href, makeCacheableHtml(html, response));
@@ -153,48 +162,74 @@ async function cachePage(cache, route, visitedAssets) {
       if (path) assets.add(path);
     }
 
-    await Promise.all(
+    const assetResults = await Promise.all(
       Array.from(assets).map((path) =>
         cacheStaticAsset(cache, path, visitedAssets),
       ),
     );
+    return assetResults.every(Boolean);
   } catch {
-    // Keep installation successful even if a route is unavailable or slow.
+    return false;
   }
 }
 
 async function cacheAppRoutes(cache, visitedAssets) {
   let nextRouteIndex = 0;
+  const failedRoutes = new Set();
   const workerCount = Math.min(PRECACHE_ROUTE_CONCURRENCY, APP_ROUTES.length);
   const workers = Array.from({ length: workerCount }, async () => {
     while (nextRouteIndex < APP_ROUTES.length) {
       const route = APP_ROUTES[nextRouteIndex];
       nextRouteIndex += 1;
-      await cachePage(cache, route, visitedAssets);
+      const cached = await cachePage(cache, route, visitedAssets);
+      if (!cached) failedRoutes.add(route);
     }
   });
   await Promise.all(workers);
+  return [...failedRoutes];
 }
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
+      // CACHE_NAME contains a build-unique ID. A failed install can therefore
+      // delete only its own incomplete cache, never the active worker's cache.
       const cache = await caches.open(CACHE_NAME);
       const visitedAssets = new Set();
+      const requiredAssetPaths = [
+        "/offline.html",
+        "/early-init.js",
+        "/icons/icon-192.png",
+        "/icons/icon-512.png",
+        "/icons/icon-512-maskable.png",
+        "/icons/icon-512.svg",
+        "/icons/apple-touch-icon.png",
+      ];
 
-      await Promise.all([
-        cacheStaticAsset(cache, "/offline.html", visitedAssets),
-        cacheStaticAsset(cache, "/early-init.js", visitedAssets),
-        cacheStaticAsset(cache, "/icons/icon-192.png", visitedAssets),
-        cacheStaticAsset(cache, "/icons/icon-512.png", visitedAssets),
-        cacheStaticAsset(cache, "/icons/icon-512-maskable.png", visitedAssets),
-        cacheStaticAsset(cache, "/icons/icon-512.svg", visitedAssets),
-        cacheStaticAsset(cache, "/icons/apple-touch-icon.png", visitedAssets),
-      ]);
+      try {
+        const requiredAssetResults = await Promise.all(
+          requiredAssetPaths.map((path) =>
+            cacheStaticAsset(cache, path, visitedAssets),
+          ),
+        );
+        const failedRequiredAssets = requiredAssetPaths.filter(
+          (_path, index) => !requiredAssetResults[index],
+        );
+        const failedRoutes = await cacheAppRoutes(cache, visitedAssets);
 
-      await cacheAppRoutes(cache, visitedAssets);
+        if (failedRequiredAssets.length > 0 || failedRoutes.length > 0) {
+          throw new Error(
+            `Pre-cache incomplete. Assets: ${failedRequiredAssets.join(", ")}. Routes: ${failedRoutes.join(", ")}.`,
+          );
+        }
 
-      await self.skipWaiting();
+        // Do not replace the active worker until all required pages and assets
+        // are available in this new cache.
+        await self.skipWaiting();
+      } catch (error) {
+        await caches.delete(CACHE_NAME);
+        throw error;
+      }
     })(),
   );
 });

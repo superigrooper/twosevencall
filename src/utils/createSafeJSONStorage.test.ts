@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import createSafeJSONStorage, {
+  notifyExternalStorageChange,
   STORAGE_RECOVERY_EVENT,
   type StorageRecoveryNotice,
 } from "./createSafeJSONStorage";
@@ -230,6 +231,56 @@ describe("createSafeJSONStorage", () => {
       storeName: "test-store",
       rawValue: envelope,
       backupSaved: false,
+    });
+  });
+
+  it("notifies without rehydrating an active store after another tab changes it", () => {
+    const external = JSON.stringify({ state: { count: 2 }, version: 3 });
+    const dispatchEvent = installWindow();
+
+    notifyExternalStorageChange("test-store", external);
+
+    expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
+      storeName: "test-store",
+      issue: "write-conflict",
+      rawValue: external,
+      externalValue: null,
+    });
+  });
+
+  it("reports a stale write only once until the store is read again", () => {
+    const original = JSON.stringify({ state: { count: 1 }, version: 3 });
+    const external = JSON.stringify({ state: { count: 2 }, version: 3 });
+    const { storage, values } = installStorage(original);
+    const dispatchEvent = installWindow();
+    const safeStorage = createTestStorage();
+
+    safeStorage.getItem("test-store");
+    values.set("test-store", external);
+    safeStorage.setItem("test-store", {
+      state: { count: 3 },
+      version: 3,
+    });
+    safeStorage.setItem("test-store", {
+      state: { count: 4 },
+      version: 3,
+    });
+
+    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(dispatchEvent).toHaveBeenCalledTimes(1);
+
+    expect(safeStorage.getItem("test-store")).toEqual({
+      state: { count: 2 },
+      version: 3,
+    });
+    safeStorage.setItem("test-store", {
+      state: { count: 5 },
+      version: 3,
+    });
+    expect(storage.setItem).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(values.get("test-store") ?? "null")).toEqual({
+      state: { count: 5 },
+      version: 3,
     });
   });
 

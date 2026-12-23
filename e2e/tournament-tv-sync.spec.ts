@@ -1799,6 +1799,12 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         .getByRole("button", { name: "Сохранить стек" })
         .click();
       await expect(secondaryAnnaRow).toContainText(/13\s?900/);
+      await expect(
+        ownerPage.getByRole("alert").filter({
+          hasText:
+            "Другая вкладка изменила сохранённые данные активного режима",
+        }),
+      ).toBeVisible();
       await secondaryPage.waitForTimeout(400);
       expect(apiState.snapshotRequests).toBe(ownerSnapshotRequests);
       expect(
