@@ -151,10 +151,10 @@ test.describe("Сохранённые списки игроков", () => {
         players: [{ name: 7 }],
       },
     ]);
-    await page.evaluate(
-      ({ key, value }) => localStorage.setItem(key, value),
-      { key: "raise-up-saved-player-lists-v1", value: rawValue },
-    );
+    await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
+      key: "raise-up-saved-player-lists-v1",
+      value: rawValue,
+    });
 
     await page.goto("/tournaments/new");
 
@@ -162,7 +162,9 @@ test.describe("Сохранённые списки игроков", () => {
     await expect(page.getByTestId("saved-player-list-card")).toContainText(
       "Пятничная игра",
     );
-    await expect(page.getByTestId("saved-player-lists-readonly")).toHaveCount(0);
+    await expect(page.getByTestId("saved-player-lists-readonly")).toHaveCount(
+      0,
+    );
 
     const recovered = await page.evaluate(() => {
       const storageKey = "raise-up-saved-player-lists-v1";
@@ -190,10 +192,10 @@ test.describe("Сохранённые списки игроков", () => {
     page,
   }) => {
     const rawValue = "{broken-json";
-    await page.evaluate(
-      ({ key, value }) => localStorage.setItem(key, value),
-      { key: "raise-up-saved-player-lists-v1", value: rawValue },
-    );
+    await page.evaluate(({ key, value }) => localStorage.setItem(key, value), {
+      key: "raise-up-saved-player-lists-v1",
+      value: rawValue,
+    });
     await page.addInitScript(() => {
       const originalSetItem = Storage.prototype.setItem;
       Storage.prototype.setItem = function (key, value) {
@@ -206,9 +208,7 @@ test.describe("Сохранённые списки игроков", () => {
 
     await page.goto("/tournaments/new");
 
-    await expect(
-      page.getByTestId("saved-player-lists-readonly"),
-    ).toBeVisible();
+    await expect(page.getByTestId("saved-player-lists-readonly")).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Сохранить список игроков" }),
     ).toBeDisabled();
