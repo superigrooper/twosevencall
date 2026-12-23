@@ -83,10 +83,7 @@ export function parseSavedPlayerListsWithStatus(
 
       return [
         {
-          id:
-            typeof entry.id === "string"
-              ? entry.id
-              : createSavedPlayerId(),
+          id: typeof entry.id === "string" ? entry.id : createSavedPlayerId(),
           name: entry.name.trim(),
         },
       ];
