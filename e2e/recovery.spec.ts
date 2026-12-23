@@ -171,6 +171,118 @@ test.describe("Постоянное хранилище браузера", () => 
       )
       .toBe("1");
   });
+
+  test("позволяет вручную повторить запрос после автоматического отказа", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      let requestCount = 0;
+      let isPersisted = false;
+      Object.defineProperty(navigator, "storage", {
+        configurable: true,
+        value: {
+          persisted: async () => isPersisted,
+          persist: async () => {
+            requestCount += 1;
+            window.localStorage.setItem(
+              "test-persistence-manual-count",
+              String(requestCount),
+            );
+            isPersisted = requestCount > 1;
+            return isPersisted;
+          },
+        },
+      });
+    });
+
+    await page.goto("/backup");
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          window.localStorage.getItem("test-persistence-manual-count"),
+        ),
+      )
+      .toBe("1");
+
+    const status = page.getByTestId("storage-persistence-status");
+    await expect(status).toContainText(
+      "Браузер поддерживает запрос постоянного хранилища",
+    );
+
+    const requestButton = page.getByRole("button", {
+      name: "Запросить постоянное хранилище",
+    });
+    await expect(requestButton).toBeEnabled();
+    await requestButton.click();
+
+    await expect(status).toHaveText(
+      "Браузер предоставил постоянное хранилище для данных сайта.",
+    );
+    await expect(requestButton).toHaveText(
+      "Постоянное хранилище предоставлено",
+    );
+    await expect(requestButton).toBeDisabled();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          window.localStorage.getItem("test-persistence-manual-count"),
+        ),
+      )
+      .toBe("2");
+  });
+
+  test("не запрашивает постоянное хранилище повторно, если оно уже предоставлено", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "storage", {
+        configurable: true,
+        value: {
+          persisted: async () => true,
+          persist: async () => {
+            window.localStorage.setItem(
+              "test-persistence-unexpected-request",
+              "called",
+            );
+            return true;
+          },
+        },
+      });
+    });
+
+    await page.goto("/");
+    await page.waitForFunction(
+      () =>
+        (window as Window & { __RAISE_UP_HYDRATED?: boolean })
+          .__RAISE_UP_HYDRATED === true,
+    );
+
+    expect(
+      await page.evaluate(() =>
+        window.localStorage.getItem("test-persistence-unexpected-request"),
+      ),
+    ).toBeNull();
+  });
+
+  test("показывает понятное состояние, если браузер не поддерживает постоянное хранилище", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "storage", {
+        configurable: true,
+        value: {},
+      });
+    });
+
+    await page.goto("/backup");
+
+    await expect(page.getByTestId("storage-persistence-status")).toHaveText(
+      "Этот браузер не поддерживает запрос постоянного хранилища. Регулярно сохраняйте резервные копии.",
+    );
+    await expect(
+      page.getByRole("button", { name: "Запросить постоянное хранилище" }),
+    ).toBeDisabled();
+  });
 });
 
 test.describe("Восстановление после закрытия браузерного сеанса", () => {
