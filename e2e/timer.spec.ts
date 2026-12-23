@@ -107,9 +107,9 @@ test.describe("Классический таймер", () => {
         expect(
           Math.abs(row.controlBounds.width - reference.width),
         ).toBeLessThanOrEqual(1);
-        expect(
-          row.labelBounds.x + row.labelBounds.width,
-        ).toBeLessThanOrEqual(row.controlBounds.x);
+        expect(row.labelBounds.x + row.labelBounds.width).toBeLessThanOrEqual(
+          row.controlBounds.x,
+        );
         expect(
           row.controlBounds.x + row.controlBounds.width,
         ).toBeLessThanOrEqual(width + 1);
