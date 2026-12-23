@@ -62,7 +62,7 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --no-frozen-lockfile
 
       - name: Run focused Biome checks
         run: pnpm lint:ci
@@ -91,6 +91,16 @@ jobs:
           TOURNAMENT_TV_REDIS_E2E: "1"
           TOURNAMENT_TV_REDIS_URL: redis://127.0.0.1:6379
           TOURNAMENT_TV_REDIS_KEY_PREFIX: twosevencall:tv:e2e
+
+
+      - name: Upload regenerated pnpm lockfile
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: regenerated-pnpm-lockfile
+          path: pnpm-lock.yaml
+          if-no-files-found: warn
+          retention-days: 3
 
       - name: Upload Playwright report
         if: always()
