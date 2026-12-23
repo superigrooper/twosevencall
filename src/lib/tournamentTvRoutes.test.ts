@@ -879,15 +879,10 @@ describe("Tournament TV HTTP routes", () => {
 
     const clientIp = "203.0.113.17";
     const response = await getViewerSnapshot(
-      makeRequest(
-        "GET",
-        `${STREAM_PATH}/${STREAM_ID}`,
-        undefined,
-        {
-          ...viewerHeaders(),
-          "x-vercel-forwarded-for": clientIp,
-        },
-      ),
+      makeRequest("GET", `${STREAM_PATH}/${STREAM_ID}`, undefined, {
+        ...viewerHeaders(),
+        "x-vercel-forwarded-for": clientIp,
+      }),
       context,
     );
     const body = await response.json();
@@ -918,15 +913,10 @@ describe("Tournament TV HTTP routes", () => {
     });
 
     const response = await getViewerSnapshot(
-      makeRequest(
-        "GET",
-        `${STREAM_PATH}/${STREAM_ID}`,
-        undefined,
-        {
-          ...viewerHeaders(),
-          "x-vercel-forwarded-for": "203.0.113.17",
-        },
-      ),
+      makeRequest("GET", `${STREAM_PATH}/${STREAM_ID}`, undefined, {
+        ...viewerHeaders(),
+        "x-vercel-forwarded-for": "203.0.113.17",
+      }),
       context,
     );
 
