@@ -2,8 +2,8 @@
 
 import { useEffect } from "react";
 import StorageRecoveryNotice from "@/components/StorageRecoveryNotice";
-import { usePokerStore } from "@/store/usePokerStore";
 import { useHorseStore } from "@/store/useHorseStore";
+import { usePokerStore } from "@/store/usePokerStore";
 import { useTournamentStore } from "@/store/useTournamentStore";
 import type { Theme } from "@/types/poker";
 
