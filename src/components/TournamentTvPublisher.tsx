@@ -535,7 +535,7 @@ export default function TournamentTvPublisher({
 
   const sendSnapshot = async (pending: PendingSnapshot) => {
     let current = connectionRef.current;
-    if (!current || current.status === "busy" || current.status === "expired") {
+    if (!current || current.status !== "connected") {
       return;
     }
 
@@ -702,9 +702,7 @@ export default function TournamentTvPublisher({
     if (
       session.status !== "running" ||
       !connection?.streamId ||
-      connection.status === "offline" ||
-      connection.status === "busy" ||
-      connection.status === "expired"
+      connection.status !== "connected"
     ) {
       return;
     }
