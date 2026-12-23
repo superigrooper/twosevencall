@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import createSafeJSONStorage from "./createSafeJSONStorage";
+import createSafeJSONStorage, {
+  STORAGE_RECOVERY_EVENT,
+  type StorageRecoveryNotice,
+} from "./createSafeJSONStorage";
 
 interface TestState {
   count: number;
@@ -22,6 +25,19 @@ function installStorage(initialValue: string | null = null) {
 
   vi.stubGlobal("localStorage", storage);
   return { storage, values };
+}
+
+function installWindow() {
+  const dispatchEvent = vi.fn();
+  vi.stubGlobal("window", { dispatchEvent });
+  return dispatchEvent;
+}
+
+function getRecoveryNotice(dispatchEvent: ReturnType<typeof vi.fn>) {
+  const event = dispatchEvent.mock.calls[0]?.[0] as
+    | CustomEvent<StorageRecoveryNotice>
+    | undefined;
+  return event?.detail;
 }
 
 afterEach(() => {
@@ -60,13 +76,33 @@ describe("createSafeJSONStorage", () => {
     expect(storage.getItem("test-store")).toEqual(envelope);
   });
 
-  it("removes malformed JSON and returns null", () => {
-    const { storage, values } = installStorage("{broken-json");
+  it("backs up malformed JSON before removing the active item", () => {
+    const rawValue = "{broken-json";
+    const { storage, values } = installStorage(rawValue);
+    const dispatchEvent = installWindow();
     const safeStorage = createTestStorage();
 
     expect(safeStorage.getItem("test-store")).toBeNull();
     expect(storage.removeItem).toHaveBeenCalledWith("test-store");
     expect(values.has("test-store")).toBe(false);
+
+    const backupEntries = [...values.entries()].filter(([key]) =>
+      key.startsWith("twosevencall:recovery:test-store:"),
+    );
+    expect(backupEntries).toHaveLength(1);
+    expect(backupEntries[0][1]).toBe(rawValue);
+
+    const notice = getRecoveryNotice(dispatchEvent);
+    expect(notice).toMatchObject({
+      storeName: "test-store",
+      issue: "corrupt-data",
+      rawValue,
+      backupKey: backupEntries[0][0],
+      backupSaved: true,
+    });
+    expect(dispatchEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ type: STORAGE_RECOVERY_EVENT }),
+    );
   });
 
   it.each([
@@ -77,13 +113,40 @@ describe("createSafeJSONStorage", () => {
     ["a string state", JSON.stringify({ state: "invalid", version: 1 })],
     ["a fractional version", JSON.stringify({ state: {}, version: 1.5 })],
     ["a string version", JSON.stringify({ state: {}, version: "1" })],
-  ])("removes an invalid persistence envelope (%s)", (_description, rawValue) => {
+  ])("backs up an invalid persistence envelope (%s)", (_description, rawValue) => {
     const { storage, values } = installStorage(rawValue);
     const safeStorage = createTestStorage();
 
     expect(safeStorage.getItem("test-store")).toBeNull();
     expect(storage.removeItem).toHaveBeenCalledWith("test-store");
     expect(values.has("test-store")).toBe(false);
+    expect([...values.values()]).toContain(rawValue);
+  });
+
+  it("does not delete corrupt data when the recovery copy cannot be saved", () => {
+    const rawValue = "{broken-json";
+    const { storage, values } = installStorage(rawValue);
+    const dispatchEvent = installWindow();
+    storage.setItem.mockImplementation(() => {
+      throw new Error("storage quota exceeded");
+    });
+    const safeStorage = createTestStorage();
+
+    expect(safeStorage.getItem("test-store")).toBeNull();
+    expect(values.get("test-store")).toBe(rawValue);
+    expect(storage.removeItem).not.toHaveBeenCalled();
+
+    safeStorage.setItem("test-store", {
+      state: { count: 9 },
+      version: 3,
+    });
+    expect(storage.setItem).toHaveBeenCalledTimes(1);
+
+    expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
+      issue: "corrupt-data",
+      rawValue,
+      backupSaved: false,
+    });
   });
 
   it("keeps the application usable when reading storage throws", () => {
@@ -95,11 +158,16 @@ describe("createSafeJSONStorage", () => {
       removeItem: vi.fn(),
     };
     vi.stubGlobal("localStorage", storage);
+    const dispatchEvent = installWindow();
     const safeStorage = createTestStorage();
 
     expect(() => safeStorage.getItem("test-store")).not.toThrow();
     expect(safeStorage.getItem("test-store")).toBeNull();
     expect(storage.removeItem).not.toHaveBeenCalled();
+    expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
+      issue: "read-failed",
+      storeName: "test-store",
+    });
   });
 
   it("keeps the application usable when removing an invalid item throws", () => {
@@ -111,11 +179,16 @@ describe("createSafeJSONStorage", () => {
       }),
     };
     vi.stubGlobal("localStorage", storage);
+    const dispatchEvent = installWindow();
     const safeStorage = createTestStorage();
 
     expect(() => safeStorage.getItem("test-store")).not.toThrow();
     expect(safeStorage.getItem("test-store")).toBeNull();
     expect(storage.removeItem).toHaveBeenCalled();
+    expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
+      issue: "corrupt-data",
+      backupSaved: true,
+    });
   });
 
   it("serializes persisted state into the Zustand envelope", () => {
@@ -132,7 +205,7 @@ describe("createSafeJSONStorage", () => {
     expect(JSON.parse(values.get("test-store") ?? "null")).toEqual(envelope);
   });
 
-  it("ignores storage write failures", () => {
+  it("notifies when a storage write fails and leaves the value available to download", () => {
     const storage = {
       getItem: vi.fn(() => null),
       setItem: vi.fn(() => {
@@ -141,7 +214,9 @@ describe("createSafeJSONStorage", () => {
       removeItem: vi.fn(),
     };
     vi.stubGlobal("localStorage", storage);
+    const dispatchEvent = installWindow();
     const safeStorage = createTestStorage();
+    const envelope = JSON.stringify({ state: { count: 1 }, version: 3 });
 
     expect(() =>
       safeStorage.setItem("test-store", {
@@ -149,9 +224,43 @@ describe("createSafeJSONStorage", () => {
         version: 3,
       }),
     ).not.toThrow();
+
+    expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
+      issue: "write-failed",
+      storeName: "test-store",
+      rawValue: envelope,
+      backupSaved: false,
+    });
   });
 
-  it("ignores storage removal failures", () => {
+  it("does not overwrite a newer value written by another tab", () => {
+    const original = JSON.stringify({ state: { count: 1 }, version: 3 });
+    const external = JSON.stringify({ state: { count: 2 }, version: 3 });
+    const { storage, values } = installStorage(original);
+    const dispatchEvent = installWindow();
+    const safeStorage = createTestStorage();
+
+    expect(safeStorage.getItem("test-store")).toEqual({
+      state: { count: 1 },
+      version: 3,
+    });
+
+    values.set("test-store", external);
+    safeStorage.setItem("test-store", {
+      state: { count: 3 },
+      version: 3,
+    });
+
+    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(values.get("test-store")).toBe(external);
+    expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
+      issue: "write-conflict",
+      externalValue: external,
+      rawValue: JSON.stringify({ state: { count: 3 }, version: 3 }),
+    });
+  });
+
+  it("ignores storage removal failures and reports them", () => {
     const storage = {
       getItem: vi.fn(() => null),
       setItem: vi.fn(),
@@ -160,8 +269,13 @@ describe("createSafeJSONStorage", () => {
       }),
     };
     vi.stubGlobal("localStorage", storage);
+    const dispatchEvent = installWindow();
     const safeStorage = createTestStorage();
 
     expect(() => safeStorage.removeItem("test-store")).not.toThrow();
+    expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
+      issue: "remove-failed",
+      storeName: "test-store",
+    });
   });
 });

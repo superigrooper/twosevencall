@@ -1,5 +1,28 @@
 import { createJSONStorage } from "zustand/middleware";
 
+export const STORAGE_RECOVERY_EVENT = "twosevencall:storage-recovery";
+
+export type StorageRecoveryIssue =
+  | "corrupt-data"
+  | "write-failed"
+  | "read-failed"
+  | "write-conflict"
+  | "remove-failed";
+
+export interface StorageRecoveryNotice {
+  id: string;
+  storeName: string;
+  issue: StorageRecoveryIssue;
+  message: string;
+  rawValue: string | null;
+  externalValue: string | null;
+  backupKey: string | null;
+  backupSaved: boolean;
+  timestamp: number;
+}
+
+let noticeSequence = 0;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -12,9 +35,75 @@ function isValidEnvelope(value: unknown): boolean {
   );
 }
 
+function notifyStorageRecovery(
+  notice: Omit<StorageRecoveryNotice, "id" | "timestamp">,
+): void {
+  if (typeof window === "undefined") return;
+
+  const detail: StorageRecoveryNotice = {
+    ...notice,
+    id: `${Date.now()}-${++noticeSequence}`,
+    timestamp: Date.now(),
+  };
+
+  try {
+    const event = new Event(STORAGE_RECOVERY_EVENT) as CustomEvent<StorageRecoveryNotice>;
+    Object.defineProperty(event, "detail", { value: detail });
+    window.dispatchEvent(event);
+  } catch {
+    // Recovery notifications must never break the application state update.
+  }
+}
+
+function preserveInvalidItem(
+  name: string,
+  rawValue: string,
+  lastKnownValues: Map<string, string | null>,
+  protectedNames: Set<string>,
+): void {
+  const timestamp = Date.now();
+  const backupKey = `twosevencall:recovery:${encodeURIComponent(name)}:${timestamp}:${++noticeSequence}`;
+  let backupSaved = false;
+
+  try {
+    localStorage.setItem(backupKey, rawValue);
+    backupSaved = true;
+  } catch {
+    // The original value must remain untouched when a recovery copy cannot be saved.
+  }
+
+  if (backupSaved) {
+    try {
+      localStorage.removeItem(name);
+      lastKnownValues.set(name, null);
+    } catch {
+      // The recovery copy is already safe; the original key can remain in place.
+      lastKnownValues.set(name, rawValue);
+    }
+  } else {
+    protectedNames.add(name);
+    lastKnownValues.set(name, rawValue);
+  }
+
+  notifyStorageRecovery({
+    storeName: name,
+    issue: "corrupt-data",
+    message: backupSaved
+      ? "Найдено повреждённое сохранённое состояние. Копия исходных данных сохранена перед восстановлением."
+      : "Найдено повреждённое сохранённое состояние. Не удалось создать резервную копию, поэтому исходная запись оставлена без изменений.",
+    rawValue,
+    externalValue: null,
+    backupKey: backupSaved ? backupKey : null,
+    backupSaved,
+  });
+}
+
 export default function createSafeJSONStorage<State>(
   shouldPersist: () => boolean = () => true,
 ) {
+  const lastKnownValues = new Map<string, string | null>();
+  const protectedNames = new Set<string>();
+
   return createJSONStorage<State>(() => ({
     getItem(name) {
       let rawValue: string | null;
@@ -22,42 +111,89 @@ export default function createSafeJSONStorage<State>(
       try {
         rawValue = localStorage.getItem(name);
       } catch {
+        notifyStorageRecovery({
+          storeName: name,
+          issue: "read-failed",
+          message:
+            "Браузер не разрешил прочитать локальные данные. Изменения могут быть недоступны после перезагрузки.",
+          rawValue: null,
+          externalValue: null,
+          backupKey: null,
+          backupSaved: false,
+        });
         return null;
       }
 
+      lastKnownValues.set(name, rawValue);
       if (rawValue === null) return null;
 
       try {
         const parsed: unknown = JSON.parse(rawValue);
         if (!isValidEnvelope(parsed)) {
-          localStorage.removeItem(name);
+          preserveInvalidItem(name, rawValue, lastKnownValues, protectedNames);
           return null;
         }
       } catch {
-        try {
-          localStorage.removeItem(name);
-        } catch {
-          // Storage may be unavailable or read-only in a restricted browser.
-        }
+        preserveInvalidItem(name, rawValue, lastKnownValues, protectedNames);
         return null;
       }
 
       return rawValue;
     },
     setItem(name, value) {
-      if (!shouldPersist()) return;
+      if (!shouldPersist() || protectedNames.has(name)) return;
 
       try {
+        if (lastKnownValues.has(name)) {
+          const currentValue = localStorage.getItem(name);
+          const expectedValue = lastKnownValues.get(name) ?? null;
+
+          if (currentValue !== expectedValue) {
+            notifyStorageRecovery({
+              storeName: name,
+              issue: "write-conflict",
+              message:
+                "Другая вкладка уже обновила эти данные. Запись из этой вкладки отменена, чтобы не затереть более новую версию.",
+              rawValue: value,
+              externalValue: currentValue,
+              backupKey: null,
+              backupSaved: false,
+            });
+            return;
+          }
+        }
+
         localStorage.setItem(name, value);
+        lastKnownValues.set(name, value);
       } catch {
-        // Keep the application usable when browser storage is unavailable.
+        notifyStorageRecovery({
+          storeName: name,
+          issue: "write-failed",
+          message:
+            "Браузер не смог сохранить последние изменения. Скачайте копию данных и проверьте свободное место и разрешения хранилища.",
+          rawValue: value,
+          externalValue: null,
+          backupKey: null,
+          backupSaved: false,
+        });
       }
     },
     removeItem(name) {
       try {
         localStorage.removeItem(name);
+        lastKnownValues.delete(name);
+        protectedNames.delete(name);
       } catch {
-        // Ignore storage access failures.
+        notifyStorageRecovery({
+          storeName: name,
+          issue: "remove-failed",
+          message:
+            "Браузер не смог удалить локальные данные. Проверьте разрешения хранилища.",
+          rawValue: null,
+          externalValue: null,
+          backupKey: null,
+          backupSaved: false,
+        });
       }
     },
   }));
