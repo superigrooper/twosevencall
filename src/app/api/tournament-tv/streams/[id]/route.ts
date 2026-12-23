@@ -7,15 +7,19 @@ import {
   invalidOriginResponse,
   invalidStreamIdResponse,
   isValidTournamentTvStreamId,
+  rateLimitExceededResponse,
+  resolveTournamentTvRateLimitIdentity,
   logTournamentTvRouteError,
   requestHasSameOrigin,
   setTournamentTvCookie,
   TOURNAMENT_TV_HEARTBEAT_TIMEOUT_MS,
+  TOURNAMENT_TV_VIEWER_READ_RATE_LIMIT,
   tournamentTvEmpty,
   tournamentTvJson,
   unauthorizedResponse,
   unavailableStreamResponse,
 } from "@/lib/tournamentTvHttp";
+import { createTournamentTvRateLimitBucketHash } from "@/lib/tournamentTvSecurity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,8 +37,16 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
   try {
     const repository = getTournamentTvRepository();
-    const result = await repository.getViewerSnapshot(id, viewerTokenHash);
+    const rateLimitBucketHash = createTournamentTvRateLimitBucketHash(
+      "viewer-read",
+      `${id}:${resolveTournamentTvRateLimitIdentity(request)}`,
+    );
+    const result = await repository.getViewerSnapshot(id, viewerTokenHash, {
+      bucketHash: rateLimitBucketHash,
+      limit: TOURNAMENT_TV_VIEWER_READ_RATE_LIMIT,
+    });
 
+    if (result.status === "rate-limited") return rateLimitExceededResponse();
     if (result.status === "unauthorized") return unauthorizedResponse();
     if (result.status === "expired" || result.status === "revoked") {
       const response = unavailableStreamResponse();
