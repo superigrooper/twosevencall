@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,12 +57,13 @@ if (routes.length === 0) {
 const template = await readFile(templatePath, "utf8");
 const generated = template
   .replace('"__APP_VERSION__"', JSON.stringify(packageJson.version))
+  .replace('"__SW_BUILD_ID__"', JSON.stringify(randomUUID()))
   .replace(
     "__APP_ROUTES__",
     JSON.stringify(routes, null, 2).replace(/\n\]$/, ",\n]"),
   );
 
-if (generated.includes("__APP_")) {
+if (generated.includes("__APP_") || generated.includes("__SW_")) {
   throw new Error("Не все плейсхолдеры Service Worker были заменены.");
 }
 

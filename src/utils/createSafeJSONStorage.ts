@@ -57,6 +57,22 @@ function notifyStorageRecovery(
   }
 }
 
+export function notifyExternalStorageChange(
+  name: string,
+  externalValue: string | null,
+): void {
+  notifyStorageRecovery({
+    storeName: name,
+    issue: "write-conflict",
+    message:
+      "Другая вкладка изменила сохранённые данные активного режима. Эта вкладка не применит чужую запись автоматически, чтобы не менять ход текущей игры. Скачайте сохранённую версию и согласуйте изменения после завершения активной сессии.",
+    rawValue: externalValue,
+    externalValue: null,
+    backupKey: null,
+    backupSaved: false,
+  });
+}
+
 function preserveInvalidItem(
   name: string,
   rawValue: string,
@@ -105,6 +121,7 @@ export default function createSafeJSONStorage<State>(
 ) {
   const lastKnownValues = new Map<string, string | null>();
   const protectedNames = new Set<string>();
+  const conflictedNames = new Set<string>();
 
   return createJSONStorage<State>(() => ({
     getItem(name) {
@@ -127,6 +144,7 @@ export default function createSafeJSONStorage<State>(
       }
 
       lastKnownValues.set(name, rawValue);
+      conflictedNames.delete(name);
       if (rawValue === null) return null;
 
       try {
@@ -143,7 +161,13 @@ export default function createSafeJSONStorage<State>(
       return rawValue;
     },
     setItem(name, value) {
-      if (!shouldPersist() || protectedNames.has(name)) return;
+      if (
+        !shouldPersist() ||
+        protectedNames.has(name) ||
+        conflictedNames.has(name)
+      ) {
+        return;
+      }
 
       try {
         if (lastKnownValues.has(name)) {
@@ -151,6 +175,7 @@ export default function createSafeJSONStorage<State>(
           const expectedValue = lastKnownValues.get(name) ?? null;
 
           if (currentValue !== expectedValue) {
+            conflictedNames.add(name);
             notifyStorageRecovery({
               storeName: name,
               issue: "write-conflict",
@@ -185,6 +210,7 @@ export default function createSafeJSONStorage<State>(
         localStorage.removeItem(name);
         lastKnownValues.delete(name);
         protectedNames.delete(name);
+        conflictedNames.delete(name);
       } catch {
         notifyStorageRecovery({
           storeName: name,

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import StorageRecoveryNotice from "@/components/StorageRecoveryNotice";
 import { useHorseStore } from "@/store/useHorseStore";
+import { notifyExternalStorageChange } from "@/utils/createSafeJSONStorage";
 import { usePokerStore } from "@/store/usePokerStore";
 import { useTournamentStore } from "@/store/useTournamentStore";
 import type { Theme } from "@/types/poker";
@@ -178,16 +179,36 @@ export function HydrationProvider({ children }: { children: React.ReactNode }) {
       syncQueue = syncQueue.then(async () => {
         try {
           if (event.key === "poker-timer") {
+            if (!usePokerStore.getState().isPaused) {
+              notifyExternalStorageChange(event.key, event.newValue);
+              return;
+            }
+
             await usePokerStore.persist.rehydrate();
             const theme = usePokerStore.getState().theme;
             document.documentElement.classList.remove("dark", "navy", "light");
             document.documentElement.classList.add(theme);
           } else if (event.key === "raise-up-tournaments") {
+            const tournamentState = useTournamentStore.getState();
+            const activeSession = tournamentState.sessions.find(
+              (session) => session.id === tournamentState.activeSessionId,
+            );
+            if (activeSession?.status === "running") {
+              notifyExternalStorageChange(event.key, event.newValue);
+              return;
+            }
+
             await useTournamentStore.persist.rehydrate();
           } else if (
             event.key === "horse-mode" &&
             useHorseStore.getState()._hasHydrated
           ) {
+            const horseState = useHorseStore.getState();
+            if (horseState.isStarted && !horseState.isFinished) {
+              notifyExternalStorageChange(event.key, event.newValue);
+              return;
+            }
+
             await useHorseStore.persist.rehydrate();
           }
         } catch (error) {

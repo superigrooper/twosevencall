@@ -2,6 +2,18 @@ import { expect, test } from "@playwright/test";
 import packageJson from "../package.json" with { type: "json" };
 
 test.describe("PWA resources", () => {
+
+  test("protects the app from being embedded in third-party frames", async ({
+    request,
+  }) => {
+    const response = await request.get("/");
+    expect(response.ok()).toBeTruthy();
+    expect(response.headers()["content-security-policy"]).toContain(
+      "frame-ancestors 'none'",
+    );
+    expect(response.headers()["x-frame-options"]).toBe("DENY");
+  });
+
   test("serves a valid app manifest and install icons", async ({ request }) => {
     const manifestResponse = await request.get("/manifest.webmanifest");
 
@@ -94,11 +106,16 @@ test.describe("PWA resources", () => {
 
     const worker = await serviceWorkerResponse.text();
     expect(worker).toContain("raise-up-pwa-");
-    expect(worker).toContain('const CACHE_SCHEMA_VERSION = "v6";');
+    expect(worker).toContain('const CACHE_SCHEMA_VERSION = "v7";');
     expect(worker).toContain(`const APP_VERSION = "${packageJson.version}";`);
+    expect(worker).toMatch(/const SW_BUILD_ID = "[^"]+";/);
     expect(worker).toMatch(
-      /const CACHE_NAME = `\$\{CACHE_PREFIX\}\$\{CACHE_SCHEMA_VERSION\}-\$\{APP_VERSION\}`;/,
+      /const CACHE_NAME = `\$\{CACHE_PREFIX\}\$\{CACHE_SCHEMA_VERSION\}-\$\{APP_VERSION\}-\$\{SW_BUILD_ID\}`;/,
     );
+    expect(worker).toContain("const failedRequiredAssets =");
+    expect(worker).toContain("const failedRoutes = await cacheAppRoutes");
+    expect(worker).toContain("await caches.delete(CACHE_NAME)");
+    expect(worker).toContain("await self.skipWaiting()");
     expect(worker).toContain("3500");
     expect(worker).toContain("const PRECACHE_MAX_ATTEMPTS = 3;");
     expect(worker).toContain("async function fetchForPrecache");
@@ -120,6 +137,8 @@ test.describe("PWA resources", () => {
       "/tournaments",
       "/tournaments/new",
       "/tournaments/session",
+      "/tournaments/remote",
+      "/tournaments/tv",
       "/rules/holdem",
       "/rules/omaha",
       "/rules/stud",
