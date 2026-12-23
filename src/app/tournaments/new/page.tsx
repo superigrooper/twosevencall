@@ -1024,7 +1024,7 @@ export default function NewTournamentPage() {
                           aria-label={`Редактировать «${list.name}»`}
                           disabled={!canPersistSavedPlayerLists}
                           onClick={() => startEditingSavedPlayerList(list)}
-                          className="min-h-9 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
+                          className="min-h-9 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           Изменить
                         </button>
@@ -1033,7 +1033,7 @@ export default function NewTournamentPage() {
                           aria-label={`Удалить «${list.name}»`}
                           disabled={!canPersistSavedPlayerLists}
                           onClick={() => setSavedPlayerListToDelete(list)}
-                          className="min-h-9 rounded-lg border border-[var(--ru-color-danger)]/40 px-3 py-2 text-[11px] font-bold text-[var(--ru-color-danger)] hover:bg-[var(--ru-color-surface-muted)]"
+                          className="min-h-9 rounded-lg border border-[var(--ru-color-danger)]/40 px-3 py-2 text-[11px] font-bold text-[var(--ru-color-danger)] hover:bg-[var(--ru-color-surface-muted)] disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           Удалить
                         </button>
