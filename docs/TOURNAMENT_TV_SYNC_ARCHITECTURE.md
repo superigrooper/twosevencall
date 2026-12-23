@@ -448,7 +448,7 @@ remainingSeconds =
 | `POST /api/tournament-tv/streams/:id/lease` | Явно запросить publisher lease | Owner cookie + новый lease token |
 | `PUT /api/tournament-tv/streams/:id/snapshot` | Опубликовать новый DTO | Owner cookie + publisher lease |
 | `POST /api/tournament-tv/streams/:id/heartbeat` | Обновить heartbeat и TTL | Owner cookie + publisher lease |
-| `GET /api/tournament-tv/streams/:id` | Получить текущий DTO и состояние связи | Viewer cookie |
+| `GET /api/tournament-tv/streams/:id` | Получить текущий DTO и состояние связи | Viewer cookie + 100 чтений/60 секунд на stream и IP |
 | `DELETE /api/tournament-tv/streams/:id` | Отозвать трансляцию | Owner cookie |
 
 Все ответы с данными трансляции получают `Cache-Control: no-store`.
