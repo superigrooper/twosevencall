@@ -55,6 +55,79 @@ test.describe("Классический таймер", () => {
     expect(narrowScrollWidth).toBeLessThanOrEqual(320);
   });
 
+  test("выравнивает числовые поля настроек быстрой игры на разных ширинах", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: "Настройки" }).click();
+    const settingsPanel = page.getByTestId("timer-config-panel");
+    await expect(settingsPanel).toBeVisible();
+    await page.getByLabel("Использовать анте:").check();
+
+    const fieldLabels = [
+      "Стартовый ББ:",
+      "Время игрового отрезка (мин):",
+      "Анте начиная с ББ ≥:",
+      "Перерыв каждые (ур.):",
+      "Длина перерыва (мин):",
+    ];
+
+    for (const width of [320, 375, 768, 1024, 1280, 1600]) {
+      await page.setViewportSize({ width, height: 900 });
+
+      const rows = await Promise.all(
+        fieldLabels.map(async (label) => {
+          const input = settingsPanel.getByLabel(label);
+          await expect(input).toBeVisible();
+          const control = input.locator("xpath=..");
+          const row = input.locator("xpath=../..");
+          return {
+            controlBounds: await control.boundingBox(),
+            rowBounds: await row.boundingBox(),
+            labelBounds: await row.locator("label").boundingBox(),
+          };
+        }),
+      );
+
+      const definedRows = rows.map((row) => {
+        assertDefined(row.controlBounds);
+        assertDefined(row.rowBounds);
+        assertDefined(row.labelBounds);
+        return row as {
+          controlBounds: NonNullable<typeof row.controlBounds>;
+          rowBounds: NonNullable<typeof row.rowBounds>;
+          labelBounds: NonNullable<typeof row.labelBounds>;
+        };
+      });
+      const reference = definedRows[0].controlBounds;
+
+      for (const row of definedRows) {
+        expect(Math.abs(row.controlBounds.x - reference.x)).toBeLessThanOrEqual(
+          1,
+        );
+        expect(
+          Math.abs(row.controlBounds.width - reference.width),
+        ).toBeLessThanOrEqual(1);
+        expect(
+          row.labelBounds.x + row.labelBounds.width,
+        ).toBeLessThanOrEqual(row.controlBounds.x);
+        expect(
+          row.controlBounds.x + row.controlBounds.width,
+        ).toBeLessThanOrEqual(width + 1);
+      }
+
+      const dimensions = await page.evaluate(() => ({
+        viewportWidth: document.documentElement.clientWidth,
+        documentWidth: Math.max(
+          document.documentElement.scrollWidth,
+          document.body.scrollWidth,
+        ),
+      }));
+      expect(dimensions.documentWidth).toBeLessThanOrEqual(
+        dimensions.viewportWidth + 1,
+      );
+    }
+  });
+
   test("запускается, отсчитывает время и ставится на паузу", async ({
     page,
   }) => {
