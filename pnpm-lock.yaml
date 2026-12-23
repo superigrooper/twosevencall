@@ -2883,9 +2883,6 @@ snapshots:
 
   baseline-browser-mapping@2.11.46: {}
 
-  detect-libc@2.1.2:
-    optional: true
-
   semver@7.8.6:
     optional: true
 
