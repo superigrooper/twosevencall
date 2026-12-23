@@ -144,6 +144,7 @@ export default function NewTournamentPage() {
     useState(false);
   const [canPersistSavedPlayerLists, setCanPersistSavedPlayerLists] =
     useState(false);
+  const savedPlayerListsLoadedRef = useRef(false);
   const [isSavingPlayerList, setIsSavingPlayerList] = useState(false);
   const [newPlayerListName, setNewPlayerListName] = useState("");
   const [activeSavedListId, setActiveSavedListId] = useState<string | null>(
@@ -189,6 +190,9 @@ export default function NewTournamentPage() {
   }, [createDraft, hasHydrated]);
 
   useEffect(() => {
+    if (savedPlayerListsLoadedRef.current) return;
+    savedPlayerListsLoadedRef.current = true;
+
     let saved: string | null;
 
     try {
