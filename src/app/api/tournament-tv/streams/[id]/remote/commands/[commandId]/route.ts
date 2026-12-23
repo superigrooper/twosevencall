@@ -6,6 +6,7 @@ import {
   isValidTournamentTvStreamId,
   logTournamentTvRouteError,
   TOURNAMENT_TV_REMOTE_COMMAND_STATUS_READ_RATE_LIMIT,
+  rateLimitExceededResponse,
   tournamentTvError,
   tournamentTvJson,
   unauthorizedResponse,
