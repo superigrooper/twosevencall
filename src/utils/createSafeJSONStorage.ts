@@ -123,6 +123,7 @@ function preserveInvalidItem(
       lastKnownValues.set(name, null);
     } catch {
       // The recovery copy is safe, but keep the original item and block replacement.
+      protectedNames.add(name);
       lastKnownValues.set(name, rawValue);
     }
   } else {
