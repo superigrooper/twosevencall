@@ -3,10 +3,10 @@
 import { useEffect } from "react";
 import StorageRecoveryNotice from "@/components/StorageRecoveryNotice";
 import { useHorseStore } from "@/store/useHorseStore";
-import { notifyExternalStorageChange } from "@/utils/createSafeJSONStorage";
 import { usePokerStore } from "@/store/usePokerStore";
 import { useTournamentStore } from "@/store/useTournamentStore";
 import type { Theme } from "@/types/poker";
+import { notifyExternalStorageChange } from "@/utils/createSafeJSONStorage";
 
 declare global {
   interface Window {
