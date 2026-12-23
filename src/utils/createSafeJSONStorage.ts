@@ -123,6 +123,7 @@ function preserveInvalidItem(
       lastKnownValues.set(name, null);
     } catch {
       // The recovery copy is safe, but keep the original item and block replacement.
+      protectedNames.add(name);
       lastKnownValues.set(name, rawValue);
     }
   } else {
@@ -178,11 +179,13 @@ export default function createSafeJSONStorage<State>(
       try {
         rawValue = localStorage.getItem(name);
       } catch {
+        protectedNames.add(name);
+        lastKnownValues.delete(name);
         notifyStorageRecovery({
           storeName: name,
           issue: "read-failed",
           message:
-            "Браузер не разрешил прочитать локальные данные. Изменения могут быть недоступны после перезагрузки.",
+            "Браузер не разрешил прочитать локальные данные. Запись заблокирована, чтобы не затереть существующее содержимое. После восстановления доступа перезагрузите страницу.",
           rawValue: null,
           externalValue: null,
           backupKey: null,
@@ -191,6 +194,7 @@ export default function createSafeJSONStorage<State>(
         return null;
       }
 
+      protectedNames.delete(name);
       lastKnownValues.set(name, rawValue);
       conflictedNames.delete(name);
       if (rawValue === null) return null;
