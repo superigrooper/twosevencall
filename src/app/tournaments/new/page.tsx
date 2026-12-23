@@ -11,7 +11,7 @@ import { defaultPresets } from "@/db/presets";
 import {
   createSavedPlayerEntries,
   createSavedPlayerId,
-  parseSavedPlayerLists,
+  parseSavedPlayerListsWithStatus,
   SAVED_PLAYER_LISTS_STORAGE_KEY,
   type SavedPlayerList,
 } from "@/lib/savedPlayerLists";
@@ -33,6 +33,10 @@ import type { TournamentConfig, TournamentRow } from "@/types/poker";
 import { DEFAULT_BLIND_GENERATION_RULE } from "@/types/poker";
 import type { PayoutProfileId, TournamentSettings } from "@/types/tournament";
 import formatPlayerCount from "@/utils/formatPlayerCount";
+import {
+  notifyStorageAccessFailure,
+  preserveCorruptStorageValue,
+} from "@/utils/createSafeJSONStorage";
 import generateBlindsGrid from "@/utils/generateBlindsGrid";
 import getThemeClass from "@/utils/getThemeClass";
 import {
@@ -138,6 +142,8 @@ export default function NewTournamentPage() {
   );
   const [hasLoadedSavedPlayerLists, setHasLoadedSavedPlayerLists] =
     useState(false);
+  const [canPersistSavedPlayerLists, setCanPersistSavedPlayerLists] =
+    useState(false);
   const [isSavingPlayerList, setIsSavingPlayerList] = useState(false);
   const [newPlayerListName, setNewPlayerListName] = useState("");
   const [activeSavedListId, setActiveSavedListId] = useState<string | null>(
@@ -183,27 +189,81 @@ export default function NewTournamentPage() {
   }, [createDraft, hasHydrated]);
 
   useEffect(() => {
+    let saved: string | null;
+
     try {
-      const saved = window.localStorage.getItem(SAVED_PLAYER_LISTS_STORAGE_KEY);
-      if (saved) setSavedPlayerLists(parseSavedPlayerLists(saved));
+      saved = window.localStorage.getItem(SAVED_PLAYER_LISTS_STORAGE_KEY);
     } catch {
-      // Ignore damaged or unavailable storage; the tournament wizard remains usable.
-    } finally {
+      notifyStorageAccessFailure(
+        SAVED_PLAYER_LISTS_STORAGE_KEY,
+        "read-failed",
+      );
+      setCanPersistSavedPlayerLists(false);
+      setPlayerListFeedback(
+        "Браузер не разрешил прочитать сохранённые списки. Сохранение и изменение списков отключено, чтобы не затереть существующие данные.",
+      );
       setHasLoadedSavedPlayerLists(true);
+      return;
     }
+
+    if (saved === null) {
+      setSavedPlayerLists([]);
+      setCanPersistSavedPlayerLists(true);
+      setHasLoadedSavedPlayerLists(true);
+      return;
+    }
+
+    let parsedLists: SavedPlayerList[] = [];
+    let hasInvalidEntries = false;
+
+    try {
+      const parsed = parseSavedPlayerListsWithStatus(saved);
+      parsedLists = parsed.lists;
+      hasInvalidEntries = parsed.hasInvalidEntries;
+    } catch {
+      hasInvalidEntries = true;
+    }
+
+    setSavedPlayerLists(parsedLists);
+
+    if (hasInvalidEntries) {
+      const recovery = preserveCorruptStorageValue(
+        SAVED_PLAYER_LISTS_STORAGE_KEY,
+        saved,
+      );
+      setCanPersistSavedPlayerLists(recovery.sourceRemoved);
+      if (!recovery.sourceRemoved) {
+        setPlayerListFeedback(
+          "Исходные данные сохранены без изменений, но их нельзя безопасно перезаписать. Сохранение и изменение списков временно отключено.",
+        );
+      }
+    } else {
+      setCanPersistSavedPlayerLists(true);
+    }
+
+    setHasLoadedSavedPlayerLists(true);
   }, []);
 
   useEffect(() => {
-    if (!hasLoadedSavedPlayerLists) return;
+    if (!hasLoadedSavedPlayerLists || !canPersistSavedPlayerLists) return;
+    const serialized = JSON.stringify(savedPlayerLists);
     try {
-      window.localStorage.setItem(
-        SAVED_PLAYER_LISTS_STORAGE_KEY,
-        JSON.stringify(savedPlayerLists),
-      );
+      window.localStorage.setItem(SAVED_PLAYER_LISTS_STORAGE_KEY, serialized);
     } catch {
-      // The current wizard remains usable if storage is unavailable or full.
+      notifyStorageAccessFailure(
+        SAVED_PLAYER_LISTS_STORAGE_KEY,
+        "write-failed",
+        serialized,
+      );
+      setPlayerListFeedback(
+        "Не удалось сохранить список игроков. Последние изменения остались только в этой вкладке.",
+      );
     }
-  }, [hasLoadedSavedPlayerLists, savedPlayerLists]);
+  }, [
+    canPersistSavedPlayerLists,
+    hasLoadedSavedPlayerLists,
+    savedPlayerLists,
+  ]);
 
   useEffect(() => {
     if (!feedback) return;
