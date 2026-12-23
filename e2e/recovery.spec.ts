@@ -209,9 +209,9 @@ test.describe("Постоянное хранилище браузера", () => 
       "Браузер поддерживает запрос постоянного хранилища",
     );
 
-    const requestButton = page.getByRole("button", {
-      name: "Запросить постоянное хранилище",
-    });
+    const requestButton = page
+      .getByTestId("backup-persistence-panel")
+      .getByRole("button");
     await expect(requestButton).toBeEnabled();
     await requestButton.click();
 
