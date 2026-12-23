@@ -471,9 +471,9 @@ describe("UpstashTournamentTvRepository", () => {
     expect(calls[0]).toContain(120);
     expect(calls[0]).toContain(TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
     const script = String(calls[0][1]);
-    expect(script.indexOf('if redis.call("GET", KEYS[2]) ~= ARGV[2]')).toBeLessThan(
-      script.indexOf('redis.call("INCR", KEYS[5])'),
-    );
+    expect(
+      script.indexOf('if redis.call("GET", KEYS[2]) ~= ARGV[2]'),
+    ).toBeLessThan(script.indexOf('redis.call("INCR", KEYS[5])'));
   });
 
   it("normalizes an empty remote command queue returned as an object by Lua CJSON", async () => {
@@ -546,9 +546,9 @@ describe("UpstashTournamentTvRepository", () => {
     expect(calls[0]).toContain(120);
     expect(calls[0]).toContain(TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
     const script = String(calls[0][1]);
-    expect(script.indexOf('if redis.call("GET", KEYS[2]) ~= ARGV[1]')).toBeLessThan(
-      script.indexOf('redis.call("INCR", KEYS[4])'),
-    );
+    expect(
+      script.indexOf('if redis.call("GET", KEYS[2]) ~= ARGV[1]'),
+    ).toBeLessThan(script.indexOf('redis.call("INCR", KEYS[4])'));
   });
 
   it("maps rate-limited read results and rejects invalid budgets before Redis access", async () => {
@@ -557,7 +557,12 @@ describe("UpstashTournamentTvRepository", () => {
     const rateLimit = { bucketHash: rateBucketHash, limit: 120 };
 
     await expect(
-      repository.getPendingRemoteCommands(streamId, ownerHash, leaseHash, rateLimit),
+      repository.getPendingRemoteCommands(
+        streamId,
+        ownerHash,
+        leaseHash,
+        rateLimit,
+      ),
     ).resolves.toEqual({ status: "rate-limited" });
     await expect(
       repository.getRemoteCommandStatus(

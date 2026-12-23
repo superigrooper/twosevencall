@@ -22,12 +22,12 @@ import {
   TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
   TOURNAMENT_TV_STREAM_TTL_SECONDS,
   type TournamentTvHeartbeatResult,
+  type TournamentTvRemoteCommandReadRateLimit,
   type TournamentTvRemoteLeaseResult,
   type TournamentTvRemoteReleaseResult,
   type TournamentTvRepository,
   type TournamentTvStoredStream,
   type TournamentTvViewerReadRateLimit,
-  type TournamentTvRemoteCommandReadRateLimit,
   tournamentTvServerSnapshotSchema,
   tournamentTvStoredStreamSchema,
 } from "@/lib/tournamentTvRepository";

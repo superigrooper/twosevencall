@@ -1077,9 +1077,13 @@ integrationDescribe("Tournament TV Redis integration", () => {
       redis.sendCommand(["TTL", remoteRateKey]),
     ]);
     expect(Number(ownerTtl)).toBeGreaterThan(0);
-    expect(Number(ownerTtl)).toBeLessThanOrEqual(TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
+    expect(Number(ownerTtl)).toBeLessThanOrEqual(
+      TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
+    );
     expect(Number(remoteTtl)).toBeGreaterThan(0);
-    expect(Number(remoteTtl)).toBeLessThanOrEqual(TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
+    expect(Number(remoteTtl)).toBeLessThanOrEqual(
+      TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
+    );
   });
 
   it("enforces concurrent rate limits atomically against Redis", async () => {
