@@ -119,9 +119,8 @@ test.describe("PWA resources", () => {
     expect(worker).toContain("const PRECACHE_MAX_ATTEMPTS = 3;");
     expect(worker).toContain("async function fetchForPrecache");
     expect(worker).toContain("async function cacheAppRoutes");
-    expect(worker).toContain(
-      'cacheStaticAsset(cache, "/early-init.js", visitedAssets)',
-    );
+    expect(worker).toContain("const requiredAssetPaths = [");
+    expect(worker).toContain('"/early-init.js"');
 
     await page.goto("/info");
     await expect(page.getByTestId("app-footer")).toContainText(
