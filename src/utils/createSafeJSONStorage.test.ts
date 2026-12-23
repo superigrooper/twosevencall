@@ -261,6 +261,57 @@ describe("createSafeJSONStorage", () => {
     });
   });
 
+  it("does not overwrite a saved value after a read failure and resumes after a successful read", () => {
+    const original = JSON.stringify({ state: { count: 7 }, version: 3 });
+    const values = new Map([["test-store", original]]);
+    let readsAllowed = false;
+    const storage = {
+      getItem: vi.fn((name: string) => {
+        if (!readsAllowed) throw new Error("storage blocked");
+        return values.get(name) ?? null;
+      }),
+      setItem: vi.fn((name: string, value: string) => {
+        values.set(name, value);
+      }),
+      removeItem: vi.fn((name: string) => {
+        values.delete(name);
+      }),
+    };
+    vi.stubGlobal("localStorage", storage);
+    const dispatchEvent = installWindow();
+    const safeStorage = createTestStorage();
+
+    expect(safeStorage.getItem("test-store")).toBeNull();
+    safeStorage.setItem("test-store", {
+      state: { count: 8 },
+      version: 3,
+    });
+
+    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(values.get("test-store")).toBe(original);
+    expect(getRecoveryNotice(dispatchEvent)).toMatchObject({
+      issue: "read-failed",
+      storeName: "test-store",
+    });
+
+    readsAllowed = true;
+    expect(safeStorage.getItem("test-store")).toEqual({
+      state: { count: 7 },
+      version: 3,
+    });
+
+    safeStorage.setItem("test-store", {
+      state: { count: 9 },
+      version: 3,
+    });
+
+    expect(storage.setItem).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(values.get("test-store") ?? "null")).toEqual({
+      state: { count: 9 },
+      version: 3,
+    });
+  });
+
   it("keeps the application usable when removing an invalid item throws", () => {
     const storage = {
       getItem: vi.fn(() => JSON.stringify({ state: [], version: 1 })),
