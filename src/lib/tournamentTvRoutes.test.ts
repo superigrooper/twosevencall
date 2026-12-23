@@ -23,6 +23,7 @@ import {
   requestHasSameOrigin,
   TOURNAMENT_TV_REMOTE_CLAIM_RATE_LIMIT,
   TOURNAMENT_TV_REMOTE_COMMAND_RATE_LIMIT,
+  TOURNAMENT_TV_VIEWER_READ_RATE_LIMIT,
 } from "@/lib/tournamentTvHttp";
 import {
   createTournamentTvServerSnapshot,
@@ -876,13 +877,12 @@ describe("Tournament TV HTTP routes", () => {
       lastHeartbeatAt: Date.now() - 61_000,
     });
 
+    const clientIp = "203.0.113.17";
     const response = await getViewerSnapshot(
-      makeRequest(
-        "GET",
-        `${STREAM_PATH}/${STREAM_ID}`,
-        undefined,
-        viewerHeaders(),
-      ),
+      makeRequest("GET", `${STREAM_PATH}/${STREAM_ID}`, undefined, {
+        ...viewerHeaders(),
+        "x-vercel-forwarded-for": clientIp,
+      }),
       context,
     );
     const body = await response.json();
@@ -893,6 +893,37 @@ describe("Tournament TV HTTP routes", () => {
     expect(body.snapshot.revision).toBe(3);
     expect(response.cookies.get(`tv_viewer_${STREAM_ID}`)?.httpOnly).toBe(true);
     expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(repository.getViewerSnapshot).toHaveBeenCalledWith(
+      STREAM_ID,
+      hashTournamentTvCapabilityToken(VIEWER_TOKEN),
+      {
+        bucketHash: createTournamentTvRateLimitBucketHash(
+          "viewer-read",
+          `${STREAM_ID}:${clientIp}`,
+        ),
+        limit: TOURNAMENT_TV_VIEWER_READ_RATE_LIMIT,
+      },
+    );
+    expect(repository.consumeRateLimit).not.toHaveBeenCalled();
+  });
+
+  it("returns 429 when an authenticated viewer exceeds the per-stream read budget", async () => {
+    repository.getViewerSnapshot.mockResolvedValueOnce({
+      status: "rate-limited",
+    });
+
+    const response = await getViewerSnapshot(
+      makeRequest("GET", `${STREAM_PATH}/${STREAM_ID}`, undefined, {
+        ...viewerHeaders(),
+        "x-vercel-forwarded-for": "203.0.113.17",
+      }),
+      context,
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("60");
+    expect(repository.getViewerSnapshot).toHaveBeenCalledTimes(1);
+    expect(repository.consumeRateLimit).not.toHaveBeenCalled();
   });
 
   it("revokes a stream and clears the current device capability cookies", async () => {

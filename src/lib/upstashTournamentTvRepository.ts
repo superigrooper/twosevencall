@@ -26,6 +26,7 @@ import {
   type TournamentTvRemoteReleaseResult,
   type TournamentTvRepository,
   type TournamentTvStoredStream,
+  type TournamentTvViewerReadRateLimit,
   tournamentTvServerSnapshotSchema,
   tournamentTvStoredStreamSchema,
 } from "@/lib/tournamentTvRepository";
@@ -53,6 +54,30 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
     redis.call("SET", KEYS[1], ARGV[1], "EX", ARGV[3])
     redis.call("SET", KEYS[2], ARGV[2], "EX", ARGV[4])
     return 1
+  `,
+  getViewerSnapshotWithRateLimit: `
+    local raw = redis.call("GET", KEYS[1])
+    if not raw then
+      return { "expired", "" }
+    end
+
+    local stream = cjson.decode(raw)
+    if stream.viewerTokenHash ~= ARGV[1] then
+      return { "unauthorized", "" }
+    end
+    if stream.status ~= "active" then
+      return { "revoked", "" }
+    end
+
+    local count = redis.call("INCR", KEYS[2])
+    if count == 1 then
+      redis.call("EXPIRE", KEYS[2], ARGV[3])
+    end
+    if count > tonumber(ARGV[2]) then
+      return { "rate-limited", "" }
+    end
+
+    return { "active", raw }
   `,
   claimRemoteControl: `
     local raw = redis.call("GET", KEYS[1])
@@ -851,12 +876,62 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
   async getViewerSnapshot(
     streamId: string,
     viewerTokenHash: string,
+    rateLimit?: TournamentTvViewerReadRateLimit,
   ): Promise<ReadTournamentTvStreamResult> {
     assertTokenHash(viewerTokenHash);
-    const raw = await this.redis.command<string | null>([
-      "GET",
-      streamKey(streamId, this.keyPrefix),
-    ]);
+
+    let raw: string | null;
+    if (rateLimit) {
+      if (
+        !Number.isSafeInteger(rateLimit.limit) ||
+        rateLimit.limit < 1 ||
+        rateLimit.limit > 100
+      ) {
+        throw new TournamentTvRepositoryError(
+          "Viewer rate-limit threshold is invalid.",
+        );
+      }
+
+      const result = await this.redis.command<unknown>([
+        "EVAL",
+        TOURNAMENT_TV_REDIS_SCRIPTS.getViewerSnapshotWithRateLimit,
+        2,
+        streamKey(streamId, this.keyPrefix),
+        rateLimitKey(rateLimit.bucketHash, this.keyPrefix),
+        viewerTokenHash,
+        rateLimit.limit,
+        TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
+      ]);
+
+      if (
+        !Array.isArray(result) ||
+        result.length !== 2 ||
+        typeof result[0] !== "string" ||
+        typeof result[1] !== "string"
+      ) {
+        throw new TournamentTvRepositoryError(
+          "Redis returned an unexpected viewer snapshot rate-limit result.",
+        );
+      }
+
+      const [status, storedValue] = result;
+      if (status === "rate-limited") return { status: "rate-limited" };
+      if (status === "expired") return { status: "expired" };
+      if (status === "unauthorized") return { status: "unauthorized" };
+      if (status === "revoked") return { status: "revoked" };
+      if (status !== "active") {
+        throw new TournamentTvRepositoryError(
+          "Redis returned an unexpected viewer snapshot status.",
+        );
+      }
+
+      raw = storedValue;
+    } else {
+      raw = await this.redis.command<string | null>([
+        "GET",
+        streamKey(streamId, this.keyPrefix),
+      ]);
+    }
 
     if (raw === null) return { status: "expired" };
 

@@ -71,8 +71,11 @@ pnpm start
 
 Удалённая ТВ-трансляция использует Redis Lua-операции для атомарного создания
 потока, управления publisher lease, публикации снимков, heartbeat, отзыва доступа,
-TTL и ограничения частоты запросов. Unit-тесты подменяют Redis command client;
-отдельный integration suite проверяет эти операции против настоящего Redis.
+TTL и ограничения частоты запросов. GET снимка проверяет viewer capability,
+лимит 100 чтений за 60 секунд по паре «stream + client IP» и получение снимка
+в одной Redis-команде; неверный viewer token не расходует квоту. Unit-тесты
+подменяют Redis command client, а integration suite проверяет лимит и TTL
+bucket против настоящего Redis.
 
 Rate-limit identity для удалённой ТВ-функциональности зависит от
 доверия к входному proxy. На Vercel используется платформенный
