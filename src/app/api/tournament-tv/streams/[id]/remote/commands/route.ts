@@ -45,7 +45,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const allowed = await isTournamentTvRateLimitAllowed(
       request,
       repository,
-      "remote",
+      "remote-command",
       TOURNAMENT_TV_REMOTE_COMMAND_RATE_LIMIT,
     );
     if (!allowed) return rateLimitExceededResponse();

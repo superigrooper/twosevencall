@@ -18,13 +18,17 @@ import {
 import { PUT as publishSnapshot } from "@/app/api/tournament-tv/streams/[id]/snapshot/route";
 import { POST as createStream } from "@/app/api/tournament-tv/streams/route";
 import {
+  isTournamentTvRateLimitAllowed,
   logTournamentTvRouteError,
   requestHasSameOrigin,
+  TOURNAMENT_TV_REMOTE_CLAIM_RATE_LIMIT,
+  TOURNAMENT_TV_REMOTE_COMMAND_RATE_LIMIT,
 } from "@/lib/tournamentTvHttp";
 import {
   createTournamentTvServerSnapshot,
   type TournamentTvRepository,
 } from "@/lib/tournamentTvRepository";
+import { createTournamentTvRateLimitBucketHash } from "@/lib/tournamentTvSecurity";
 import { hashTournamentTvCapabilityToken } from "@/lib/tournamentTvSecurity";
 import type { TournamentTvSnapshotPayload } from "@/lib/tournamentTvSnapshot";
 import { UpstashRedisError } from "@/lib/upstashRedisRestClient";
@@ -315,6 +319,93 @@ describe("Tournament TV HTTP routes", () => {
     );
     expect(busy.status).toBe(423);
     expect(busy.headers.get("retry-after")).toBe("45");
+  });
+
+
+  it("uses independent rate-limit buckets for remote claims and remote commands", async () => {
+    const clientIp = "203.0.113.8";
+    const claimResponse = await claimRemoteControl(
+      makeRequest(
+        "POST",
+        `${STREAM_PATH}/${STREAM_ID}/remote/claim`,
+        { remoteToken: REMOTE_TOKEN },
+        {
+          "x-vercel-forwarded-for": clientIp,
+          "x-real-ip": "198.51.100.44",
+        },
+      ),
+      context,
+    );
+
+    const commandResponse = await submitRemoteCommand(
+      makeRequest(
+        "POST",
+        `${STREAM_PATH}/${STREAM_ID}/remote/commands`,
+        {
+          commandId: REMOTE_COMMAND_ID,
+          command: { type: "timer.pause" },
+        },
+        {
+          ...remoteHeaders(),
+          "x-vercel-forwarded-for": clientIp,
+          "x-real-ip": "198.51.100.44",
+        },
+      ),
+      context,
+    );
+
+    expect(claimResponse.status).toBe(200);
+    expect(commandResponse.status).toBe(202);
+    expect(repository.consumeRateLimit).toHaveBeenNthCalledWith(
+      1,
+      createTournamentTvRateLimitBucketHash("remote-claim", clientIp),
+      TOURNAMENT_TV_REMOTE_CLAIM_RATE_LIMIT,
+    );
+    expect(repository.consumeRateLimit).toHaveBeenNthCalledWith(
+      2,
+      createTournamentTvRateLimitBucketHash("remote-command", clientIp),
+      TOURNAMENT_TV_REMOTE_COMMAND_RATE_LIMIT,
+    );
+  });
+
+  it("ignores caller-controlled IP headers unless a trusted proxy is configured", async () => {
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("TOURNAMENT_TV_TRUSTED_PROXY_HOPS", "0");
+
+    await isTournamentTvRateLimitAllowed(
+      makeRequest("POST", STREAM_PATH, snapshot, {
+        "x-real-ip": "203.0.113.77",
+        "x-forwarded-for": "203.0.113.88",
+      }),
+      repository,
+      "create",
+      5,
+    );
+
+    expect(repository.consumeRateLimit).toHaveBeenCalledWith(
+      createTournamentTvRateLimitBucketHash("create", "unknown"),
+      5,
+    );
+  });
+
+  it("uses the client IP appended by the configured trusted proxy", async () => {
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("TOURNAMENT_TV_TRUSTED_PROXY_HOPS", "1");
+
+    await isTournamentTvRateLimitAllowed(
+      makeRequest("POST", STREAM_PATH, snapshot, {
+        "x-real-ip": "198.51.100.200",
+        "x-forwarded-for": "203.0.113.99, 203.0.113.8",
+      }),
+      repository,
+      "create",
+      5,
+    );
+
+    expect(repository.consumeRateLimit).toHaveBeenCalledWith(
+      createTournamentTvRateLimitBucketHash("create", "203.0.113.8"),
+      5,
+    );
   });
 
   it("submits a validated command through the remote capability", async () => {

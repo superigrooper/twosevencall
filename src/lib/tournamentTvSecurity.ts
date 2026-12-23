@@ -3,7 +3,11 @@ import { createHash, randomBytes } from "node:crypto";
 const CAPABILITY_TOKEN_BYTES = 32;
 const CAPABILITY_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
-export type TournamentTvRateLimitScope = "create" | "claim" | "remote";
+export type TournamentTvRateLimitScope =
+  | "create"
+  | "claim"
+  | "remote-claim"
+  | "remote-command";
 
 export function createTournamentTvStreamId(): string {
   return randomBytes(24).toString("base64url");

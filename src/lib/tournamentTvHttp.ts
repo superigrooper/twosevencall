@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { type NextRequest, NextResponse } from "next/server";
 import {
   createLocalRedisCommandClientFromEnv,
@@ -26,6 +27,7 @@ const CAPABILITY_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 export const TOURNAMENT_TV_MAX_BODY_BYTES = 256 * 1024;
 export const TOURNAMENT_TV_CREATE_RATE_LIMIT = 5;
 export const TOURNAMENT_TV_CLAIM_RATE_LIMIT = 20;
+export const TOURNAMENT_TV_REMOTE_CLAIM_RATE_LIMIT = 20;
 export const TOURNAMENT_TV_REMOTE_COMMAND_RATE_LIMIT = 60;
 export const TOURNAMENT_TV_HEARTBEAT_TIMEOUT_MS = 60_000;
 export const TOURNAMENT_TV_PUBLISHER_LEASE_HEADER =
@@ -327,16 +329,38 @@ export async function isTournamentTvRateLimitAllowed(
   scope: TournamentTvRateLimitScope,
   limit: number,
 ): Promise<boolean> {
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  const forwardedIp = request.headers
-    .get("x-forwarded-for")
-    ?.split(",")[0]
-    ?.trim();
-  const identityCandidate = realIp || forwardedIp || "unknown";
-  const identity =
-    identityCandidate.length > 0 && identityCandidate.length <= 256
-      ? identityCandidate
-      : "unknown";
+  // Vercel overwrites these headers with the public client IP. Prefer
+  // x-vercel-forwarded-for when an additional proxy may be in front of Vercel.
+  const vercelIp = process.env.VERCEL
+    ? request.headers.get("x-vercel-forwarded-for")?.trim()
+    : null;
+
+  let identity = vercelIp && isIP(vercelIp) ? vercelIp : "unknown";
+
+  if (identity === "unknown" && !process.env.VERCEL) {
+    // Self-hosted deployments must explicitly state how many trusted proxies
+    // append to X-Forwarded-For. Never trust X-Real-IP or X-Forwarded-For by
+    // default: both headers can otherwise be supplied by the caller.
+    const trustedProxyHops = Number.parseInt(
+      process.env.TOURNAMENT_TV_TRUSTED_PROXY_HOPS ?? "0",
+      10,
+    );
+    const forwardedChain = request.headers
+      .get("x-forwarded-for")
+      ?.split(",")
+      .map((address) => address.trim());
+
+    if (
+      Number.isSafeInteger(trustedProxyHops) &&
+      trustedProxyHops > 0 &&
+      trustedProxyHops <= 10 &&
+      forwardedChain
+    ) {
+      const clientIndex = forwardedChain.length - trustedProxyHops;
+      const candidate = forwardedChain[clientIndex];
+      if (candidate && isIP(candidate)) identity = candidate;
+    }
+  }
   const bucketHash = createTournamentTvRateLimitBucketHash(scope, identity);
 
   return repository.consumeRateLimit(bucketHash, limit);
