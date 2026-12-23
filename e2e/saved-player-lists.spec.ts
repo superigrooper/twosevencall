@@ -135,4 +135,92 @@ test.describe("Сохранённые списки игроков", () => {
     await dialog.getByRole("button", { name: "Удалить" }).click();
     await expect(page.getByTestId("saved-player-list-card")).toHaveCount(0);
   });
+  test("создаёт recovery-копию перед очисткой частично повреждённого списка", async ({
+    page,
+  }) => {
+    const rawValue = JSON.stringify([
+      {
+        id: "valid-list",
+        name: "Пятничная игра",
+        players: [{ id: "player-1", name: "Анна" }],
+        updatedAt: 123,
+      },
+      {
+        id: "damaged-list",
+        name: "Повреждённый список",
+        players: [{ name: 7 }],
+      },
+    ]);
+    await page.evaluate(
+      ({ key, value }) => localStorage.setItem(key, value),
+      { key: "raise-up-saved-player-lists-v1", value: rawValue },
+    );
+
+    await page.goto("/tournaments/new");
+
+    await expect(page.getByTestId("saved-player-list-card")).toHaveCount(1);
+    await expect(page.getByTestId("saved-player-list-card")).toContainText(
+      "Пятничная игра",
+    );
+    await expect(page.getByTestId("saved-player-lists-readonly")).toHaveCount(0);
+
+    const recovered = await page.evaluate(() => {
+      const storageKey = "raise-up-saved-player-lists-v1";
+      const recoveryEntries = Object.keys(localStorage)
+        .filter((key) => key.startsWith("twosevencall:recovery:"))
+        .map((key) => localStorage.getItem(key));
+      return {
+        savedLists: localStorage.getItem(storageKey),
+        recoveryEntries,
+      };
+    });
+
+    expect(recovered.recoveryEntries).toContain(rawValue);
+    expect(JSON.parse(recovered.savedLists ?? "null")).toMatchObject([
+      {
+        id: "valid-list",
+        name: "Пятничная игра",
+        players: [{ id: "player-1", name: "Анна" }],
+        updatedAt: 123,
+      },
+    ]);
+  });
+
+  test("не перезаписывает повреждённый список, если recovery-копию создать нельзя", async ({
+    page,
+  }) => {
+    const rawValue = "{broken-json";
+    await page.evaluate(
+      ({ key, value }) => localStorage.setItem(key, value),
+      { key: "raise-up-saved-player-lists-v1", value: rawValue },
+    );
+    await page.addInitScript(() => {
+      const originalSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key.startsWith("twosevencall:recovery:")) {
+          throw new Error("storage quota exceeded");
+        }
+        originalSetItem.call(this, key, value);
+      };
+    });
+
+    await page.goto("/tournaments/new");
+
+    await expect(
+      page.getByTestId("saved-player-lists-readonly"),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Сохранить список игроков" }),
+    ).toBeDisabled();
+
+    const persisted = await page.evaluate(() => ({
+      value: localStorage.getItem("raise-up-saved-player-lists-v1"),
+      recoveryKeys: Object.keys(localStorage).filter((key) =>
+        key.startsWith("twosevencall:recovery:"),
+      ),
+    }));
+    expect(persisted.value).toBe(rawValue);
+    expect(persisted.recoveryKeys).toHaveLength(0);
+  });
+
 });
