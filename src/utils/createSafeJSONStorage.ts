@@ -73,15 +73,41 @@ export function notifyExternalStorageChange(
   });
 }
 
+export interface CorruptStorageRecoveryResult {
+  backupKey: string | null;
+  backupSaved: boolean;
+  sourceRemoved: boolean;
+}
+
+export function notifyStorageAccessFailure(
+  name: string,
+  issue: "read-failed" | "write-failed",
+  rawValue: string | null = null,
+): void {
+  notifyStorageRecovery({
+    storeName: name,
+    issue,
+    message:
+      issue === "read-failed"
+        ? "Браузер не разрешил прочитать локальные данные. Запись заблокирована, чтобы не затереть существующее содержимое."
+        : "Браузер не смог сохранить последние изменения. Скачайте копию данных и проверьте свободное место и разрешения хранилища.",
+    rawValue,
+    externalValue: null,
+    backupKey: null,
+    backupSaved: false,
+  });
+}
+
 function preserveInvalidItem(
   name: string,
   rawValue: string,
   lastKnownValues: Map<string, string | null>,
   protectedNames: Set<string>,
-): void {
+): CorruptStorageRecoveryResult {
   const timestamp = Date.now();
   const backupKey = `twosevencall:recovery:${encodeURIComponent(name)}:${timestamp}:${++noticeSequence}`;
   let backupSaved = false;
+  let sourceRemoved = false;
 
   try {
     localStorage.setItem(backupKey, rawValue);
@@ -93,9 +119,10 @@ function preserveInvalidItem(
   if (backupSaved) {
     try {
       localStorage.removeItem(name);
+      sourceRemoved = true;
       lastKnownValues.set(name, null);
     } catch {
-      // The recovery copy is already safe; the original key can remain in place.
+      // The recovery copy is safe, but keep the original item and block replacement.
       lastKnownValues.set(name, rawValue);
     }
   } else {
@@ -106,14 +133,35 @@ function preserveInvalidItem(
   notifyStorageRecovery({
     storeName: name,
     issue: "corrupt-data",
-    message: backupSaved
-      ? "Найдено повреждённое сохранённое состояние. Копия исходных данных сохранена перед восстановлением."
-      : "Найдено повреждённое сохранённое состояние. Не удалось создать резервную копию, поэтому исходная запись оставлена без изменений.",
+    message:
+      backupSaved && sourceRemoved
+        ? "Найдено повреждённое сохранённое состояние. Копия исходных данных сохранена перед восстановлением."
+        : backupSaved
+          ? "Резервная копия создана, но исходную запись не удалось удалить. Исходные данные оставлены без изменений."
+          : "Найдено повреждённое сохранённое состояние. Не удалось создать резервную копию, поэтому исходная запись оставлена без изменений.",
     rawValue,
     externalValue: null,
     backupKey: backupSaved ? backupKey : null,
     backupSaved,
   });
+
+  return {
+    backupKey: backupSaved ? backupKey : null,
+    backupSaved,
+    sourceRemoved,
+  };
+}
+
+export function preserveCorruptStorageValue(
+  name: string,
+  rawValue: string,
+): CorruptStorageRecoveryResult {
+  return preserveInvalidItem(
+    name,
+    rawValue,
+    new Map<string, string | null>(),
+    new Set<string>(),
+  );
 }
 
 export default function createSafeJSONStorage<State>(
