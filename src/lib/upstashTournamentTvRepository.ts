@@ -27,6 +27,7 @@ import {
   type TournamentTvRepository,
   type TournamentTvStoredStream,
   type TournamentTvViewerReadRateLimit,
+  type TournamentTvRemoteCommandReadRateLimit,
   tournamentTvServerSnapshotSchema,
   tournamentTvStoredStreamSchema,
 } from "@/lib/tournamentTvRepository";
@@ -180,6 +181,17 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
     if not status then
       return "not-found"
     end
+
+    if #KEYS >= 4 then
+      local count = redis.call("INCR", KEYS[4])
+      if count == 1 then
+        redis.call("EXPIRE", KEYS[4], ARGV[3])
+      end
+      if count > tonumber(ARGV[2]) then
+        return "rate-limited"
+      end
+    end
+
     return status
   `,
   getPendingRemoteCommands: `
@@ -197,6 +209,16 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
     end
     if redis.call("GET", KEYS[2]) ~= ARGV[2] then
       return "lease-lost"
+    end
+
+    if #KEYS >= 5 then
+      local count = redis.call("INCR", KEYS[5])
+      if count == 1 then
+        redis.call("EXPIRE", KEYS[5], ARGV[5])
+      end
+      if count > tonumber(ARGV[4]) then
+        return "rate-limited"
+      end
     end
 
     local ids = redis.call("LRANGE", KEYS[3], 0, -1)
@@ -1087,18 +1109,41 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
     streamId: string,
     remoteSessionTokenHash: string,
     commandId: string,
+    rateLimit?: TournamentTvRemoteCommandReadRateLimit,
   ): Promise<ReadTournamentTvRemoteCommandStatusResult> {
     assertTokenHash(remoteSessionTokenHash);
-    const result = await this.redis.command<string>([
-      "EVAL",
-      TOURNAMENT_TV_REDIS_SCRIPTS.getRemoteCommandStatus,
-      3,
+
+    if (
+      rateLimit &&
+      (!Number.isSafeInteger(rateLimit.limit) ||
+        rateLimit.limit < 1 ||
+        rateLimit.limit > 120)
+    ) {
+      throw new TournamentTvRepositoryError(
+        "Remote command status rate-limit threshold is invalid.",
+      );
+    }
+
+    const keys = [
       streamKey(streamId, this.keyPrefix),
       remoteControlLeaseKey(streamId, this.keyPrefix),
       remoteCommandStatusKey(streamId, commandId, this.keyPrefix),
-      remoteSessionTokenHash,
+    ];
+    const args: (string | number)[] = [remoteSessionTokenHash];
+    if (rateLimit) {
+      keys.push(rateLimitKey(rateLimit.bucketHash, this.keyPrefix));
+      args.push(rateLimit.limit, TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
+    }
+
+    const result = await this.redis.command<string>([
+      "EVAL",
+      TOURNAMENT_TV_REDIS_SCRIPTS.getRemoteCommandStatus,
+      keys.length,
+      ...keys,
+      ...args,
     ]);
 
+    if (result === "rate-limited") return { status: "rate-limited" };
     if (result === "unauthorized") return { status: "unauthorized" };
     if (result === "expired") return { status: "expired" };
     if (result === "revoked") return { status: "revoked" };
@@ -1128,23 +1173,47 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
     streamId: string,
     ownerTokenHash: string,
     publisherLeaseTokenHash: string,
+    rateLimit?: TournamentTvRemoteCommandReadRateLimit,
   ): Promise<ReadPendingTournamentTvRemoteCommandsResult> {
     assertTokenHash(ownerTokenHash);
     assertTokenHash(publisherLeaseTokenHash);
 
-    const result = await this.redis.command<string>([
-      "EVAL",
-      TOURNAMENT_TV_REDIS_SCRIPTS.getPendingRemoteCommands,
-      4,
+    if (
+      rateLimit &&
+      (!Number.isSafeInteger(rateLimit.limit) ||
+        rateLimit.limit < 1 ||
+        rateLimit.limit > 120)
+    ) {
+      throw new TournamentTvRepositoryError(
+        "Remote command queue rate-limit threshold is invalid.",
+      );
+    }
+
+    const keys = [
       streamKey(streamId, this.keyPrefix),
       publisherLeaseKey(streamId, this.keyPrefix),
       remotePendingCommandsKey(streamId, this.keyPrefix),
       remoteControlLeaseKey(streamId, this.keyPrefix),
+    ];
+    const args: (string | number)[] = [
       ownerTokenHash,
       publisherLeaseTokenHash,
       `${streamKey(streamId, this.keyPrefix)}:remote:command:`,
+    ];
+    if (rateLimit) {
+      keys.push(rateLimitKey(rateLimit.bucketHash, this.keyPrefix));
+      args.push(rateLimit.limit, TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
+    }
+
+    const result = await this.redis.command<string>([
+      "EVAL",
+      TOURNAMENT_TV_REDIS_SCRIPTS.getPendingRemoteCommands,
+      keys.length,
+      ...keys,
+      ...args,
     ]);
 
+    if (result === "rate-limited") return { status: "rate-limited" };
     if (result === "lease-lost") return { status: "lease-lost" };
     if (result === "unauthorized") return { status: "unauthorized" };
     if (result === "expired") return { status: "expired" };

@@ -132,6 +132,7 @@ export type SubmitTournamentTvRemoteCommandResult =
 
 export type ReadTournamentTvRemoteCommandStatusResult =
   | { status: "active"; commandStatus: TournamentTvRemoteCommandStatus }
+  | { status: "rate-limited" }
   | { status: "unauthorized" }
   | { status: "expired" }
   | { status: "revoked" }
@@ -143,6 +144,7 @@ export type ReadPendingTournamentTvRemoteCommandsResult =
       commands: TournamentTvRemoteCommandEnvelope[];
       remoteConnected: boolean;
     }
+  | { status: "rate-limited" }
   | { status: "lease-lost" }
   | { status: "unauthorized" }
   | { status: "expired" }
@@ -158,6 +160,11 @@ export type AcknowledgeTournamentTvRemoteCommandResult =
   | "revoked";
 
 export interface TournamentTvViewerReadRateLimit {
+  bucketHash: string;
+  limit: number;
+}
+
+export interface TournamentTvRemoteCommandReadRateLimit {
   bucketHash: string;
   limit: number;
 }
@@ -235,12 +242,14 @@ export interface TournamentTvRepository {
     streamId: string,
     remoteSessionTokenHash: string,
     commandId: string,
+    rateLimit?: TournamentTvRemoteCommandReadRateLimit,
   ): Promise<ReadTournamentTvRemoteCommandStatusResult>;
 
   getPendingRemoteCommands(
     streamId: string,
     ownerTokenHash: string,
     publisherLeaseTokenHash: string,
+    rateLimit?: TournamentTvRemoteCommandReadRateLimit,
   ): Promise<ReadPendingTournamentTvRemoteCommandsResult>;
 
   acknowledgeRemoteCommand(
