@@ -979,19 +979,24 @@ integrationDescribe("Tournament TV Redis integration", () => {
       remoteRateKey,
     );
 
-    await repository.createStream({
-      streamId,
-      ownerTokenHash: ownerHash,
-      viewerTokenHash: viewerHash,
-      publisherLeaseTokenHash: publisherLeaseHash,
-      snapshot: createSnapshot(now),
-      now,
-    });
-    await repository.claimRemoteControl(
-      streamId,
-      remoteTokenHash,
-      remoteSessionHash,
-    );
+    await expect(
+      repository.createStream({
+        streamId,
+        ownerTokenHash: ownerHash,
+        viewerTokenHash: viewerHash,
+        publisherLeaseTokenHash: publisherLeaseHash,
+        remoteTokenHash,
+        snapshot: createSnapshot(now),
+        now,
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      repository.claimRemoteControl(
+        streamId,
+        remoteTokenHash,
+        remoteSessionHash,
+      ),
+    ).resolves.toBe("acquired");
     await redis.sendCommand([
       "SET",
       commandStatusKey,
