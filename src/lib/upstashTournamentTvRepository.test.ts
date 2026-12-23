@@ -585,6 +585,76 @@ describe("UpstashTournamentTvRepository", () => {
     expect(calls[0]).toEqual(["GET", `twosevencall:tv:v1:stream:${streamId}`]);
   });
 
+  it("counts authenticated viewer reads and returns a rate-limit status atomically", async () => {
+    const stored = createStoredStream();
+    const bucketHash = rateBucketHash;
+    const { client, calls } = createRedisStub(() => [
+      "active",
+      JSON.stringify(stored),
+    ]);
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.getViewerSnapshot(streamId, viewerHash, {
+        bucketHash,
+        limit: 100,
+      }),
+    ).resolves.toMatchObject({
+      status: "active",
+      snapshot: stored.snapshot,
+    });
+
+    expect(calls[0]).toEqual([
+      "EVAL",
+      TOURNAMENT_TV_REDIS_SCRIPTS.getViewerSnapshotWithRateLimit,
+      2,
+      `twosevencall:tv:v1:stream:${streamId}`,
+      `twosevencall:tv:v1:rate:${bucketHash}`,
+      viewerHash,
+      100,
+      TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
+    ]);
+    const script = String(calls[0][1]);
+    expect(script.indexOf('redis.call("GET", KEYS[1])')).toBeLessThan(
+      script.indexOf('redis.call("INCR", KEYS[2])'),
+    );
+    expect(script.indexOf("stream.viewerTokenHash ~= ARGV[1]")).toBeLessThan(
+      script.indexOf('redis.call("INCR", KEYS[2])'),
+    );
+  });
+
+  it("maps an exhausted viewer read bucket to a rate-limited result", async () => {
+    const { client, calls } = createRedisStub(() => ["rate-limited", ""]);
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.getViewerSnapshot(streamId, viewerHash, {
+        bucketHash: rateBucketHash,
+        limit: 100,
+      }),
+    ).resolves.toEqual({ status: "rate-limited" });
+    expect(calls[0][0]).toBe("EVAL");
+  });
+
+  it("rejects malformed viewer rate-limit configuration before a Redis request", async () => {
+    const { client, calls } = createRedisStub(() => ["active", ""]);
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.getViewerSnapshot(streamId, viewerHash, {
+        bucketHash: "not-a-hash",
+        limit: 100,
+      }),
+    ).rejects.toThrow("Rate-limit bucket hash is invalid.");
+    await expect(
+      repository.getViewerSnapshot(streamId, viewerHash, {
+        bucketHash: rateBucketHash,
+        limit: 101,
+      }),
+    ).rejects.toThrow("Viewer rate-limit threshold is invalid.");
+    expect(calls).toHaveLength(0);
+  });
+
   it("normalizes an empty participants object after a Lua CJSON stored-stream round-trip", async () => {
     const stored = JSON.parse(JSON.stringify(createStoredStream())) as {
       snapshot: { participants: unknown };
