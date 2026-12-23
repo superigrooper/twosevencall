@@ -965,6 +965,7 @@ integrationDescribe("Tournament TV Redis integration", () => {
     const publisherLeaseKey = `${streamKey}:publisher-lease`;
     const remoteLeaseKey = `${streamKey}:remote-control-lease`;
     const commandStatusKey = `${streamKey}:remote:command:${commandId}:status`;
+    const missingCommandId = randomUUID().replaceAll("-", "");
     const ownerBucket = createTokenHash(`${runId}:poll-owner-bucket`);
     const remoteBucket = createTokenHash(`${runId}:poll-remote-bucket`);
     const ownerRateKey = `${keyPrefix}:rate:${ownerBucket}`;
@@ -1042,18 +1043,27 @@ integrationDescribe("Tournament TV Redis integration", () => {
           ownerReadLimit,
         ),
       ).resolves.toMatchObject({ status: "active" });
-      await expect(
-        repository.getRemoteCommandStatus(
-          streamId,
-          remoteSessionHash,
-          commandId,
-          remoteReadLimit,
-        ),
-      ).resolves.toMatchObject({
-        status: "active",
-        commandStatus: { status: "pending" },
-      });
     }
+
+    await expect(
+      repository.getRemoteCommandStatus(
+        streamId,
+        remoteSessionHash,
+        missingCommandId,
+        remoteReadLimit,
+      ),
+    ).resolves.toEqual({ status: "not-found" });
+    await expect(
+      repository.getRemoteCommandStatus(
+        streamId,
+        remoteSessionHash,
+        commandId,
+        remoteReadLimit,
+      ),
+    ).resolves.toMatchObject({
+      status: "active",
+      commandStatus: { status: "pending" },
+    });
 
     await expect(
       repository.getPendingRemoteCommands(

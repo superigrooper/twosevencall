@@ -549,6 +549,9 @@ describe("UpstashTournamentTvRepository", () => {
     expect(
       script.indexOf('if redis.call("GET", KEYS[2]) ~= ARGV[1]'),
     ).toBeLessThan(script.indexOf('redis.call("INCR", KEYS[4])'));
+    expect(script.indexOf('redis.call("INCR", KEYS[4])')).toBeLessThan(
+      script.indexOf('local status = redis.call("GET", KEYS[3])'),
+    );
   });
 
   it("maps rate-limited read results and rejects invalid budgets before Redis access", async () => {

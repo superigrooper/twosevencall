@@ -177,11 +177,6 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
       return "unauthorized"
     end
 
-    local status = redis.call("GET", KEYS[3])
-    if not status then
-      return "not-found"
-    end
-
     if #KEYS >= 4 then
       local count = redis.call("INCR", KEYS[4])
       if count == 1 then
@@ -192,6 +187,10 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
       end
     end
 
+    local status = redis.call("GET", KEYS[3])
+    if not status then
+      return "not-found"
+    end
     return status
   `,
   getPendingRemoteCommands: `
