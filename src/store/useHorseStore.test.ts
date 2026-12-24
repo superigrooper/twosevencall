@@ -199,18 +199,16 @@ describe("useHorseStore — configuration validation", () => {
     expect(useHorseStore.getState().activePresetId).toBe("custom");
   });
 
-  it.each([
-    1,
-    11,
-    1.5,
-    Number.NaN,
-  ])("ignores an invalid player count (%s)", (count) => {
-    const before = useHorseStore.getState();
+  it.each([1, 11, 1.5, Number.NaN])(
+    "ignores an invalid player count (%s)",
+    (count) => {
+      const before = useHorseStore.getState();
 
-    useHorseStore.getState().setPlayersCount(count);
+      useHorseStore.getState().setPlayersCount(count);
 
-    expect(useHorseStore.getState()).toBe(before);
-  });
+      expect(useHorseStore.getState()).toBe(before);
+    },
+  );
 
   it("keeps the active discipline hand target when player count changes mid-session", () => {
     configureTournament({ playersCount: 4 });
@@ -259,17 +257,14 @@ describe("useHorseStore — configuration validation", () => {
     expect(useHorseStore.getState().activePresetId).toBe("custom");
   });
 
-  it.each([
-    0,
-    100,
-    -1,
-    1.5,
-    Number.NaN,
-  ])("ignores an invalid Bring-in percentage (%s)", (percent) => {
-    const before = useHorseStore.getState();
-    useHorseStore.getState().setBringInPercent(percent);
-    expect(useHorseStore.getState()).toBe(before);
-  });
+  it.each([0, 100, -1, 1.5, Number.NaN])(
+    "ignores an invalid Bring-in percentage (%s)",
+    (percent) => {
+      const before = useHorseStore.getState();
+      useHorseStore.getState().setBringInPercent(percent);
+      expect(useHorseStore.getState()).toBe(before);
+    },
+  );
 
   it.each([1, 10])("accepts %i cycles per blind level", (count) => {
     useHorseStore.getState().setCyclesPerBlindLevel(count);
@@ -278,17 +273,14 @@ describe("useHorseStore — configuration validation", () => {
     expect(useHorseStore.getState().activePresetId).toBe("custom");
   });
 
-  it.each([
-    0,
-    11,
-    -1,
-    1.5,
-    Number.NaN,
-  ])("ignores invalid cycles per blind level (%s)", (count) => {
-    const before = useHorseStore.getState();
-    useHorseStore.getState().setCyclesPerBlindLevel(count);
-    expect(useHorseStore.getState()).toBe(before);
-  });
+  it.each([0, 11, -1, 1.5, Number.NaN])(
+    "ignores invalid cycles per blind level (%s)",
+    (count) => {
+      const before = useHorseStore.getState();
+      useHorseStore.getState().setCyclesPerBlindLevel(count);
+      expect(useHorseStore.getState()).toBe(before);
+    },
+  );
 
   it.each([0, 50])("accepts a break frequency of %i levels", (count) => {
     useHorseStore.getState().setBreakEveryLevels(count);
@@ -297,16 +289,14 @@ describe("useHorseStore — configuration validation", () => {
     expect(useHorseStore.getState().activePresetId).toBe("custom");
   });
 
-  it.each([
-    -1,
-    51,
-    1.5,
-    Number.NaN,
-  ])("ignores an invalid break frequency (%s)", (count) => {
-    const before = useHorseStore.getState();
-    useHorseStore.getState().setBreakEveryLevels(count);
-    expect(useHorseStore.getState()).toBe(before);
-  });
+  it.each([-1, 51, 1.5, Number.NaN])(
+    "ignores an invalid break frequency (%s)",
+    (count) => {
+      const before = useHorseStore.getState();
+      useHorseStore.getState().setBreakEveryLevels(count);
+      expect(useHorseStore.getState()).toBe(before);
+    },
+  );
 
   it.each([1, 60])("accepts a break duration of %i minutes", (minutes) => {
     useHorseStore.getState().setBreakDurationMinutes(minutes);
@@ -315,17 +305,14 @@ describe("useHorseStore — configuration validation", () => {
     expect(useHorseStore.getState().activePresetId).toBe("custom");
   });
 
-  it.each([
-    0,
-    61,
-    -1,
-    1.5,
-    Number.NaN,
-  ])("ignores an invalid break duration (%s)", (minutes) => {
-    const before = useHorseStore.getState();
-    useHorseStore.getState().setBreakDurationMinutes(minutes);
-    expect(useHorseStore.getState()).toBe(before);
-  });
+  it.each([0, 61, -1, 1.5, Number.NaN])(
+    "ignores an invalid break duration (%s)",
+    (minutes) => {
+      const before = useHorseStore.getState();
+      useHorseStore.getState().setBreakDurationMinutes(minutes);
+      expect(useHorseStore.getState()).toBe(before);
+    },
+  );
 
   it("applies a valid Small Bet ladder and resets progress while keeping history", () => {
     const history = [createHistoryEntry()];

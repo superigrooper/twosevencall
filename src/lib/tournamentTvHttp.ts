@@ -223,8 +223,7 @@ export function clearTournamentTvCookies(
 }
 
 export type ReadJsonBodyResult =
-  | { ok: true; value: unknown }
-  | { ok: false; response: NextResponse };
+  { ok: true; value: unknown } | { ok: false; response: NextResponse };
 
 export async function readTournamentTvJsonBody(
   request: NextRequest,

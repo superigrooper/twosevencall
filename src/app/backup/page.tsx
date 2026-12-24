@@ -16,12 +16,7 @@ import downloadBlob from "@/utils/downloadBlob";
 import getThemeClass from "@/utils/getThemeClass";
 
 type PersistenceStatus =
-  | "checking"
-  | "granted"
-  | "available"
-  | "denied"
-  | "unsupported"
-  | "error";
+  "checking" | "granted" | "available" | "denied" | "unsupported" | "error";
 
 type MessageTone = "info" | "success" | "danger";
 

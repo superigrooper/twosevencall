@@ -4,10 +4,7 @@ export type Tab = "combinations" | "charts" | "dictionary";
 export type AnteMode = "standard" | "bb";
 
 export type BlindProgressionMode =
-  | "standard"
-  | "increment"
-  | "percentage"
-  | "multiplier";
+  "standard" | "increment" | "percentage" | "multiplier";
 
 export interface BlindLadderContinuation {
   multiplier: number;
@@ -28,9 +25,7 @@ export type SmallBlindRule =
   | { mode: "ratio"; value: number; specialCases?: Record<number, number> };
 
 export type AnteRule =
-  | { mode: "none" }
-  | { mode: "bb" }
-  | { mode: "percent"; value: number };
+  { mode: "none" } | { mode: "bb" } | { mode: "percent"; value: number };
 
 export interface BlindRules {
   sb: SmallBlindRule;

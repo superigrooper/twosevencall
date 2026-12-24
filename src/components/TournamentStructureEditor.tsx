@@ -491,7 +491,7 @@ export default function TournamentStructureEditor({
   const insertionActionClassName =
     "flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-[var(--ru-color-text)] transition-colors hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-accent)]";
 
-  const InsertionBar = ({ index }: { index: number }) => {
+  const renderInsertionBar = (index: number) => {
     const isOpen = activeMobileMenuIndex === index;
     const positionLabel =
       index === 0
@@ -743,7 +743,7 @@ export default function TournamentStructureEditor({
         data-testid="tournament-structure-list"
         className="max-h-[500px] min-w-0 space-y-1 overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-2 sm:p-3 lg:p-4"
       >
-        <InsertionBar index={0} />
+        {renderInsertionBar(0)}
         {draftGrid.map((row, index) => {
           const breakNumber = row.isBreak
             ? draftGrid
@@ -904,7 +904,7 @@ export default function TournamentStructureEditor({
                   </div>
                 )}
               </div>
-              <InsertionBar index={index + 1} />
+              {renderInsertionBar(index + 1)}
             </div>
           );
         })}

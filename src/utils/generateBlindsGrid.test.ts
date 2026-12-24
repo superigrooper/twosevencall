@@ -247,14 +247,15 @@ describe("built-in preset compatibility", () => {
       "c7286cc13efc154fa2a25d473f1bbc0ed01c19903b418ceb02b43566a6ce66f1",
   };
 
-  it.each(
-    defaultPresets,
-  )("preserves the full generated grid for the $id preset", (preset) => {
-    const { tempGrid } = generateBlindsGrid(preset.config);
-    const hash = createHash("sha256")
-      .update(JSON.stringify(tempGrid))
-      .digest("hex");
+  it.each(defaultPresets)(
+    "preserves the full generated grid for the $id preset",
+    (preset) => {
+      const { tempGrid } = generateBlindsGrid(preset.config);
+      const hash = createHash("sha256")
+        .update(JSON.stringify(tempGrid))
+        .digest("hex");
 
-    expect(hash).toBe(expectedGridHashes[preset.id]);
-  });
+      expect(hash).toBe(expectedGridHashes[preset.id]);
+    },
+  );
 });

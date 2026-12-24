@@ -7,11 +7,7 @@ import type {
 } from "@/types/poker";
 
 export type PayoutProfileId =
-  | "home"
-  | "standard"
-  | "flat"
-  | "top-heavy"
-  | "custom";
+  "home" | "standard" | "flat" | "top-heavy" | "custom";
 
 export interface PayoutRow {
   place: number;
