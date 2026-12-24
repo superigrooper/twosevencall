@@ -82,8 +82,12 @@ integrationDescribe("Tournament TV Redis integration", () => {
     const ownerHash = createTokenHash(`${runId}:snapshot-publish-owner`);
     const viewerHash = createTokenHash(`${runId}:snapshot-publish-viewer`);
     const leaseHash = createTokenHash(`${runId}:snapshot-publish-lease`);
-    const wrongOwnerHash = createTokenHash(`${runId}:snapshot-publish-wrong-owner`);
-    const wrongLeaseHash = createTokenHash(`${runId}:snapshot-publish-wrong-lease`);
+    const wrongOwnerHash = createTokenHash(
+      `${runId}:snapshot-publish-wrong-owner`,
+    );
+    const wrongLeaseHash = createTokenHash(
+      `${runId}:snapshot-publish-wrong-lease`,
+    );
     const bucketHash = createTokenHash(`${runId}:snapshot-publish-budget`);
     const streamKey = `${keyPrefix}:stream:${streamId}`;
     const leaseKey = `${streamKey}:publisher-lease`;
@@ -164,9 +168,13 @@ integrationDescribe("Tournament TV Redis integration", () => {
 
     const rateTtl = Number(await redis.sendCommand(["TTL", rateLimitKey]));
     expect(rateTtl).toBeGreaterThan(0);
-    expect(rateTtl).toBeLessThanOrEqual(TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
+    expect(rateTtl).toBeLessThanOrEqual(
+      TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
+    );
 
-    await expect(repository.getViewerSnapshot(streamId, viewerHash)).resolves.toMatchObject({
+    await expect(
+      repository.getViewerSnapshot(streamId, viewerHash),
+    ).resolves.toMatchObject({
       status: "active",
       snapshot: { revision: 3, capturedAt: now + 2_000 },
     });

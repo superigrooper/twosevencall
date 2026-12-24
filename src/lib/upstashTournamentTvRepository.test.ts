@@ -297,12 +297,12 @@ describe("UpstashTournamentTvRepository", () => {
 
     const script = String(calls[0][1]);
     const incrementIndex = script.indexOf('redis.call("INCR", KEYS[3])');
-    expect(script.indexOf('stream.ownerTokenHash ~= ARGV[1]')).toBeLessThan(
+    expect(script.indexOf("stream.ownerTokenHash ~= ARGV[1]")).toBeLessThan(
       incrementIndex,
     );
-    expect(script.indexOf('redis.call("GET", KEYS[2]) ~= ARGV[2]')).toBeLessThan(
-      incrementIndex,
-    );
+    expect(
+      script.indexOf('redis.call("GET", KEYS[2]) ~= ARGV[2]'),
+    ).toBeLessThan(incrementIndex);
     expect(script.indexOf('stream.status ~= "active"')).toBeLessThan(
       incrementIndex,
     );
@@ -310,10 +310,17 @@ describe("UpstashTournamentTvRepository", () => {
     expect(script).toContain('redis.call("EXPIRE", KEYS[3], ARGV[7])');
 
     await expect(
-      repository.publishSnapshot(streamId, ownerHash, leaseHash, snapshot, now, {
-        bucketHash: rateBucketHash,
-        limit: 101,
-      }),
+      repository.publishSnapshot(
+        streamId,
+        ownerHash,
+        leaseHash,
+        snapshot,
+        now,
+        {
+          bucketHash: rateBucketHash,
+          limit: 101,
+        },
+      ),
     ).rejects.toThrow(TournamentTvRepositoryError);
     expect(calls).toHaveLength(1);
   });

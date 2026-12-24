@@ -872,7 +872,9 @@ describe("Tournament TV HTTP routes", () => {
   });
 
   it("returns 429 when an authorized publisher exceeds the snapshot publish budget", async () => {
-    repository.publishSnapshot.mockResolvedValueOnce({ status: "rate-limited" });
+    repository.publishSnapshot.mockResolvedValueOnce({
+      status: "rate-limited",
+    });
 
     const response = await publishSnapshot(
       makeRequest(
