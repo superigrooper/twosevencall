@@ -1412,9 +1412,15 @@ export default function NewTournamentPage() {
                   <tbody className="divide-y divide-[var(--ru-color-border)]">
                     {settings.blindStructure.rows
                       .slice(0, 14)
-                      .map((row, index) => (
+                      .map((row, index, rows) => (
                         <tr
-                          key={`${index}-${row.isBreak ? "break" : "level"}`}
+                          key={
+                            row.isBreak
+                              ? `break-${rows
+                                  .slice(0, index + 1)
+                                  .filter((entry) => entry.isBreak).length}`
+                              : `level-${row.levelNum}`
+                          }
                           className={
                             row.isBreak
                               ? "bg-[var(--ru-color-surface-muted)] "
