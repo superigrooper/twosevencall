@@ -1370,7 +1370,7 @@ test.describe("Экран запущенного турнира", () => {
       .click();
     const finalEliminationDialog = page.getByRole("alertdialog");
     await expect(finalEliminationDialog).toContainText(
-      "Турнир завершится автоматически",
+      "Если это последнее выбытие из двух оставшихся игроков, турнир завершится автоматически.",
     );
     await finalEliminationDialog
       .getByRole("button", { name: "Подтвердить выбытие" })
@@ -1425,7 +1425,7 @@ test.describe("Экран запущенного турнира", () => {
     await annaRow.getByRole("button", { name: "Выбыл", exact: true }).click();
     const finalEliminationDialog = page.getByRole("alertdialog");
     await expect(finalEliminationDialog).toContainText(
-      "Турнир завершится автоматически",
+      "Если это последнее выбытие из двух оставшихся игроков, турнир завершится автоматически.",
     );
     await finalEliminationDialog
       .getByRole("button", { name: "Подтвердить выбытие" })
