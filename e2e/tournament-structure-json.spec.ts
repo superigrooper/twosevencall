@@ -108,6 +108,11 @@ test.describe("Импорт и экспорт кастомной структу�
 
   test("подтверждает пересоздание сетки, если ручные значения будут заменены", async ({ page }) => {
     await openTournamentStructureEditor(page);
+    await page
+      .getByRole("checkbox", {
+        name: "Разрешить нестандартные значения блайндов",
+      })
+      .check();
     const firstBigBlind = page.getByRole("spinbutton", {
       name: "Большой блайнд, Уровень 1",
       exact: true,
