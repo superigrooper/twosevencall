@@ -44,7 +44,7 @@
     "babel-plugin-react-compiler": "1.0.0",
     "jsdom": "^31.1.0",
     "tailwindcss": "^4",
-    "typescript": "^5",
+    "typescript": "^7",
     "vitest": "4.1.11"
   },
   "packageManager": "pnpm@11.20.0"
