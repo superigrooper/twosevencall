@@ -9,11 +9,7 @@ interface InstallPromptEvent extends Event {
 }
 
 type InstallPlatform =
-  | "ios"
-  | "android"
-  | "safari-mac"
-  | "chromium-desktop"
-  | "desktop";
+  "ios" | "android" | "safari-mac" | "chromium-desktop" | "desktop";
 
 declare global {
   interface Window {

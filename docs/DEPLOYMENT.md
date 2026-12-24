@@ -198,7 +198,6 @@ namespace `twosevencall:tv:v1`; Preview по умолчанию использу
    Redis database в своём аккаунте Upstash.
 2. В настройках интеграции получите REST URL и REST token.
 3. Добавьте на Vercel один полный набор серверных переменных:
-
    - `UPSTASH_REDIS_REST_URL` и `UPSTASH_REDIS_REST_TOKEN` — стандартные
      имена Upstash Redis REST API;
    - `KV_REST_API_URL` и `KV_REST_API_TOKEN` — имена, которые устанавливает
@@ -231,7 +230,7 @@ container в GitHub Actions. Этот контейнер не связан с л
 разработчика и Production Upstash; реальные Production credentials в тестах
 не используются. Подробности локального запуска приведены в
 `docs/DEVELOPMENT.md`.
- 
+
 ## 4. Проверить проект и запустить production-сборку локально
 
 Основные проверки:
