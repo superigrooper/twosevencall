@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
 import {
+  getTournamentTvRemoteCommandStaleMessage,
   TOURNAMENT_TV_OFFLINE_PAUSE_QUEUE_TTL_MS,
   TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS,
-  getTournamentTvRemoteCommandStaleMessage,
   type TournamentTvRemoteCommand,
   tournamentTvRemoteCommandEnvelopeSchema,
 } from "@/lib/tournamentTvRemote";
@@ -232,22 +232,23 @@ export default function TournamentRemoteController({
     } catch {
       // The command remains recoverable from the original server response when storage is unavailable.
     }
-  }, [pendingCommandStorageKey]);
+  }, [pendingCommandStorageKey, legacyPendingCommandStorageKey]);
 
-  const persistPendingCommandRequest = (
-    pending: PendingRemoteCommandRequest,
-  ) => {
-    setPendingCommandRequest(pending);
-    try {
-      window.localStorage.setItem(
-        pendingCommandStorageKey,
-        JSON.stringify(pending),
-      );
-      window.sessionStorage.removeItem(legacyPendingCommandStorageKey);
-    } catch {
-      // Keep the command in memory; the server-side ID is still reused for this page session.
-    }
-  };
+  const persistPendingCommandRequest = useCallback(
+    (pending: PendingRemoteCommandRequest) => {
+      setPendingCommandRequest(pending);
+      try {
+        window.localStorage.setItem(
+          pendingCommandStorageKey,
+          JSON.stringify(pending),
+        );
+        window.sessionStorage.removeItem(legacyPendingCommandStorageKey);
+      } catch {
+        // Keep the command in memory; the server-side ID is still reused for this page session.
+      }
+    },
+    [pendingCommandStorageKey, legacyPendingCommandStorageKey],
+  );
 
   const clearPendingCommandRequest = useCallback(() => {
     setPendingCommandRequest(null);
@@ -257,7 +258,7 @@ export default function TournamentRemoteController({
     } catch {
       // Clearing browser storage must not block command reconciliation.
     }
-  }, [pendingCommandStorageKey]);
+  }, [pendingCommandStorageKey, legacyPendingCommandStorageKey]);
 
   useEffect(() => {
     if (!streamId || !/^[A-Za-z0-9_-]{16,64}$/.test(streamId)) {
@@ -912,7 +913,12 @@ export default function TournamentRemoteController({
       disposed = true;
       window.clearInterval(interval);
     };
-  }, [streamId, pendingCommandRequest, clearPendingCommandRequest]);
+  }, [
+    streamId,
+    pendingCommandRequest,
+    clearPendingCommandRequest,
+    persistPendingCommandRequest,
+  ]);
 
   const canControl =
     status === "active" &&
@@ -943,7 +949,7 @@ export default function TournamentRemoteController({
       : Math.max(0, Math.ceil((snapshot.serverDeadlineAt - now) / 1_000))
     : 0;
 
-  const submitCommand = async (
+  const submitCommand = useCallback(async (
     command: TournamentTvRemoteCommand,
     label: string,
     existingPending?: PendingRemoteCommandRequest,
@@ -1098,7 +1104,16 @@ export default function TournamentRemoteController({
     } finally {
       if (mountedRef.current) setIsSending(false);
     }
-  };
+  }, [
+    status,
+    managerOnline,
+    isSending,
+    pendingCommandRequest,
+    commandNotice?.status,
+    persistPendingCommandRequest,
+    clearPendingCommandRequest,
+    streamId,
+  ]);
 
   const queueOfflinePause = () => {
     if (!canQueueOfflinePause) return;
@@ -1150,6 +1165,7 @@ export default function TournamentRemoteController({
     remoteSessionEstablished,
     isSending,
     clearPendingCommandRequest,
+    submitCommand,
   ]);
 
   const handleLateRegistration = async () => {
@@ -1677,7 +1693,8 @@ export default function TournamentRemoteController({
                   setCommandNotice({
                     label: "Пауза",
                     status: "error",
-                    message: "Локальная команда паузы отменена. Таймер не изменён.",
+                    message:
+                      "Локальная команда паузы отменена. Таймер не изменён.",
                   });
                 }}
               >
