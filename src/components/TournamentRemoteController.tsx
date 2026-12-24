@@ -5,6 +5,7 @@ import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
 import {
   TOURNAMENT_TV_OFFLINE_PAUSE_QUEUE_TTL_MS,
+  TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS,
   type TournamentTvRemoteCommand,
   tournamentTvRemoteCommandEnvelopeSchema,
 } from "@/lib/tournamentTvRemote";
