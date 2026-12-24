@@ -444,7 +444,7 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   ).toContainText("В очереди на телефоне");
   const restoredQueued = await page.evaluate((key) => {
     const raw = window.localStorage.getItem(key);
-    return raw ? JSON.parse(raw) as { commandId: string } : null;
+    return raw ? (JSON.parse(raw) as { commandId: string }) : null;
   }, `twosevencall:tv-remote-command:v2:${streamId}`);
   expect(restoredQueued?.commandId).toBe(locallyQueued?.commandId);
   expect(submittedCommands).toHaveLength(4);
