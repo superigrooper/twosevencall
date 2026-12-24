@@ -35,8 +35,20 @@ test.describe("Сохранённые списки игроков", () => {
     await expect(savedCard).toContainText("Анна · Борис");
 
     await page.goto("/tournaments/new");
+    await addPlayer(page, "Вера");
+    const loadListButton = page.getByRole("button", {
+      name: "Загрузить «Пятничная игра»",
+    });
+    await loadListButton.click();
+    const replaceDialog = page.getByRole("alertdialog");
+    await expect(replaceDialog).toContainText("Заменить текущий состав");
+    await replaceDialog.getByRole("button", { name: "Отмена" }).click();
+    await expect(page.getByLabel("Имя игрока 1")).toHaveValue("Вера");
+
+    await loadListButton.click();
     await page
-      .getByRole("button", { name: "Загрузить «Пятничная игра»" })
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Заменить состав" })
       .click();
 
     await expect(page.getByLabel("Имя игрока 1")).toHaveValue("Анна");
@@ -46,6 +58,24 @@ test.describe("Сохранённые списки игроков", () => {
         "Загружен список «Пятничная игра». Текущий состав заменён.",
       ),
     ).toBeVisible();
+  });
+
+  test("подтверждает удаление участника из черновика турнира", async ({ page }) => {
+    await page.goto("/tournaments/new");
+    await addPlayer(page, "Анна");
+
+    await page.getByRole("button", { name: "Удалить игрока Анна" }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("Удалить игрока «Анна» из турнира?");
+    await dialog.getByRole("button", { name: "Отмена" }).click();
+    await expect(page.getByLabel("Имя игрока 1")).toHaveValue("Анна");
+
+    await page.getByRole("button", { name: "Удалить игрока Анна" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Удалить игрока" })
+      .click();
+    await expect(page.getByLabel("Имя игрока 1")).toHaveCount(0);
   });
 
   test("контраст действий в тёмной теме", async ({ page }) => {
