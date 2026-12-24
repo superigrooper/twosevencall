@@ -121,7 +121,7 @@ describe("tournament remote command contracts", () => {
         createdAt,
         staleAt,
       ),
-    ).toBeNull();
+    ).toContain("Срок локальной паузы истёк");
     expect(
       getTournamentTvRemoteCommandStaleMessage(
         { type: "timer.resume" },
