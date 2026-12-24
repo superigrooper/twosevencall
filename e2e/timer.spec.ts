@@ -55,7 +55,9 @@ test.describe("Классический таймер", () => {
     expect(narrowScrollWidth).toBeLessThanOrEqual(320);
   });
 
-  test("подтверждает сброс прогресса при применении настроек", async ({ page }) => {
+  test("подтверждает сброс прогресса при применении настроек", async ({
+    page,
+  }) => {
     await page.getByRole("button", { name: "Старт" }).click();
     await page.getByRole("button", { name: "Настройки" }).click();
 
@@ -64,7 +66,9 @@ test.describe("Классический таймер", () => {
     });
     await applyButton.click();
     const dialog = page.getByRole("alertdialog");
-    await expect(dialog).toContainText("Текущий игровой прогресс будет потерян.");
+    await expect(dialog).toContainText(
+      "Текущий игровой прогресс будет потерян.",
+    );
     await dialog.getByRole("button", { name: "Отмена" }).click();
     await expect(dialog).toHaveCount(0);
 
@@ -79,7 +83,9 @@ test.describe("Классический таймер", () => {
     await expect(page.getByRole("button", { name: "Старт" })).toBeVisible();
   });
 
-  test("подтверждает замену структуры после начала таймера", async ({ page }) => {
+  test("подтверждает замену структуры после начала таймера", async ({
+    page,
+  }) => {
     await page.getByRole("button", { name: "Старт" }).click();
     await page.getByRole("button", { name: "Пресеты" }).click();
     await page.getByRole("button", { name: "Турбо" }).click();
