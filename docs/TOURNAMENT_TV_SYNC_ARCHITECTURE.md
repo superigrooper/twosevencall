@@ -445,7 +445,7 @@ remainingSeconds =
 |---|---|---|
 | `POST /api/tournament-tv/streams` | Создать трансляцию и начальный снимок | Новый запрос; rate limit |
 | `POST /api/tournament-tv/streams/:id/claim` | Обменять viewer token на cookie | Viewer token |
-| `POST /api/tournament-tv/streams/:id/lease` | Явно запросить publisher lease | Owner cookie + новый lease token |
+| `POST /api/tournament-tv/streams/:id/lease` | Явно запросить publisher lease | Owner cookie + новый lease token; без отдельной квоты |
 | `PUT /api/tournament-tv/streams/:id/snapshot` | Опубликовать новый DTO | Owner cookie + publisher lease + 100 публикаций/60 секунд |
 | `POST /api/tournament-tv/streams/:id/heartbeat` | Обновить heartbeat и TTL | Owner cookie + publisher lease + 30 запросов/60 секунд |
 | `GET /api/tournament-tv/streams/:id` | Получить текущий DTO и состояние связи | Viewer cookie + 100 чтений/60 секунд на stream и IP |
@@ -507,6 +507,12 @@ lease». Штатный клиент отправляет heartbeat пример
 счётчик и обновляет heartbeat, TTL трансляции, lease и ожидаемых команд в той же
 атомарной Redis-команде. Неверный owner или lease не расходуют квоту; превышение
 возвращает `429` с `Retry-After: 60`. Дополнительного Redis round-trip нет.
+
+### Операции без отдельного rate limit
+
+`POST /api/tournament-tv/streams/:id/lease` и `POST /api/tournament-tv/streams/:id/remote/release` намеренно не имеют отдельных квот. Оба маршрута проверяют точный `Origin` и capability владельца или текущей remote-сессии. Запрос `/lease` дополнительно ограничен телом 4 КиБ; Redis атомарно выдаёт lease через `SET NX EX`, а повторный запрос при занятой аренде возвращает `423` и не заменяет и не продлевает её. `remote/release` не принимает пользовательский payload и удаляет lease только при совпадении хеша текущей remote-сессии; повторный или запоздалый запрос не может освободить аренду другого телефона.
+
+`DELETE /api/tournament-tv/streams/:id` также не имеет отдельной квоты: маршрут проверяет `Origin` и owner capability, а отзыв трансляции выполняется одной атомарной Redis-операцией и является терминальным действием. Эти операции не являются polling-маршрутами и не выполняют работу, масштабируемую размером произвольного payload. При изменении их поведения или добавлении повторного продления lease необходимость отдельной квоты следует пересмотреть.
 
 Owner и viewer cookies имеют
 `HttpOnly`, `SameSite=Strict`, `Secure` в production и path, ограниченный
@@ -728,13 +734,13 @@ remote token. Он отличается от owner token, viewer token и publis
 |---|---|---|
 | POST /api/tournament-tv/streams/:id/remote/claim | Обмен remote token на cookie и lease | Remote token |
 | POST /api/tournament-tv/streams/:id/remote/heartbeat | Продление remote lease | Remote cookie + 30 запросов/60 секунд на remote-сессию |
-| POST /api/tournament-tv/streams/:id/remote/release | Досрочно освободить remote lease | Remote cookie |
+| POST /api/tournament-tv/streams/:id/remote/release | Досрочно освободить remote lease | Remote cookie; без отдельной квоты |
 | POST /api/tournament-tv/streams/:id/remote/commands | Отправка команды | Remote cookie |
 | GET /api/tournament-tv/streams/:id/remote/commands/:commandId | Проверка результата | Remote cookie + 120 чтений/60 секунд на remote-сессию |
 | GET /api/tournament-tv/streams/:id/remote/commands | Получение ожидающих команд | Owner cookie + publisher lease + 120 чтений/60 секунд на lease |
 | POST /api/tournament-tv/streams/:id/remote/commands/:commandId/ack | Подтверждение результата | Owner cookie + publisher lease + 60 запросов/60 секунд |
 
-Маршруты записи проверяют Origin, размер тела, Zod-схему и rate limit.
+Мутирующие маршруты проверяют Origin и необходимую capability. Размер тела и Zod-схема применяются к маршрутам, принимающим JSON payload; отдельные rate limit установлены для создания, polling, публикации, heartbeat и командных операций. Исключения для атомарных операций с lease описаны в разделе «Операции без отдельного rate limit».
 Все ответы с чувствительными данными имеют Cache-Control: no-store.
 Телефон может явно освободить аренду: Redis удаляет lease только при совпадении
 хеша текущей remote-сессии, поэтому запоздалый запрос старого устройства не может
