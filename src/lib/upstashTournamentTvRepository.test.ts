@@ -765,20 +765,72 @@ describe("UpstashTournamentTvRepository", () => {
         "applied",
         null,
         now + 1_000,
+        { bucketHash: rateBucketHash, limit: 60 },
       ),
     ).resolves.toBe("acknowledged");
 
     expect(calls[0][1]).toBe(
       TOURNAMENT_TV_REDIS_SCRIPTS.acknowledgeRemoteCommand,
     );
-    expect(calls[0][2]).toBe(5);
+    expect(calls[0][2]).toBe(6);
+    expect(calls[0][8]).toBe(`twosevencall:tv:v1:rate:${rateBucketHash}`);
+    expect(calls[0][16]).toBe(60);
+    expect(calls[0][17]).toBe(TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
     expect(calls[0]).toContain(ownerHash);
     expect(calls[0]).toContain(leaseHash);
     expect(calls[0]).toContain(remoteCommandId);
-    expect(String(calls[0][1])).toContain(
-      'redis.call("LREM", KEYS[3], 1, ARGV[3])',
+    const script = String(calls[0][1]);
+    expect(script).toContain('redis.call("LREM", KEYS[3], 1, ARGV[3])');
+    expect(script).toContain('return "already-completed"');
+    const rateIncrementIndex = script.indexOf('redis.call("INCR", KEYS[6])');
+    expect(script.indexOf("stream.ownerTokenHash ~= ARGV[1]")).toBeLessThan(
+      rateIncrementIndex,
     );
-    expect(String(calls[0][1])).toContain('return "already-completed"');
+    expect(script.indexOf('stream.status ~= "active"')).toBeLessThan(
+      rateIncrementIndex,
+    );
+    expect(script.indexOf('redis.call("GET", KEYS[2]) ~= ARGV[2]')).toBeLessThan(
+      rateIncrementIndex,
+    );
+    expect(rateIncrementIndex).toBeLessThan(
+      script.indexOf('local statusRaw = redis.call("GET", KEYS[4])'),
+    );
+    expect(script).toContain('redis.call("EXPIRE", KEYS[6], ARGV[9])');
+  });
+
+  it("maps an exhausted acknowledgement bucket and rejects invalid thresholds", async () => {
+    const { client, calls } = createRedisStub(() => "rate-limited");
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.acknowledgeRemoteCommand(
+        streamId,
+        ownerHash,
+        leaseHash,
+        remoteCommandId,
+        "applied",
+        null,
+        now + 1_000,
+        { bucketHash: rateBucketHash, limit: 60 },
+      ),
+    ).resolves.toBe("rate-limited");
+
+    const invalid = createRedisStub(() => "acknowledged");
+    const invalidRepository = new UpstashTournamentTvRepository(invalid.client);
+    await expect(
+      invalidRepository.acknowledgeRemoteCommand(
+        streamId,
+        ownerHash,
+        leaseHash,
+        remoteCommandId,
+        "applied",
+        null,
+        now + 1_000,
+        { bucketHash: rateBucketHash, limit: 121 },
+      ),
+    ).rejects.toThrow("Remote command acknowledgement rate-limit threshold is invalid.");
+    expect(invalid.calls).toHaveLength(0);
+    expect(calls).toHaveLength(1);
   });
 
   it("checks viewer capability before returning an active snapshot", async () => {

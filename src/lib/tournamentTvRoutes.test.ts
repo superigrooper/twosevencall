@@ -24,6 +24,7 @@ import {
   TOURNAMENT_TV_PUBLISHER_HEARTBEAT_RATE_LIMIT,
   TOURNAMENT_TV_REMOTE_CLAIM_RATE_LIMIT,
   TOURNAMENT_TV_REMOTE_COMMAND_QUEUE_READ_RATE_LIMIT,
+  TOURNAMENT_TV_REMOTE_COMMAND_ACK_RATE_LIMIT,
   TOURNAMENT_TV_REMOTE_COMMAND_RATE_LIMIT,
   TOURNAMENT_TV_REMOTE_COMMAND_STATUS_READ_RATE_LIMIT,
   TOURNAMENT_TV_SNAPSHOT_PUBLISH_RATE_LIMIT,
@@ -580,7 +581,27 @@ describe("Tournament TV HTTP routes", () => {
       "applied",
       null,
       expect.any(Number),
+      {
+        bucketHash: createTournamentTvRateLimitBucketHash(
+          "remote-command-ack",
+          `${STREAM_ID}:${hashTournamentTvCapabilityToken(LEASE_TOKEN)}`,
+        ),
+        limit: TOURNAMENT_TV_REMOTE_COMMAND_ACK_RATE_LIMIT,
+      },
     );
+
+    repository.acknowledgeRemoteCommand.mockResolvedValueOnce("rate-limited");
+    const limitedAck = await acknowledgeRemoteCommand(
+      makeRequest(
+        "POST",
+        `${STREAM_PATH}/${STREAM_ID}/remote/commands/${REMOTE_COMMAND_ID}/ack`,
+        { status: "applied" },
+        ownerHeaders(LEASE_TOKEN),
+      ),
+      remoteCommandContext,
+    );
+    expect(limitedAck.status).toBe(429);
+    expect(limitedAck.headers.get("retry-after")).toBe("60");
   });
 
   it("returns 429 when the remote phone exceeds the command status read budget", async () => {

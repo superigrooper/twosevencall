@@ -538,6 +538,12 @@ Owner и viewer cookies имеют
   проверяется в Redis только после валидации viewer capability.
 - GET очереди и статуса remote-команд имеют отдельные квоты 120/60 секунд на
   действующий publisher lease и remote-сессию; Lua проверяет права до счётчика.
+- POST подтверждения remote-команды ограничен 60 запросами за 60 секунд на
+  активную publisher lease. Lua сначала проверяет owner capability, активность
+  трансляции и lease, затем атомарно увеличивает счётчик и подтверждает команду.
+  Неверные credentials не расходуют квоту; авторизованные повторы и неизвестные
+  ID учитываются после проверки прав. При превышении возвращается `429` с
+  `Retry-After: 60`, без дополнительного Redis round-trip.
 - Повторная публикация не может изменить настройки доступа или роль клиента.
 - Отзыв трансляции немедленно прекращает выдачу снимка; повторное открытие
   старого QR не возвращает доступ.
@@ -725,7 +731,7 @@ remote token. Он отличается от owner token, viewer token и publis
 | POST /api/tournament-tv/streams/:id/remote/commands | Отправка команды | Remote cookie |
 | GET /api/tournament-tv/streams/:id/remote/commands/:commandId | Проверка результата | Remote cookie + 120 чтений/60 секунд на remote-сессию |
 | GET /api/tournament-tv/streams/:id/remote/commands | Получение ожидающих команд | Owner cookie + publisher lease + 120 чтений/60 секунд на lease |
-| POST /api/tournament-tv/streams/:id/remote/commands/:commandId/ack | Подтверждение результата | Owner cookie + publisher lease |
+| POST /api/tournament-tv/streams/:id/remote/commands/:commandId/ack | Подтверждение результата | Owner cookie + publisher lease + 60 запросов/60 секунд |
 
 Маршруты записи проверяют Origin, размер тела, Zod-схему и rate limit.
 Все ответы с чувствительными данными имеют Cache-Control: no-store.

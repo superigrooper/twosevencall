@@ -154,6 +154,7 @@ export type ReadPendingTournamentTvRemoteCommandsResult =
 
 export type AcknowledgeTournamentTvRemoteCommandResult =
   | "acknowledged"
+  | "rate-limited"
   | "already-completed"
   | "not-found"
   | "lease-lost"
@@ -177,6 +178,11 @@ export interface TournamentTvHeartbeatRateLimit {
 }
 
 export interface TournamentTvRemoteCommandReadRateLimit {
+  bucketHash: string;
+  limit: number;
+}
+
+export interface TournamentTvRemoteCommandAckRateLimit {
   bucketHash: string;
   limit: number;
 }
@@ -274,6 +280,7 @@ export interface TournamentTvRepository {
     status: "applied" | "rejected",
     message: string | null,
     now: number,
+    rateLimit?: TournamentTvRemoteCommandAckRateLimit,
   ): Promise<AcknowledgeTournamentTvRemoteCommandResult>;
 
   revokeStream(

@@ -23,6 +23,7 @@ import {
   TOURNAMENT_TV_STREAM_TTL_SECONDS,
   type TournamentTvHeartbeatRateLimit,
   type TournamentTvHeartbeatResult,
+  type TournamentTvRemoteCommandAckRateLimit,
   type TournamentTvRemoteCommandReadRateLimit,
   type TournamentTvRemoteLeaseResult,
   type TournamentTvRemoteReleaseResult,
@@ -250,6 +251,16 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
     end
     if redis.call("GET", KEYS[2]) ~= ARGV[2] then
       return "lease-lost"
+    end
+
+    if #KEYS == 6 then
+      local count = redis.call("INCR", KEYS[6])
+      if count == 1 then
+        redis.call("EXPIRE", KEYS[6], ARGV[9])
+      end
+      if count > tonumber(ARGV[8]) then
+        return "rate-limited"
+      end
     end
 
     local statusRaw = redis.call("GET", KEYS[4])
@@ -1346,6 +1357,7 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
     status: "applied" | "rejected",
     message: string | null,
     now: number,
+    rateLimit?: TournamentTvRemoteCommandAckRateLimit,
   ): Promise<AcknowledgeTournamentTvRemoteCommandResult> {
     assertTokenHash(ownerTokenHash);
     assertTokenHash(publisherLeaseTokenHash);
@@ -1359,15 +1371,14 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
     });
     acknowledgement.parse({ commandId });
 
-    const result = await this.redis.command<string>([
-      "EVAL",
-      TOURNAMENT_TV_REDIS_SCRIPTS.acknowledgeRemoteCommand,
-      5,
+    const keys: (string | number)[] = [
       streamKey(streamId, this.keyPrefix),
       publisherLeaseKey(streamId, this.keyPrefix),
       remotePendingCommandsKey(streamId, this.keyPrefix),
       remoteCommandStatusKey(streamId, commandId, this.keyPrefix),
       remoteCommandKey(streamId, commandId, this.keyPrefix),
+    ];
+    const args: (string | number)[] = [
       ownerTokenHash,
       publisherLeaseTokenHash,
       commandId,
@@ -1375,12 +1386,36 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
       now,
       message ?? "",
       TOURNAMENT_TV_STREAM_TTL_SECONDS,
+    ];
+
+    if (rateLimit) {
+      if (
+        !Number.isSafeInteger(rateLimit.limit) ||
+        rateLimit.limit < 1 ||
+        rateLimit.limit > 120
+      ) {
+        throw new TournamentTvRepositoryError(
+          "Remote command acknowledgement rate-limit threshold is invalid.",
+        );
+      }
+
+      keys.push(rateLimitKey(rateLimit.bucketHash, this.keyPrefix));
+      args.push(rateLimit.limit, TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
+    }
+
+    const result = await this.redis.command<string>([
+      "EVAL",
+      TOURNAMENT_TV_REDIS_SCRIPTS.acknowledgeRemoteCommand,
+      keys.length,
+      ...keys,
+      ...args,
     ]);
 
     return parseScriptResult<AcknowledgeTournamentTvRemoteCommandResult>(
       result,
       [
         "acknowledged",
+        "rate-limited",
         "already-completed",
         "not-found",
         "lease-lost",

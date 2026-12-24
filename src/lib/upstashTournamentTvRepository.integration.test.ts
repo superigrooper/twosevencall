@@ -7,6 +7,7 @@ import {
   TOURNAMENT_TV_STREAM_TTL_SECONDS,
   type TournamentTvRepository,
 } from "@/lib/tournamentTvRepository";
+import { tournamentTvRemoteCommandEnvelopeSchema } from "@/lib/tournamentTvRemote";
 import { tournamentTvSnapshotPayloadSchema } from "@/lib/tournamentTvSnapshot";
 import type { UpstashRedisCommandPart } from "@/lib/upstashRedisRestClient";
 import { UpstashTournamentTvRepository } from "@/lib/upstashTournamentTvRepository";
@@ -269,6 +270,138 @@ integrationDescribe("Tournament TV Redis integration", () => {
     ).resolves.toMatchObject({
       status: "active",
       lastHeartbeatAt: now + 4_000,
+    });
+  });
+
+  it("limits authenticated remote-command acknowledgements without charging invalid owner or lease attempts", async () => {
+    const streamId = randomUUID().replaceAll("-", "");
+    const ownerHash = createTokenHash(`${runId}:ack-owner`);
+    const viewerHash = createTokenHash(`${runId}:ack-viewer`);
+    const leaseHash = createTokenHash(`${runId}:ack-publisher-lease`);
+    const wrongOwnerHash = createTokenHash(`${runId}:ack-wrong-owner`);
+    const wrongLeaseHash = createTokenHash(`${runId}:ack-wrong-lease`);
+    const remoteHash = createTokenHash(`${runId}:ack-remote-capability`);
+    const remoteSessionHash = createTokenHash(`${runId}:ack-remote-session`);
+    const bucketHash = createTokenHash(`${runId}:ack-rate-budget`);
+    const streamKey = `${keyPrefix}:stream:${streamId}`;
+    const leaseKey = `${streamKey}:publisher-lease`;
+    const remoteLeaseKey = `${streamKey}:remote-control-lease`;
+    const pendingQueueKey = `${streamKey}:remote:pending`;
+    const commandIds = [0, 1, 2].map(() => randomUUID().replaceAll("-", ""));
+    const commandKeys = commandIds.flatMap((commandId) => {
+      const commandKey = `${streamKey}:remote:command:${commandId}`;
+      return [commandKey, `${commandKey}:status`];
+    });
+    const rateLimitKey = `${keyPrefix}:rate:${bucketHash}`;
+    cleanupKeys.push(
+      streamKey,
+      leaseKey,
+      remoteLeaseKey,
+      pendingQueueKey,
+      rateLimitKey,
+      ...commandKeys,
+    );
+
+    const now = Date.now();
+    await expect(
+      repository.createStream({
+        streamId,
+        ownerTokenHash: ownerHash,
+        viewerTokenHash: viewerHash,
+        publisherLeaseTokenHash: leaseHash,
+        remoteTokenHash: remoteHash,
+        snapshot: createSnapshot(now),
+        now,
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      repository.claimRemoteControl(streamId, remoteHash, remoteSessionHash),
+    ).resolves.toBe("acquired");
+
+    for (const [index, commandId] of commandIds.entries()) {
+      const command = tournamentTvRemoteCommandEnvelopeSchema.parse({
+        commandId,
+        createdAt: now + index,
+        command: { type: "timer.pause" },
+      });
+      await expect(
+        repository.enqueueRemoteCommand(streamId, remoteSessionHash, command),
+      ).resolves.toBe("queued");
+    }
+
+    const rateLimit = { bucketHash, limit: 2 };
+    await expect(
+      repository.acknowledgeRemoteCommand(
+        streamId,
+        wrongOwnerHash,
+        leaseHash,
+        commandIds[0],
+        "applied",
+        null,
+        now + 1_000,
+        rateLimit,
+      ),
+    ).resolves.toBe("unauthorized");
+    await expect(
+      repository.acknowledgeRemoteCommand(
+        streamId,
+        ownerHash,
+        wrongLeaseHash,
+        commandIds[0],
+        "applied",
+        null,
+        now + 2_000,
+        rateLimit,
+      ),
+    ).resolves.toBe("lease-lost");
+
+    await expect(
+      repository.acknowledgeRemoteCommand(
+        streamId,
+        ownerHash,
+        leaseHash,
+        commandIds[0],
+        "applied",
+        null,
+        now + 3_000,
+        rateLimit,
+      ),
+    ).resolves.toBe("acknowledged");
+    await expect(
+      repository.acknowledgeRemoteCommand(
+        streamId,
+        ownerHash,
+        leaseHash,
+        commandIds[1],
+        "rejected",
+        "Rejected for integration test",
+        now + 4_000,
+        rateLimit,
+      ),
+    ).resolves.toBe("acknowledged");
+    await expect(
+      repository.acknowledgeRemoteCommand(
+        streamId,
+        ownerHash,
+        leaseHash,
+        commandIds[2],
+        "applied",
+        null,
+        now + 5_000,
+        rateLimit,
+      ),
+    ).resolves.toBe("rate-limited");
+
+    const rateTtl = Number(await redis.sendCommand(["TTL", rateLimitKey]));
+    expect(rateTtl).toBeGreaterThan(0);
+    expect(rateTtl).toBeLessThanOrEqual(
+      TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
+    );
+    await expect(
+      repository.getPendingRemoteCommands(streamId, ownerHash, leaseHash),
+    ).resolves.toMatchObject({
+      status: "active",
+      commands: [{ commandId: commandIds[2] }],
     });
   });
 
