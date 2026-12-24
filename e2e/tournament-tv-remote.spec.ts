@@ -468,6 +468,11 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await expect.poll(() => submittedCommands.length).toBe(4);
   expect(submittedCommands[3]).toEqual({ type: "timer.pause" });
   expect(submittedCommandIds[4]).toBe(locallyQueued?.commandId);
+  const queuedPauseSubmissions = submittedCommandTimestamps.filter(
+    (item) => item.commandId === locallyQueued?.commandId,
+  );
+  expect(queuedPauseSubmissions).toHaveLength(1);
+  expect(queuedPauseSubmissions[0]?.createdAt).toBe(locallyQueued?.createdAt);
 
   await page.getByRole("button", { name: "Освободить пульт" }).click();
   await expect(page.getByTestId("tournament-remote-status")).toContainText(
