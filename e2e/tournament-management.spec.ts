@@ -1270,6 +1270,11 @@ test.describe("Экран запущенного турнира", () => {
     await confirmParticipantAction(page, "Подтвердить выбытие");
     await expect(borisRow).toContainText("Выбыл · 3 место");
     await borisRow.getByRole("button", { name: "Вернуть" }).click();
+    const reinstateDialog = page.getByRole("alertdialog");
+    await expect(reinstateDialog).toContainText("Места уже выбывших участников будут пересчитаны.");
+    await reinstateDialog.getByRole("button", { name: "Отмена" }).click();
+    await expect(borisRow).toContainText("Выбыл · 3 место");
+    await borisRow.getByRole("button", { name: "Вернуть" }).click();
     await confirmParticipantAction(page, "Вернуть в игру");
     await expect(borisRow).toContainText("В игре");
 
@@ -1361,7 +1366,13 @@ test.describe("Экран запущенного турнира", () => {
     await lateRegisteredVeraRow
       .getByRole("button", { name: "Выбыл", exact: true })
       .click();
-    await confirmParticipantAction(page, "Подтвердить выбытие");
+    const finalEliminationDialog = page.getByRole("alertdialog");
+    await expect(finalEliminationDialog).toContainText(
+      "Турнир завершится автоматически",
+    );
+    await finalEliminationDialog
+      .getByRole("button", { name: "Подтвердить выбытие" })
+      .click();
     await expect(page.getByTestId("tournament-page-header")).toContainText(
       "Турнир завершён",
     );
@@ -1410,7 +1421,13 @@ test.describe("Экран запущенного турнира", () => {
     const borisRow = participantRows.filter({ hasText: "Борис" }).first();
 
     await annaRow.getByRole("button", { name: "Выбыл", exact: true }).click();
-    await confirmParticipantAction(page, "Подтвердить выбытие");
+    const finalEliminationDialog = page.getByRole("alertdialog");
+    await expect(finalEliminationDialog).toContainText(
+      "Турнир завершится автоматически",
+    );
+    await finalEliminationDialog
+      .getByRole("button", { name: "Подтвердить выбытие" })
+      .click();
 
     await expect(page.getByTestId("tournament-page-header")).toContainText(
       "Турнир завершён",
