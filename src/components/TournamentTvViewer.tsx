@@ -3,6 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import type { TournamentTvServerSnapshot } from "@/lib/tournamentTvRepository";
+import {
+  deleteTournamentTvViewerSnapshot,
+  readTournamentTvViewerSnapshot,
+  writeTournamentTvViewerSnapshot,
+} from "@/lib/tournamentTvViewerCache";
 
 type ViewerStatus = "loading" | "active" | "invalid" | "unavailable";
 
@@ -74,6 +79,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
   const [lastSnapshotReceivedAt, setLastSnapshotReceivedAt] = useState<
     number | null
   >(null);
+  const [isCachedSnapshot, setIsCachedSnapshot] = useState(false);
   const [now, setNow] = useState(0);
   const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -82,13 +88,24 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
   const terminalRef = useRef(false);
 
   const updateSnapshot = (result: ViewerResponse) => {
+    const receivedAt = Date.now();
+    const nextServerOffset = result.serverNow - receivedAt;
     setSnapshot(result.snapshot);
-    setServerOffset(result.serverNow - Date.now());
+    setServerOffset(nextServerOffset);
     setHeartbeatStatus(result.connectionStatus);
     setServerReachable(true);
     setLastHeartbeatAt(result.lastHeartbeatAt);
-    setLastSnapshotReceivedAt(Date.now());
+    setLastSnapshotReceivedAt(receivedAt);
+    setIsCachedSnapshot(false);
     setStatus("active");
+    void writeTournamentTvViewerSnapshot({
+      schemaVersion: 1,
+      streamId,
+      savedAt: receivedAt,
+      serverOffset: nextServerOffset,
+      lastHeartbeatAt: result.lastHeartbeatAt,
+      snapshot: result.snapshot,
+    });
   };
   const updateSnapshotRef = useRef(updateSnapshot);
   updateSnapshotRef.current = updateSnapshot;
@@ -121,11 +138,35 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
     let pollInterval: number | null = null;
     let pendingViewerToken: string | null = null;
     let viewerClaimed = false;
+    let liveSnapshotApplied = false;
     terminalRef.current = false;
     pollingRef.current = false;
     setStatus("loading");
     setSnapshot(null);
     setServerReachable(true);
+    setIsCachedSnapshot(false);
+
+    const restoreCachedSnapshot = async () => {
+      const cached = await readTournamentTvViewerSnapshot(streamId);
+      if (disposed || terminalRef.current || liveSnapshotApplied || !cached) {
+        return;
+      }
+
+      setSnapshot(cached.snapshot);
+      setServerOffset(cached.serverOffset);
+      setHeartbeatStatus("offline");
+      setServerReachable(false);
+      setLastHeartbeatAt(cached.lastHeartbeatAt);
+      setLastSnapshotReceivedAt(cached.savedAt);
+      setIsCachedSnapshot(true);
+      setStatus("active");
+    };
+
+    void restoreCachedSnapshot();
+
+    const clearCachedSnapshot = () => {
+      void deleteTournamentTvViewerSnapshot(streamId);
+    };
 
     const claimViewerAccess = async (): Promise<
       "claimed" | "invalid" | "unavailable" | "offline" | "disposed"
@@ -164,12 +205,16 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
           if (claimStatus === "disposed") return;
           if (claimStatus === "invalid") {
             terminalRef.current = true;
+            clearCachedSnapshot();
             setStatus("invalid");
+            setSnapshot(null);
             return;
           }
           if (claimStatus === "unavailable") {
             terminalRef.current = true;
+            clearCachedSnapshot();
             setStatus("unavailable");
+            setSnapshot(null);
             return;
           }
           if (claimStatus === "offline") {
@@ -196,12 +241,16 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
           if (retryClaimStatus === "disposed") return;
           if (retryClaimStatus === "invalid") {
             terminalRef.current = true;
+            clearCachedSnapshot();
             setStatus("invalid");
+            setSnapshot(null);
             return;
           }
           if (retryClaimStatus === "unavailable") {
             terminalRef.current = true;
+            clearCachedSnapshot();
             setStatus("unavailable");
+            setSnapshot(null);
             return;
           }
           if (retryClaimStatus === "offline") {
@@ -228,6 +277,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
             return;
           }
           terminalRef.current = true;
+          clearCachedSnapshot();
           setStatus("invalid");
           setSnapshot(null);
           return;
@@ -235,6 +285,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
 
         if (response.status === 410) {
           terminalRef.current = true;
+          clearCachedSnapshot();
           setStatus("unavailable");
           setSnapshot(null);
           return;
@@ -265,6 +316,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
           );
         }
 
+        liveSnapshotApplied = true;
         updateSnapshotRef.current(result);
       } catch {
         if (!disposed) {
@@ -283,6 +335,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
           pendingViewerToken = decodeURIComponent(fragment);
         } catch {
           terminalRef.current = true;
+          clearCachedSnapshot();
           setStatus("invalid");
           return;
         }
@@ -386,7 +439,9 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
   const currentLevel = snapshot.currentLevel;
   const nextLevel = snapshot.nextLevel;
   const connectionWarning = !serverReachable
-    ? "Нет соединения с сервером. Показаны последние полученные данные."
+    ? isCachedSnapshot
+      ? "ОФЛАЙН — показан последний сохранённый снимок. Данные могут быть устаревшими."
+      : "Нет соединения с сервером. Показаны последние полученные данные."
     : heartbeatStatus === "offline"
       ? "Нет связи с устройством организатора. Показаны последние полученные данные."
       : null;
@@ -703,7 +758,11 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                   Состояние
                 </p>
                 <p className="mt-1 text-sm font-semibold text-[var(--ru-color-text-muted)]">
-                  {snapshot.timer.isPaused ? "Пауза" : "Таймер запущен"}
+                  {isCachedSnapshot
+                    ? "Сохранённая копия"
+                    : snapshot.timer.isPaused
+                      ? "Пауза"
+                      : "Таймер запущен"}
                 </p>
               </div>
             </div>
