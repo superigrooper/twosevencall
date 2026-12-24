@@ -984,6 +984,9 @@ test("does not re-enqueue an expired state-dependent command after reconnect", a
   await expect(commandStatus).toContainText("Команда устарела");
   expect(commandPostCount).toBe(0);
   expect(
-    await page.evaluate((key) => window.localStorage.getItem(key), localStorageKey),
+    await page.evaluate(
+      (key) => window.localStorage.getItem(key),
+      localStorageKey,
+    ),
   ).toBeNull();
 });
