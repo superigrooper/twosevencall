@@ -92,6 +92,13 @@ test.describe("Импорт и экспорт кастомной структу�
       mimeType: "application/json",
       buffer: await readFile(downloadPath),
     });
+    await expect(page.getByRole("alertdialog")).toContainText(
+      "Импортированный JSON заменит текущие изменения",
+    );
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Заменить структуру" })
+      .click();
     await expect(
       page.getByTestId("tournament-structure-json-status"),
     ).toContainText("Загружено:");
@@ -105,6 +112,72 @@ test.describe("Импорт и экспорт кастомной структу�
     ).toBeChecked();
   });
 
+
+
+  test("сохраняет несохранённую сетку, если импорт JSON отменён", async ({ page }) => {
+    await openTournamentStructureEditor(page);
+    const firstBigBlind = page.getByRole("spinbutton", {
+      name: "Большой блайнд, Уровень 1",
+      exact: true,
+    });
+    await firstBigBlind.fill("13");
+    await firstBigBlind.blur();
+    await expect(firstBigBlind).toHaveValue("13");
+
+    await page.getByTestId("tournament-structure-json-input").setInputFiles({
+      name: "replacement.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify({
+        format: "raise-up-tournament-structure",
+        version: 3,
+        name: "Импортируемая сетка",
+        config: {
+          startBB: 2,
+          levelDuration: 15,
+          useAnte: false,
+          anteMode: "standard",
+          anteStartBB: 100,
+          breakEvery: 4,
+          breakDuration: 10,
+        },
+        customBlindValues: true,
+        generationRule: {
+          mode: "standard",
+          value: 1,
+          levelCount: 20,
+          roundTo: 1,
+        },
+        structureSpec: {
+          version: 1,
+          levels: [{ bb: 2 }],
+          breaks: [],
+          rules: {
+            sb: { type: "ratio", numerator: 1, denominator: 2 },
+            ante: { type: "none" },
+          },
+        },
+        grid: [{
+          isBreak: false,
+          levelNum: 1,
+          labelText: "Уровень 1",
+          sb: 1,
+          bb: 2,
+          ante: 0,
+          duration: 15,
+        }],
+      })),
+    });
+
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Оставить текущую" })
+      .click();
+    await expect(firstBigBlind).toHaveValue("13");
+    await expect(
+      page.getByTestId("tournament-structure-json-status"),
+    ).toContainText("Импорт отменён");
+  });
 
   test("подтверждает пересоздание сетки, если ручные значения будут заменены", async ({ page }) => {
     await openTournamentStructureEditor(page);
