@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+export const TOURNAMENT_TV_OFFLINE_PAUSE_QUEUE_TTL_MS = 30_000;
+export const TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS = 30_000;
+
 export const tournamentTvRemoteCommandIdSchema = z
   .string()
   .regex(/^[A-Za-z0-9_-]{16,64}$/);
@@ -94,3 +97,25 @@ export type TournamentTvRemoteCommandEnvelope = z.infer<
 export type TournamentTvRemoteCommandStatus = z.infer<
   typeof tournamentTvRemoteCommandStatusSchema
 >;
+
+/** Only pausing is safe to retain as a short-lived offline intent. */
+export function isTournamentTvRemoteCommandOfflineQueueSafe(
+  command: TournamentTvRemoteCommand,
+): boolean {
+  return command.type === "timer.pause";
+}
+
+/**
+ * Reject delayed commands that depend on the manager's current tournament
+ * state. A pause remains safe when delayed; every other command must be fresh.
+ */
+export function getTournamentTvRemoteCommandStaleMessage(
+  command: TournamentTvRemoteCommand,
+  createdAt: number,
+  now = Date.now(),
+): string | null {
+  if (isTournamentTvRemoteCommandOfflineQueueSafe(command)) return null;
+  const age = Math.max(0, now - createdAt);
+  if (age <= TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS) return null;
+  return "Команда устарела, пока компьютер организатора был недоступен. Обновите состояние турнира и отправьте действие повторно.";
+}

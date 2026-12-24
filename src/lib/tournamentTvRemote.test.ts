@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  getTournamentTvRemoteCommandStaleMessage,
+  isTournamentTvRemoteCommandOfflineQueueSafe,
+  TOURNAMENT_TV_OFFLINE_PAUSE_QUEUE_TTL_MS,
+  TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS,
   tournamentTvRemoteCommandAckSchema,
   tournamentTvRemoteCommandEnvelopeSchema,
   tournamentTvRemoteCommandIdSchema,
@@ -89,6 +93,60 @@ describe("tournament remote command contracts", () => {
         createdAt: 0,
       }).success,
     ).toBe(false);
+  });
+
+  it("allows only timer pause to be queued offline", () => {
+    expect(
+      isTournamentTvRemoteCommandOfflineQueueSafe({ type: "timer.pause" }),
+    ).toBe(true);
+    expect(
+      isTournamentTvRemoteCommandOfflineQueueSafe({ type: "timer.resume" }),
+    ).toBe(false);
+    expect(
+      isTournamentTvRemoteCommandOfflineQueueSafe({
+        type: "participant.rebuy",
+        participantId: "player-1",
+      }),
+    ).toBe(false);
+    expect(TOURNAMENT_TV_OFFLINE_PAUSE_QUEUE_TTL_MS).toBe(30_000);
+  });
+
+  it("rejects state-dependent commands after the freshness window", () => {
+    const createdAt = 1_800_000_000_000;
+    const staleAt = createdAt + TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS + 1;
+
+    expect(
+      getTournamentTvRemoteCommandStaleMessage(
+        { type: "timer.pause" },
+        createdAt,
+        staleAt,
+      ),
+    ).toBeNull();
+    expect(
+      getTournamentTvRemoteCommandStaleMessage(
+        { type: "timer.resume" },
+        createdAt,
+        staleAt,
+      ),
+    ).toContain("Команда устарела");
+    expect(
+      getTournamentTvRemoteCommandStaleMessage(
+        { type: "participant.rebuy", participantId: "player-1" },
+        createdAt,
+        staleAt,
+      ),
+    ).toContain("Команда устарела");
+  });
+
+  it("keeps state-dependent commands valid within the freshness window", () => {
+    const createdAt = 1_800_000_000_000;
+    expect(
+      getTournamentTvRemoteCommandStaleMessage(
+        { type: "timer.set-level", rowIndex: 2 },
+        createdAt,
+        createdAt + TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS,
+      ),
+    ).toBeNull();
   });
 
   it("validates acknowledgement and command status transitions", () => {
