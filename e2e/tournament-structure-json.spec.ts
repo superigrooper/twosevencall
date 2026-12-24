@@ -105,6 +105,36 @@ test.describe("Импорт и экспорт кастомной структу�
     ).toBeChecked();
   });
 
+
+  test("подтверждает пересоздание сетки, если ручные значения будут заменены", async ({ page }) => {
+    await openTournamentStructureEditor(page);
+    const firstBigBlind = page.getByRole("spinbutton", {
+      name: "Большой блайнд, Уровень 1",
+      exact: true,
+    });
+    await firstBigBlind.fill("777");
+    await firstBigBlind.blur();
+    await expect(firstBigBlind).toHaveValue("777");
+
+    const regenerateButton = page.getByRole("button", {
+      name: "Сформировать сетку по выбранному правилу",
+    });
+    await regenerateButton.click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText(
+      "Ручные изменения в сетке не сохранятся.",
+    );
+    await dialog.getByRole("button", { name: "Отмена" }).click();
+    await expect(firstBigBlind).toHaveValue("777");
+
+    await regenerateButton.click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Пересоздать сетку" })
+      .click();
+    await expect(firstBigBlind).not.toHaveValue("777");
+  });
+
   test("не применяет повреждённый JSON и показывает понятную ошибку", async ({
     page,
   }) => {
