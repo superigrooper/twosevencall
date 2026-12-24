@@ -180,6 +180,98 @@ integrationDescribe("Tournament TV Redis integration", () => {
     });
   });
 
+  it("limits authenticated publisher heartbeats without charging invalid owner or lease attempts", async () => {
+    const streamId = randomUUID().replaceAll("-", "");
+    const ownerHash = createTokenHash(`${runId}:publisher-heartbeat-owner`);
+    const viewerHash = createTokenHash(`${runId}:publisher-heartbeat-viewer`);
+    const leaseHash = createTokenHash(`${runId}:publisher-heartbeat-lease`);
+    const wrongOwnerHash = createTokenHash(
+      `${runId}:publisher-heartbeat-wrong-owner`,
+    );
+    const wrongLeaseHash = createTokenHash(
+      `${runId}:publisher-heartbeat-wrong-lease`,
+    );
+    const bucketHash = createTokenHash(`${runId}:publisher-heartbeat-budget`);
+    const streamKey = `${keyPrefix}:stream:${streamId}`;
+    const leaseKey = `${streamKey}:publisher-lease`;
+    const pendingQueueKey = `${streamKey}:remote:pending`;
+    const rateLimitKey = `${keyPrefix}:rate:${bucketHash}`;
+    cleanupKeys.push(streamKey, leaseKey, pendingQueueKey, rateLimitKey);
+
+    const now = Date.now();
+    await expect(
+      repository.createStream({
+        streamId,
+        ownerTokenHash: ownerHash,
+        viewerTokenHash: viewerHash,
+        publisherLeaseTokenHash: leaseHash,
+        snapshot: createSnapshot(now),
+        now,
+      }),
+    ).resolves.toBe(true);
+
+    const rateLimit = { bucketHash, limit: 2 };
+    await expect(
+      repository.heartbeat(
+        streamId,
+        wrongOwnerHash,
+        leaseHash,
+        now + 1_000,
+        rateLimit,
+      ),
+    ).resolves.toBe("unauthorized");
+    await expect(
+      repository.heartbeat(
+        streamId,
+        ownerHash,
+        wrongLeaseHash,
+        now + 2_000,
+        rateLimit,
+      ),
+    ).resolves.toBe("lease-lost");
+
+    await expect(
+      repository.heartbeat(
+        streamId,
+        ownerHash,
+        leaseHash,
+        now + 3_000,
+        rateLimit,
+      ),
+    ).resolves.toBe("refreshed");
+    await expect(
+      repository.heartbeat(
+        streamId,
+        ownerHash,
+        leaseHash,
+        now + 4_000,
+        rateLimit,
+      ),
+    ).resolves.toBe("refreshed");
+    await expect(
+      repository.heartbeat(
+        streamId,
+        ownerHash,
+        leaseHash,
+        now + 5_000,
+        rateLimit,
+      ),
+    ).resolves.toBe("rate-limited");
+
+    const rateTtl = Number(await redis.sendCommand(["TTL", rateLimitKey]));
+    expect(rateTtl).toBeGreaterThan(0);
+    expect(rateTtl).toBeLessThanOrEqual(
+      TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
+    );
+
+    await expect(
+      repository.getViewerSnapshot(streamId, viewerHash),
+    ).resolves.toMatchObject({
+      status: "active",
+      lastHeartbeatAt: now + 4_000,
+    });
+  });
+
   it("executes stream lifecycle operations against real Redis", async () => {
     const streamId = randomUUID().replaceAll("-", "");
     const ownerHash = createTokenHash(`${runId}:owner`);

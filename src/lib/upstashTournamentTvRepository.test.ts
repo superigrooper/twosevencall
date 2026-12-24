@@ -375,6 +375,51 @@ describe("UpstashTournamentTvRepository", () => {
     );
   });
 
+  it("applies an authenticated publisher-heartbeat rate limit in the atomic Lua operation", async () => {
+    const { client, calls } = createRedisStub(() => "rate-limited");
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.heartbeat(streamId, ownerHash, leaseHash, now + 20_000, {
+        bucketHash: rateBucketHash,
+        limit: 30,
+      }),
+    ).resolves.toBe("rate-limited");
+
+    expect(calls[0][2]).toBe(4);
+    expect(calls[0][6]).toBe(`twosevencall:tv:v1:rate:${rateBucketHash}`);
+    expect(calls[0][7]).toBe(ownerHash);
+    expect(calls[0][8]).toBe(leaseHash);
+    expect(calls[0][14]).toBe(30);
+    expect(calls[0][15]).toBe(TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
+
+    const script = String(calls[0][1]);
+    const rateIncrementIndex = script.indexOf('redis.call("INCR", KEYS[4])');
+    expect(script.indexOf("stream.ownerTokenHash ~= ARGV[1]")).toBeLessThan(
+      rateIncrementIndex,
+    );
+    expect(script.indexOf('redis.call("GET", KEYS[2]) ~= ARGV[2]')).toBeLessThan(
+      rateIncrementIndex,
+    );
+    expect(script.indexOf('stream.status ~= "active"')).toBeLessThan(
+      rateIncrementIndex,
+    );
+    expect(rateIncrementIndex).toBeLessThan(
+      script.indexOf("local now = tonumber(ARGV[3])"),
+    );
+    expect(script).toContain('redis.call("EXPIRE", KEYS[4], ARGV[9])');
+
+    const invalid = createRedisStub(() => "refreshed");
+    const invalidRepository = new UpstashTournamentTvRepository(invalid.client);
+    await expect(
+      invalidRepository.heartbeat(streamId, ownerHash, leaseHash, now, {
+        bucketHash: rateBucketHash,
+        limit: 101,
+      }),
+    ).rejects.toThrow("Publisher heartbeat rate-limit threshold is invalid.");
+    expect(invalid.calls).toHaveLength(0);
+  });
+
   it("claims a single remote-control lease using the remote capability", async () => {
     const { client, calls } = createRedisStub(() => "acquired");
     const repository = new UpstashTournamentTvRepository(client);

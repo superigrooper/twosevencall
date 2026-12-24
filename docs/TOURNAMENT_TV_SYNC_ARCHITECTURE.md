@@ -447,7 +447,7 @@ remainingSeconds =
 | `POST /api/tournament-tv/streams/:id/claim` | Обменять viewer token на cookie | Viewer token |
 | `POST /api/tournament-tv/streams/:id/lease` | Явно запросить publisher lease | Owner cookie + новый lease token |
 | `PUT /api/tournament-tv/streams/:id/snapshot` | Опубликовать новый DTO | Owner cookie + publisher lease + 100 публикаций/60 секунд |
-| `POST /api/tournament-tv/streams/:id/heartbeat` | Обновить heartbeat и TTL | Owner cookie + publisher lease |
+| `POST /api/tournament-tv/streams/:id/heartbeat` | Обновить heartbeat и TTL | Owner cookie + publisher lease + 30 запросов/60 секунд |
 | `GET /api/tournament-tv/streams/:id` | Получить текущий DTO и состояние связи | Viewer cookie + 100 чтений/60 секунд на stream и IP |
 | `DELETE /api/tournament-tv/streams/:id` | Отозвать трансляцию | Owner cookie |
 
@@ -499,6 +499,14 @@ PUT публикации снимка ограничен 100 попытками 
 повторная публикация устаревшего снимка после успешной проверки полномочий
 учитывается. Это ограничивает стоимость частой записи полного DTO без
 дополнительного Redis round-trip.
+
+POST `/heartbeat` ограничен 30 запросами за 60 секунд на пару «stream + publisher
+lease». Штатный клиент отправляет heartbeat примерно раз в 20 секунд (около
+трёх запросов в минуту), поэтому лимит оставляет десятикратный запас. Lua сначала
+проверяет owner capability, активность трансляции и lease, затем увеличивает
+счётчик и обновляет heartbeat, TTL трансляции, lease и ожидаемых команд в той же
+атомарной Redis-команде. Неверный owner или lease не расходуют квоту; превышение
+возвращает `429` с `Retry-After: 60`. Дополнительного Redis round-trip нет.
 
 Owner и viewer cookies имеют
 `HttpOnly`, `SameSite=Strict`, `Secure` в production и path, ограниченный

@@ -21,6 +21,7 @@ import {
   TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS,
   TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
   TOURNAMENT_TV_STREAM_TTL_SECONDS,
+  type TournamentTvHeartbeatRateLimit,
   type TournamentTvHeartbeatResult,
   type TournamentTvRemoteCommandReadRateLimit,
   type TournamentTvRemoteLeaseResult,
@@ -352,6 +353,16 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
     end
     if stream.status ~= "active" then
       return "revoked"
+    end
+
+    if #KEYS == 4 then
+      local count = redis.call("INCR", KEYS[4])
+      if count == 1 then
+        redis.call("EXPIRE", KEYS[4], ARGV[9])
+      end
+      if count > tonumber(ARGV[8]) then
+        return "rate-limited"
+      end
     end
 
     local now = tonumber(ARGV[3])
@@ -897,6 +908,7 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
     ownerTokenHash: string,
     publisherLeaseTokenHash: string,
     now: number,
+    rateLimit?: TournamentTvHeartbeatRateLimit,
   ): Promise<TournamentTvHeartbeatResult> {
     assertTokenHash(ownerTokenHash);
     assertTokenHash(publisherLeaseTokenHash);
@@ -905,13 +917,12 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
       throw new TournamentTvRepositoryError("Heartbeat timestamp is invalid.");
     }
 
-    const result = await this.redis.command<string>([
-      "EVAL",
-      TOURNAMENT_TV_REDIS_SCRIPTS.heartbeat,
-      3,
+    const keys: (string | number)[] = [
       streamKey(streamId, this.keyPrefix),
       publisherLeaseKey(streamId, this.keyPrefix),
       remotePendingCommandsKey(streamId, this.keyPrefix),
+    ];
+    const args: (string | number)[] = [
       ownerTokenHash,
       publisherLeaseTokenHash,
       now,
@@ -919,10 +930,34 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
       TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS,
       TOURNAMENT_TV_STREAM_TTL_SECONDS,
       `${streamKey(streamId, this.keyPrefix)}:remote:command:`,
+    ];
+
+    if (rateLimit) {
+      if (
+        !Number.isSafeInteger(rateLimit.limit) ||
+        rateLimit.limit < 1 ||
+        rateLimit.limit > 100
+      ) {
+        throw new TournamentTvRepositoryError(
+          "Publisher heartbeat rate-limit threshold is invalid.",
+        );
+      }
+
+      keys.push(rateLimitKey(rateLimit.bucketHash, this.keyPrefix));
+      args.push(rateLimit.limit, TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
+    }
+
+    const result = await this.redis.command<string>([
+      "EVAL",
+      TOURNAMENT_TV_REDIS_SCRIPTS.heartbeat,
+      keys.length,
+      ...keys,
+      ...args,
     ]);
 
     return parseScriptResult<TournamentTvHeartbeatResult>(result, [
       "refreshed",
+      "rate-limited",
       "unauthorized",
       "lease-lost",
       "expired",
