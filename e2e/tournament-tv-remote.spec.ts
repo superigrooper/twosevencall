@@ -412,14 +412,16 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
     page.getByTestId("tournament-remote-command-status"),
   ).toContainText("В очереди на телефоне");
   const locallyQueued = await page.evaluate((key) => {
-    const raw = window.sessionStorage.getItem(key);
-    return raw ? JSON.parse(raw) as {
-      commandId: string;
-      command: { type: string };
-      createdAt: number;
-      deliveryState: string;
-    } : null;
-  }, `twosevencall:tv-remote-command:v1:${streamId}`);
+    const raw = window.localStorage.getItem(key);
+    return raw
+      ? (JSON.parse(raw) as {
+          commandId: string;
+          command: { type: string };
+          createdAt: number;
+          deliveryState: string;
+        })
+      : null;
+  }, `twosevencall:tv-remote-command:v2:${streamId}`);
   expect(locallyQueued).toMatchObject({
     command: { type: "timer.pause" },
     deliveryState: "local",
@@ -429,7 +431,23 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
     { type: "timer.pause" },
     { type: "participant.rebuy", participantId: "player-1" },
     { type: "participant.addon", participantId: "player-1" },
+    { type: "participant.reinstate", participantId: "player-1" },
   ]);
+
+  // The local intent must survive a full reload without resending while offline.
+  await page.reload();
+  await expect(page.getByTestId("tournament-remote-status")).toContainText(
+    "Нет соединения",
+  );
+  await expect(
+    page.getByTestId("tournament-remote-command-status"),
+  ).toContainText("В очереди на телефоне");
+  const restoredQueued = await page.evaluate((key) => {
+    const raw = window.localStorage.getItem(key);
+    return raw ? JSON.parse(raw) as { commandId: string } : null;
+  }, `twosevencall:tv-remote-command:v2:${streamId}`);
+  expect(restoredQueued?.commandId).toBe(locallyQueued?.commandId);
+  expect(submittedCommands).toHaveLength(4);
 
   snapshotUnavailable = false;
   await retryButton.click();
@@ -442,11 +460,9 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await expect(
     page.getByTestId("tournament-remote-command-status"),
   ).toContainText("Пауза");
-  await expect
-    .poll(() => submittedCommands.length)
-    .toBe(4);
-  expect(submittedCommands[3]).toEqual({ type: "timer.pause" });
-  expect(submittedCommandIds[4]).toBe(locallyQueued?.commandId);
+  await expect.poll(() => submittedCommands.length).toBe(5);
+  expect(submittedCommands[4]).toEqual({ type: "timer.pause" });
+  expect(submittedCommandIds[5]).toBe(locallyQueued?.commandId);
 
   await page.getByRole("button", { name: "Освободить пульт" }).click();
   await expect(page.getByTestId("tournament-remote-status")).toContainText(
