@@ -352,6 +352,7 @@ describe("Tournament TV HTTP routes", () => {
         {
           commandId: REMOTE_COMMAND_ID,
           command: { type: "timer.pause" },
+          createdAt: Date.now(),
         },
         {
           ...remoteHeaders(),
