@@ -120,6 +120,53 @@ test.describe("Сохранённые списки игроков", () => {
     );
   });
 
+
+  test("подтверждает перезапись списка при сохранении под существующим названием", async ({
+    page,
+  }) => {
+    await page.goto("/tournaments/new");
+    await addPlayer(page, "Анна");
+    await addPlayer(page, "Борис");
+
+    await page
+      .getByRole("button", { name: "Сохранить список игроков" })
+      .click();
+    await page.getByLabel("Название списка игроков").fill("Пятничная игра");
+    await page
+      .getByRole("button", { name: "Сохранить список", exact: true })
+      .click();
+
+    await page.getByLabel("Имя игрока 2").fill("Вера");
+    await page
+      .getByRole("button", { name: "Сохранить список игроков" })
+      .click();
+    await page.getByLabel("Название списка игроков").fill("пятничная игра");
+    const saveButton = page.getByRole("button", {
+      name: "Сохранить список",
+      exact: true,
+    });
+
+    await saveButton.click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText(
+      "Перезаписать сохранённый список «пятничная игра»?",
+    );
+    await dialog.getByRole("button", { name: "Отмена" }).click();
+    await expect(page.getByTestId("saved-player-list-card")).toContainText(
+      "Анна · Борис",
+    );
+
+    await saveButton.click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Перезаписать список" })
+      .click();
+    await expect(page.getByTestId("saved-player-list-card")).toContainText(
+      "Анна · Вера",
+    );
+    await expect(page.getByTestId("saved-player-list-card")).toHaveCount(1);
+  });
+
   test("контраст действий в тёмной теме", async ({ page }) => {
     await page.goto("/tournaments/new");
     await page.getByRole("button", { name: "Темно: темная тема" }).click();
