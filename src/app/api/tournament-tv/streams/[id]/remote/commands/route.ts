@@ -165,6 +165,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     return tournamentTvJson({
       commands: result.commands,
       remoteConnected: result.remoteConnected,
+      serverNow: Date.now(),
     });
   } catch (error) {
     logTournamentTvRouteError("remote_command_poll", error);
