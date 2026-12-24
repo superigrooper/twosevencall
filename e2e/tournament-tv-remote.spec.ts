@@ -139,6 +139,10 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await page.setViewportSize({ width: 390, height: 844 });
   const submittedCommands: Array<Record<string, unknown>> = [];
   const submittedCommandIds: string[] = [];
+  const submittedCommandTimestamps: Array<{
+    commandId: string;
+    createdAt: number;
+  }> = [];
   const commandStatusReads = new Map<string, number>();
   let dropFirstCommandResponse = true;
   let droppedRebuyCommandId: string | null = null;
@@ -206,9 +210,15 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
       const body = request.postDataJSON() as {
         commandId: string;
         command: Record<string, unknown>;
+        createdAt: number;
       };
       submittedCommandIds.push(body.commandId);
-      expect(body).not.toHaveProperty("createdAt");
+      submittedCommandTimestamps.push({
+        commandId: body.commandId,
+        createdAt: body.createdAt,
+      });
+      expect(Number.isSafeInteger(body.createdAt)).toBe(true);
+      expect(body.createdAt).toBeGreaterThan(0);
       if (dropFirstCommandResponse) {
         dropFirstCommandResponse = false;
         submittedCommands.push(body.command);
@@ -381,6 +391,13 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   expect(submittedCommandIds).toHaveLength(4);
   expect(submittedCommandIds[1]).toBe(submittedCommandIds[2]);
   expect(new Set(submittedCommandIds).size).toBe(3);
+  const retriedRebuyTimestamps = submittedCommandTimestamps.filter(
+    (item) => item.commandId === droppedRebuyCommandId,
+  );
+  expect(retriedRebuyTimestamps).toHaveLength(2);
+  expect(retriedRebuyTimestamps[0].createdAt).toBe(
+    retriedRebuyTimestamps[1].createdAt,
+  );
   snapshot.participants[0].status = "eliminated";
   snapshot.participants[0].finishPlace = 2;
   snapshot.stats.activePlayers = 0;
@@ -476,6 +493,11 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await expect.poll(() => submittedCommands.length).toBe(5);
   expect(submittedCommands[4]).toEqual({ type: "timer.pause" });
   expect(submittedCommandIds[5]).toBe(locallyQueued?.commandId);
+  const queuedPauseSubmissions = submittedCommandTimestamps.filter(
+    (item) => item.commandId === locallyQueued?.commandId,
+  );
+  expect(queuedPauseSubmissions).toHaveLength(1);
+  expect(queuedPauseSubmissions[0].createdAt).toBe(locallyQueued?.createdAt);
 
   holdRemoteRelease = true;
   await page.getByRole("button", { name: "Освободить пульт" }).click();
