@@ -88,7 +88,7 @@ test.describe("Классический таймер", () => {
   }) => {
     await page.getByRole("button", { name: "Старт" }).click();
     await page.getByRole("button", { name: "Пресеты" }).click();
-    await page.getByRole("button", { name: "Турбо" }).click();
+    await page.getByRole("button", { name: "Турбо", exact: true }).click();
     const selectPresetButton = page.getByRole("button", {
       name: "Выбрать пресет",
     });
