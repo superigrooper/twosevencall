@@ -2216,9 +2216,7 @@ export default function NewTournamentPage() {
               ),
             );
             setActiveSavedListId(replacement.id);
-            setPlayerListFeedback(
-              `Список «${replacement.name}» обновлён.`,
-            );
+            setPlayerListFeedback(`Список «${replacement.name}» обновлён.`);
             setIsSavingPlayerList(false);
             setNewPlayerListName("");
             setSavedPlayerListToReplaceByName(null);
