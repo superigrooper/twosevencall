@@ -60,7 +60,9 @@ test.describe("Сохранённые списки игроков", () => {
     ).toBeVisible();
   });
 
-  test("подтверждает удаление участника из черновика турнира", async ({ page }) => {
+  test("подтверждает удаление участника из черновика турнира", async ({
+    page,
+  }) => {
     await page.goto("/tournaments/new");
     await addPlayer(page, "Анна");
 
@@ -79,7 +81,9 @@ test.describe("Сохранённые списки игроков", () => {
   });
 
 
-  test("подтверждает перезапись сохранённого состава и сохраняет старую версию при отмене", async ({ page }) => {
+  test("подтверждает перезапись сохранённого состава и сохраняет старую версию при отмене", async ({
+    page,
+  }) => {
     await page.goto("/tournaments/new");
     await addPlayer(page, "Анна");
     await addPlayer(page, "Борис");
