@@ -149,6 +149,15 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   let remoteClaimCount = 0;
   let remoteHeartbeatCount = 0;
   let remoteReleaseCount = 0;
+  let holdRemoteRelease = false;
+  let notifyRemoteReleaseStarted: (() => void) | null = null;
+  let resolveHeldRemoteRelease: (() => void) | null = null;
+  const remoteReleaseStarted = new Promise<void>((resolve) => {
+    notifyRemoteReleaseStarted = resolve;
+  });
+  const heldRemoteRelease = new Promise<void>((resolve) => {
+    resolveHeldRemoteRelease = resolve;
+  });
   let snapshotUnavailable = false;
 
   await page.route("**/api/tournament-tv/streams/**", async (route) => {
@@ -177,6 +186,10 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
 
     if (request.method() === "POST" && path === `${basePath}/remote/release`) {
       remoteReleaseCount += 1;
+      if (holdRemoteRelease) {
+        notifyRemoteReleaseStarted?.();
+        await heldRemoteRelease;
+      }
       await route.fulfill({ json: { status: "released" } });
       return;
     }
@@ -474,7 +487,13 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   expect(queuedPauseSubmissions).toHaveLength(1);
   expect(queuedPauseSubmissions[0]?.createdAt).toBe(locallyQueued?.createdAt);
 
+  holdRemoteRelease = true;
   await page.getByRole("button", { name: "Освободить пульт" }).click();
+  await remoteReleaseStarted;
+  await expect(
+    page.getByRole("button", { name: "Поставить на паузу" }),
+  ).toBeDisabled();
+  resolveHeldRemoteRelease?.();
   await expect(page.getByTestId("tournament-remote-status")).toContainText(
     "Пульт отключён",
   );
