@@ -375,12 +375,46 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   const retryButton = page.getByTestId("tournament-remote-retry");
   await expect(retryButton).toBeVisible();
 
+  await page.getByRole("button", { name: "Поставить на паузу" }).click();
+  await expect(
+    page.getByTestId("tournament-remote-command-status"),
+  ).toContainText("В очереди на телефоне");
+  const locallyQueued = await page.evaluate((key) => {
+    const raw = window.sessionStorage.getItem(key);
+    return raw ? JSON.parse(raw) as {
+      commandId: string;
+      command: { type: string };
+      createdAt: number;
+      deliveryState: string;
+    } : null;
+  }, `twosevencall:tv-remote-command:v1:${streamId}`);
+  expect(locallyQueued).toMatchObject({
+    command: { type: "timer.pause" },
+    deliveryState: "local",
+  });
+  expect(typeof locallyQueued?.createdAt).toBe("number");
+  expect(submittedCommands).toEqual([
+    { type: "timer.pause" },
+    { type: "participant.rebuy", participantId: "player-1" },
+    { type: "participant.addon", participantId: "player-1" },
+  ]);
+
   snapshotUnavailable = false;
   await retryButton.click();
   await expect(page.getByTestId("tournament-remote-status")).toContainText(
     "Пульт подключён",
   );
-  await expect(page.getByText("Тестовый турнир")).toBeVisible();
+  await expect(
+    page.getByTestId("tournament-remote-command-status"),
+  ).toContainText("Команда выполнена");
+  await expect(
+    page.getByTestId("tournament-remote-command-status"),
+  ).toContainText("Пауза");
+  await expect
+    .poll(() => submittedCommands.length)
+    .toBe(4);
+  expect(submittedCommands[3]).toEqual({ type: "timer.pause" });
+  expect(submittedCommandIds[4]).toBe(locallyQueued?.commandId);
 
   await page.getByRole("button", { name: "Освободить пульт" }).click();
   await expect(page.getByTestId("tournament-remote-status")).toContainText(
