@@ -25,9 +25,7 @@ test.describe("HTTP-заголовки безопасности", () => {
   test("API сохраняет более строгие заголовки приватных ответов", async ({
     request,
   }) => {
-    const response = await request.get(
-      "/api/tournament-tv/streams/invalid",
-    );
+    const response = await request.get("/api/tournament-tv/streams/invalid");
 
     expect(response.status()).toBe(404);
 
