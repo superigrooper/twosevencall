@@ -914,6 +914,7 @@ export default function TournamentRemoteController({
       remoteSessionEstablished &&
       pendingCommandRequest === null &&
       !isSending &&
+      !isReleasing &&
       (status === "offline" || (status === "active" && !managerOnline)),
   );
   const currentRowIndex = snapshot?.currentRowIndex;
@@ -1237,7 +1238,8 @@ export default function TournamentRemoteController({
       status !== "active" ||
       isReleasing ||
       isSending ||
-      commandNotice?.status === "pending"
+      commandNotice?.status === "pending" ||
+      commandNotice?.status === "queued"
     ) {
       return;
     }
