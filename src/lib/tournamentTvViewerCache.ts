@@ -31,7 +31,8 @@ function openDatabase(): Promise<IDBDatabase> {
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error("IndexedDB upgrade is blocked."));
+    request.onblocked = () =>
+      reject(new Error("IndexedDB upgrade is blocked."));
   });
 }
 
