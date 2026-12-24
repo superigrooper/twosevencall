@@ -150,6 +150,7 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   let remoteHeartbeatCount = 0;
   let remoteReleaseCount = 0;
   let holdRemoteRelease = false;
+  let acknowledgeInitialPauseCommand = false;
   let notifyRemoteReleaseStarted: () => void = () => {};
   let resolveHeldRemoteRelease: () => void = () => {};
   const remoteReleaseStarted = new Promise<void>((resolve) => {
@@ -266,8 +267,12 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
         });
         return;
       }
-      const status =
-        readCount <= (commandId === droppedRebuyCommandId ? 2 : 1)
+      const isInitialPauseCommand = commandId === submittedCommandIds[0];
+      const status = isInitialPauseCommand
+        ? acknowledgeInitialPauseCommand
+          ? "applied"
+          : "pending"
+        : readCount <= (commandId === droppedRebuyCommandId ? 2 : 1)
           ? "pending"
           : "applied";
       await route.fulfill({
@@ -343,6 +348,11 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await expect(
     page.getByRole("button", { name: "Поставить на паузу" }),
   ).toBeDisabled();
+  await expect(
+    page.getByTestId("tournament-remote-command-status"),
+  ).toContainText("Ожидает подтверждения");
+
+  acknowledgeInitialPauseCommand = true;
   await expect(
     page.getByTestId("tournament-remote-command-status"),
   ).toContainText("Команда выполнена");
