@@ -828,7 +828,9 @@ describe("UpstashTournamentTvRepository", () => {
         now + 1_000,
         { bucketHash: rateBucketHash, limit: 121 },
       ),
-    ).rejects.toThrow("Remote command acknowledgement rate-limit threshold is invalid.");
+    ).rejects.toThrow(
+      "Remote command acknowledgement rate-limit threshold is invalid.",
+    );
     expect(invalid.calls).toHaveLength(0);
     expect(calls).toHaveLength(1);
   });

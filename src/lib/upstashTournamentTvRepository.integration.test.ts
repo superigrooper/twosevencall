@@ -1,13 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createClient } from "@redis/client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { tournamentTvRemoteCommandEnvelopeSchema } from "@/lib/tournamentTvRemote";
 import {
   TOURNAMENT_TV_PUBLISHER_LEASE_SECONDS,
   TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
   TOURNAMENT_TV_STREAM_TTL_SECONDS,
   type TournamentTvRepository,
 } from "@/lib/tournamentTvRepository";
-import { tournamentTvRemoteCommandEnvelopeSchema } from "@/lib/tournamentTvRemote";
 import { tournamentTvSnapshotPayloadSchema } from "@/lib/tournamentTvSnapshot";
 import type { UpstashRedisCommandPart } from "@/lib/upstashRedisRestClient";
 import { UpstashTournamentTvRepository } from "@/lib/upstashTournamentTvRepository";
