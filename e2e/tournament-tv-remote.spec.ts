@@ -380,14 +380,14 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
     page.getByTestId("tournament-remote-command-status"),
   ).toContainText("В очереди на телефоне");
   const locallyQueued = await page.evaluate((key) => {
-    const raw = window.sessionStorage.getItem(key);
+    const raw = window.localStorage.getItem(key);
     return raw ? JSON.parse(raw) as {
       commandId: string;
       command: { type: string };
       createdAt: number;
       deliveryState: string;
     } : null;
-  }, `twosevencall:tv-remote-command:v1:${streamId}`);
+  }, `twosevencall:tv-remote-command:v2:${streamId}`);
   expect(locallyQueued).toMatchObject({
     command: { type: "timer.pause" },
     deliveryState: "local",
