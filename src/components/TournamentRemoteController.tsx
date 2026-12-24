@@ -226,15 +226,15 @@ export default function TournamentRemoteController({
 
   const persistPendingCommandRequest = useCallback(
     (pending: PendingRemoteCommandRequest) => {
-    setPendingCommandRequest(pending);
-    try {
-      window.sessionStorage.setItem(
-        pendingCommandStorageKey,
-        JSON.stringify(pending),
-      );
-    } catch {
-      // Keep the command in memory; the server-side ID is still reused for this page session.
-    }
+      setPendingCommandRequest(pending);
+      try {
+        window.sessionStorage.setItem(
+          pendingCommandStorageKey,
+          JSON.stringify(pending),
+        );
+      } catch {
+        // Keep the command in memory; the server-side ID is still reused for this page session.
+      }
     },
     [pendingCommandStorageKey],
   );
