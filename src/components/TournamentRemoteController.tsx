@@ -930,11 +930,12 @@ export default function TournamentRemoteController({
       : Math.max(0, Math.ceil((snapshot.serverDeadlineAt - now) / 1_000))
     : 0;
 
-  const submitCommand = useCallback(async (
-    command: TournamentTvRemoteCommand,
-    label: string,
-    existingPending?: PendingRemoteCommandRequest,
-  ): Promise<boolean> => {
+  const submitCommand = useCallback(
+    async (
+      command: TournamentTvRemoteCommand,
+      label: string,
+      existingPending?: PendingRemoteCommandRequest,
+    ): Promise<boolean> => {
     const canSubmitNewCommand =
       status === "active" &&
       managerOnline &&
