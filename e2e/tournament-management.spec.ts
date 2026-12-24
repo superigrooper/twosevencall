@@ -81,6 +81,13 @@ async function createTournament(
   await expect(page.getByTestId("timer-clock")).toHaveText(/^\d{2}:\d{2}$/);
 }
 
+async function confirmParticipantAction(page: Page, confirmLabel: string) {
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: confirmLabel }).click();
+  await expect(dialog).toHaveCount(0);
+}
+
 async function expectNoHorizontalOverflow(page: Page, routeName: string) {
   const dimensions = await page.evaluate(() => ({
     viewportWidth: document.documentElement.clientWidth,
@@ -346,6 +353,7 @@ test.describe("Адаптивность турнирного менеджера"
       expect(rebuyBounds.height).toBeGreaterThanOrEqual(40);
       await expectInsideViewport(rebuyButton, width);
       await rebuyButton.click();
+      await confirmParticipantAction(page, "Записать ребай");
       await expect(annaRow).toContainText("Ребаи: 1 · Аддон: нет");
     });
   }
@@ -446,6 +454,7 @@ test.describe("Сортировка списка участников", () => {
     await expect(rows.nth(2)).toHaveAttribute("data-player-name", "Анна");
 
     await findRow("Борис").getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
 
     await expect(rows.nth(0)).toHaveAttribute("data-player-name", "Игрок 3");
     await expect(rows.nth(1)).toHaveAttribute("data-player-name", "Анна");
@@ -476,6 +485,7 @@ test.describe("Поправка M для короткого стола", () => {
     await expectTextTokenColor(page, annaM, "--ru-color-success");
 
     await findRow("Борис").getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
 
     await expectTextTokenColor(page, annaM, "--ru-color-warning");
   });
@@ -604,6 +614,7 @@ test.describe("Экран запущенного турнира", () => {
       .first();
     await expect(addonButton).toBeVisible();
     await addonButton.click();
+    await confirmParticipantAction(page, "Записать аддон");
     await expect(
       page.getByTestId("tournament-management-sidebar").getByText("Аддон: да"),
     ).toBeVisible();
@@ -1102,6 +1113,7 @@ test.describe("Экран запущенного турнира", () => {
       await findRow(`Игрок ${index}`)
         .getByRole("button", { name: "Выбыл", exact: true })
         .click();
+      await confirmParticipantAction(page, "Подтвердить выбытие");
     }
 
     await page
@@ -1241,11 +1253,29 @@ test.describe("Экран запущенного турнира", () => {
     await expect(veraRow).toContainText("В игре");
 
     await annaRow.getByRole("button", { name: "+ Ребай" }).click();
+    const rebuyDialog = page.getByRole("alertdialog");
+    await expect(rebuyDialog).toContainText("Подтвердить ребай?");
+    await rebuyDialog.getByRole("button", { name: "Отмена" }).click();
+    await expect(annaRow).toContainText("Ребаи: 0 · Аддон: нет");
+    await annaRow.getByRole("button", { name: "+ Ребай" }).click();
+    await confirmParticipantAction(page, "Записать ребай");
     await expect(annaRow).toContainText("Ребаи: 1 · Аддон: нет");
 
     await borisRow.getByRole("button", { name: "Выбыл" }).click();
+    const eliminateDialog = page.getByRole("alertdialog");
+    await expect(eliminateDialog).toContainText("Подтвердить выбытие игрока?");
+    await eliminateDialog.getByRole("button", { name: "Отмена" }).click();
+    await expect(borisRow).toContainText("В игре");
+    await borisRow.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
     await expect(borisRow).toContainText("Выбыл · 3 место");
     await borisRow.getByRole("button", { name: "Вернуть" }).click();
+    const reinstateDialog = page.getByRole("alertdialog");
+    await expect(reinstateDialog).toContainText("Места уже выбывших участников будут пересчитаны.");
+    await reinstateDialog.getByRole("button", { name: "Отмена" }).click();
+    await expect(borisRow).toContainText("Выбыл · 3 место");
+    await borisRow.getByRole("button", { name: "Вернуть" }).click();
+    await confirmParticipantAction(page, "Вернуть в игру");
     await expect(borisRow).toContainText("В игре");
 
     // Активный таймер и записи игроков должны пережить перезагрузку страницы.
@@ -1290,6 +1320,7 @@ test.describe("Экран запущенного турнира", () => {
       .getByRole("button", { name: "+ Аддон" });
     await expect(addonButton).toBeVisible();
     await addonButton.click();
+    await confirmParticipantAction(page, "Записать аддон");
     await expect(
       reloadedParticipants
         .locator("div.divide-y > div")
@@ -1331,8 +1362,16 @@ test.describe("Экран запущенного турнира", () => {
     await reloadedAnna
       .getByRole("button", { name: "Выбыл", exact: true })
       .click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
     await lateRegisteredVeraRow
       .getByRole("button", { name: "Выбыл", exact: true })
+      .click();
+    const finalEliminationDialog = page.getByRole("alertdialog");
+    await expect(finalEliminationDialog).toContainText(
+      "Турнир завершится автоматически",
+    );
+    await finalEliminationDialog
+      .getByRole("button", { name: "Подтвердить выбытие" })
       .click();
     await expect(page.getByTestId("tournament-page-header")).toContainText(
       "Турнир завершён",
@@ -1382,6 +1421,13 @@ test.describe("Экран запущенного турнира", () => {
     const borisRow = participantRows.filter({ hasText: "Борис" }).first();
 
     await annaRow.getByRole("button", { name: "Выбыл", exact: true }).click();
+    const finalEliminationDialog = page.getByRole("alertdialog");
+    await expect(finalEliminationDialog).toContainText(
+      "Турнир завершится автоматически",
+    );
+    await finalEliminationDialog
+      .getByRole("button", { name: "Подтвердить выбытие" })
+      .click();
 
     await expect(page.getByTestId("tournament-page-header")).toContainText(
       "Турнир завершён",
@@ -1461,19 +1507,24 @@ test.describe("Экран запущенного турнира", () => {
     const fourthPlayer = findParticipant("Игрок 4");
 
     await anna.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
     await expect(anna).toContainText("Выбыл · 4 место");
 
     await boris.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
     await expect(boris).toContainText("Выбыл · 3 место");
 
     await anna.getByRole("button", { name: "Вернуть" }).click();
+    await confirmParticipantAction(page, "Вернуть в игру");
     await expect(anna).toContainText("В игре");
     await expect(boris).toContainText("Выбыл · 4 место");
 
     await thirdPlayer.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
     await expect(thirdPlayer).toContainText("Выбыл · 3 место");
 
     await anna.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
     await expect(anna).toContainText("Выбыл · 2 место");
     await expect(fourthPlayer).toContainText("Победитель · 1 место");
 

@@ -154,6 +154,12 @@ export default function NewTournamentPage() {
     useState<SavedPlayerList | null>(null);
   const [savedPlayerListToDelete, setSavedPlayerListToDelete] =
     useState<SavedPlayerList | null>(null);
+  const [savedPlayerListToLoad, setSavedPlayerListToLoad] =
+    useState<SavedPlayerList | null>(null);
+  const [draftParticipantToRemove, setDraftParticipantToRemove] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [playerListFeedback, setPlayerListFeedback] = useState("");
   const session = useTournamentStore((state) =>
     draftId ? state.sessions.find((item) => item.id === draftId) : undefined,
@@ -443,6 +449,27 @@ export default function NewTournamentPage() {
     setPlayerListFeedback(
       `Загружен список «${list.name}». Текущий состав заменён.`,
     );
+  };
+
+  const requestSavedPlayerListLoad = (list: SavedPlayerList) => {
+    const currentNames = players.map((player) => player.name.trim());
+    const savedNames = list.players.map((player) => player.name.trim());
+    const hasDifferentRoster =
+      currentNames.length !== savedNames.length ||
+      currentNames.some((name, index) => name !== savedNames[index]);
+
+    if (players.length > 0 && hasDifferentRoster) {
+      setSavedPlayerListToLoad(list);
+      return;
+    }
+
+    loadSavedPlayerList(list);
+  };
+
+  const confirmDraftParticipantRemoval = () => {
+    if (!draftId || !draftParticipantToRemove) return;
+    removeDraftParticipant(draftId, draftParticipantToRemove.id);
+    setDraftParticipantToRemove(null);
   };
 
   const startEditingSavedPlayerList = (list: SavedPlayerList) => {
@@ -864,7 +891,10 @@ export default function NewTournamentPage() {
                         type="button"
                         aria-label={`Удалить игрока ${player.name}`}
                         onClick={() =>
-                          removeDraftParticipant(session.id, player.id)
+                          setDraftParticipantToRemove({
+                            id: player.id,
+                            name: player.name,
+                          })
                         }
                         className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-[var(--ru-color-border)] text-[var(--ru-color-text-muted)] hover:border-[var(--ru-color-danger)]/40 hover:text-[var(--ru-color-danger)]"
                       >
@@ -1010,7 +1040,7 @@ export default function NewTournamentPage() {
                         <button
                           type="button"
                           aria-label={`Загрузить «${list.name}»`}
-                          onClick={() => loadSavedPlayerList(list)}
+                          onClick={() => requestSavedPlayerListLoad(list)}
                           className="min-h-9 rounded-lg bg-[var(--ru-color-accent)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-on-accent)] hover:bg-[var(--ru-color-accent-hover)]"
                         >
                           Загрузить
@@ -2118,6 +2148,31 @@ export default function NewTournamentPage() {
           danger
           onCancel={() => setSavedPlayerListToDelete(null)}
           onConfirm={() => deleteSavedPlayerList(savedPlayerListToDelete)}
+        />
+      )}
+      {draftParticipantToRemove && (
+        <AppDialog
+          dialogRole="alertdialog"
+          title={`Удалить игрока «${draftParticipantToRemove.name}» из турнира?`}
+          description="Участник будет удалён из текущего черновика турнира. Его можно будет добавить повторно."
+          confirmLabel="Удалить игрока"
+          danger
+          onCancel={() => setDraftParticipantToRemove(null)}
+          onConfirm={confirmDraftParticipantRemoval}
+        />
+      )}
+      {savedPlayerListToLoad && (
+        <AppDialog
+          dialogRole="alertdialog"
+          title={`Заменить текущий состав списком «${savedPlayerListToLoad.name}»?`}
+          description={`Текущий состав из ${players.length} игроков будет заменён списком из ${savedPlayerListToLoad.players.length} игроков. Это удалит текущие имена из черновика.`}
+          confirmLabel="Заменить состав"
+          danger
+          onCancel={() => setSavedPlayerListToLoad(null)}
+          onConfirm={() => {
+            loadSavedPlayerList(savedPlayerListToLoad);
+            setSavedPlayerListToLoad(null);
+          }}
         />
       )}
     </div>

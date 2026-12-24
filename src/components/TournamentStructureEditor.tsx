@@ -72,6 +72,9 @@ export default function TournamentStructureEditor({
   const [savedPresetName, setSavedPresetName] = useState("");
   const [isRecalculationDialogOpen, setIsRecalculationDialogOpen] =
     useState(false);
+  const [pendingGeneratedGrid, setPendingGeneratedGrid] = useState<
+    TournamentRow[] | null
+  >(null);
   const [structureFileMessage, setStructureFileMessage] = useState<{
     kind: "info" | "success" | "error";
     text: string;
@@ -316,13 +319,8 @@ export default function TournamentStructureEditor({
     );
   };
 
-  const resetDraftGrid = () => {
+  const resetDraftGrid = (generatedRows: TournamentRow[]) => {
     pendingEditorFocusRef.current = { kind: "bigBlind", index: 0 };
-    const generatedRows = generateBlindsGrid(
-      draftConfig,
-      draftCustomBlindValues,
-      draftGenerationRule,
-    ).tempGrid;
     setDraftStructureSpec((current) =>
       createStructureSpecFromLegacy({
         config: draftConfig,
@@ -333,6 +331,27 @@ export default function TournamentStructureEditor({
       }),
     );
     setDraftGrid(generatedRows);
+  };
+
+  const requestDraftGridReset = () => {
+    const generatedRows = generateBlindsGrid(
+      draftConfig,
+      draftCustomBlindValues,
+      draftGenerationRule,
+    ).tempGrid;
+
+    if (JSON.stringify(draftGrid) !== JSON.stringify(generatedRows)) {
+      setPendingGeneratedGrid(generatedRows);
+      return;
+    }
+
+    resetDraftGrid(generatedRows);
+  };
+
+  const confirmDraftGridReset = () => {
+    if (!pendingGeneratedGrid) return;
+    resetDraftGrid(pendingGeneratedGrid);
+    setPendingGeneratedGrid(null);
   };
 
   const buildDraftStructureSpec = () =>
@@ -647,7 +666,7 @@ export default function TournamentStructureEditor({
         <div className="sm:col-span-2 lg:col-span-4">
           <button
             type="button"
-            onClick={resetDraftGrid}
+            onClick={requestDraftGridReset}
             className="w-full rounded-lg bg-[var(--ru-color-accent)] px-3 py-2.5 text-xs font-bold text-[var(--ru-color-on-accent)] transition-colors hover:bg-[var(--ru-color-accent-hover)]"
           >
             Сформировать сетку по выбранному правилу
@@ -995,6 +1014,18 @@ export default function TournamentStructureEditor({
       >
         Сохранить сетку для турнира
       </button>
+      {pendingGeneratedGrid && (
+        <AppDialog
+          dialogRole="alertdialog"
+          title="Пересоздать сетку блайндов?"
+          description="Текущая сетка будет полностью заменена значениями, рассчитанными из выбранных параметров и правила генерации. Ручные изменения в сетке не сохранятся."
+          confirmLabel="Пересоздать сетку"
+          cancelLabel="Отмена"
+          danger
+          onConfirm={confirmDraftGridReset}
+          onCancel={() => setPendingGeneratedGrid(null)}
+        />
+      )}
       {isRecalculationDialogOpen && (
         <AppDialog
           title="Блайнды пересчитаны"

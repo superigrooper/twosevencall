@@ -9,6 +9,11 @@ import generateBlindsGrid, {
 } from "@/utils/generateBlindsGrid";
 import NumberField from "./NumberField";
 
+type PendingTimerAction =
+  | { type: "select-standard"; presetId: string; presetName: string }
+  | { type: "select-custom"; presetId: string; presetName: string }
+  | { type: "apply-settings" };
+
 interface ConfigFormProps {
   mode: "presets" | "settings";
   onClose: () => void;
@@ -28,6 +33,11 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
     selectUserPreset,
     renameUserPreset,
     deleteUserPreset,
+    currentIndex,
+    secondsLeft,
+    isPaused,
+    grid,
+    isCustomGrid,
   } = usePokerStore();
 
   const [presetView, setPresetView] = useState<"standard" | "mine">("standard");
@@ -38,6 +48,8 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
   const [editingCustomPresetName, setEditingCustomPresetName] = useState("");
   const [confirmDeleteCustomPresetId, setConfirmDeleteCustomPresetId] =
     useState<string | null>(null);
+  const [pendingTimerAction, setPendingTimerAction] =
+    useState<PendingTimerAction | null>(null);
   const [previewPresetId, setPreviewPresetId] = useState(
     () =>
       presets.find((preset) => preset.id === "regular")?.id ??
@@ -60,6 +72,12 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
     (preset) => preset.id === confirmDeleteCustomPresetId,
   );
   const customPreviewRows = previewCustomPreset?.grid ?? [];
+  const currentTimerRow = grid[currentIndex];
+  const hasTimerProgress =
+    !isPaused ||
+    currentIndex > 0 ||
+    (currentTimerRow !== undefined &&
+      secondsLeft < currentTimerRow.duration * 60);
   const customPreviewGameLevels = customPreviewRows.filter(
     (row) => !row.isBreak,
   ).length;
@@ -98,10 +116,79 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
     }
   };
 
+  const executeTimerAction = (action: PendingTimerAction) => {
+    if (action.type === "select-standard") {
+      selectPreset(action.presetId);
+    } else if (action.type === "select-custom") {
+      selectUserPreset(action.presetId);
+    } else {
+      buildTournament();
+    }
+
+    setPendingTimerAction(null);
+    onClose();
+  };
+
+  const requestPresetSelection = (
+    source: "standard" | "custom",
+    presetId: string,
+    presetName: string,
+  ) => {
+    if (source === "custom" && activePresetId === `user:${presetId}`) {
+      return;
+    }
+
+    const action: PendingTimerAction =
+      source === "standard"
+        ? { type: "select-standard", presetId, presetName }
+        : { type: "select-custom", presetId, presetName };
+
+    if (hasTimerProgress || isCustomGrid) {
+      setPendingTimerAction(action);
+      return;
+    }
+
+    executeTimerAction(action);
+  };
+
   const handleApply = () => {
+    if (hasTimerProgress) {
+      setPendingTimerAction({ type: "apply-settings" });
+      return;
+    }
+
     buildTournament();
     onClose();
   };
+
+  const confirmPendingTimerAction = () => {
+    if (pendingTimerAction) executeTimerAction(pendingTimerAction);
+  };
+
+  const pendingTimerActionDialog = pendingTimerAction && (
+    <AppDialog
+      dialogRole="alertdialog"
+      title={
+        pendingTimerAction.type === "apply-settings"
+          ? "Сбросить прогресс таймера?"
+          : "Сменить структуру и сбросить таймер?"
+      }
+      description={
+        pendingTimerAction.type === "apply-settings"
+          ? "Применение настроек пересоздаст расписание и вернёт таймер к первому уровню. Текущий игровой прогресс будет потерян."
+          : `Выбор структуры «${pendingTimerAction.presetName}» заменит текущую сетку и сбросит таймер к первому уровню. Текущий игровой прогресс будет потерян.`
+      }
+      confirmLabel={
+        pendingTimerAction.type === "apply-settings"
+          ? "Применить и сбросить"
+          : "Выбрать и сбросить"
+      }
+      cancelLabel="Отмена"
+      danger
+      onCancel={() => setPendingTimerAction(null)}
+      onConfirm={confirmPendingTimerAction}
+    />
+  );
 
   const finishCustomPresetRename = (presetId: string, save: boolean) => {
     if (save && editingCustomPresetName.trim()) {
@@ -224,10 +311,13 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      selectPreset(previewPreset.id);
-                      onClose();
-                    }}
+                    onClick={() =>
+                      requestPresetSelection(
+                        "standard",
+                        previewPreset.id,
+                        previewPreset.name.trim(),
+                      )
+                    }
                     disabled={previewIsActive}
                     className="rounded-lg bg-[var(--ru-color-accent)] px-4 py-2.5 text-xs font-bold text-[var(--ru-color-on-accent)] transition-colors hover:bg-[var(--ru-color-accent-hover)] disabled:cursor-default disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)]  "
                   >
@@ -537,10 +627,13 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                       </div>
                       <button
                         type="button"
-                        onClick={() => {
-                          selectUserPreset(previewCustomPreset.id);
-                          onClose();
-                        }}
+                        onClick={() =>
+                          requestPresetSelection(
+                            "custom",
+                            previewCustomPreset.id,
+                            previewCustomPreset.name,
+                          )
+                        }
                         className="rounded-lg bg-[var(--ru-color-accent)] px-4 py-2.5 text-xs font-bold text-[var(--ru-color-on-accent)] transition-colors hover:bg-[var(--ru-color-accent-hover)]"
                       >
                         Выбрать структуру
@@ -691,6 +784,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
             onConfirm={() => confirmCustomPresetDelete(pendingDeletePreset.id)}
           />
         )}
+        {pendingTimerActionDialog}
       </section>
     );
   }
@@ -821,6 +915,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
           первому блоку.
         </p>
       </div>
+      {pendingTimerActionDialog}
     </section>
   );
 }

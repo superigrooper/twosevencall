@@ -148,6 +148,8 @@ export default function TournamentRemoteController({
   const [isReleasing, setIsReleasing] = useState(false);
   const [showEliminateConfirmation, setShowEliminateConfirmation] =
     useState(false);
+  const [showReinstateConfirmation, setShowReinstateConfirmation] =
+    useState(false);
   const [participantPurchaseConfirmation, setParticipantPurchaseConfirmation] =
     useState<ParticipantPurchaseConfirmation | null>(null);
   const [commandNotice, setCommandNotice] = useState<CommandNotice | null>(
@@ -1437,17 +1439,7 @@ export default function TournamentRemoteController({
                         variant="secondary"
                         className="w-full"
                         disabled={!canControl || !selectedParticipant}
-                        onClick={() => {
-                          if (selectedParticipant) {
-                            void submitCommand(
-                              {
-                                type: "participant.reinstate",
-                                participantId: selectedParticipant.id,
-                              },
-                              `Возврат: ${selectedParticipant.displayName}`,
-                            );
-                          }
-                        }}
+                        onClick={() => setShowReinstateConfirmation(true)}
                       >
                         Вернуть в игру
                       </AppButton>
@@ -1576,6 +1568,28 @@ export default function TournamentRemoteController({
             setShowEliminateConfirmation(false);
           }}
           onCancel={() => setShowEliminateConfirmation(false)}
+        />
+      )}
+
+      {showReinstateConfirmation && selectedParticipant && (
+        <AppDialog
+          title="Вернуть игрока в игру?"
+          description={`${selectedParticipant.displayName} будет возвращён в турнир. Места выбывших участников могут измениться.`}
+          confirmLabel="Вернуть в игру"
+          cancelLabel="Отмена"
+          dialogRole="alertdialog"
+          closeOnBackdrop
+          onConfirm={() => {
+            void submitCommand(
+              {
+                type: "participant.reinstate",
+                participantId: selectedParticipant.id,
+              },
+              `Возврат: ${selectedParticipant.displayName}`,
+            );
+            setShowReinstateConfirmation(false);
+          }}
+          onCancel={() => setShowReinstateConfirmation(false)}
         />
       )}
     </main>

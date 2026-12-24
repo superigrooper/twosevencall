@@ -55,6 +55,54 @@ test.describe("Классический таймер", () => {
     expect(narrowScrollWidth).toBeLessThanOrEqual(320);
   });
 
+  test("подтверждает сброс прогресса при применении настроек", async ({ page }) => {
+    await page.getByRole("button", { name: "Старт" }).click();
+    await page.getByRole("button", { name: "Настройки" }).click();
+
+    const applyButton = page.getByRole("button", {
+      name: /Применить настройки и вернуться к таймеру/,
+    });
+    await applyButton.click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("Текущий игровой прогресс будет потерян.");
+    await dialog.getByRole("button", { name: "Отмена" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await applyButton.click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Применить и сбросить" })
+      .click();
+
+    await expect(page.getByTestId("timer-level")).toContainText("Уровень 1");
+    await expect(page.getByRole("button", { name: "Старт" })).toBeVisible();
+  });
+
+  test("подтверждает замену структуры после начала таймера", async ({ page }) => {
+    await page.getByRole("button", { name: "Старт" }).click();
+    await page.getByRole("button", { name: "Пресеты" }).click();
+    await page.getByRole("button", { name: "Турбо" }).click();
+    const selectPresetButton = page.getByRole("button", {
+      name: "Выбрать пресет",
+    });
+
+    await selectPresetButton.click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("Сменить структуру и сбросить таймер?");
+    await dialog.getByRole("button", { name: "Отмена" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await selectPresetButton.click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Выбрать и сбросить" })
+      .click();
+
+    await expect(page.getByTestId("timer-level")).toContainText("Уровень 1");
+    await expect(page.getByRole("button", { name: "Старт" })).toBeVisible();
+  });
+
   test("выравнивает числовые поля настроек быстрой игры на разных ширинах", async ({
     page,
   }) => {

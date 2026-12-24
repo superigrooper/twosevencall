@@ -63,6 +63,14 @@ function formatTime(seconds: number): string {
   return `${String(minutes).padStart(2, "0")}:${String(remaining).padStart(2, "0")}`;
 }
 
+type ParticipantActionType = "eliminate" | "reinstate" | "rebuy" | "addon";
+
+type ParticipantActionConfirmation = {
+  type: ParticipantActionType;
+  participantId: string;
+  participantName: string;
+};
+
 export default function TournamentSessionPage({
   sessionId,
 }: {
@@ -109,6 +117,8 @@ export default function TournamentSessionPage({
   const [stackDraft, setStackDraft] = useState("");
   const [message, setMessage] = useState("");
   const [finishDialog, setFinishDialog] = useState(false);
+  const [participantActionConfirmation, setParticipantActionConfirmation] =
+    useState<ParticipantActionConfirmation | null>(null);
   const [isTvMode, setIsTvMode] = useState(false);
   const timerPageRef = useRef<HTMLDivElement>(null);
 
@@ -431,6 +441,65 @@ export default function TournamentSessionPage({
       id ? `Игрок «${name}» добавлен.` : "Поздняя регистрация уже закрыта.",
     );
     if (id) setLatePlayerName("");
+  };
+
+  const requestParticipantAction = (
+    type: ParticipantActionType,
+    participantId: string,
+    participantName: string,
+  ) => {
+    setParticipantActionConfirmation({ type, participantId, participantName });
+  };
+
+  const confirmParticipantAction = () => {
+    const confirmation = participantActionConfirmation;
+    if (!confirmation) return;
+
+    const participant = session?.participants.find(
+      (item) => item.id === confirmation.participantId,
+    );
+    if (!session || !participant || session.status !== "running") {
+      setMessage(
+        "Состояние турнира изменилось. Обновите страницу и повторите действие.",
+      );
+      setParticipantActionConfirmation(null);
+      return;
+    }
+
+    switch (confirmation.type) {
+      case "eliminate":
+        if (participant.status !== "active") {
+          setMessage("Игрок уже не находится в игре.");
+          break;
+        }
+        eliminateParticipant(session.id, participant.id);
+        setMessage(`Выбытие: ${participant.name}.`);
+        break;
+      case "reinstate":
+        if (participant.status !== "eliminated") {
+          setMessage("Игрок уже находится в игре.");
+          break;
+        }
+        reinstateParticipant(session.id, participant.id);
+        setMessage(`Игрок ${participant.name} возвращён в игру.`);
+        break;
+      case "rebuy":
+        setMessage(
+          purchaseRebuy(session.id, participant.id)
+            ? `Ребай записан: ${participant.name}.`
+            : "Ребай недоступен.",
+        );
+        break;
+      case "addon":
+        setMessage(
+          purchaseAddon(session.id, participant.id)
+            ? `Аддон записан: ${participant.name}.`
+            : "Аддон недоступен.",
+        );
+        break;
+    }
+
+    setParticipantActionConfirmation(null);
   };
 
   const finish = () => {
@@ -1229,10 +1298,10 @@ export default function TournamentSessionPage({
                           <button
                             type="button"
                             onClick={() =>
-                              setMessage(
-                                purchaseRebuy(session.id, player.id)
-                                  ? `Ребай записан: ${player.name}.`
-                                  : "Ребай недоступен.",
+                              requestParticipantAction(
+                                "rebuy",
+                                player.id,
+                                player.name,
                               )
                             }
                             className="min-h-10 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
@@ -1244,10 +1313,10 @@ export default function TournamentSessionPage({
                           <button
                             type="button"
                             onClick={() =>
-                              setMessage(
-                                purchaseAddon(session.id, player.id)
-                                  ? `Аддон записан: ${player.name}.`
-                                  : "Аддон недоступен.",
+                              requestParticipantAction(
+                                "addon",
+                                player.id,
+                                player.name,
                               )
                             }
                             className="min-h-10 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
@@ -1261,7 +1330,11 @@ export default function TournamentSessionPage({
                             <button
                               type="button"
                               onClick={() =>
-                                eliminateParticipant(session.id, player.id)
+                                requestParticipantAction(
+                                  "eliminate",
+                                  player.id,
+                                  player.name,
+                                )
                               }
                               className="min-h-10 rounded-lg border border-[var(--ru-color-danger)]/30 px-3 py-2 text-[11px] font-bold text-[var(--ru-color-danger)] hover:bg-[var(--ru-color-surface-muted)]"
                             >
@@ -1273,7 +1346,11 @@ export default function TournamentSessionPage({
                             <button
                               type="button"
                               onClick={() =>
-                                reinstateParticipant(session.id, player.id)
+                                requestParticipantAction(
+                                  "reinstate",
+                                  player.id,
+                                  player.name,
+                                )
                               }
                               className="min-h-10 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-text-muted)]"
                             >
@@ -1442,6 +1519,43 @@ export default function TournamentSessionPage({
                 onClick: openIcmCalculator,
               },
             ]}
+          />
+        )}
+
+        {participantActionConfirmation && (
+          <AppDialog
+            dialogRole="alertdialog"
+            title={
+              participantActionConfirmation.type === "eliminate"
+                ? "Подтвердить выбытие игрока?"
+                : participantActionConfirmation.type === "reinstate"
+                  ? "Вернуть игрока в игру?"
+                  : participantActionConfirmation.type === "rebuy"
+                    ? "Подтвердить ребай?"
+                    : "Подтвердить аддон?"
+            }
+            description={
+              participantActionConfirmation.type === "eliminate"
+                ? `Игрок «${participantActionConfirmation.participantName}» будет отмечен как выбывший, а место попадёт в результаты. Если это последнее выбытие из двух оставшихся игроков, турнир завершится автоматически.`
+                : participantActionConfirmation.type === "reinstate"
+                  ? `Игрок «${participantActionConfirmation.participantName}» вернётся в игру. Места уже выбывших участников будут пересчитаны.`
+                  : participantActionConfirmation.type === "rebuy"
+                    ? `Записать ребай игроку «${participantActionConfirmation.participantName}»? Взнос будет добавлен в журнал турнира и призовой фонд.`
+                    : `Записать аддон игроку «${participantActionConfirmation.participantName}»? Взнос будет добавлен в журнал турнира и призовой фонд.`
+            }
+            confirmLabel={
+              participantActionConfirmation.type === "eliminate"
+                ? "Подтвердить выбытие"
+                : participantActionConfirmation.type === "reinstate"
+                  ? "Вернуть в игру"
+                  : participantActionConfirmation.type === "rebuy"
+                    ? "Записать ребай"
+                    : "Записать аддон"
+            }
+            cancelLabel="Отмена"
+            danger={participantActionConfirmation.type === "eliminate"}
+            onCancel={() => setParticipantActionConfirmation(null)}
+            onConfirm={confirmParticipantAction}
           />
         )}
 
