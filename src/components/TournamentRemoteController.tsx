@@ -800,6 +800,7 @@ export default function TournamentRemoteController({
             body: JSON.stringify({
               commandId: pending.commandId,
               command: pending.command,
+              createdAt: pending.createdAt,
             }),
             cache: "no-store",
             credentials: "same-origin",
@@ -1000,6 +1001,7 @@ export default function TournamentRemoteController({
             body: JSON.stringify({
               commandId: pending.commandId,
               command: pending.command,
+              createdAt: pending.createdAt,
             }),
             cache: "no-store",
             credentials: "same-origin",
