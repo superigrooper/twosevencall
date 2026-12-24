@@ -183,8 +183,8 @@ button:not(:disabled):not([class*="hover:"]):hover {
 
 /* Обычные текстовые ссылки подчёркиваются и принимают фирменный оттенок. */
 a[href]:not([class*="hover:"]):not([class*="bg-"]):not(
-    [data-testid="app-brand-link"]
-  ):hover {
+  [data-testid="app-brand-link"]
+):hover {
   color: var(--ru-color-accent);
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
@@ -206,15 +206,15 @@ a[href]:not([class*="hover:"])[class*="bg-"]:hover {
 
 /* Единый, хорошо заметный индикатор клавиатурного фокуса. */
 :where(
-    a,
-    button,
-    input,
-    select,
-    textarea,
-    summary,
-    [role="button"],
-    [tabindex]:not([tabindex="-1"])
-  ):focus-visible {
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  summary,
+  [role="button"],
+  [tabindex]:not([tabindex="-1"])
+):focus-visible {
   outline: 3px solid var(--ru-color-focus);
   outline-offset: 3px;
 }
@@ -227,15 +227,15 @@ a[href]:not([class*="hover:"])[class*="bg-"]:hover {
 
 @media (forced-colors: active) {
   :where(
-      a,
-      button,
-      input,
-      select,
-      textarea,
-      summary,
-      [role="button"],
-      [tabindex]:not([tabindex="-1"])
-    ):focus-visible {
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [role="button"],
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible {
     outline-color: Highlight;
   }
 }

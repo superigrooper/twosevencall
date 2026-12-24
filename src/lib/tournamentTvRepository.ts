@@ -76,11 +76,7 @@ export interface CreateTournamentTvStreamInput {
 }
 
 export type ClaimTournamentTvLeaseResult =
-  | "acquired"
-  | "busy"
-  | "unauthorized"
-  | "expired"
-  | "revoked";
+  "acquired" | "busy" | "unauthorized" | "expired" | "revoked";
 
 export type PublishTournamentTvSnapshotResult =
   | { status: "published"; snapshot: TournamentTvServerSnapshot }
@@ -100,30 +96,16 @@ export type TournamentTvHeartbeatResult =
   | "revoked";
 
 export type RevokeTournamentTvStreamResult =
-  | "revoked"
-  | "already-revoked"
-  | "unauthorized"
-  | "expired";
+  "revoked" | "already-revoked" | "unauthorized" | "expired";
 
 export type ClaimTournamentTvRemoteResult =
-  | "acquired"
-  | "busy"
-  | "unauthorized"
-  | "expired"
-  | "revoked";
+  "acquired" | "busy" | "unauthorized" | "expired" | "revoked";
 
 export type TournamentTvRemoteLeaseResult =
-  | "refreshed"
-  | "rate-limited"
-  | "lease-lost"
-  | "expired"
-  | "revoked";
+  "refreshed" | "rate-limited" | "lease-lost" | "expired" | "revoked";
 
 export type TournamentTvRemoteReleaseResult =
-  | "released"
-  | "lease-lost"
-  | "expired"
-  | "revoked";
+  "released" | "lease-lost" | "expired" | "revoked";
 
 export type SubmitTournamentTvRemoteCommandResult =
   | "queued"

@@ -204,15 +204,18 @@ describe("createSafeJSONStorage", () => {
     ["a string state", JSON.stringify({ state: "invalid", version: 1 })],
     ["a fractional version", JSON.stringify({ state: {}, version: 1.5 })],
     ["a string version", JSON.stringify({ state: {}, version: "1" })],
-  ])("backs up an invalid persistence envelope (%s)", (_description, rawValue) => {
-    const { storage, values } = installStorage(rawValue);
-    const safeStorage = createTestStorage();
+  ])(
+    "backs up an invalid persistence envelope (%s)",
+    (_description, rawValue) => {
+      const { storage, values } = installStorage(rawValue);
+      const safeStorage = createTestStorage();
 
-    expect(safeStorage.getItem("test-store")).toBeNull();
-    expect(storage.removeItem).toHaveBeenCalledWith("test-store");
-    expect(values.has("test-store")).toBe(false);
-    expect([...values.values()]).toContain(rawValue);
-  });
+      expect(safeStorage.getItem("test-store")).toBeNull();
+      expect(storage.removeItem).toHaveBeenCalledWith("test-store");
+      expect(values.has("test-store")).toBe(false);
+      expect([...values.values()]).toContain(rawValue);
+    },
+  );
 
   it("does not delete corrupt data when the recovery copy cannot be saved", () => {
     const rawValue = "{broken-json";

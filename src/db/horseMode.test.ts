@@ -32,9 +32,12 @@ describe("HORSE discipline definitions", () => {
     ["razz", true],
     ["stud", true],
     ["studHiLo", true],
-  ] as const)("identifies whether %s requires Bring-in", (discipline, expected) => {
-    expect(isBringInDiscipline(discipline)).toBe(expected);
-  });
+  ] as const)(
+    "identifies whether %s requires Bring-in",
+    (discipline, expected) => {
+      expect(isBringInDiscipline(discipline)).toBe(expected);
+    },
+  );
 });
 
 describe("getStandardHorseSmallBetLevels", () => {
@@ -48,15 +51,12 @@ describe("getStandardHorseSmallBetLevels", () => {
     expect(getStandardHorseSmallBetLevels(1_000_001)).toEqual([1_000_001]);
   });
 
-  it.each([
-    0,
-    -1,
-    1.5,
-    Number.NaN,
-    Number.MAX_SAFE_INTEGER,
-  ])("rejects an unsafe or non-positive starting value (%s)", (startSmallBet) => {
-    expect(getStandardHorseSmallBetLevels(startSmallBet)).toEqual([]);
-  });
+  it.each([0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER])(
+    "rejects an unsafe or non-positive starting value (%s)",
+    (startSmallBet) => {
+      expect(getStandardHorseSmallBetLevels(startSmallBet)).toEqual([]);
+    },
+  );
 });
 
 describe("generateHorseSmallBetLevels", () => {
@@ -87,9 +87,12 @@ describe("generateHorseSmallBetLevels", () => {
     [1, 1.5, "step", 1],
     [1, 2, "step", 0],
     [1, 2, "step", 1.5],
-  ] as const)("rejects invalid generation parameters (%s, %s, %s, %s)", (start, count, mode, step) => {
-    expect(generateHorseSmallBetLevels(start, count, mode, step)).toBeNull();
-  });
+  ] as const)(
+    "rejects invalid generation parameters (%s, %s, %s, %s)",
+    (start, count, mode, step) => {
+      expect(generateHorseSmallBetLevels(start, count, mode, step)).toBeNull();
+    },
+  );
 
   it("rejects a progression whose generated value or Big Bet is unsafe", () => {
     expect(

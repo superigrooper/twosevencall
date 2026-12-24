@@ -1,9 +1,5 @@
 export type HorseDiscipline =
-  | "holdem"
-  | "omahaHiLo"
-  | "razz"
-  | "stud"
-  | "studHiLo";
+  "holdem" | "omahaHiLo" | "razz" | "stud" | "studHiLo";
 
 export interface HorseConfig {
   /** Number of players. Applied when the next discipline begins. */
