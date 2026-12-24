@@ -26,7 +26,7 @@ test.describe("HTTP-заголовки безопасности", () => {
     request,
   }) => {
     const response = await request.get(
-      "/api/tournament-tv/streams/not-a-valid-stream-id",
+      "/api/tournament-tv/streams/invalid",
     );
 
     expect(response.status()).toBe(404);
