@@ -453,6 +453,10 @@ export default function TournamentTvPublisher({
 
         remoteCommandAckPendingRef.current = true;
         const processedAt = Date.now();
+        const serverNow =
+          typeof body.serverNow === "number" && Number.isFinite(body.serverNow)
+            ? body.serverNow
+            : processedAt;
         const tournamentStore = useTournamentStore.getState();
         const hasProcessedCommand = tournamentStore.sessions
           .find((item) => item.id === session.id)
@@ -462,7 +466,7 @@ export default function TournamentTvPublisher({
         const staleMessage = getTournamentTvRemoteCommandStaleMessage(
           parsed.data.command,
           parsed.data.createdAt,
-          processedAt,
+          serverNow,
         );
         const application =
           hasProcessedCommand || !staleMessage
