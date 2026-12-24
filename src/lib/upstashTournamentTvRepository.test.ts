@@ -789,9 +789,9 @@ describe("UpstashTournamentTvRepository", () => {
     expect(script.indexOf('stream.status ~= "active"')).toBeLessThan(
       rateIncrementIndex,
     );
-    expect(script.indexOf('redis.call("GET", KEYS[2]) ~= ARGV[2]')).toBeLessThan(
-      rateIncrementIndex,
-    );
+    expect(
+      script.indexOf('redis.call("GET", KEYS[2]) ~= ARGV[2]'),
+    ).toBeLessThan(rateIncrementIndex);
     expect(rateIncrementIndex).toBeLessThan(
       script.indexOf('local statusRaw = redis.call("GET", KEYS[4])'),
     );
