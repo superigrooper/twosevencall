@@ -905,6 +905,7 @@ export default function TournamentRemoteController({
     status === "active" &&
     managerOnline &&
     !isSending &&
+    !isReleasing &&
     pendingCommandRequest === null &&
     commandNotice?.status !== "pending" &&
     commandNotice?.status !== "queued";
@@ -941,12 +942,14 @@ export default function TournamentRemoteController({
         status === "active" &&
         managerOnline &&
         !isSending &&
+        !isReleasing &&
         pendingCommandRequest === null &&
         commandNotice?.status !== "pending" &&
         commandNotice?.status !== "queued";
       if (
         (!existingPending && !canSubmitNewCommand) ||
-        (existingPending && (status !== "active" || !managerOnline || isSending))
+        (existingPending &&
+          (status !== "active" || !managerOnline || isSending || isReleasing))
       ) {
         return false;
       }
@@ -1093,6 +1096,7 @@ export default function TournamentRemoteController({
       status,
       managerOnline,
       isSending,
+      isReleasing,
       pendingCommandRequest,
       commandNotice,
       streamId,
