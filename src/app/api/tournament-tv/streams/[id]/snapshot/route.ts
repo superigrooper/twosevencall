@@ -10,14 +10,17 @@ import {
   readPublisherLeaseHash,
   readTournamentTvCookie,
   readTournamentTvJsonBody,
+  rateLimitExceededResponse,
   requestHasSameOrigin,
   setTournamentTvCookie,
   TOURNAMENT_TV_MAX_BODY_BYTES,
+  TOURNAMENT_TV_SNAPSHOT_PUBLISH_RATE_LIMIT,
   tournamentTvError,
   tournamentTvJson,
   unauthorizedResponse,
   unavailableStreamResponse,
 } from "@/lib/tournamentTvHttp";
+import { createTournamentTvRateLimitBucketHash } from "@/lib/tournamentTvSecurity";
 import { tournamentTvSnapshotPayloadSchema } from "@/lib/tournamentTvSnapshot";
 
 export const runtime = "nodejs";
@@ -64,8 +67,16 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       publisherLeaseHash,
       parsedSnapshot.data,
       Date.now(),
+      {
+        bucketHash: createTournamentTvRateLimitBucketHash(
+          "snapshot-publish",
+          `${id}:${publisherLeaseHash}`,
+        ),
+        limit: TOURNAMENT_TV_SNAPSHOT_PUBLISH_RATE_LIMIT,
+      },
     );
 
+    if (result.status === "rate-limited") return rateLimitExceededResponse();
     if (result.status === "unauthorized") return unauthorizedResponse();
     if (result.status === "lease-lost") {
       return invalidPublisherLeaseResponse();

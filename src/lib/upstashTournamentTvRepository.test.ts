@@ -263,8 +263,64 @@ describe("UpstashTournamentTvRepository", () => {
     expect(script).toContain('return "stale"');
   });
 
-  it("maps lease loss, expiry and revocation without returning a partial snapshot", async () => {
+  it("applies snapshot publish rate limits atomically after owner and lease checks", async () => {
+    const rateLimit = { bucketHash: rateBucketHash, limit: 100 };
+    const { client, calls } = createRedisStub(() => "rate-limited");
+    const repository = new UpstashTournamentTvRepository(client);
+
+    await expect(
+      repository.publishSnapshot(
+        streamId,
+        ownerHash,
+        leaseHash,
+        snapshot,
+        now,
+        rateLimit,
+      ),
+    ).resolves.toEqual({ status: "rate-limited" });
+
+    expect(calls[0][2]).toBe(3);
+    expect(calls[0].slice(3, 6)).toEqual([
+      `twosevencall:tv:v1:stream:${streamId}`,
+      `twosevencall:tv:v1:stream:${streamId}:publisher-lease`,
+      `twosevencall:tv:v1:rate:${rateBucketHash}`,
+    ]);
+    expect(calls[0].slice(6)).toEqual([
+      ownerHash,
+      leaseHash,
+      JSON.stringify(snapshot),
+      now,
+      TOURNAMENT_TV_STREAM_TTL_SECONDS,
+      100,
+      TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
+    ]);
+
+    const script = String(calls[0][1]);
+    const incrementIndex = script.indexOf('redis.call("INCR", KEYS[3])');
+    expect(script.indexOf('stream.ownerTokenHash ~= ARGV[1]')).toBeLessThan(
+      incrementIndex,
+    );
+    expect(script.indexOf('redis.call("GET", KEYS[2]) ~= ARGV[2]')).toBeLessThan(
+      incrementIndex,
+    );
+    expect(script.indexOf('stream.status ~= "active"')).toBeLessThan(
+      incrementIndex,
+    );
+    expect(incrementIndex).toBeLessThan(script.indexOf("local payload"));
+    expect(script).toContain('redis.call("EXPIRE", KEYS[3], ARGV[7])');
+
+    await expect(
+      repository.publishSnapshot(streamId, ownerHash, leaseHash, snapshot, now, {
+        bucketHash: rateBucketHash,
+        limit: 101,
+      }),
+    ).rejects.toThrow(TournamentTvRepositoryError);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("maps rate limits, lease loss, expiry and revocation without returning a partial snapshot", async () => {
     for (const status of [
+      "rate-limited",
       "unauthorized",
       "lease-lost",
       "stale",
