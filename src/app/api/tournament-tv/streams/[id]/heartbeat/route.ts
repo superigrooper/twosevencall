@@ -7,15 +7,18 @@ import {
   invalidStreamIdResponse,
   isValidTournamentTvStreamId,
   logTournamentTvRouteError,
+  rateLimitExceededResponse,
   readPublisherLeaseHash,
   readTournamentTvCookie,
   requestHasSameOrigin,
   setTournamentTvCookie,
+  TOURNAMENT_TV_PUBLISHER_HEARTBEAT_RATE_LIMIT,
   tournamentTvError,
   tournamentTvJson,
   unauthorizedResponse,
   unavailableStreamResponse,
 } from "@/lib/tournamentTvHttp";
+import { createTournamentTvRateLimitBucketHash } from "@/lib/tournamentTvSecurity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,8 +46,16 @@ export async function POST(request: NextRequest, context: RouteContext) {
       ownerTokenHash,
       publisherLeaseHash,
       Date.now(),
+      {
+        bucketHash: createTournamentTvRateLimitBucketHash(
+          "publisher-heartbeat",
+          `${id}:${publisherLeaseHash}`,
+        ),
+        limit: TOURNAMENT_TV_PUBLISHER_HEARTBEAT_RATE_LIMIT,
+      },
     );
 
+    if (result === "rate-limited") return rateLimitExceededResponse();
     if (result === "unauthorized") return unauthorizedResponse();
     if (result === "lease-lost") return invalidPublisherLeaseResponse();
     if (result === "expired" || result === "revoked") {

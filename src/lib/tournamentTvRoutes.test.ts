@@ -21,6 +21,7 @@ import {
   isTournamentTvRateLimitAllowed,
   logTournamentTvRouteError,
   requestHasSameOrigin,
+  TOURNAMENT_TV_PUBLISHER_HEARTBEAT_RATE_LIMIT,
   TOURNAMENT_TV_REMOTE_CLAIM_RATE_LIMIT,
   TOURNAMENT_TV_REMOTE_COMMAND_QUEUE_READ_RATE_LIMIT,
   TOURNAMENT_TV_REMOTE_COMMAND_RATE_LIMIT,
@@ -950,6 +951,13 @@ describe("Tournament TV HTTP routes", () => {
       hashTournamentTvCapabilityToken(OWNER_TOKEN),
       hashTournamentTvCapabilityToken(LEASE_TOKEN),
       expect.any(Number),
+      {
+        bucketHash: createTournamentTvRateLimitBucketHash(
+          "publisher-heartbeat",
+          `${STREAM_ID}:${hashTournamentTvCapabilityToken(LEASE_TOKEN)}`,
+        ),
+        limit: TOURNAMENT_TV_PUBLISHER_HEARTBEAT_RATE_LIMIT,
+      },
     );
 
     repository.heartbeat.mockResolvedValueOnce("unauthorized");
@@ -975,6 +983,19 @@ describe("Tournament TV HTTP routes", () => {
       context,
     );
     expect(expired.status).toBe(410);
+
+    repository.heartbeat.mockResolvedValueOnce("rate-limited");
+    const rateLimited = await heartbeat(
+      makeRequest(
+        "POST",
+        `${STREAM_PATH}/${STREAM_ID}/heartbeat`,
+        undefined,
+        ownerHeaders(LEASE_TOKEN),
+      ),
+      context,
+    );
+    expect(rateLimited.status).toBe(429);
+    expect(rateLimited.headers.get("Retry-After")).toBe("60");
   });
 
   it("returns the viewer snapshot with server time and heartbeat status", async () => {

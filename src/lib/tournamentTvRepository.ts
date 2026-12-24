@@ -93,6 +93,7 @@ export type PublishTournamentTvSnapshotResult =
 
 export type TournamentTvHeartbeatResult =
   | "refreshed"
+  | "rate-limited"
   | "unauthorized"
   | "lease-lost"
   | "expired"
@@ -170,6 +171,11 @@ export interface TournamentTvSnapshotPublishRateLimit {
   limit: number;
 }
 
+export interface TournamentTvHeartbeatRateLimit {
+  bucketHash: string;
+  limit: number;
+}
+
 export interface TournamentTvRemoteCommandReadRateLimit {
   bucketHash: string;
   limit: number;
@@ -215,6 +221,7 @@ export interface TournamentTvRepository {
     ownerTokenHash: string,
     publisherLeaseTokenHash: string,
     now: number,
+    rateLimit?: TournamentTvHeartbeatRateLimit,
   ): Promise<TournamentTvHeartbeatResult>;
 
   getViewerSnapshot(
