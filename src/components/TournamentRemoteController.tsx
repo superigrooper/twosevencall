@@ -897,7 +897,17 @@ export default function TournamentRemoteController({
     status === "active" &&
     managerOnline &&
     !isSending &&
-    commandNotice?.status !== "pending";
+    pendingCommandRequest === null &&
+    commandNotice?.status !== "pending" &&
+    commandNotice?.status !== "queued";
+  const canQueueOfflinePause = Boolean(
+    snapshot &&
+      !snapshot.timer.isPaused &&
+      remoteSessionEstablished &&
+      pendingCommandRequest === null &&
+      !isSending &&
+      (status === "offline" || (status === "active" && !managerOnline)),
+  );
   const currentRowIndex = snapshot?.currentRowIndex;
   const levelCount = snapshot?.levelCount;
   const canMoveToPreviousLevel =
@@ -915,10 +925,31 @@ export default function TournamentRemoteController({
   const submitCommand = async (
     command: TournamentTvRemoteCommand,
     label: string,
+    existingPending?: PendingRemoteCommandRequest,
   ): Promise<boolean> => {
-    if (!canControl) return false;
+    const canSubmitNewCommand =
+      status === "active" &&
+      managerOnline &&
+      !isSending &&
+      pendingCommandRequest === null &&
+      commandNotice?.status !== "pending" &&
+      commandNotice?.status !== "queued";
+    if (
+      (!existingPending && !canSubmitNewCommand) ||
+      (existingPending && (status !== "active" || !managerOnline || isSending))
+    ) {
+      return false;
+    }
 
-    const pending = { commandId: createCommandId(), command, label };
+    const pending: PendingRemoteCommandRequest = existingPending
+      ? { ...existingPending, deliveryState: "sending" }
+      : {
+          commandId: createCommandId(),
+          command,
+          label,
+          createdAt: Date.now(),
+          deliveryState: "sending",
+        };
     persistPendingCommandRequest(pending);
     setIsSending(true);
     setCommandNotice({
@@ -1021,12 +1052,17 @@ export default function TournamentRemoteController({
         return applied;
       }
 
+      const acceptedPending = {
+        ...pending,
+        deliveryState: "accepted" as const,
+      };
+      persistPendingCommandRequest(acceptedPending);
       setCommandNotice({
         label,
         commandId: pending.commandId,
         status: "pending",
         message:
-          "Команда отправлена. Новые действия будут доступны после подтверждения компьютером организатора.",
+          "Сервер принял команду. Ожидаем подтверждения компьютера организатора.",
       });
       return false;
     } catch {
@@ -1042,6 +1078,58 @@ export default function TournamentRemoteController({
       if (mountedRef.current) setIsSending(false);
     }
   };
+
+  const queueOfflinePause = () => {
+    if (!canQueueOfflinePause) return;
+    const pending: PendingRemoteCommandRequest = {
+      commandId: createCommandId(),
+      command: { type: "timer.pause" },
+      label: "Пауза",
+      createdAt: Date.now(),
+      deliveryState: "local",
+    };
+    persistPendingCommandRequest(pending);
+    setCommandNotice({
+      label: pending.label,
+      commandId: pending.commandId,
+      status: "queued",
+      message:
+        "Пауза сохранена на телефоне. Она будет отправлена после восстановления связи в течение 30 секунд. Остальные команды офлайн не ставятся в очередь.",
+    });
+  };
+
+  useEffect(() => {
+    const pending = pendingCommandRequest;
+    if (!pending || pending.deliveryState !== "local") return;
+
+    if (now - pending.createdAt > TOURNAMENT_TV_OFFLINE_PAUSE_QUEUE_TTL_MS) {
+      setCommandNotice({
+        label: pending.label,
+        status: "error",
+        message:
+          "Пауза не отправлена: срок локальной команды истёк. Проверьте текущее состояние таймера и отправьте действие заново.",
+      });
+      clearPendingCommandRequest();
+      return;
+    }
+
+    if (
+      status === "active" &&
+      managerOnline &&
+      remoteSessionEstablished &&
+      !isSending
+    ) {
+      void submitCommand(pending.command, pending.label, pending);
+    }
+  }, [
+    pendingCommandRequest,
+    now,
+    status,
+    managerOnline,
+    remoteSessionEstablished,
+    isSending,
+    clearPendingCommandRequest,
+  ]);
 
   const handleLateRegistration = async () => {
     const name = lateParticipantName.trim();
@@ -1171,6 +1259,7 @@ export default function TournamentRemoteController({
       }
 
       setStatus("released");
+      setRemoteSessionEstablished(false);
       setManagerOnline(false);
       setSnapshot(null);
       setCommandNotice(null);
@@ -1304,8 +1393,16 @@ export default function TournamentRemoteController({
               <AppButton
                 variant="primary"
                 className="mt-3 w-full min-h-12"
-                disabled={!canControl}
-                onClick={() =>
+                disabled={
+                  snapshot.timer.isPaused
+                    ? !canControl
+                    : !canControl && !canQueueOfflinePause
+                }
+                onClick={() => {
+                  if (!snapshot.timer.isPaused && !canControl) {
+                    queueOfflinePause();
+                    return;
+                  }
                   void submitCommand(
                     {
                       type: snapshot.timer.isPaused
@@ -1313,8 +1410,8 @@ export default function TournamentRemoteController({
                         : "timer.pause",
                     },
                     snapshot.timer.isPaused ? "Продолжение таймера" : "Пауза",
-                  )
-                }
+                  );
+                }}
               >
                 {snapshot.timer.isPaused
                   ? "Продолжить таймер"
@@ -1550,6 +1647,22 @@ export default function TournamentRemoteController({
             <p className="mt-1 text-xs leading-5 text-[var(--ru-color-text-muted)]">
               {commandNotice.message}
             </p>
+            {pendingCommandRequest?.deliveryState === "local" && (
+              <AppButton
+                variant="secondary"
+                className="mt-3 w-full"
+                onClick={() => {
+                  clearPendingCommandRequest();
+                  setCommandNotice({
+                    label: "Пауза",
+                    status: "error",
+                    message: "Локальная команда паузы отменена. Таймер не изменён.",
+                  });
+                }}
+              >
+                Отменить локальную паузу
+              </AppButton>
+            )}
           </section>
         )}
 
@@ -1559,7 +1672,10 @@ export default function TournamentRemoteController({
               variant="secondary"
               className="w-full"
               disabled={
-                isReleasing || isSending || commandNotice?.status === "pending"
+                isReleasing ||
+                isSending ||
+                commandNotice?.status === "pending" ||
+                commandNotice?.status === "queued"
               }
               onClick={() => void releaseRemoteControl()}
             >
