@@ -505,6 +505,7 @@ describe("Tournament TV HTTP routes", () => {
     await expect(response.json()).resolves.toMatchObject({
       commands: [{ commandId: REMOTE_COMMAND_ID }],
       remoteConnected: true,
+      serverNow: expect.any(Number),
     });
   });
 
