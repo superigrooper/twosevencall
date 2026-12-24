@@ -39,6 +39,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/api/tournament-tv/:path*",
+        headers: [
+          {
+            key: "Referrer-Policy",
+            value: "no-referrer",
+          },
+        ],
+      },
     ];
   },
 };
