@@ -39,9 +39,9 @@ const snapshot = {
     {
       id: "player-1",
       displayName: "Анна",
-      status: "active" as const,
+      status: "active" as "active" | "eliminated",
       stack: 5_000,
-      finishPlace: null,
+      finishPlace: null as number | null,
     },
   ],
   stats: {
@@ -367,6 +367,36 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   expect(submittedCommandIds).toHaveLength(4);
   expect(submittedCommandIds[1]).toBe(submittedCommandIds[2]);
   expect(new Set(submittedCommandIds).size).toBe(3);
+
+  snapshot.participants[0].status = "eliminated";
+  snapshot.participants[0].finishPlace = 2;
+  snapshot.stats.activePlayers = 0;
+  const reinstateButton = page.getByRole("button", {
+    name: "Вернуть в игру",
+    exact: true,
+  });
+  await expect(reinstateButton).toBeVisible({ timeout: 5_000 });
+  await reinstateButton.click();
+  const reinstateDialog = page.getByRole("alertdialog");
+  await expect(reinstateDialog).toContainText("Места выбывших участников могут измениться.");
+  await reinstateDialog.getByRole("button", { name: "Отмена" }).click();
+  expect(submittedCommands).toHaveLength(3);
+
+  await reinstateButton.click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Вернуть в игру" })
+    .click();
+  await expect(
+    page.getByTestId("tournament-remote-command-status"),
+  ).toContainText("Команда выполнена");
+  await expect(
+    page.getByTestId("tournament-remote-command-status"),
+  ).toContainText("Возврат: Анна");
+  expect(submittedCommands[3]).toEqual({
+    type: "participant.reinstate",
+    participantId: "player-1",
+  });
 
   snapshotUnavailable = true;
   await expect(page.getByTestId("tournament-remote-status")).toContainText(
