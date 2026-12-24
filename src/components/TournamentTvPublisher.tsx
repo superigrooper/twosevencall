@@ -453,21 +453,26 @@ export default function TournamentTvPublisher({
 
         remoteCommandAckPendingRef.current = true;
         const processedAt = Date.now();
+        const tournamentStore = useTournamentStore.getState();
+        const hasProcessedCommand = tournamentStore.sessions
+          .find((item) => item.id === session.id)
+          ?.processedRemoteCommands?.some(
+            (item) => item.commandId === parsed.data.commandId,
+          );
         const staleMessage = getTournamentTvRemoteCommandStaleMessage(
           parsed.data.command,
           parsed.data.createdAt,
           processedAt,
         );
-        const application = staleMessage
-          ? { status: "rejected" as const, message: staleMessage }
-          : useTournamentStore
-              .getState()
-              .applyRemoteCommand(
+        const application =
+          hasProcessedCommand || !staleMessage
+            ? tournamentStore.applyRemoteCommand(
                 session.id,
                 parsed.data.commandId,
                 parsed.data.command,
                 processedAt,
-              );
+              )
+            : { status: "rejected" as const, message: staleMessage };
 
         let acknowledgement: Response;
         try {

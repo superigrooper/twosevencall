@@ -68,6 +68,7 @@ export const tournamentTvRemoteCommandSubmissionSchema = z
   .object({
     commandId: tournamentTvRemoteCommandIdSchema,
     command: tournamentTvRemoteCommandSchema,
+    createdAt: z.number().int().positive(),
   })
   .strict();
 
@@ -114,8 +115,12 @@ export function getTournamentTvRemoteCommandStaleMessage(
   createdAt: number,
   now = Date.now(),
 ): string | null {
-  if (isTournamentTvRemoteCommandOfflineQueueSafe(command)) return null;
-  const age = Math.max(0, now - createdAt);
-  if (age <= TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS) return null;
-  return "Команда устарела, пока компьютер организатора был недоступен. Обновите состояние турнира и отправьте действие повторно.";
+  const age = now - createdAt;
+  const maxAge = isTournamentTvRemoteCommandOfflineQueueSafe(command)
+    ? TOURNAMENT_TV_OFFLINE_PAUSE_QUEUE_TTL_MS
+    : TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS;
+  if (age >= 0 && age <= maxAge) return null;
+  return isTournamentTvRemoteCommandOfflineQueueSafe(command)
+    ? "Срок локальной паузы истёк. Проверьте текущее состояние таймера и отправьте паузу заново."
+    : "Команда устарела, пока компьютер организатора был недоступен. Обновите состояние турнира и отправьте действие повторно.";
 }

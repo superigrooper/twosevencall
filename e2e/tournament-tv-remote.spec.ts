@@ -139,12 +139,25 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await page.setViewportSize({ width: 390, height: 844 });
   const submittedCommands: Array<Record<string, unknown>> = [];
   const submittedCommandIds: string[] = [];
+  const submittedCommandTimestamps: Array<{
+    commandId: string;
+    createdAt: number;
+  }> = [];
   const commandStatusReads = new Map<string, number>();
   let dropFirstCommandResponse = true;
   let droppedRebuyCommandId: string | null = null;
   let remoteClaimCount = 0;
   let remoteHeartbeatCount = 0;
   let remoteReleaseCount = 0;
+  let holdRemoteRelease = false;
+  let notifyRemoteReleaseStarted: () => void = () => {};
+  let resolveHeldRemoteRelease: () => void = () => {};
+  const remoteReleaseStarted = new Promise<void>((resolve) => {
+    notifyRemoteReleaseStarted = resolve;
+  });
+  const heldRemoteRelease = new Promise<void>((resolve) => {
+    resolveHeldRemoteRelease = resolve;
+  });
   let snapshotUnavailable = false;
 
   await page.route("**/api/tournament-tv/streams/**", async (route) => {
@@ -173,6 +186,10 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
 
     if (request.method() === "POST" && path === `${basePath}/remote/release`) {
       remoteReleaseCount += 1;
+      if (holdRemoteRelease) {
+        notifyRemoteReleaseStarted?.();
+        await heldRemoteRelease;
+      }
       await route.fulfill({ json: { status: "released" } });
       return;
     }
@@ -193,8 +210,13 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
       const body = request.postDataJSON() as {
         commandId: string;
         command: Record<string, unknown>;
+        createdAt: number;
       };
       submittedCommandIds.push(body.commandId);
+      submittedCommandTimestamps.push({
+        commandId: body.commandId,
+        createdAt: body.createdAt,
+      });
       if (dropFirstCommandResponse) {
         dropFirstCommandResponse = false;
         submittedCommands.push(body.command);
@@ -367,6 +389,18 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   expect(submittedCommandIds).toHaveLength(4);
   expect(submittedCommandIds[1]).toBe(submittedCommandIds[2]);
   expect(new Set(submittedCommandIds).size).toBe(3);
+  const retriedRebuyTimestamps = submittedCommandTimestamps.filter(
+    (item) => item.commandId === droppedRebuyCommandId,
+  );
+  expect(retriedRebuyTimestamps).toHaveLength(2);
+  expect(retriedRebuyTimestamps[0].createdAt).toBe(
+    retriedRebuyTimestamps[1].createdAt,
+  );
+  expect(
+    submittedCommandTimestamps.every(
+      (item) => Number.isSafeInteger(item.createdAt) && item.createdAt > 0,
+    ),
+  ).toBe(true);
 
   snapshot.participants[0].status = "eliminated";
   snapshot.participants[0].finishPlace = 2;
@@ -413,12 +447,14 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   ).toContainText("В очереди на телефоне");
   const locallyQueued = await page.evaluate((key) => {
     const raw = window.sessionStorage.getItem(key);
-    return raw ? JSON.parse(raw) as {
-      commandId: string;
-      command: { type: string };
-      createdAt: number;
-      deliveryState: string;
-    } : null;
+    return raw
+      ? (JSON.parse(raw) as {
+          commandId: string;
+          command: { type: string };
+          createdAt: number;
+          deliveryState: string;
+        })
+      : null;
   }, `twosevencall:tv-remote-command:v1:${streamId}`);
   expect(locallyQueued).toMatchObject({
     command: { type: "timer.pause" },
@@ -442,13 +478,22 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await expect(
     page.getByTestId("tournament-remote-command-status"),
   ).toContainText("Пауза");
-  await expect
-    .poll(() => submittedCommands.length)
-    .toBe(4);
+  await expect.poll(() => submittedCommands.length).toBe(4);
   expect(submittedCommands[3]).toEqual({ type: "timer.pause" });
   expect(submittedCommandIds[4]).toBe(locallyQueued?.commandId);
+  const queuedPauseSubmissions = submittedCommandTimestamps.filter(
+    (item) => item.commandId === locallyQueued?.commandId,
+  );
+  expect(queuedPauseSubmissions).toHaveLength(1);
+  expect(queuedPauseSubmissions[0]?.createdAt).toBe(locallyQueued?.createdAt);
 
+  holdRemoteRelease = true;
   await page.getByRole("button", { name: "Освободить пульт" }).click();
+  await remoteReleaseStarted;
+  await expect(
+    page.getByRole("button", { name: "Поставить на паузу" }),
+  ).toBeDisabled();
+  resolveHeldRemoteRelease();
   await expect(page.getByTestId("tournament-remote-status")).toContainText(
     "Пульт отключён",
   );
