@@ -139,10 +139,6 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await page.setViewportSize({ width: 390, height: 844 });
   const submittedCommands: Array<Record<string, unknown>> = [];
   const submittedCommandIds: string[] = [];
-  const submittedCommandTimestamps: Array<{
-    commandId: string;
-    createdAt: number;
-  }> = [];
   const commandStatusReads = new Map<string, number>();
   let dropFirstCommandResponse = true;
   let droppedRebuyCommandId: string | null = null;
@@ -210,13 +206,9 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
       const body = request.postDataJSON() as {
         commandId: string;
         command: Record<string, unknown>;
-        createdAt: number;
       };
       submittedCommandIds.push(body.commandId);
-      submittedCommandTimestamps.push({
-        commandId: body.commandId,
-        createdAt: body.createdAt,
-      });
+      expect(body).not.toHaveProperty("createdAt");
       if (dropFirstCommandResponse) {
         dropFirstCommandResponse = false;
         submittedCommands.push(body.command);
@@ -389,19 +381,6 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   expect(submittedCommandIds).toHaveLength(4);
   expect(submittedCommandIds[1]).toBe(submittedCommandIds[2]);
   expect(new Set(submittedCommandIds).size).toBe(3);
-  const retriedRebuyTimestamps = submittedCommandTimestamps.filter(
-    (item) => item.commandId === droppedRebuyCommandId,
-  );
-  expect(retriedRebuyTimestamps).toHaveLength(2);
-  expect(retriedRebuyTimestamps[0].createdAt).toBe(
-    retriedRebuyTimestamps[1].createdAt,
-  );
-  expect(
-    submittedCommandTimestamps.every(
-      (item) => Number.isSafeInteger(item.createdAt) && item.createdAt > 0,
-    ),
-  ).toBe(true);
-
   snapshot.participants[0].status = "eliminated";
   snapshot.participants[0].finishPlace = 2;
   snapshot.stats.activePlayers = 0;
@@ -446,7 +425,7 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
     page.getByTestId("tournament-remote-command-status"),
   ).toContainText("В очереди на телефоне");
   const locallyQueued = await page.evaluate((key) => {
-    const raw = window.sessionStorage.getItem(key);
+    const raw = window.localStorage.getItem(key);
     return raw
       ? (JSON.parse(raw) as {
           commandId: string;
@@ -455,7 +434,7 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
           deliveryState: string;
         })
       : null;
-  }, `twosevencall:tv-remote-command:v1:${streamId}`);
+  }, `twosevencall:tv-remote-command:v2:${streamId}`);
   expect(locallyQueued).toMatchObject({
     command: { type: "timer.pause" },
     deliveryState: "local",
@@ -465,7 +444,23 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
     { type: "timer.pause" },
     { type: "participant.rebuy", participantId: "player-1" },
     { type: "participant.addon", participantId: "player-1" },
+    { type: "participant.reinstate", participantId: "player-1" },
   ]);
+
+  // A local pause survives a full reload without being sent while offline.
+  await page.reload();
+  await expect(page.getByTestId("tournament-remote-status")).toContainText(
+    "Нет соединения",
+  );
+  await expect(
+    page.getByTestId("tournament-remote-command-status"),
+  ).toContainText("В очереди на телефоне");
+  const restoredQueued = await page.evaluate((key) => {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as { commandId: string }) : null;
+  }, `twosevencall:tv-remote-command:v2:${streamId}`);
+  expect(restoredQueued?.commandId).toBe(locallyQueued?.commandId);
+  expect(submittedCommands).toHaveLength(4);
 
   snapshotUnavailable = false;
   await retryButton.click();
@@ -478,14 +473,9 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await expect(
     page.getByTestId("tournament-remote-command-status"),
   ).toContainText("Пауза");
-  await expect.poll(() => submittedCommands.length).toBe(4);
-  expect(submittedCommands[3]).toEqual({ type: "timer.pause" });
-  expect(submittedCommandIds[4]).toBe(locallyQueued?.commandId);
-  const queuedPauseSubmissions = submittedCommandTimestamps.filter(
-    (item) => item.commandId === locallyQueued?.commandId,
-  );
-  expect(queuedPauseSubmissions).toHaveLength(1);
-  expect(queuedPauseSubmissions[0]?.createdAt).toBe(locallyQueued?.createdAt);
+  await expect.poll(() => submittedCommands.length).toBe(5);
+  expect(submittedCommands[4]).toEqual({ type: "timer.pause" });
+  expect(submittedCommandIds[5]).toBe(locallyQueued?.commandId);
 
   holdRemoteRelease = true;
   await page.getByRole("button", { name: "Освободить пульт" }).click();
@@ -514,6 +504,117 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
       ),
     )
     .toBeNull();
+});
+
+test("does not re-enqueue an expired state-dependent command after reconnect", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const commandId = "a".repeat(48);
+  const localStorageKey = `twosevencall:tv-remote-command:v2:${streamId}`;
+  const createdAt = Date.now() - 31_000;
+  let commandPostCount = 0;
+
+  await page.addInitScript(
+    ({ key, pending }) => {
+      window.localStorage.setItem(key, JSON.stringify(pending));
+    },
+    {
+      key: localStorageKey,
+      pending: {
+        commandId,
+        command: { type: "participant.rebuy", participantId: "player-1" },
+        label: "Ребай: Анна",
+        createdAt,
+        deliveryState: "sending",
+      },
+    },
+  );
+
+  await page.route("**/api/tournament-tv/streams/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const basePath = `/api/tournament-tv/streams/${streamId}`;
+
+    if (
+      request.method() === "POST" &&
+      (url.pathname === `${basePath}/remote/claim` ||
+        url.pathname === `${basePath}/claim` ||
+        url.pathname === `${basePath}/remote/heartbeat`)
+    ) {
+      await route.fulfill({ json: { status: "claimed" } });
+      return;
+    }
+
+    if (request.method() === "GET" && url.pathname === basePath) {
+      const serverNow = Date.now();
+      await route.fulfill({
+        json: {
+          snapshot: {
+            ...snapshot,
+            revision: 1,
+            publishedAt: serverNow,
+            serverDeadlineAt: serverNow + 180_000,
+          },
+          serverNow,
+          lastHeartbeatAt: serverNow,
+          connectionStatus: "online",
+        },
+      });
+      return;
+    }
+
+    if (
+      request.method() === "GET" &&
+      url.pathname === `${basePath}/remote/commands/${commandId}`
+    ) {
+      await route.fulfill({
+        status: 404,
+        json: { error: "remote_command_not_found" },
+      });
+      return;
+    }
+
+    if (
+      request.method() === "POST" &&
+      url.pathname === `${basePath}/remote/commands`
+    ) {
+      commandPostCount += 1;
+      await route.fulfill({
+        status: 202,
+        json: {
+          command: {
+            commandId,
+            status: "pending",
+            createdAt: Date.now(),
+            completedAt: null,
+            message: null,
+          },
+        },
+      });
+      return;
+    }
+
+    await route.fulfill({ status: 404, json: { error: "not_found" } });
+  });
+
+  await page.goto(
+    `/tournaments/remote?id=${streamId}#remote=${remoteToken}&viewer=${viewerToken}`,
+  );
+
+  await expect(page.getByTestId("tournament-remote-status")).toContainText(
+    "Пульт подключён",
+  );
+  const commandStatus = page.getByTestId("tournament-remote-command-status");
+  await expect(commandStatus).toContainText("Команда отклонена");
+  await expect(commandStatus).toContainText("Команда устарела");
+  expect(commandPostCount).toBe(0);
+  expect(
+    await page.evaluate(
+      (key) => window.localStorage.getItem(key),
+      localStorageKey,
+    ),
+  ).toBeNull();
 });
 
 test("не возобновляет таймер по снимку, ответившему после остановки трансляции", async ({
