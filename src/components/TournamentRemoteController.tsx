@@ -224,9 +224,8 @@ export default function TournamentRemoteController({
     }
   }, [pendingCommandStorageKey]);
 
-  const persistPendingCommandRequest = (
-    pending: PendingRemoteCommandRequest,
-  ) => {
+  const persistPendingCommandRequest = useCallback(
+    (pending: PendingRemoteCommandRequest) => {
     setPendingCommandRequest(pending);
     try {
       window.sessionStorage.setItem(
@@ -236,7 +235,9 @@ export default function TournamentRemoteController({
     } catch {
       // Keep the command in memory; the server-side ID is still reused for this page session.
     }
-  };
+    },
+    [pendingCommandStorageKey],
+  );
 
   const clearPendingCommandRequest = useCallback(() => {
     setPendingCommandRequest(null);
@@ -893,7 +894,12 @@ export default function TournamentRemoteController({
       disposed = true;
       window.clearInterval(interval);
     };
-  }, [streamId, pendingCommandRequest, clearPendingCommandRequest]);
+  }, [
+    streamId,
+    pendingCommandRequest,
+    clearPendingCommandRequest,
+    persistPendingCommandRequest,
+  ]);
 
   const canControl =
     status === "active" &&
@@ -924,7 +930,7 @@ export default function TournamentRemoteController({
       : Math.max(0, Math.ceil((snapshot.serverDeadlineAt - now) / 1_000))
     : 0;
 
-  const submitCommand = async (
+  const submitCommand = useCallback(async (
     command: TournamentTvRemoteCommand,
     label: string,
     existingPending?: PendingRemoteCommandRequest,
@@ -1080,7 +1086,16 @@ export default function TournamentRemoteController({
     } finally {
       if (mountedRef.current) setIsSending(false);
     }
-  };
+  }, [
+    status,
+    managerOnline,
+    isSending,
+    pendingCommandRequest,
+    commandNotice,
+    streamId,
+    persistPendingCommandRequest,
+    clearPendingCommandRequest,
+  ]);
 
   const queueOfflinePause = () => {
     if (!canQueueOfflinePause) return;
@@ -1132,6 +1147,7 @@ export default function TournamentRemoteController({
     remoteSessionEstablished,
     isSending,
     clearPendingCommandRequest,
+    submitCommand,
   ]);
 
   const handleLateRegistration = async () => {
