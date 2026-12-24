@@ -833,6 +833,7 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
     publisherLeaseTokenHash: string,
     snapshot: Parameters<TournamentTvRepository["publishSnapshot"]>[3],
     now: number,
+    rateLimit?: TournamentTvSnapshotPublishRateLimit,
   ): Promise<PublishTournamentTvSnapshotResult> {
     assertTokenHash(ownerTokenHash);
     assertTokenHash(publisherLeaseTokenHash);
