@@ -25,6 +25,7 @@ import {
   type TournamentTvHeartbeatResult,
   type TournamentTvRemoteCommandAckRateLimit,
   type TournamentTvRemoteCommandReadRateLimit,
+  type TournamentTvRemoteHeartbeatRateLimit,
   type TournamentTvRemoteLeaseResult,
   type TournamentTvRemoteReleaseResult,
   type TournamentTvRepository,
@@ -117,6 +118,16 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
     end
     if redis.call("GET", KEYS[2]) ~= ARGV[1] then
       return "lease-lost"
+    end
+
+    if #KEYS == 3 then
+      local count = redis.call("INCR", KEYS[3])
+      if count == 1 then
+        redis.call("EXPIRE", KEYS[3], ARGV[4])
+      end
+      if count > tonumber(ARGV[3]) then
+        return "rate-limited"
+      end
     end
 
     redis.call("EXPIRE", KEYS[2], ARGV[2])
@@ -1088,21 +1099,45 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
   async heartbeatRemoteControl(
     streamId: string,
     remoteSessionTokenHash: string,
+    rateLimit?: TournamentTvRemoteHeartbeatRateLimit,
   ): Promise<TournamentTvRemoteLeaseResult> {
     assertTokenHash(remoteSessionTokenHash);
+
+    if (
+      rateLimit &&
+      (!Number.isSafeInteger(rateLimit.limit) ||
+        rateLimit.limit < 1 ||
+        rateLimit.limit > 120)
+    ) {
+      throw new TournamentTvRepositoryError(
+        "Remote heartbeat rate-limit threshold is invalid.",
+      );
+    }
+
+    const keys: (string | number)[] = [
+      streamKey(streamId, this.keyPrefix),
+      remoteControlLeaseKey(streamId, this.keyPrefix),
+    ];
+    const args: (string | number)[] = [
+      remoteSessionTokenHash,
+      REMOTE_CONTROL_LEASE_SECONDS,
+    ];
+    if (rateLimit) {
+      keys.push(rateLimitKey(rateLimit.bucketHash, this.keyPrefix));
+      args.push(rateLimit.limit, TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
+    }
 
     const result = await this.redis.command<string>([
       "EVAL",
       TOURNAMENT_TV_REDIS_SCRIPTS.heartbeatRemoteControl,
-      2,
-      streamKey(streamId, this.keyPrefix),
-      remoteControlLeaseKey(streamId, this.keyPrefix),
-      remoteSessionTokenHash,
-      REMOTE_CONTROL_LEASE_SECONDS,
+      keys.length,
+      ...keys,
+      ...args,
     ]);
 
     return parseScriptResult<TournamentTvRemoteLeaseResult>(result, [
       "refreshed",
+      "rate-limited",
       "lease-lost",
       "expired",
       "revoked",

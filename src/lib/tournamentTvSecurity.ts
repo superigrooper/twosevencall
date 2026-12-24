@@ -9,6 +9,7 @@ export type TournamentTvRateLimitScope =
   | "remote-claim"
   | "remote-command"
   | "remote-command-ack"
+  | "remote-heartbeat"
   | "viewer-read"
   | "remote-command-status-read"
   | "remote-command-queue-read"

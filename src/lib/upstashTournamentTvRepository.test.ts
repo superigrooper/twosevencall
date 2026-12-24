@@ -452,6 +452,47 @@ describe("UpstashTournamentTvRepository", () => {
     expect(String(calls[0][1])).toContain('redis.call("EXPIRE", KEYS[2]');
   });
 
+  it("rate-limits remote heartbeats after validating the active lease", async () => {
+    const { client, calls } = createRedisStub(() => "rate-limited");
+    const repository = new UpstashTournamentTvRepository(client);
+    const heartbeatBucketHash = "f".repeat(64);
+
+    await expect(
+      repository.heartbeatRemoteControl(streamId, remoteSessionHash, {
+        bucketHash: heartbeatBucketHash,
+        limit: 30,
+      }),
+    ).resolves.toBe("rate-limited");
+
+    const script = String(calls[0][1]);
+    expect(calls[0][2]).toBe(3);
+    expect(calls[0][5]).toBe(
+      `twosevencall:tv:v1:rate:${heartbeatBucketHash}`,
+    );
+    expect(calls[0][8]).toBe(30);
+    expect(calls[0][9]).toBe(TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
+    const rateIncrementIndex = script.indexOf('redis.call("INCR", KEYS[3])');
+    expect(script.indexOf('stream.status ~= "active"')).toBeLessThan(
+      rateIncrementIndex,
+    );
+    expect(script.indexOf('redis.call("GET", KEYS[2]) ~= ARGV[1]')).toBeLessThan(
+      rateIncrementIndex,
+    );
+    expect(rateIncrementIndex).toBeLessThan(
+      script.indexOf('redis.call("EXPIRE", KEYS[2], ARGV[2])'),
+    );
+
+    const invalid = createRedisStub(() => "refreshed");
+    const invalidRepository = new UpstashTournamentTvRepository(invalid.client);
+    await expect(
+      invalidRepository.heartbeatRemoteControl(streamId, remoteSessionHash, {
+        bucketHash: heartbeatBucketHash,
+        limit: 121,
+      }),
+    ).rejects.toThrow("Remote heartbeat rate-limit threshold is invalid.");
+    expect(invalid.calls).toHaveLength(0);
+  });
+
   it("releases a remote-control lease only when its session token owns it", async () => {
     const { client, calls } = createRedisStub(() => "released");
     const repository = new UpstashTournamentTvRepository(client);

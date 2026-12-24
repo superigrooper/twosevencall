@@ -273,6 +273,94 @@ integrationDescribe("Tournament TV Redis integration", () => {
     });
   });
 
+  it("limits authenticated remote heartbeats without charging invalid sessions or extending a limited lease", async () => {
+    const streamId = randomUUID().replaceAll("-", "");
+    const ownerHash = createTokenHash(`${runId}:remote-heartbeat-owner`);
+    const viewerHash = createTokenHash(`${runId}:remote-heartbeat-viewer`);
+    const publisherLeaseHash = createTokenHash(
+      `${runId}:remote-heartbeat-publisher-lease`,
+    );
+    const remoteTokenHash = createTokenHash(`${runId}:remote-heartbeat-token`);
+    const remoteSessionHash = createTokenHash(
+      `${runId}:remote-heartbeat-session`,
+    );
+    const wrongSessionHash = createTokenHash(
+      `${runId}:remote-heartbeat-wrong-session`,
+    );
+    const bucketHash = createTokenHash(`${runId}:remote-heartbeat-budget`);
+    const streamKey = `${keyPrefix}:stream:${streamId}`;
+    const publisherLeaseKey = `${streamKey}:publisher-lease`;
+    const remoteLeaseKey = `${streamKey}:remote-control-lease`;
+    const rateLimitKey = `${keyPrefix}:rate:${bucketHash}`;
+    cleanupKeys.push(
+      streamKey,
+      publisherLeaseKey,
+      remoteLeaseKey,
+      rateLimitKey,
+    );
+
+    const now = Date.now();
+    await expect(
+      repository.createStream({
+        streamId,
+        ownerTokenHash: ownerHash,
+        viewerTokenHash: viewerHash,
+        publisherLeaseTokenHash: publisherLeaseHash,
+        remoteTokenHash,
+        snapshot: createSnapshot(now),
+        now,
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      repository.claimRemoteControl(
+        streamId,
+        remoteTokenHash,
+        remoteSessionHash,
+      ),
+    ).resolves.toBe("acquired");
+
+    const rateLimit = { bucketHash, limit: 2 };
+    await expect(
+      repository.heartbeatRemoteControl(
+        streamId,
+        wrongSessionHash,
+        rateLimit,
+      ),
+    ).resolves.toBe("lease-lost");
+    await expect(
+      repository.heartbeatRemoteControl(
+        streamId,
+        remoteSessionHash,
+        rateLimit,
+      ),
+    ).resolves.toBe("refreshed");
+    await expect(
+      repository.heartbeatRemoteControl(
+        streamId,
+        remoteSessionHash,
+        rateLimit,
+      ),
+    ).resolves.toBe("refreshed");
+
+    await redis.sendCommand(["EXPIRE", remoteLeaseKey, "5"]);
+    await expect(
+      repository.heartbeatRemoteControl(
+        streamId,
+        remoteSessionHash,
+        rateLimit,
+      ),
+    ).resolves.toBe("rate-limited");
+
+    const rateTtl = Number(await redis.sendCommand(["TTL", rateLimitKey]));
+    expect(rateTtl).toBeGreaterThan(0);
+    expect(rateTtl).toBeLessThanOrEqual(
+      TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS,
+    );
+    const leaseTtl = Number(await redis.sendCommand(["TTL", remoteLeaseKey]));
+    expect(leaseTtl).toBeGreaterThan(0);
+    expect(leaseTtl).toBeLessThanOrEqual(5);
+  });
+
   it("limits authenticated remote-command acknowledgements without charging invalid owner or lease attempts", async () => {
     const streamId = randomUUID().replaceAll("-", "");
     const ownerHash = createTokenHash(`${runId}:ack-owner`);
