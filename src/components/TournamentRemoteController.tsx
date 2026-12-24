@@ -964,7 +964,8 @@ export default function TournamentRemoteController({
         commandNotice?.status !== "queued";
       if (
         (!existingPending && !canSubmitNewCommand) ||
-        (existingPending && (status !== "active" || !managerOnline || isSending))
+        (existingPending &&
+          (status !== "active" || !managerOnline || isSending))
       ) {
         return false;
       }
