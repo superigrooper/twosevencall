@@ -1271,7 +1271,9 @@ test.describe("Экран запущенного турнира", () => {
     await expect(borisRow).toContainText("Выбыл · 3 место");
     await borisRow.getByRole("button", { name: "Вернуть" }).click();
     const reinstateDialog = page.getByRole("alertdialog");
-    await expect(reinstateDialog).toContainText("Места уже выбывших участников будут пересчитаны.");
+    await expect(reinstateDialog).toContainText(
+      "Места уже выбывших участников будут пересчитаны.",
+    );
     await reinstateDialog.getByRole("button", { name: "Отмена" }).click();
     await expect(borisRow).toContainText("Выбыл · 3 место");
     await borisRow.getByRole("button", { name: "Вернуть" }).click();
