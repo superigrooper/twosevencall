@@ -5,6 +5,8 @@ import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
 import {
   TOURNAMENT_TV_OFFLINE_PAUSE_QUEUE_TTL_MS,
+  TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS,
+  getTournamentTvRemoteCommandStaleMessage,
   type TournamentTvRemoteCommand,
   tournamentTvRemoteCommandEnvelopeSchema,
 } from "@/lib/tournamentTvRemote";
@@ -188,7 +190,7 @@ export default function TournamentRemoteController({
         Number.isSafeInteger(candidate.createdAt) &&
         candidate.createdAt > 0
           ? candidate.createdAt
-          : Date.now();
+          : Date.now() - TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS - 1;
       const parsed = tournamentTvRemoteCommandEnvelopeSchema.safeParse({
         commandId: candidate.commandId,
         createdAt,
@@ -778,6 +780,14 @@ export default function TournamentRemoteController({
 
     const retrySameCommand = async () => {
       if (Date.now() < retryAfter) return;
+      const staleMessage = getTournamentTvRemoteCommandStaleMessage(
+        pending.command,
+        pending.createdAt,
+      );
+      if (staleMessage) {
+        finishCommand("rejected", staleMessage);
+        return;
+      }
       const sendingPending = { ...pending, deliveryState: "sending" as const };
       persistPendingCommandRequest(sendingPending);
       try {
