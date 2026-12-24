@@ -1684,7 +1684,8 @@ export default function TournamentRemoteController({
                   setCommandNotice({
                     label: "Пауза",
                     status: "error",
-                    message: "Локальная команда паузы отменена. Таймер не изменён.",
+                    message:
+                      "Локальная команда паузы отменена. Таймер не изменён.",
                   });
                 }}
               >
