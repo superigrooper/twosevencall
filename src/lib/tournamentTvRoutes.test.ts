@@ -25,6 +25,7 @@ import {
   TOURNAMENT_TV_REMOTE_COMMAND_QUEUE_READ_RATE_LIMIT,
   TOURNAMENT_TV_REMOTE_COMMAND_RATE_LIMIT,
   TOURNAMENT_TV_REMOTE_COMMAND_STATUS_READ_RATE_LIMIT,
+  TOURNAMENT_TV_SNAPSHOT_PUBLISH_RATE_LIMIT,
   TOURNAMENT_TV_VIEWER_READ_RATE_LIMIT,
 } from "@/lib/tournamentTvHttp";
 import {
@@ -849,6 +850,13 @@ describe("Tournament TV HTTP routes", () => {
       hashTournamentTvCapabilityToken(LEASE_TOKEN),
       snapshot,
       expect.any(Number),
+      {
+        bucketHash: createTournamentTvRateLimitBucketHash(
+          "snapshot-publish",
+          `${STREAM_ID}:${hashTournamentTvCapabilityToken(LEASE_TOKEN)}`,
+        ),
+        limit: TOURNAMENT_TV_SNAPSHOT_PUBLISH_RATE_LIMIT,
+      },
     );
 
     const missingLease = await publishSnapshot(
@@ -861,6 +869,25 @@ describe("Tournament TV HTTP routes", () => {
       context,
     );
     expect(missingLease.status).toBe(423);
+  });
+
+  it("returns 429 when an authorized publisher exceeds the snapshot publish budget", async () => {
+    repository.publishSnapshot.mockResolvedValueOnce({
+      status: "rate-limited",
+    });
+
+    const response = await publishSnapshot(
+      makeRequest(
+        "PUT",
+        `${STREAM_PATH}/${STREAM_ID}/snapshot`,
+        snapshot,
+        ownerHeaders(LEASE_TOKEN),
+      ),
+      context,
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("60");
   });
 
   it("maps stale snapshots and lost publisher leases to conflict responses", async () => {

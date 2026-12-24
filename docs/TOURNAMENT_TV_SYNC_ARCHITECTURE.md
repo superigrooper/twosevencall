@@ -446,7 +446,7 @@ remainingSeconds =
 | `POST /api/tournament-tv/streams` | Создать трансляцию и начальный снимок | Новый запрос; rate limit |
 | `POST /api/tournament-tv/streams/:id/claim` | Обменять viewer token на cookie | Viewer token |
 | `POST /api/tournament-tv/streams/:id/lease` | Явно запросить publisher lease | Owner cookie + новый lease token |
-| `PUT /api/tournament-tv/streams/:id/snapshot` | Опубликовать новый DTO | Owner cookie + publisher lease |
+| `PUT /api/tournament-tv/streams/:id/snapshot` | Опубликовать новый DTO | Owner cookie + publisher lease + 100 публикаций/60 секунд |
 | `POST /api/tournament-tv/streams/:id/heartbeat` | Обновить heartbeat и TTL | Owner cookie + publisher lease |
 | `GET /api/tournament-tv/streams/:id` | Получить текущий DTO и состояние связи | Viewer cookie + 100 чтений/60 секунд на stream и IP |
 | `DELETE /api/tournament-tv/streams/:id` | Отозвать трансляцию | Owner cookie |
@@ -490,7 +490,17 @@ publisher lease. Lua проверяет действующую capability/lease 
 запроса в секунду с телефона и одного запроса в 1,2 секунды с компьютера).
 При превышении квоты API отвечает `429` с `Retry-After: 60`; лишних Redis
 round-trip на чтение не появляется. В Redis находятся только хеши bucket
-identity, а не исходные capability-токены. Owner и viewer cookies имеют
+identity, а не исходные capability-токены.
+
+PUT публикации снимка ограничен 100 попытками за 60 секунд на пару
+«stream + publisher lease». Lua сначала проверяет owner capability, активную
+трансляцию и lease, затем увеличивает счётчик и сохраняет новый снимок в той же
+атомарной Redis-команде. Неверный owner или потерянная lease не расходуют квоту;
+повторная публикация устаревшего снимка после успешной проверки полномочий
+учитывается. Это ограничивает стоимость частой записи полного DTO без
+дополнительного Redis round-trip.
+
+Owner и viewer cookies имеют
 `HttpOnly`, `SameSite=Strict`, `Secure` в production и path, ограниченный
 конкретным stream. Их срок действия продлевается heartbeat и успешным чтением
 снимка, но не может пережить TTL записи трансляции в Redis.

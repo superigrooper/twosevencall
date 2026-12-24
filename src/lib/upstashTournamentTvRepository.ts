@@ -26,6 +26,7 @@ import {
   type TournamentTvRemoteLeaseResult,
   type TournamentTvRemoteReleaseResult,
   type TournamentTvRepository,
+  type TournamentTvSnapshotPublishRateLimit,
   type TournamentTvStoredStream,
   type TournamentTvViewerReadRateLimit,
   tournamentTvServerSnapshotSchema,
@@ -302,6 +303,16 @@ export const TOURNAMENT_TV_REDIS_SCRIPTS = {
     end
     if stream.status ~= "active" then
       return "revoked"
+    end
+
+    if #KEYS == 3 then
+      local count = redis.call("INCR", KEYS[3])
+      if count == 1 then
+        redis.call("EXPIRE", KEYS[3], ARGV[7])
+      end
+      if count > tonumber(ARGV[6]) then
+        return "rate-limited"
+      end
     end
 
     local payload = cjson.decode(ARGV[3])
@@ -822,6 +833,7 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
     publisherLeaseTokenHash: string,
     snapshot: Parameters<TournamentTvRepository["publishSnapshot"]>[3],
     now: number,
+    rateLimit?: TournamentTvSnapshotPublishRateLimit,
   ): Promise<PublishTournamentTvSnapshotResult> {
     assertTokenHash(ownerTokenHash);
     assertTokenHash(publisherLeaseTokenHash);
@@ -831,19 +843,43 @@ export class UpstashTournamentTvRepository implements TournamentTvRepository {
       throw new TournamentTvRepositoryError("Snapshot timestamp is invalid.");
     }
 
-    const result = await this.redis.command<string>([
-      "EVAL",
-      TOURNAMENT_TV_REDIS_SCRIPTS.publishSnapshot,
-      2,
+    if (
+      rateLimit &&
+      (!Number.isSafeInteger(rateLimit.limit) ||
+        rateLimit.limit < 1 ||
+        rateLimit.limit > 100)
+    ) {
+      throw new TournamentTvRepositoryError(
+        "Snapshot publish rate-limit threshold is invalid.",
+      );
+    }
+
+    const keys = [
       streamKey(streamId, this.keyPrefix),
       publisherLeaseKey(streamId, this.keyPrefix),
+    ];
+    const args: (string | number)[] = [
       ownerTokenHash,
       publisherLeaseTokenHash,
       JSON.stringify(parsedSnapshot),
       now,
       TOURNAMENT_TV_STREAM_TTL_SECONDS,
+    ];
+
+    if (rateLimit) {
+      keys.push(rateLimitKey(rateLimit.bucketHash, this.keyPrefix));
+      args.push(rateLimit.limit, TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
+    }
+
+    const result = await this.redis.command<string>([
+      "EVAL",
+      TOURNAMENT_TV_REDIS_SCRIPTS.publishSnapshot,
+      keys.length,
+      ...keys,
+      ...args,
     ]);
 
+    if (result === "rate-limited") return { status: "rate-limited" };
     if (result === "unauthorized") return { status: "unauthorized" };
     if (result === "lease-lost") return { status: "lease-lost" };
     if (result === "stale") return { status: "stale" };

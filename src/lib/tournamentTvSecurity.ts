@@ -10,7 +10,8 @@ export type TournamentTvRateLimitScope =
   | "remote-command"
   | "viewer-read"
   | "remote-command-status-read"
-  | "remote-command-queue-read";
+  | "remote-command-queue-read"
+  | "snapshot-publish";
 
 export function createTournamentTvStreamId(): string {
   return randomBytes(24).toString("base64url");

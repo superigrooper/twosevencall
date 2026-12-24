@@ -84,6 +84,7 @@ export type ClaimTournamentTvLeaseResult =
 
 export type PublishTournamentTvSnapshotResult =
   | { status: "published"; snapshot: TournamentTvServerSnapshot }
+  | { status: "rate-limited" }
   | { status: "unauthorized" }
   | { status: "lease-lost" }
   | { status: "stale" }
@@ -164,6 +165,11 @@ export interface TournamentTvViewerReadRateLimit {
   limit: number;
 }
 
+export interface TournamentTvSnapshotPublishRateLimit {
+  bucketHash: string;
+  limit: number;
+}
+
 export interface TournamentTvRemoteCommandReadRateLimit {
   bucketHash: string;
   limit: number;
@@ -201,6 +207,7 @@ export interface TournamentTvRepository {
     publisherLeaseTokenHash: string,
     snapshot: TournamentTvSnapshotPayload,
     now: number,
+    rateLimit?: TournamentTvSnapshotPublishRateLimit,
   ): Promise<PublishTournamentTvSnapshotResult>;
 
   heartbeat(
