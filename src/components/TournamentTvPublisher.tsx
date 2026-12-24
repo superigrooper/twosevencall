@@ -452,11 +452,14 @@ export default function TournamentTvPublisher({
         if (!parsed.success) continue;
 
         remoteCommandAckPendingRef.current = true;
-        const processedAt = Date.now();
+        const serverNow =
+          typeof body.serverNow === "number" && Number.isFinite(body.serverNow)
+            ? body.serverNow
+            : Date.now();
         const staleMessage = getTournamentTvRemoteCommandStaleMessage(
           parsed.data.command,
           parsed.data.createdAt,
-          processedAt,
+          serverNow,
         );
         const application = staleMessage
           ? { status: "rejected" as const, message: staleMessage }
@@ -466,7 +469,7 @@ export default function TournamentTvPublisher({
                 session.id,
                 parsed.data.commandId,
                 parsed.data.command,
-                processedAt,
+                Date.now(),
               );
 
         let acknowledgement: Response;
