@@ -9,6 +9,7 @@ import {
   tournamentTvRemoteCommandIdSchema,
   tournamentTvRemoteCommandSchema,
   tournamentTvRemoteCommandStatusSchema,
+  tournamentTvRemoteCommandSubmissionSchema,
 } from "@/lib/tournamentTvRemote";
 
 const commandId = "C".repeat(32);
@@ -75,6 +76,30 @@ describe("tournament remote command contracts", () => {
         name: "   ",
       }).success,
     ).toBe(false);
+  });
+
+  it("preserves the original creation time in command submissions", () => {
+    const submission = {
+      commandId,
+      command: { type: "timer.pause" },
+      createdAt,
+    };
+
+    expect(tournamentTvRemoteCommandSubmissionSchema.parse(submission)).toEqual(
+      submission,
+    );
+    expect(
+      tournamentTvRemoteCommandSubmissionSchema.safeParse({
+        ...submission,
+        createdAt: 0,
+      }).success,
+    ).toBe(false);
+    expect(
+      tournamentTvRemoteCommandSubmissionSchema.safeParse({
+        commandId,
+        command: { type: "timer.pause" },
+      }).success,
+    ).toBe(true);
   });
 
   it("requires a command ID and timestamp in the persisted envelope", () => {
