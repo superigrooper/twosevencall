@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
 import {
+  getTournamentTvRemoteCommandStaleMessage,
   TOURNAMENT_TV_OFFLINE_PAUSE_QUEUE_TTL_MS,
   TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS,
   type TournamentTvRemoteCommand,
@@ -137,7 +138,8 @@ export default function TournamentRemoteController({
 }: {
   streamId: string;
 }) {
-  const pendingCommandStorageKey = `twosevencall:tv-remote-command:v1:${streamId}`;
+  const pendingCommandStorageKey = `twosevencall:tv-remote-command:v2:${streamId}`;
+  const legacyPendingCommandStorageKey = `twosevencall:tv-remote-command:v1:${streamId}`;
   const [status, setStatus] = useState<RemoteStatus>("connecting");
   const [pendingCommandRequest, setPendingCommandRequest] =
     useState<PendingRemoteCommandRequest | null>(null);
@@ -176,25 +178,27 @@ export default function TournamentRemoteController({
 
   useEffect(() => {
     try {
-      const raw = window.sessionStorage.getItem(pendingCommandStorageKey);
+      const raw =
+        window.localStorage.getItem(pendingCommandStorageKey) ??
+        window.sessionStorage.getItem(legacyPendingCommandStorageKey);
       if (!raw) return;
       const value: unknown = JSON.parse(raw);
       if (typeof value !== "object" || value === null) return;
       const candidate = value as Record<string, unknown>;
-      const hasCreationTime =
+      const createdAt =
         typeof candidate.createdAt === "number" &&
         Number.isSafeInteger(candidate.createdAt) &&
-        candidate.createdAt > 0;
-      const createdAt = hasCreationTime
-        ? candidate.createdAt
-        : Date.now() - TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS - 1;
+        candidate.createdAt > 0
+          ? candidate.createdAt
+          : Date.now() - TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS - 1;
       const parsed = tournamentTvRemoteCommandEnvelopeSchema.safeParse({
         commandId: candidate.commandId,
         createdAt,
         command: candidate.command,
       });
       if (!parsed.success || typeof candidate.label !== "string") {
-        window.sessionStorage.removeItem(pendingCommandStorageKey);
+        window.localStorage.removeItem(pendingCommandStorageKey);
+        window.sessionStorage.removeItem(legacyPendingCommandStorageKey);
         return;
       }
       const deliveryState =
@@ -210,6 +214,11 @@ export default function TournamentRemoteController({
         deliveryState,
       };
       setPendingCommandRequest(restored);
+      window.localStorage.setItem(
+        pendingCommandStorageKey,
+        JSON.stringify(restored),
+      );
+      window.sessionStorage.removeItem(legacyPendingCommandStorageKey);
       setCommandNotice({
         ...restored,
         status: deliveryState === "local" ? "queued" : "pending",
@@ -223,31 +232,33 @@ export default function TournamentRemoteController({
     } catch {
       // The command remains recoverable from the original server response when storage is unavailable.
     }
-  }, [pendingCommandStorageKey]);
+  }, [pendingCommandStorageKey, legacyPendingCommandStorageKey]);
 
   const persistPendingCommandRequest = useCallback(
     (pending: PendingRemoteCommandRequest) => {
       setPendingCommandRequest(pending);
       try {
-        window.sessionStorage.setItem(
+        window.localStorage.setItem(
           pendingCommandStorageKey,
           JSON.stringify(pending),
         );
+        window.sessionStorage.removeItem(legacyPendingCommandStorageKey);
       } catch {
         // Keep the command in memory; the server-side ID is still reused for this page session.
       }
     },
-    [pendingCommandStorageKey],
+    [pendingCommandStorageKey, legacyPendingCommandStorageKey],
   );
 
   const clearPendingCommandRequest = useCallback(() => {
     setPendingCommandRequest(null);
     try {
-      window.sessionStorage.removeItem(pendingCommandStorageKey);
+      window.localStorage.removeItem(pendingCommandStorageKey);
+      window.sessionStorage.removeItem(legacyPendingCommandStorageKey);
     } catch {
       // Clearing browser storage must not block command reconciliation.
     }
-  }, [pendingCommandStorageKey]);
+  }, [pendingCommandStorageKey, legacyPendingCommandStorageKey]);
 
   useEffect(() => {
     if (!streamId || !/^[A-Za-z0-9_-]{16,64}$/.test(streamId)) {
@@ -770,6 +781,14 @@ export default function TournamentRemoteController({
 
     const retrySameCommand = async () => {
       if (Date.now() < retryAfter) return;
+      const staleMessage = getTournamentTvRemoteCommandStaleMessage(
+        pending.command,
+        pending.createdAt,
+      );
+      if (staleMessage) {
+        finishCommand("rejected", staleMessage);
+        return;
+      }
       const sendingPending = { ...pending, deliveryState: "sending" as const };
       persistPendingCommandRequest(sendingPending);
       try {
@@ -781,7 +800,6 @@ export default function TournamentRemoteController({
             body: JSON.stringify({
               commandId: pending.commandId,
               command: pending.command,
-              createdAt: pending.createdAt,
             }),
             cache: "no-store",
             credentials: "same-origin",
@@ -982,7 +1000,6 @@ export default function TournamentRemoteController({
             body: JSON.stringify({
               commandId: pending.commandId,
               command: pending.command,
-              createdAt: pending.createdAt,
             }),
             cache: "no-store",
             credentials: "same-origin",
