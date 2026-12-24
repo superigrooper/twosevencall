@@ -68,7 +68,7 @@ export const tournamentTvRemoteCommandSubmissionSchema = z
   .object({
     commandId: tournamentTvRemoteCommandIdSchema,
     command: tournamentTvRemoteCommandSchema,
-    createdAt: z.number().int().positive().optional(),
+    createdAt: z.number().int().positive(),
   })
   .strict();
 
