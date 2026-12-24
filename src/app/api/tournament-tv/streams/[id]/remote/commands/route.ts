@@ -61,14 +61,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (!parsed.success) {
       return tournamentTvError(
         "invalid_remote_command",
-        "Команда пульта имеет неверный формат.",
+        "Команда имеет старый или неверный формат. Перезагрузите страницу мобильного пульта.",
         400,
       );
     }
 
     const now = Date.now();
-    const submittedAt = parsed.data.createdAt ?? now;
-    if (submittedAt > now + 5_000) {
+    if (parsed.data.createdAt > now + 5_000) {
       return tournamentTvError(
         "invalid_remote_command_timestamp",
         "Время создания команды не может быть позже текущего времени.",
@@ -78,7 +77,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     const command = {
       ...parsed.data,
-      createdAt: Math.min(submittedAt, now),
+      createdAt: Math.min(parsed.data.createdAt, now),
     };
     const result = await repository.enqueueRemoteCommand(
       id,
