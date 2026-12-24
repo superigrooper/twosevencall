@@ -150,8 +150,8 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   let remoteHeartbeatCount = 0;
   let remoteReleaseCount = 0;
   let holdRemoteRelease = false;
-  let notifyRemoteReleaseStarted: (() => void) | null = null;
-  let resolveHeldRemoteRelease: (() => void) | null = null;
+  let notifyRemoteReleaseStarted: () => void = () => {};
+  let resolveHeldRemoteRelease: () => void = () => {};
   const remoteReleaseStarted = new Promise<void>((resolve) => {
     notifyRemoteReleaseStarted = resolve;
   });
@@ -493,7 +493,7 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await expect(
     page.getByRole("button", { name: "Поставить на паузу" }),
   ).toBeDisabled();
-  resolveHeldRemoteRelease?.();
+  resolveHeldRemoteRelease();
   await expect(page.getByTestId("tournament-remote-status")).toContainText(
     "Пульт отключён",
   );
