@@ -112,9 +112,9 @@ test.describe("Импорт и экспорт кастомной структу�
     ).toBeChecked();
   });
 
-
-
-  test("сохраняет несохранённую сетку, если импорт JSON отменён", async ({ page }) => {
+  test("сохраняет несохранённую сетку, если импорт JSON отменён", async ({
+    page,
+  }) => {
     await openTournamentStructureEditor(page);
     await page
       .getByRole("checkbox", {
@@ -156,7 +156,9 @@ test.describe("Импорт и экспорт кастомной структу�
     ).toContainText("Импорт отменён");
   });
 
-  test("подтверждает пересоздание сетки, если ручные значения будут заменены", async ({ page }) => {
+  test("подтверждает пересоздание сетки, если ручные значения будут заменены", async ({
+    page,
+  }) => {
     await openTournamentStructureEditor(page);
     await page
       .getByRole("checkbox", {
