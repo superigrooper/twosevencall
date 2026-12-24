@@ -92,6 +92,13 @@ test.describe("Импорт и экспорт кастомной структу�
       mimeType: "application/json",
       buffer: await readFile(downloadPath),
     });
+    await expect(page.getByRole("alertdialog")).toContainText(
+      "Импортированный JSON заменит текущие изменения",
+    );
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Заменить структуру" })
+      .click();
     await expect(
       page.getByTestId("tournament-structure-json-status"),
     ).toContainText("Загружено:");
@@ -105,8 +112,53 @@ test.describe("Импорт и экспорт кастомной структу�
     ).toBeChecked();
   });
 
+  test("сохраняет несохранённую сетку, если импорт JSON отменён", async ({
+    page,
+  }) => {
+    await openTournamentStructureEditor(page);
+    await page
+      .getByRole("checkbox", {
+        name: "Разрешить нестандартные значения блайндов",
+      })
+      .check();
 
-  test("подтверждает пересоздание сетки, если ручные значения будут заменены", async ({ page }) => {
+    const presetName = page.getByLabel(/Сохранить структуру в/);
+    await presetName.fill("JSON для проверки отмены");
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "↓ Скачать JSON" }).click();
+    const download = await downloadPromise;
+    const downloadPath = await download.path();
+    if (!downloadPath) throw new Error("JSON-файл не был сохранён Playwright.");
+    const jsonBuffer = await readFile(downloadPath);
+
+    const firstBigBlind = page.getByRole("spinbutton", {
+      name: "Большой блайнд, Уровень 1",
+      exact: true,
+    });
+    await firstBigBlind.fill("777");
+    await firstBigBlind.blur();
+    await expect(firstBigBlind).toHaveValue("777");
+
+    await page.getByTestId("tournament-structure-json-input").setInputFiles({
+      name: download.suggestedFilename(),
+      mimeType: "application/json",
+      buffer: jsonBuffer,
+    });
+
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Оставить текущую" })
+      .click();
+    await expect(firstBigBlind).toHaveValue("777");
+    await expect(
+      page.getByTestId("tournament-structure-json-status"),
+    ).toContainText("Импорт отменён");
+  });
+
+  test("подтверждает пересоздание сетки, если ручные значения будут заменены", async ({
+    page,
+  }) => {
     await openTournamentStructureEditor(page);
     await page
       .getByRole("checkbox", {

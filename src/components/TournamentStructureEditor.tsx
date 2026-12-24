@@ -75,6 +75,8 @@ export default function TournamentStructureEditor({
   const [pendingGeneratedGrid, setPendingGeneratedGrid] = useState<
     TournamentRow[] | null
   >(null);
+  const [pendingImportedStructure, setPendingImportedStructure] =
+    useState<ReturnType<typeof parseTournamentStructureJson> | null>(null);
   const [structureFileMessage, setStructureFileMessage] = useState<{
     kind: "info" | "success" | "error";
     text: string;
@@ -417,6 +419,36 @@ export default function TournamentStructureEditor({
     }
   };
 
+  const hasUnsavedEditorChanges =
+    JSON.stringify(draftGrid) !== JSON.stringify(rows) ||
+    JSON.stringify(draftConfig) !== JSON.stringify(config) ||
+    draftCustomBlindValues !== customBlindValues ||
+    JSON.stringify(draftGenerationRule) !== JSON.stringify(generationRule) ||
+    JSON.stringify(draftStructureSpec) !== JSON.stringify(structureSpec);
+
+  const applyImportedStructure = (
+    imported: ReturnType<typeof parseTournamentStructureJson>,
+  ) => {
+    setDraftConfig(imported.config);
+    setDraftCustomBlindValues(imported.customBlindValues);
+    setDraftGenerationRule({ ...imported.generationRule });
+    setDraftStructureSpec(cloneStructureSpec(imported.structureSpec));
+    setDraftGrid(imported.grid.map((row) => ({ ...row })));
+    setPresetName(imported.name);
+    setSavedPresetName("");
+    setActiveMobileMenuIndex(null);
+    setStructureFileMessage({
+      kind: "success",
+      text: `Загружено: ${imported.grid.filter((row) => !row.isBreak).length} уровней и ${imported.grid.filter((row) => row.isBreak).length} перерывов. Проверь сетку и нажми «Сохранить сетку для турнира».`,
+    });
+  };
+
+  const confirmImportedStructure = () => {
+    if (!pendingImportedStructure) return;
+    applyImportedStructure(pendingImportedStructure);
+    setPendingImportedStructure(null);
+  };
+
   const importStructureJson = async (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
@@ -434,18 +466,15 @@ export default function TournamentStructureEditor({
 
       const imported = parseTournamentStructureJson(await file.text());
 
-      setDraftConfig(imported.config);
-      setDraftCustomBlindValues(imported.customBlindValues);
-      setDraftGenerationRule({ ...imported.generationRule });
-      setDraftStructureSpec(cloneStructureSpec(imported.structureSpec));
-      setDraftGrid(imported.grid.map((row) => ({ ...row })));
-      setPresetName(imported.name);
-      setSavedPresetName("");
-      setActiveMobileMenuIndex(null);
-      setStructureFileMessage({
-        kind: "success",
-        text: `Загружено: ${imported.grid.filter((row) => !row.isBreak).length} уровней и ${imported.grid.filter((row) => row.isBreak).length} перерывов. Проверь сетку и нажми «Сохранить сетку для турнира».`,
-      });
+      if (hasUnsavedEditorChanges) {
+        setPendingImportedStructure(imported);
+        setStructureFileMessage({
+          kind: "info",
+          text: "Файл проверен. Подтвердите замену текущих несохранённых изменений.",
+        });
+      } else {
+        applyImportedStructure(imported);
+      }
     } catch (error) {
       setStructureFileMessage({
         kind: "error",
@@ -1014,6 +1043,24 @@ export default function TournamentStructureEditor({
       >
         Сохранить сетку для турнира
       </button>
+      {pendingImportedStructure && (
+        <AppDialog
+          dialogRole="alertdialog"
+          title="Заменить несохранённую структуру?"
+          description="Импортированный JSON заменит текущие изменения в редакторе блайндов. Несохранённая сетка и параметры будут потеряны."
+          confirmLabel="Заменить структуру"
+          cancelLabel="Оставить текущую"
+          danger
+          onConfirm={confirmImportedStructure}
+          onCancel={() => {
+            setPendingImportedStructure(null);
+            setStructureFileMessage({
+              kind: "info",
+              text: "Импорт отменён. Текущие изменения остались в редакторе.",
+            });
+          }}
+        />
+      )}
       {pendingGeneratedGrid && (
         <AppDialog
           dialogRole="alertdialog"

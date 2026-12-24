@@ -154,6 +154,10 @@ export default function NewTournamentPage() {
     useState<SavedPlayerList | null>(null);
   const [savedPlayerListToDelete, setSavedPlayerListToDelete] =
     useState<SavedPlayerList | null>(null);
+  const [savedPlayerListToUpdate, setSavedPlayerListToUpdate] =
+    useState<SavedPlayerList | null>(null);
+  const [savedPlayerListToReplaceByName, setSavedPlayerListToReplaceByName] =
+    useState<SavedPlayerList | null>(null);
   const [savedPlayerListToLoad, setSavedPlayerListToLoad] =
     useState<SavedPlayerList | null>(null);
   const [draftParticipantToRemove, setDraftParticipantToRemove] = useState<{
@@ -388,15 +392,13 @@ export default function NewTournamentPage() {
         list.name.toLocaleLowerCase("ru") === name.toLocaleLowerCase("ru"),
     );
     if (existing) {
-      setSavedPlayerLists((current) =>
-        current.map((list) =>
-          list.id === existing.id
-            ? { ...list, name, players: entries, updatedAt: Date.now() }
-            : list,
-        ),
-      );
-      setActiveSavedListId(existing.id);
-      setPlayerListFeedback(`Список «${name}» обновлён.`);
+      setSavedPlayerListToReplaceByName({
+        ...existing,
+        name,
+        players: entries,
+        updatedAt: Date.now(),
+      });
+      return;
     } else {
       const id = createSavedPlayerId("player-list");
       setSavedPlayerLists((current) => [
@@ -950,7 +952,30 @@ export default function NewTournamentPage() {
                         !canPersistSavedPlayerLists ||
                         players.every((player) => !player.name.trim())
                       }
-                      onClick={updateActivePlayerList}
+                      onClick={() => {
+                        const activeList = savedPlayerLists.find(
+                          (list) => list.id === activeSavedListId,
+                        );
+                        if (!activeList) return;
+                        const currentNames = players.map((player) =>
+                          player.name.trim(),
+                        );
+                        const savedNames = activeList.players.map((player) =>
+                          player.name.trim(),
+                        );
+                        const hasDifferentRoster =
+                          currentNames.length !== savedNames.length ||
+                          currentNames.some(
+                            (name, index) => name !== savedNames[index],
+                          );
+                        if (hasDifferentRoster) {
+                          setSavedPlayerListToUpdate(activeList);
+                        } else {
+                          setPlayerListFeedback(
+                            `Список «${activeList.name}» уже соответствует текущему составу.`,
+                          );
+                        }
+                      }}
                       className="min-h-10 w-full rounded-lg border border-[var(--ru-color-accent)]/40 bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs font-bold text-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] disabled:cursor-not-allowed sm:w-auto disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
                     >
                       Обновить список
@@ -2159,6 +2184,43 @@ export default function NewTournamentPage() {
           danger
           onCancel={() => setDraftParticipantToRemove(null)}
           onConfirm={confirmDraftParticipantRemoval}
+        />
+      )}
+      {savedPlayerListToUpdate && (
+        <AppDialog
+          dialogRole="alertdialog"
+          title={`Заменить сохранённый список «${savedPlayerListToUpdate.name}»?`}
+          description={`Сохранённый состав из ${savedPlayerListToUpdate.players.length} игроков будет заменён текущими ${players.length} игроками. Прежняя версия списка будет потеряна.`}
+          confirmLabel="Обновить список"
+          danger
+          onCancel={() => setSavedPlayerListToUpdate(null)}
+          onConfirm={() => {
+            updateActivePlayerList();
+            setSavedPlayerListToUpdate(null);
+          }}
+        />
+      )}
+      {savedPlayerListToReplaceByName && (
+        <AppDialog
+          dialogRole="alertdialog"
+          title={`Перезаписать сохранённый список «${savedPlayerListToReplaceByName.name}»?`}
+          description={`Список с таким названием уже существует. Его прежний состав из ${savedPlayerLists.find((list) => list.id === savedPlayerListToReplaceByName.id)?.players.length ?? 0} игроков будет заменён текущими ${savedPlayerListToReplaceByName.players.length} игроками.`}
+          confirmLabel="Перезаписать список"
+          danger
+          onCancel={() => setSavedPlayerListToReplaceByName(null)}
+          onConfirm={() => {
+            const replacement = savedPlayerListToReplaceByName;
+            setSavedPlayerLists((current) =>
+              current.map((list) =>
+                list.id === replacement.id ? replacement : list,
+              ),
+            );
+            setActiveSavedListId(replacement.id);
+            setPlayerListFeedback(`Список «${replacement.name}» обновлён.`);
+            setIsSavingPlayerList(false);
+            setNewPlayerListName("");
+            setSavedPlayerListToReplaceByName(null);
+          }}
         />
       )}
       {savedPlayerListToLoad && (

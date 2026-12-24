@@ -1271,7 +1271,9 @@ test.describe("Экран запущенного турнира", () => {
     await expect(borisRow).toContainText("Выбыл · 3 место");
     await borisRow.getByRole("button", { name: "Вернуть" }).click();
     const reinstateDialog = page.getByRole("alertdialog");
-    await expect(reinstateDialog).toContainText("Места уже выбывших участников будут пересчитаны.");
+    await expect(reinstateDialog).toContainText(
+      "Места уже выбывших участников будут пересчитаны.",
+    );
     await reinstateDialog.getByRole("button", { name: "Отмена" }).click();
     await expect(borisRow).toContainText("Выбыл · 3 место");
     await borisRow.getByRole("button", { name: "Вернуть" }).click();
@@ -1368,7 +1370,7 @@ test.describe("Экран запущенного турнира", () => {
       .click();
     const finalEliminationDialog = page.getByRole("alertdialog");
     await expect(finalEliminationDialog).toContainText(
-      "Турнир завершится автоматически",
+      "Если это последнее выбытие из двух оставшихся игроков, турнир завершится автоматически.",
     );
     await finalEliminationDialog
       .getByRole("button", { name: "Подтвердить выбытие" })
@@ -1423,7 +1425,7 @@ test.describe("Экран запущенного турнира", () => {
     await annaRow.getByRole("button", { name: "Выбыл", exact: true }).click();
     const finalEliminationDialog = page.getByRole("alertdialog");
     await expect(finalEliminationDialog).toContainText(
-      "Турнир завершится автоматически",
+      "Если это последнее выбытие из двух оставшихся игроков, турнир завершится автоматически.",
     );
     await finalEliminationDialog
       .getByRole("button", { name: "Подтвердить выбытие" })
