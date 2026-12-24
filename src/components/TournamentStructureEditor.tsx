@@ -75,9 +75,8 @@ export default function TournamentStructureEditor({
   const [pendingGeneratedGrid, setPendingGeneratedGrid] = useState<
     TournamentRow[] | null
   >(null);
-  const [pendingImportedStructure, setPendingImportedStructure] = useState<
-    ReturnType<typeof parseTournamentStructureJson> | null
-  >(null);
+  const [pendingImportedStructure, setPendingImportedStructure] =
+    useState<ReturnType<typeof parseTournamentStructureJson> | null>(null);
   const [structureFileMessage, setStructureFileMessage] = useState<{
     kind: "info" | "success" | "error";
     text: string;
