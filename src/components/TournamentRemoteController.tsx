@@ -180,12 +180,13 @@ export default function TournamentRemoteController({
       const value: unknown = JSON.parse(raw);
       if (typeof value !== "object" || value === null) return;
       const candidate = value as Record<string, unknown>;
-      const createdAt =
+      const hasCreationTime =
         typeof candidate.createdAt === "number" &&
         Number.isSafeInteger(candidate.createdAt) &&
-        candidate.createdAt > 0
-          ? candidate.createdAt
-          : Date.now();
+        candidate.createdAt > 0;
+      const createdAt = hasCreationTime
+        ? candidate.createdAt
+        : Date.now() - TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS - 1;
       const parsed = tournamentTvRemoteCommandEnvelopeSchema.safeParse({
         commandId: candidate.commandId,
         createdAt,
