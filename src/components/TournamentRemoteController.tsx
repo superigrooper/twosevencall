@@ -955,156 +955,156 @@ export default function TournamentRemoteController({
       label: string,
       existingPending?: PendingRemoteCommandRequest,
     ): Promise<boolean> => {
-    const canSubmitNewCommand =
-      status === "active" &&
-      managerOnline &&
-      !isSending &&
-      pendingCommandRequest === null &&
-      commandNotice?.status !== "pending" &&
-      commandNotice?.status !== "queued";
-    if (
-      (!existingPending && !canSubmitNewCommand) ||
-      (existingPending && (status !== "active" || !managerOnline || isSending))
-    ) {
-      return false;
-    }
+      const canSubmitNewCommand =
+        status === "active" &&
+        managerOnline &&
+        !isSending &&
+        pendingCommandRequest === null &&
+        commandNotice?.status !== "pending" &&
+        commandNotice?.status !== "queued";
+      if (
+        (!existingPending && !canSubmitNewCommand) ||
+        (existingPending && (status !== "active" || !managerOnline || isSending))
+      ) {
+        return false;
+      }
 
-    const pending: PendingRemoteCommandRequest = existingPending
-      ? { ...existingPending, deliveryState: "sending" }
-      : {
-          commandId: createCommandId(),
-          command,
-          label,
-          createdAt: Date.now(),
-          deliveryState: "sending",
-        };
-    persistPendingCommandRequest(pending);
-    setIsSending(true);
-    setCommandNotice({
-      label,
-      commandId: pending.commandId,
-      status: "pending",
-      message: "Передаём команду компьютеру организатора.",
-    });
+      const pending: PendingRemoteCommandRequest = existingPending
+        ? { ...existingPending, deliveryState: "sending" }
+        : {
+            commandId: createCommandId(),
+            command,
+            label,
+            createdAt: Date.now(),
+            deliveryState: "sending",
+          };
+      persistPendingCommandRequest(pending);
+      setIsSending(true);
+      setCommandNotice({
+        label,
+        commandId: pending.commandId,
+        status: "pending",
+        message: "Передаём команду компьютеру организатора.",
+      });
 
-    try {
-      const response = await fetch(
-        `/api/tournament-tv/streams/${streamId}/remote/commands`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+      try {
+        const response = await fetch(
+          `/api/tournament-tv/streams/${streamId}/remote/commands`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              commandId: pending.commandId,
+              command: pending.command,
+            }),
+            cache: "no-store",
+            credentials: "same-origin",
+          },
+        );
+        const body = await parseResponse(response);
+
+        if (response.status === 423) {
+          setStatus("busy");
+          setMessage("Срок управления истёк. Подключите пульт повторно.");
+          clearPendingCommandRequest();
+          setCommandNotice({
+            label,
+            status: "error",
+            message: "Сессия управления потеряна.",
+          });
+          return false;
+        }
+        if (response.status === 401) {
+          setStatus("invalid");
+          setMessage("Сессия пульта завершилась. Откройте QR-код заново.");
+          clearPendingCommandRequest();
+          setCommandNotice({
+            label,
+            status: "error",
+            message: "Нет доступа к пульту.",
+          });
+          return false;
+        }
+        if (response.status === 410) {
+          setStatus("unavailable");
+          setMessage("ТВ-трансляция остановлена.");
+          clearPendingCommandRequest();
+          setCommandNotice({
+            label,
+            status: "error",
+            message: "Трансляция больше недоступна.",
+          });
+          return false;
+        }
+        if (!response.ok && response.status < 500 && response.status !== 429) {
+          clearPendingCommandRequest();
+          setCommandNotice({
+            label,
+            status: "error",
+            message: getResponseMessage(body, "Команду не удалось отправить."),
+          });
+          return false;
+        }
+        if (!response.ok) {
+          setCommandNotice({
+            label,
             commandId: pending.commandId,
-            command: pending.command,
-          }),
-          cache: "no-store",
-          credentials: "same-origin",
-        },
-      );
-      const body = await parseResponse(response);
+            status: "pending",
+            message:
+              "Ответ сервера не получен однозначно. Проверяем результат этой же команды.",
+          });
+          return false;
+        }
 
-      if (response.status === 423) {
-        setStatus("busy");
-        setMessage("Срок управления истёк. Подключите пульт повторно.");
-        clearPendingCommandRequest();
-        setCommandNotice({
-          label,
-          status: "error",
-          message: "Сессия управления потеряна.",
-        });
-        return false;
-      }
-      if (response.status === 401) {
-        setStatus("invalid");
-        setMessage("Сессия пульта завершилась. Откройте QR-код заново.");
-        clearPendingCommandRequest();
-        setCommandNotice({
-          label,
-          status: "error",
-          message: "Нет доступа к пульту.",
-        });
-        return false;
-      }
-      if (response.status === 410) {
-        setStatus("unavailable");
-        setMessage("ТВ-трансляция остановлена.");
-        clearPendingCommandRequest();
-        setCommandNotice({
-          label,
-          status: "error",
-          message: "Трансляция больше недоступна.",
-        });
-        return false;
-      }
-      if (!response.ok && response.status < 500 && response.status !== 429) {
-        clearPendingCommandRequest();
-        setCommandNotice({
-          label,
-          status: "error",
-          message: getResponseMessage(body, "Команду не удалось отправить."),
-        });
-        return false;
-      }
-      if (!response.ok) {
+        const submittedCommand =
+          typeof body.command === "object" && body.command !== null
+            ? (body.command as Record<string, unknown>)
+            : null;
+        if (
+          submittedCommand?.status === "applied" ||
+          submittedCommand?.status === "rejected"
+        ) {
+          const applied = submittedCommand.status === "applied";
+          const resultMessage =
+            typeof submittedCommand.message === "string"
+              ? submittedCommand.message
+              : applied
+                ? "Изменение принято."
+                : "Компьютер отклонил изменение.";
+          setCommandNotice({
+            label,
+            status: applied ? "applied" : "rejected",
+            message: resultMessage,
+          });
+          clearPendingCommandRequest();
+          return applied;
+        }
+
+        const acceptedPending = {
+          ...pending,
+          deliveryState: "accepted" as const,
+        };
+        persistPendingCommandRequest(acceptedPending);
         setCommandNotice({
           label,
           commandId: pending.commandId,
           status: "pending",
           message:
-            "Ответ сервера не получен однозначно. Проверяем результат этой же команды.",
+            "Сервер принял команду. Ожидаем подтверждения компьютера организатора.",
         });
         return false;
-      }
-
-      const submittedCommand =
-        typeof body.command === "object" && body.command !== null
-          ? (body.command as Record<string, unknown>)
-          : null;
-      if (
-        submittedCommand?.status === "applied" ||
-        submittedCommand?.status === "rejected"
-      ) {
-        const applied = submittedCommand.status === "applied";
-        const resultMessage =
-          typeof submittedCommand.message === "string"
-            ? submittedCommand.message
-            : applied
-              ? "Изменение принято."
-              : "Компьютер отклонил изменение.";
+      } catch {
         setCommandNotice({
           label,
-          status: applied ? "applied" : "rejected",
-          message: resultMessage,
+          commandId: pending.commandId,
+          status: "pending",
+          message:
+            "Ответ потерян. Проверяем результат и при необходимости повторим ту же команду безопасно.",
         });
-        clearPendingCommandRequest();
-        return applied;
+        return false;
+      } finally {
+        if (mountedRef.current) setIsSending(false);
       }
-
-      const acceptedPending = {
-        ...pending,
-        deliveryState: "accepted" as const,
-      };
-      persistPendingCommandRequest(acceptedPending);
-      setCommandNotice({
-        label,
-        commandId: pending.commandId,
-        status: "pending",
-        message:
-          "Сервер принял команду. Ожидаем подтверждения компьютера организатора.",
-      });
-      return false;
-    } catch {
-      setCommandNotice({
-        label,
-        commandId: pending.commandId,
-        status: "pending",
-        message:
-          "Ответ потерян. Проверяем результат и при необходимости повторим ту же команду безопасно.",
-      });
-      return false;
-    } finally {
-      if (mountedRef.current) setIsSending(false);
-    }
     },
     [
       status,
