@@ -78,6 +78,44 @@ test.describe("Сохранённые списки игроков", () => {
     await expect(page.getByLabel("Имя игрока 1")).toHaveCount(0);
   });
 
+
+  test("подтверждает перезапись сохранённого состава и сохраняет старую версию при отмене", async ({ page }) => {
+    await page.goto("/tournaments/new");
+    await addPlayer(page, "Анна");
+    await addPlayer(page, "Борис");
+
+    await page
+      .getByRole("button", { name: "Сохранить список игроков" })
+      .click();
+    await page.getByLabel("Название списка игроков").fill("Пятничная игра");
+    await page
+      .getByRole("button", { name: "Сохранить список", exact: true })
+      .click();
+
+    await page.getByLabel("Имя игрока 2").fill("Вера");
+    const updateButton = page.getByRole("button", {
+      name: "Обновить список",
+      exact: true,
+    });
+    await updateButton.click();
+
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("Прежняя версия списка будет потеряна.");
+    await dialog.getByRole("button", { name: "Отмена" }).click();
+    await expect(page.getByTestId("saved-player-list-card")).toContainText(
+      "Анна · Борис",
+    );
+
+    await updateButton.click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Обновить список" })
+      .click();
+    await expect(page.getByTestId("saved-player-list-card")).toContainText(
+      "Анна · Вера",
+    );
+  });
+
   test("контраст действий в тёмной теме", async ({ page }) => {
     await page.goto("/tournaments/new");
     await page.getByRole("button", { name: "Темно: темная тема" }).click();
