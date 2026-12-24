@@ -321,34 +321,18 @@ integrationDescribe("Tournament TV Redis integration", () => {
 
     const rateLimit = { bucketHash, limit: 2 };
     await expect(
-      repository.heartbeatRemoteControl(
-        streamId,
-        wrongSessionHash,
-        rateLimit,
-      ),
+      repository.heartbeatRemoteControl(streamId, wrongSessionHash, rateLimit),
     ).resolves.toBe("lease-lost");
     await expect(
-      repository.heartbeatRemoteControl(
-        streamId,
-        remoteSessionHash,
-        rateLimit,
-      ),
+      repository.heartbeatRemoteControl(streamId, remoteSessionHash, rateLimit),
     ).resolves.toBe("refreshed");
     await expect(
-      repository.heartbeatRemoteControl(
-        streamId,
-        remoteSessionHash,
-        rateLimit,
-      ),
+      repository.heartbeatRemoteControl(streamId, remoteSessionHash, rateLimit),
     ).resolves.toBe("refreshed");
 
     await redis.sendCommand(["EXPIRE", remoteLeaseKey, "5"]);
     await expect(
-      repository.heartbeatRemoteControl(
-        streamId,
-        remoteSessionHash,
-        rateLimit,
-      ),
+      repository.heartbeatRemoteControl(streamId, remoteSessionHash, rateLimit),
     ).resolves.toBe("rate-limited");
 
     const rateTtl = Number(await redis.sendCommand(["TTL", rateLimitKey]));

@@ -466,18 +466,16 @@ describe("UpstashTournamentTvRepository", () => {
 
     const script = String(calls[0][1]);
     expect(calls[0][2]).toBe(3);
-    expect(calls[0][5]).toBe(
-      `twosevencall:tv:v1:rate:${heartbeatBucketHash}`,
-    );
+    expect(calls[0][5]).toBe(`twosevencall:tv:v1:rate:${heartbeatBucketHash}`);
     expect(calls[0][8]).toBe(30);
     expect(calls[0][9]).toBe(TOURNAMENT_TV_RATE_LIMIT_WINDOW_SECONDS);
     const rateIncrementIndex = script.indexOf('redis.call("INCR", KEYS[3])');
     expect(script.indexOf('stream.status ~= "active"')).toBeLessThan(
       rateIncrementIndex,
     );
-    expect(script.indexOf('redis.call("GET", KEYS[2]) ~= ARGV[1]')).toBeLessThan(
-      rateIncrementIndex,
-    );
+    expect(
+      script.indexOf('redis.call("GET", KEYS[2]) ~= ARGV[1]'),
+    ).toBeLessThan(rateIncrementIndex);
     expect(rateIncrementIndex).toBeLessThan(
       script.indexOf('redis.call("EXPIRE", KEYS[2], ARGV[2])'),
     );
