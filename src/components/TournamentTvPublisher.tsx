@@ -4,7 +4,10 @@ import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
-import { tournamentTvRemoteCommandEnvelopeSchema } from "@/lib/tournamentTvRemote";
+import {
+  getTournamentTvRemoteCommandStaleMessage,
+  tournamentTvRemoteCommandEnvelopeSchema,
+} from "@/lib/tournamentTvRemote";
 import { projectTournamentTvSnapshot } from "@/lib/tournamentTvSnapshot";
 import { useTournamentStore } from "@/store/useTournamentStore";
 import type { TournamentSession } from "@/types/tournament";
@@ -449,14 +452,22 @@ export default function TournamentTvPublisher({
         if (!parsed.success) continue;
 
         remoteCommandAckPendingRef.current = true;
-        const application = useTournamentStore
-          .getState()
-          .applyRemoteCommand(
-            session.id,
-            parsed.data.commandId,
-            parsed.data.command,
-            Date.now(),
-          );
+        const processedAt = Date.now();
+        const staleMessage = getTournamentTvRemoteCommandStaleMessage(
+          parsed.data.command,
+          parsed.data.createdAt,
+          processedAt,
+        );
+        const application = staleMessage
+          ? { status: "rejected" as const, message: staleMessage }
+          : useTournamentStore
+              .getState()
+              .applyRemoteCommand(
+                session.id,
+                parsed.data.commandId,
+                parsed.data.command,
+                processedAt,
+              );
 
         let acknowledgement: Response;
         try {
