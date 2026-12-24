@@ -544,6 +544,7 @@ Owner и viewer cookies имеют
   Неверные credentials не расходуют квоту; авторизованные повторы и неизвестные
   ID учитываются после проверки прав. При превышении возвращается `429` с
   `Retry-After: 60`, без дополнительного Redis round-trip.
+- Remote heartbeat ограничен 30 запросами за 60 секунд на активную remote-сессию; Lua проверяет статус трансляции и lease до счётчика, а при превышении возвращает `429` с `Retry-After: 60` без продления lease.
 - Повторная публикация не может изменить настройки доступа или роль клиента.
 - Отзыв трансляции немедленно прекращает выдачу снимка; повторное открытие
   старого QR не возвращает доступ.
@@ -726,7 +727,7 @@ remote token. Он отличается от owner token, viewer token и publis
 | Метод и маршрут | Назначение | Доступ |
 |---|---|---|
 | POST /api/tournament-tv/streams/:id/remote/claim | Обмен remote token на cookie и lease | Remote token |
-| POST /api/tournament-tv/streams/:id/remote/heartbeat | Продление remote lease | Remote cookie |
+| POST /api/tournament-tv/streams/:id/remote/heartbeat | Продление remote lease | Remote cookie + 30 запросов/60 секунд на remote-сессию |
 | POST /api/tournament-tv/streams/:id/remote/release | Досрочно освободить remote lease | Remote cookie |
 | POST /api/tournament-tv/streams/:id/remote/commands | Отправка команды | Remote cookie |
 | GET /api/tournament-tv/streams/:id/remote/commands/:commandId | Проверка результата | Remote cookie + 120 чтений/60 секунд на remote-сессию |

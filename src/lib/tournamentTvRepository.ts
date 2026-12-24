@@ -114,6 +114,7 @@ export type ClaimTournamentTvRemoteResult =
 
 export type TournamentTvRemoteLeaseResult =
   | "refreshed"
+  | "rate-limited"
   | "lease-lost"
   | "expired"
   | "revoked";
@@ -182,6 +183,11 @@ export interface TournamentTvRemoteCommandReadRateLimit {
   limit: number;
 }
 
+export interface TournamentTvRemoteHeartbeatRateLimit {
+  bucketHash: string;
+  limit: number;
+}
+
 export interface TournamentTvRemoteCommandAckRateLimit {
   bucketHash: string;
   limit: number;
@@ -245,6 +251,7 @@ export interface TournamentTvRepository {
   heartbeatRemoteControl(
     streamId: string,
     remoteSessionTokenHash: string,
+    rateLimit?: TournamentTvRemoteHeartbeatRateLimit,
   ): Promise<TournamentTvRemoteLeaseResult>;
 
   releaseRemoteControl(

@@ -6,15 +6,18 @@ import {
   invalidStreamIdResponse,
   isValidTournamentTvStreamId,
   logTournamentTvRouteError,
+  rateLimitExceededResponse,
   readTournamentTvCookie,
   remoteControlBusyResponse,
   requestHasSameOrigin,
   setTournamentTvCookie,
+  TOURNAMENT_TV_REMOTE_HEARTBEAT_RATE_LIMIT,
   tournamentTvError,
   tournamentTvJson,
   unauthorizedResponse,
   unavailableStreamResponse,
 } from "@/lib/tournamentTvHttp";
+import { createTournamentTvRateLimitBucketHash } from "@/lib/tournamentTvSecurity";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,8 +43,16 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const result = await repository.heartbeatRemoteControl(
       id,
       remoteSessionTokenHash,
+      {
+        bucketHash: createTournamentTvRateLimitBucketHash(
+          "remote-heartbeat",
+          `${id}:${remoteSessionTokenHash}`,
+        ),
+        limit: TOURNAMENT_TV_REMOTE_HEARTBEAT_RATE_LIMIT,
+      },
     );
 
+    if (result === "rate-limited") return rateLimitExceededResponse();
     if (result === "lease-lost") return remoteControlBusyResponse();
     if (result === "expired" || result === "revoked") {
       return unavailableStreamResponse();

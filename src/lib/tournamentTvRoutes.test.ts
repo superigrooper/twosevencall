@@ -27,6 +27,7 @@ import {
   TOURNAMENT_TV_REMOTE_COMMAND_QUEUE_READ_RATE_LIMIT,
   TOURNAMENT_TV_REMOTE_COMMAND_RATE_LIMIT,
   TOURNAMENT_TV_REMOTE_COMMAND_STATUS_READ_RATE_LIMIT,
+  TOURNAMENT_TV_REMOTE_HEARTBEAT_RATE_LIMIT,
   TOURNAMENT_TV_SNAPSHOT_PUBLISH_RATE_LIMIT,
   TOURNAMENT_TV_VIEWER_READ_RATE_LIMIT,
 } from "@/lib/tournamentTvHttp";
@@ -650,8 +651,28 @@ describe("Tournament TV HTTP routes", () => {
     expect(repository.heartbeatRemoteControl).toHaveBeenCalledWith(
       STREAM_ID,
       hashTournamentTvCapabilityToken(REMOTE_SESSION_TOKEN),
+      {
+        bucketHash: createTournamentTvRateLimitBucketHash(
+          "remote-heartbeat",
+          `${STREAM_ID}:${hashTournamentTvCapabilityToken(REMOTE_SESSION_TOKEN)}`,
+        ),
+        limit: TOURNAMENT_TV_REMOTE_HEARTBEAT_RATE_LIMIT,
+      },
     );
     expect(response.cookies.get(`tv_remote_${STREAM_ID}`)?.httpOnly).toBe(true);
+
+    repository.heartbeatRemoteControl.mockResolvedValueOnce("rate-limited");
+    const limitedResponse = await remoteControlHeartbeat(
+      makeRequest(
+        "POST",
+        `${STREAM_PATH}/${STREAM_ID}/remote/heartbeat`,
+        undefined,
+        remoteHeaders(),
+      ),
+      context,
+    );
+    expect(limitedResponse.status).toBe(429);
+    expect(limitedResponse.headers.get("retry-after")).toBe("60");
   });
 
   it("logs sanitized storage diagnostics when viewer claim fails", async () => {
