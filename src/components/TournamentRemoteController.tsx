@@ -136,7 +136,8 @@ export default function TournamentRemoteController({
 }: {
   streamId: string;
 }) {
-  const pendingCommandStorageKey = `twosevencall:tv-remote-command:v1:${streamId}`;
+  const pendingCommandStorageKey = `twosevencall:tv-remote-command:v2:${streamId}`;
+  const legacyPendingCommandStorageKey = `twosevencall:tv-remote-command:v1:${streamId}`;
   const [status, setStatus] = useState<RemoteStatus>("connecting");
   const [pendingCommandRequest, setPendingCommandRequest] =
     useState<PendingRemoteCommandRequest | null>(null);
@@ -175,7 +176,9 @@ export default function TournamentRemoteController({
 
   useEffect(() => {
     try {
-      const raw = window.sessionStorage.getItem(pendingCommandStorageKey);
+      const raw =
+        window.localStorage.getItem(pendingCommandStorageKey) ??
+        window.sessionStorage.getItem(legacyPendingCommandStorageKey);
       if (!raw) return;
       const value: unknown = JSON.parse(raw);
       if (typeof value !== "object" || value === null) return;
@@ -192,7 +195,8 @@ export default function TournamentRemoteController({
         command: candidate.command,
       });
       if (!parsed.success || typeof candidate.label !== "string") {
-        window.sessionStorage.removeItem(pendingCommandStorageKey);
+        window.localStorage.removeItem(pendingCommandStorageKey);
+        window.sessionStorage.removeItem(legacyPendingCommandStorageKey);
         return;
       }
       const deliveryState =
@@ -208,6 +212,11 @@ export default function TournamentRemoteController({
         deliveryState,
       };
       setPendingCommandRequest(restored);
+      window.localStorage.setItem(
+        pendingCommandStorageKey,
+        JSON.stringify(restored),
+      );
+      window.sessionStorage.removeItem(legacyPendingCommandStorageKey);
       setCommandNotice({
         ...restored,
         status: deliveryState === "local" ? "queued" : "pending",
@@ -228,10 +237,11 @@ export default function TournamentRemoteController({
   ) => {
     setPendingCommandRequest(pending);
     try {
-      window.sessionStorage.setItem(
+      window.localStorage.setItem(
         pendingCommandStorageKey,
         JSON.stringify(pending),
       );
+      window.sessionStorage.removeItem(legacyPendingCommandStorageKey);
     } catch {
       // Keep the command in memory; the server-side ID is still reused for this page session.
     }
@@ -240,7 +250,8 @@ export default function TournamentRemoteController({
   const clearPendingCommandRequest = useCallback(() => {
     setPendingCommandRequest(null);
     try {
-      window.sessionStorage.removeItem(pendingCommandStorageKey);
+      window.localStorage.removeItem(pendingCommandStorageKey);
+      window.sessionStorage.removeItem(legacyPendingCommandStorageKey);
     } catch {
       // Clearing browser storage must not block command reconciliation.
     }
