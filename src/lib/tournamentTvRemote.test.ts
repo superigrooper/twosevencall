@@ -99,7 +99,7 @@ describe("tournament remote command contracts", () => {
         commandId,
         command: { type: "timer.pause" },
       }).success,
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("requires a command ID and timestamp in the persisted envelope", () => {
