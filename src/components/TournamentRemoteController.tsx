@@ -728,7 +728,8 @@ export default function TournamentRemoteController({
       nextMessage: string,
     ) => {
       setCommandNotice((current) =>
-        current?.commandId === pending.commandId && current.status === "pending"
+        current?.commandId === pending.commandId &&
+        (current.status === "pending" || current.status === "queued")
           ? { ...current, status: nextStatus, message: nextMessage }
           : current,
       );
@@ -766,6 +767,8 @@ export default function TournamentRemoteController({
 
     const retrySameCommand = async () => {
       if (Date.now() < retryAfter) return;
+      const sendingPending = { ...pending, deliveryState: "sending" as const };
+      persistPendingCommandRequest(sendingPending);
       try {
         const response = await fetch(
           `/api/tournament-tv/streams/${streamId}/remote/commands`,
@@ -802,7 +805,16 @@ export default function TournamentRemoteController({
         }
         retryDelayMs = 1_000;
         retryAfter = 0;
-        handleFinalResponse(body);
+        if (handleFinalResponse(body)) return;
+        const acceptedPending = {
+          ...pending,
+          deliveryState: "accepted" as const,
+        };
+        persistPendingCommandRequest(acceptedPending);
+        updatePendingNotice(
+          "pending",
+          "Сервер принял команду. Ожидаем подтверждения компьютера организатора.",
+        );
       } catch {
         retryAfter = Date.now() + retryDelayMs;
         retryDelayMs = Math.min(retryDelayMs * 2, 10_000);
@@ -810,7 +822,7 @@ export default function TournamentRemoteController({
     };
 
     const pollCommandStatus = async () => {
-      if (disposed || inFlight) return;
+      if (disposed || inFlight || pending.deliveryState === "local") return;
       inFlight = true;
 
       try {
@@ -849,7 +861,19 @@ export default function TournamentRemoteController({
           typeof body.command === "object" && body.command !== null
             ? (body.command as Record<string, unknown>)
             : null;
-        if (remoteCommand?.status === "pending") return;
+        if (remoteCommand?.status === "pending") {
+          if (pending.deliveryState !== "accepted") {
+            persistPendingCommandRequest({
+              ...pending,
+              deliveryState: "accepted",
+            });
+          }
+          updatePendingNotice(
+            "pending",
+            "Сервер принял команду. Ожидаем подтверждения компьютера организатора.",
+          );
+          return;
+        }
         handleFinalResponse(body);
       } catch {
         // Keep the command pending and retry after the next interval.
