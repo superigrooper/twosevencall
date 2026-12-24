@@ -879,3 +879,111 @@ test("восстанавливает ожидающую команду посл�
   await expect(commandStatus).toContainText("Изменение принято.");
   expect(commandPostCount).toBe(1);
 });
+
+test("does not re-enqueue an expired state-dependent command after reconnect", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const commandId = "a".repeat(48);
+  const localStorageKey = `twosevencall:tv-remote-command:v2:${streamId}`;
+  const createdAt = Date.now() - 31_000;
+  let commandPostCount = 0;
+
+  await page.addInitScript(
+    ({ key, pending }) => {
+      window.localStorage.setItem(key, JSON.stringify(pending));
+    },
+    {
+      key: localStorageKey,
+      pending: {
+        commandId,
+        command: { type: "participant.rebuy", participantId: "player-1" },
+        label: "Ребай: Анна",
+        createdAt,
+        deliveryState: "sending",
+      },
+    },
+  );
+
+  await page.route("**/api/tournament-tv/streams/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const basePath = `/api/tournament-tv/streams/${streamId}`;
+
+    if (
+      request.method() === "POST" &&
+      (url.pathname === `${basePath}/remote/claim` ||
+        url.pathname === `${basePath}/claim` ||
+        url.pathname === `${basePath}/remote/heartbeat`)
+    ) {
+      await route.fulfill({ json: { status: "claimed" } });
+      return;
+    }
+
+    if (request.method() === "GET" && url.pathname === basePath) {
+      const serverNow = Date.now();
+      await route.fulfill({
+        json: {
+          snapshot: {
+            ...snapshot,
+            revision: 1,
+            publishedAt: serverNow,
+            serverDeadlineAt: serverNow + 180_000,
+          },
+          serverNow,
+          lastHeartbeatAt: serverNow,
+          connectionStatus: "online",
+        },
+      });
+      return;
+    }
+
+    if (
+      request.method() === "GET" &&
+      url.pathname === `${basePath}/remote/commands/${commandId}`
+    ) {
+      await route.fulfill({
+        status: 404,
+        json: { error: "remote_command_not_found" },
+      });
+      return;
+    }
+
+    if (
+      request.method() === "POST" &&
+      url.pathname === `${basePath}/remote/commands`
+    ) {
+      commandPostCount += 1;
+      await route.fulfill({
+        status: 202,
+        json: {
+          command: {
+            commandId,
+            status: "pending",
+            createdAt: Date.now(),
+            completedAt: null,
+            message: null,
+          },
+        },
+      });
+      return;
+    }
+
+    await route.fulfill({ status: 404, json: { error: "not_found" } });
+  });
+
+  await page.goto(
+    `/tournaments/remote?id=${streamId}#remote=${remoteToken}&viewer=${viewerToken}`,
+  );
+
+  await expect(page.getByTestId("tournament-remote-status")).toContainText(
+    "Пульт подключён",
+  );
+  const commandStatus = page.getByTestId("tournament-remote-command-status");
+  await expect(commandStatus).toContainText("Команда отклонена");
+  await expect(commandStatus).toContainText("Команда устарела");
+  expect(commandPostCount).toBe(0);
+  expect(
+    await page.evaluate((key) => window.localStorage.getItem(key), localStorageKey),
+  ).toBeNull();
+});
