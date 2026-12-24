@@ -809,6 +809,22 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       );
       await expect(annaOnTv).toContainText(/15\s?500/);
 
+      // Verify that the last safe snapshot survives a TV browser reload offline.
+      await viewerPage.reload();
+      await expect(viewerPage.getByTestId("tournament-tv-connection-warning"))
+        .toContainText("ОФЛАЙН", { timeout: 10_000 });
+      await expect(viewerPage.getByTestId("tournament-tv-name")).toHaveText(
+        "ТВ-турнир",
+      );
+      await expect(
+        viewerPage.getByText("Сохранённая копия", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        viewerPage
+          .getByTestId("tournament-tv-participant")
+          .filter({ hasText: "Анна" }),
+      ).toContainText(/15\s?500/);
+
       apiState.viewerUnavailable = false;
       await expect(
         viewerPage.getByTestId("tournament-tv-connection-warning"),
