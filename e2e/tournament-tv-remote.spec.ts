@@ -381,12 +381,14 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   ).toContainText("В очереди на телефоне");
   const locallyQueued = await page.evaluate((key) => {
     const raw = window.localStorage.getItem(key);
-    return raw ? JSON.parse(raw) as {
-      commandId: string;
-      command: { type: string };
-      createdAt: number;
-      deliveryState: string;
-    } : null;
+    return raw
+      ? (JSON.parse(raw) as {
+          commandId: string;
+          command: { type: string };
+          createdAt: number;
+          deliveryState: string;
+        })
+      : null;
   }, `twosevencall:tv-remote-command:v2:${streamId}`);
   expect(locallyQueued).toMatchObject({
     command: { type: "timer.pause" },
@@ -410,9 +412,7 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await expect(
     page.getByTestId("tournament-remote-command-status"),
   ).toContainText("Пауза");
-  await expect
-    .poll(() => submittedCommands.length)
-    .toBe(4);
+  await expect.poll(() => submittedCommands.length).toBe(4);
   expect(submittedCommands[3]).toEqual({ type: "timer.pause" });
   expect(submittedCommandIds[4]).toBe(locallyQueued?.commandId);
 
