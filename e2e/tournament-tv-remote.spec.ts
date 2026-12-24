@@ -378,7 +378,9 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await expect(reinstateButton).toBeVisible({ timeout: 5_000 });
   await reinstateButton.click();
   const reinstateDialog = page.getByRole("alertdialog");
-  await expect(reinstateDialog).toContainText("Места выбывших участников могут измениться.");
+  await expect(reinstateDialog).toContainText(
+    "Места выбывших участников могут измениться.",
+  );
   await reinstateDialog.getByRole("button", { name: "Отмена" }).click();
   expect(submittedCommands).toHaveLength(3);
 
