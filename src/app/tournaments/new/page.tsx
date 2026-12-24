@@ -1416,9 +1416,11 @@ export default function NewTournamentPage() {
                         <tr
                           key={
                             row.isBreak
-                              ? `break-${rows
-                                  .slice(0, index + 1)
-                                  .filter((entry) => entry.isBreak).length}`
+                              ? `break-${
+                                  rows
+                                    .slice(0, index + 1)
+                                    .filter((entry) => entry.isBreak).length
+                                }`
                               : `level-${row.levelNum}`
                           }
                           className={
