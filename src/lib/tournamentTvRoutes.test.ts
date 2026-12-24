@@ -417,6 +417,7 @@ describe("Tournament TV HTTP routes", () => {
   });
 
   it("submits a validated command through the remote capability", async () => {
+    const commandCreatedAt = Date.now() - 1_000;
     const response = await submitRemoteCommand(
       makeRequest(
         "POST",
@@ -424,6 +425,7 @@ describe("Tournament TV HTTP routes", () => {
         {
           commandId: REMOTE_COMMAND_ID,
           command: { type: "timer.pause" },
+          createdAt: commandCreatedAt,
         },
         remoteHeaders(),
       ),
@@ -437,12 +439,31 @@ describe("Tournament TV HTTP routes", () => {
       {
         commandId: REMOTE_COMMAND_ID,
         command: { type: "timer.pause" },
-        createdAt: expect.any(Number),
+        createdAt: commandCreatedAt,
       },
     );
     await expect(response.json()).resolves.toMatchObject({
       command: { commandId: REMOTE_COMMAND_ID, status: "pending" },
     });
+  });
+
+  it("rejects remote commands with a timestamp too far in the future", async () => {
+    const response = await submitRemoteCommand(
+      makeRequest(
+        "POST",
+        `${STREAM_PATH}/${STREAM_ID}/remote/commands`,
+        {
+          commandId: REMOTE_COMMAND_ID,
+          command: { type: "timer.pause" },
+          createdAt: Date.now() + 6_000,
+        },
+        remoteHeaders(),
+      ),
+      context,
+    );
+
+    expect(response.status).toBe(400);
+    expect(repository.enqueueRemoteCommand).not.toHaveBeenCalled();
   });
 
   it("rejects malformed or unauthenticated remote commands", async () => {
