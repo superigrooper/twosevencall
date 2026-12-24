@@ -811,8 +811,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
 
       // Verify that the last safe snapshot survives a TV browser reload offline.
       await viewerPage.reload();
-      await expect(viewerPage.getByTestId("tournament-tv-connection-warning"))
-        .toContainText("ОФЛАЙН", { timeout: 10_000 });
+      await expect(
+        viewerPage.getByTestId("tournament-tv-connection-warning"),
+      ).toContainText("ОФЛАЙН", { timeout: 10_000 });
       await expect(viewerPage.getByTestId("tournament-tv-name")).toHaveText(
         "ТВ-турнир",
       );
