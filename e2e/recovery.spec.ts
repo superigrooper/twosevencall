@@ -709,6 +709,11 @@ test.describe("Восстановление после закрытия брау
         .getByTestId("tournament-participant-row")
         .filter({ hasText: "Борис" });
       await borisRow.getByRole("button", { name: "Выбыл" }).click();
+      const eliminationDialog = firstPage.getByRole("alertdialog");
+      await expect(eliminationDialog).toBeVisible();
+      await eliminationDialog
+        .getByRole("button", { name: "Подтвердить выбытие" })
+        .click();
       await expect(borisRow).toContainText("Выбыл");
 
       const sessionBeforeClose = await readTournamentSessionSnapshot(
