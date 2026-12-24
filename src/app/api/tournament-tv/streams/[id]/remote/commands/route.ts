@@ -67,8 +67,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
 
     const now = Date.now();
-    const createdAt = parsed.data.createdAt ?? now;
-    if (createdAt > now + 5_000) {
+    const submittedAt = parsed.data.createdAt ?? now;
+    if (submittedAt > now + 5_000) {
       return tournamentTvError(
         "invalid_remote_command_timestamp",
         "Время создания команды не может быть позже текущего времени.",
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     const command = {
       ...parsed.data,
-      createdAt,
+      createdAt: Math.min(submittedAt, now),
     };
     const result = await repository.enqueueRemoteCommand(
       id,
