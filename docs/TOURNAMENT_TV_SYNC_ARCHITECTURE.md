@@ -441,15 +441,15 @@ remainingSeconds =
 
 Предлагаемые endpoints:
 
-| Метод и путь | Назначение | Доступ |
-|---|---|---|
-| `POST /api/tournament-tv/streams` | Создать трансляцию и начальный снимок | Новый запрос; rate limit |
-| `POST /api/tournament-tv/streams/:id/claim` | Обменять viewer token на cookie | Viewer token |
-| `POST /api/tournament-tv/streams/:id/lease` | Явно запросить publisher lease | Owner cookie + новый lease token; без отдельной квоты |
-| `PUT /api/tournament-tv/streams/:id/snapshot` | Опубликовать новый DTO | Owner cookie + publisher lease + 100 публикаций/60 секунд |
-| `POST /api/tournament-tv/streams/:id/heartbeat` | Обновить heartbeat и TTL | Owner cookie + publisher lease + 30 запросов/60 секунд |
-| `GET /api/tournament-tv/streams/:id` | Получить текущий DTO и состояние связи | Viewer cookie + 100 чтений/60 секунд на stream и IP |
-| `DELETE /api/tournament-tv/streams/:id` | Отозвать трансляцию | Owner cookie |
+| Метод и путь                                    | Назначение                             | Доступ                                                    |
+| ----------------------------------------------- | -------------------------------------- | --------------------------------------------------------- |
+| `POST /api/tournament-tv/streams`               | Создать трансляцию и начальный снимок  | Новый запрос; rate limit                                  |
+| `POST /api/tournament-tv/streams/:id/claim`     | Обменять viewer token на cookie        | Viewer token                                              |
+| `POST /api/tournament-tv/streams/:id/lease`     | Явно запросить publisher lease         | Owner cookie + новый lease token; без отдельной квоты     |
+| `PUT /api/tournament-tv/streams/:id/snapshot`   | Опубликовать новый DTO                 | Owner cookie + publisher lease + 100 публикаций/60 секунд |
+| `POST /api/tournament-tv/streams/:id/heartbeat` | Обновить heartbeat и TTL               | Owner cookie + publisher lease + 30 запросов/60 секунд    |
+| `GET /api/tournament-tv/streams/:id`            | Получить текущий DTO и состояние связи | Viewer cookie + 100 чтений/60 секунд на stream и IP       |
+| `DELETE /api/tournament-tv/streams/:id`         | Отозвать трансляцию                    | Owner cookie                                              |
 
 Все ответы с данными трансляции получают `Cache-Control: no-store`.
 Мутирующие endpoint проверяют точное совпадение `Origin` с origin текущего
@@ -692,7 +692,6 @@ Biome, Vitest, production build и Playwright до перехода к след�
 - Vercel Preview и Production продолжают использовать Upstash REST API; локальный
   Docker Redis и тестовый Redis в CI не меняют Production-конфигурацию.
 
-
 ## 13. Мобильный пульт управления — транспорт команд (реализовано)
 
 Серверный канал мобильного пульта добавляет **отдельный канал управления**
@@ -746,15 +745,15 @@ remote token. Он отличается от owner token, viewer token и publis
 
 ### API
 
-| Метод и маршрут | Назначение | Доступ |
-|---|---|---|
-| POST /api/tournament-tv/streams/:id/remote/claim | Обмен remote token на cookie и lease | Remote token |
-| POST /api/tournament-tv/streams/:id/remote/heartbeat | Продление remote lease | Remote cookie + 30 запросов/60 секунд на remote-сессию |
-| POST /api/tournament-tv/streams/:id/remote/release | Досрочно освободить remote lease | Remote cookie; без отдельной квоты |
-| POST /api/tournament-tv/streams/:id/remote/commands | Отправка команды | Remote cookie |
-| GET /api/tournament-tv/streams/:id/remote/commands/:commandId | Проверка результата | Remote cookie + 120 чтений/60 секунд на remote-сессию |
-| GET /api/tournament-tv/streams/:id/remote/commands | Получение ожидающих команд | Owner cookie + publisher lease + 120 чтений/60 секунд на lease |
-| POST /api/tournament-tv/streams/:id/remote/commands/:commandId/ack | Подтверждение результата | Owner cookie + publisher lease + 60 запросов/60 секунд |
+| Метод и маршрут                                                    | Назначение                           | Доступ                                                         |
+| ------------------------------------------------------------------ | ------------------------------------ | -------------------------------------------------------------- |
+| POST /api/tournament-tv/streams/:id/remote/claim                   | Обмен remote token на cookie и lease | Remote token                                                   |
+| POST /api/tournament-tv/streams/:id/remote/heartbeat               | Продление remote lease               | Remote cookie + 30 запросов/60 секунд на remote-сессию         |
+| POST /api/tournament-tv/streams/:id/remote/release                 | Досрочно освободить remote lease     | Remote cookie; без отдельной квоты                             |
+| POST /api/tournament-tv/streams/:id/remote/commands                | Отправка команды                     | Remote cookie                                                  |
+| GET /api/tournament-tv/streams/:id/remote/commands/:commandId      | Проверка результата                  | Remote cookie + 120 чтений/60 секунд на remote-сессию          |
+| GET /api/tournament-tv/streams/:id/remote/commands                 | Получение ожидающих команд           | Owner cookie + publisher lease + 120 чтений/60 секунд на lease |
+| POST /api/tournament-tv/streams/:id/remote/commands/:commandId/ack | Подтверждение результата             | Owner cookie + publisher lease + 60 запросов/60 секунд         |
 
 Мутирующие маршруты проверяют Origin и необходимую capability. Размер тела и Zod-схема применяются к маршрутам, принимающим JSON payload; отдельные rate limit установлены для создания, polling, публикации, heartbeat и командных операций. Исключения для атомарных операций с lease описаны в разделе «Операции без отдельного rate limit».
 Все ответы с чувствительными данными имеют Cache-Control: no-store.
@@ -772,7 +771,6 @@ remote token. Он отличается от owner token, viewer token и publis
 должен оставаться открытым и удерживать publisher lease: именно он получает
 команды, проверяет их и применяет к локальному Zustand-store. Телефон не может
 заменить компьютер организатора и не получает прямого доступа к его хранилищу.
-
 
 ## 14. Мобильный пульт — обработка команд и пользовательский экран (реализовано)
 
@@ -863,15 +861,15 @@ remote heartbeat — примерно раз в 20 секунд, а статус
 
 **Локальная очередь телефона намеренно разрешена только для одной команды:**
 
-| Команда | Можно поставить в локальную очередь без сети | Условие |
-|---|---|---|
-| `timer.pause` | Да | Только после успешного подключения пульта; очередь живёт не более 30 секунд |
-| `timer.resume` | Нет | Нужны актуальный снимок и онлайн-подтверждение организатора |
-| `timer.set-level` | Нет | Индекс уровня проверяется по текущей структуре у организатора |
-| `participant.register-late` | Нет | Проверяются открытая поздняя регистрация и актуальное состояние сессии |
-| `participant.rebuy` и `participant.addon` | Нет | Проверяются игрок, правила покупки, уровень и журнал взносов |
-| `participant.set-stack` | Нет | Требуется актуальный стек и подтверждение компьютера |
-| `participant.eliminate` и `participant.reinstate` | Нет | Места и статус турнира могут измениться; требуется актуальное состояние |
+| Команда                                           | Можно поставить в локальную очередь без сети | Условие                                                                     |
+| ------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------- |
+| `timer.pause`                                     | Да                                           | Только после успешного подключения пульта; очередь живёт не более 30 секунд |
+| `timer.resume`                                    | Нет                                          | Нужны актуальный снимок и онлайн-подтверждение организатора                 |
+| `timer.set-level`                                 | Нет                                          | Индекс уровня проверяется по текущей структуре у организатора               |
+| `participant.register-late`                       | Нет                                          | Проверяются открытая поздняя регистрация и актуальное состояние сессии      |
+| `participant.rebuy` и `participant.addon`         | Нет                                          | Проверяются игрок, правила покупки, уровень и журнал взносов                |
+| `participant.set-stack`                           | Нет                                          | Требуется актуальный стек и подтверждение компьютера                        |
+| `participant.eliminate` и `participant.reinstate` | Нет                                          | Места и статус турнира могут измениться; требуется актуальное состояние     |
 
 Незавершённые remote-команды и их исходные `commandId`, payload, время
 создания и этап доставки сохраняются в `localStorage` телефона. Поэтому
@@ -907,4 +905,3 @@ Remote lease телефона живёт 45 секунд и продлевает
 нельзя автоматически добавлять в локальную очередь: сначала нужно отдельно
 доказать, что их повторная отложенная доставка безопасна, ограничить TTL,
 проверить состояние на компьютере организатора и покрыть это тестами.
-

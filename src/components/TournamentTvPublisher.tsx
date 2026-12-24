@@ -16,17 +16,10 @@ const STORAGE_PREFIX = "twosevencall:tv-publisher:v1:";
 const PUBLISHER_LEASE_HEADER = "X-Tournament-TV-Publisher-Lease";
 
 type PublisherStatus =
-  | "connecting"
-  | "connected"
-  | "offline"
-  | "busy"
-  | "expired";
+  "connecting" | "connected" | "offline" | "busy" | "expired";
 
 type RemoteControlPresence =
-  | "checking"
-  | "connected"
-  | "disconnected"
-  | "unavailable";
+  "checking" | "connected" | "disconnected" | "unavailable";
 
 interface PublisherConnection {
   streamId: string;

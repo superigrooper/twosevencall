@@ -21,16 +21,17 @@ afterEach(() => {
 });
 
 describe("AppButton", () => {
-  it.each(
-    variants,
-  )("applies the %s visual variant", (variant, expectedClass, expectedTextClass) => {
-    render(createElement(AppButton, { variant }, "Продолжить"));
+  it.each(variants)(
+    "applies the %s visual variant",
+    (variant, expectedClass, expectedTextClass) => {
+      render(createElement(AppButton, { variant }, "Продолжить"));
 
-    const button = screen.getByRole("button", { name: "Продолжить" });
-    expect(button.className).toContain(expectedClass);
-    expect(button.className).toContain(expectedTextClass);
-    expect(button.getAttribute("type")).toBe("button");
-  });
+      const button = screen.getByRole("button", { name: "Продолжить" });
+      expect(button.className).toContain(expectedClass);
+      expect(button.className).toContain(expectedTextClass);
+      expect(button.getAttribute("type")).toBe("button");
+    },
+  );
 
   it("forwards custom attributes and handles clicks", () => {
     const onClick = vi.fn();
