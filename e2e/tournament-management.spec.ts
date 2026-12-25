@@ -607,7 +607,9 @@ test.describe("История операций", () => {
     await expect(title).toContainText("Friday Poker Open");
     await page.getByTestId("tournament-history-toggle").click();
     const history = page.getByTestId("tournament-event-history");
-    const renameEvents = history.locator('[data-event-type="tournament-renamed"]');
+    const renameEvents = history.locator(
+      '[data-event-type="tournament-renamed"]',
+    );
     await expect(renameEvents).toHaveCount(1);
     await expect(renameEvents.first()).toContainText("Friday Poker Open");
     await history
@@ -617,7 +619,9 @@ test.describe("История операций", () => {
       .click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toContainText("вместо «Friday Poker Open»");
-    await dialog.getByRole("button", { name: "Отменить переименование" }).click();
+    await dialog
+      .getByRole("button", { name: "Отменить переименование" })
+      .click();
 
     await expect(title).not.toContainText("Friday Poker Open");
     await expect(history).toContainText("Отмена переименования турнира");
@@ -628,8 +632,13 @@ test.describe("История операций", () => {
     await expect(restoredTitle).not.toContainText("Friday Poker Open");
     await page.getByTestId("tournament-history-toggle").click();
     const restoredHistory = page.getByTestId("tournament-event-history");
-    await expect(restoredHistory).toContainText("Отмена переименования турнира");
-    await expectNoHorizontalOverflow(page, "отмена переименования турнира / 320px");
+    await expect(restoredHistory).toContainText(
+      "Отмена переименования турнира",
+    );
+    await expectNoHorizontalOverflow(
+      page,
+      "отмена переименования турнира / 320px",
+    );
   });
   test("отменяет возвращение игрока и восстанавливает прежние места", async ({
     page,
