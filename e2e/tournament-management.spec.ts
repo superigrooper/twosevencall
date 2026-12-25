@@ -1518,13 +1518,18 @@ test("отменяет ручной возврат на предыдущий у�
   );
   const undoButton = { name: "Отменить переход уровня таймера" };
   await expect(levelEvents).toHaveCount(2);
-  await expect(levelEvents.first()).toContainText("Уровень 2 → Уровень 1");
-  await expect(levelEvents.first().getByRole("button", undoButton)).toBeVisible();
+  const previousLevelEvent = levelEvents.filter({
+    hasText: "Уровень 2 → Уровень 1",
+  });
+  await expect(previousLevelEvent).toHaveCount(1);
+  await expect(
+    previousLevelEvent.getByRole("button", undoButton),
+  ).toBeVisible();
   await expect(
     levelEvents.last().getByRole("button", undoButton),
   ).toHaveCount(0);
 
-  await levelEvents.first().getByRole("button", undoButton).click();
+  await previousLevelEvent.getByRole("button", undoButton).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("таймер на паузе");
   await dialog.getByRole("button", { name: "Отменить переход" }).click();
@@ -1534,7 +1539,7 @@ test("отменяет ручной возврат на предыдущий у�
     "На паузе",
   );
   await expect(history).toContainText("Отмена перехода уровня таймера");
-  await expect(levelEvents.first()).toHaveAttribute("data-undone", "true");
+  await expect(previousLevelEvent).toHaveAttribute("data-undone", "true");
   await expect(
     history.getByRole("button", { name: "Отменить переход уровня таймера" }),
   ).toHaveCount(0);
