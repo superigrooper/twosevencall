@@ -612,7 +612,8 @@ test.describe("История операций", () => {
     await page.getByRole("button", { name: "Старт", exact: true }).click();
     const resumeEvent = history
       .locator('[data-event-type="timer-resumed"]')
-      .last();
+      .first();
+    await expect(resumeEvent).toHaveAttribute("data-undone", "false");
     await expect(resumeEvent).toContainText("Таймер возобновлён");
     await resumeEvent
       .getByRole("button", { name: "Отменить возобновление таймера" })
