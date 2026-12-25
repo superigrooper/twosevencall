@@ -1045,9 +1045,19 @@ test.describe("История операций", () => {
     await historyToggle.click();
     await expect(startEvent).toHaveCount(1);
     await expect(startEvent.getByRole("button", undoButton)).toHaveCount(0);
+
+    const automaticTransitionEvent = history
+      .locator('[data-event-type="timer-level-changed"]')
+      .filter({ hasText: "автоматически" });
+    await expect(automaticTransitionEvent).toHaveCount(1);
+    await expect(
+      automaticTransitionEvent.getByRole("button", {
+        name: "Отменить переход уровня таймера",
+      }),
+    ).toHaveCount(0);
     await expectNoHorizontalOverflow(
       page,
-      "история после истечения первого уровня / 320px",
+      "история после автоматического перехода уровня / 320px",
     );
   });
 
