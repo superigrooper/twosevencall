@@ -42,10 +42,7 @@ describe("development Service Worker cleanup", () => {
       ),
     ).toBe(false);
     expect(
-      isApplicationServiceWorker(
-        createWorker(`${ORIGIN}/other-sw.js`),
-        ORIGIN,
-      ),
+      isApplicationServiceWorker(createWorker(`${ORIGIN}/other-sw.js`), ORIGIN),
     ).toBe(false);
     expect(isApplicationServiceWorker(null, ORIGIN)).toBe(false);
   });
