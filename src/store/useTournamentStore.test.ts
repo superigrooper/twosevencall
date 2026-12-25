@@ -495,7 +495,9 @@ describe("useTournamentStore — running tournament", () => {
         .getState()
         .undoTournamentEvent(sessionId, firstRename.id, NOW + 2),
     ).toBe(false);
-    expect(useTournamentStore.getState().sessions[0].name).toBe("Friday Poker B");
+    expect(useTournamentStore.getState().sessions[0].name).toBe(
+      "Friday Poker B",
+    );
   });
 
   it("undoes a draft participant rename after the tournament starts", () => {
