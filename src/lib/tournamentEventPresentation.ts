@@ -310,6 +310,9 @@ function canUndoReinstatement(
     return false;
   }
 
+  const previousFinishPlace = event.previousFinishPlace;
+  if (previousFinishPlace === undefined) return false;
+
   const expectedShiftedIds = new Set(
     session.participants
       .filter(
@@ -317,8 +320,8 @@ function canUndoReinstatement(
           item.id !== event.participantId &&
           item.status === "eliminated" &&
           item.finishPlace !== null &&
-          event.previousFinishPlace !== null &&
-          item.finishPlace <= event.previousFinishPlace,
+          previousFinishPlace !== null &&
+          item.finishPlace <= previousFinishPlace,
       )
       .map((item) => item.id),
   );

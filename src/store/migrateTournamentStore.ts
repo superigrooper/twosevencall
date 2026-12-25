@@ -530,7 +530,7 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
 
     return {
       id: value.id,
-      type: value.type,
+      type: "participant-reinstated",
       occurredAt: value.occurredAt,
       participantId: value.participantId,
       ...participantName,
