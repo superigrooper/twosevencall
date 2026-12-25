@@ -615,6 +615,47 @@ test.describe("История операций", () => {
     await expectNoHorizontalOverflow(page, "история операций после reload");
   });
 
+  test("скрывает отмену изменения стека после операции с тем же игроком", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page, undefined, 2);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const annaRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Анна" });
+    await annaRow.getByRole("button", { name: "Изменить стек Анна" }).click();
+    await page
+      .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
+      .fill("12500");
+    await annaRow.getByRole("button", { name: "Сохранить стек" }).click();
+    await expect(annaRow).toContainText("Стек: 12 500");
+
+    const historyToggle = page.getByTestId("tournament-history-toggle");
+    await historyToggle.click();
+    const history = page.getByTestId("tournament-event-history");
+    const stackEvent = history.locator(
+      '[data-event-type="participant-stack-updated"]',
+    );
+    const undoButton = { name: "Отменить изменение стека Анна" };
+    await expect(stackEvent).toHaveCount(1);
+    await expect(stackEvent.getByRole("button", undoButton)).toBeVisible();
+
+    await historyToggle.click();
+    await annaRow.getByRole("button", { name: "+ Ребай" }).click();
+    await confirmParticipantAction(page, "Записать ребай");
+    await expect(annaRow).toContainText("Ребаи: 1 · Аддон: нет");
+
+    await historyToggle.click();
+    await expect(stackEvent).toHaveCount(1);
+    await expect(stackEvent.getByRole("button", undoButton)).toHaveCount(0);
+    await expectNoHorizontalOverflow(
+      page,
+      "история после ребая того же игрока / 320px",
+    );
+  });
+
   test("отменяет ручную паузу и возобновление без возврата прошедшего времени", async ({
     page,
   }) => {
