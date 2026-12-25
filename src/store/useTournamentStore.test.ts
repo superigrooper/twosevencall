@@ -1315,6 +1315,103 @@ describe("useTournamentStore — running tournament", () => {
     });
   });
 
+  it("undoes a manual timer pause by resuming at the saved level and time", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    useTournamentStore.getState().pauseTournament(sessionId, NOW + 5_000);
+    const pauseEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    if (pauseEvent?.type !== "timer-paused") {
+      throw new Error("Событие паузы таймера не найдено.");
+    }
+    expect(pauseEvent).toMatchObject({
+      source: "manual",
+      rowIndex: 0,
+      secondsRemaining: 895,
+    });
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, pauseEvent.id, NOW + 6_000),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(afterUndo.timer).toEqual({
+      currentRowIndex: 0,
+      secondsRemaining: 895,
+      isPaused: false,
+      updatedAt: NOW + 6_000,
+    });
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "timer-resumed",
+      source: "manual",
+      rowIndex: 0,
+      secondsRemaining: 895,
+      undoesEventId: pauseEvent.id,
+    });
+  });
+
+  it("undoes a manual timer resume by pausing with the current remaining time", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    useTournamentStore.getState().pauseTournament(sessionId, NOW + 5_000);
+    useTournamentStore.getState().resumeTournament(sessionId, NOW + 10_000);
+    const resumeEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    if (resumeEvent?.type !== "timer-resumed") {
+      throw new Error("Событие возобновления таймера не найдено.");
+    }
+    expect(resumeEvent).toMatchObject({
+      source: "manual",
+      rowIndex: 0,
+      secondsRemaining: 895,
+    });
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, resumeEvent.id, NOW + 13_000),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(afterUndo.timer).toEqual({
+      currentRowIndex: 0,
+      secondsRemaining: 892,
+      isPaused: true,
+      updatedAt: NOW + 13_000,
+    });
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "timer-paused",
+      source: "manual",
+      rowIndex: 0,
+      secondsRemaining: 892,
+      undoesEventId: resumeEvent.id,
+    });
+  });
+
+  it("does not undo remote timer pause commands", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const result = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-timer-pause-undo-001",
+        { type: "timer.pause" },
+        NOW + 5_000,
+      );
+    expect(result.status).toBe("applied");
+    const remotePauseEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    if (remotePauseEvent?.type !== "timer-paused") {
+      throw new Error("Удалённое событие паузы таймера не найдено.");
+    }
+    expect(remotePauseEvent.source).toBe("remote");
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, remotePauseEvent.id, NOW + 6_000),
+    ).toBe(false);
+  });
+
   it("does not undo a paused timer transition after a later timer operation", () => {
     const sessionId = createValidDraft();
     useTournamentStore.getState().startTournament(sessionId, NOW);

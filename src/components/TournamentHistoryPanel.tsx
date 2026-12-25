@@ -121,6 +121,8 @@ export default function TournamentHistoryPanel({
                       event.type === "participant-stack-updated" ||
                       event.type === "participant-reinstated" ||
                       event.type === "participant-eliminated" ||
+                      event.type === "timer-paused" ||
+                      event.type === "timer-resumed" ||
                       event.type === "timer-level-changed" ||
                       event.type === "timer-adjusted") &&
                       canUndo && (
@@ -138,9 +140,13 @@ export default function TournamentHistoryPanel({
                                       ? `Отменить возвращение игрока ${event.participantName ?? "игрока"}`
                                       : event.type === "participant-eliminated"
                                         ? `Отменить выбытие игрока ${event.participantName ?? "игрока"}`
-                                        : event.type === "timer-level-changed"
-                                          ? "Отменить переход уровня таймера"
-                                          : "Отменить корректировку времени"
+                                        : event.type === "timer-paused"
+                                        ? "Отменить паузу таймера"
+                                        : event.type === "timer-resumed"
+                                          ? "Отменить возобновление таймера"
+                                          : event.type === "timer-level-changed"
+                                            ? "Отменить переход уровня таймера"
+                                            : "Отменить корректировку времени"
                             }
                             onClick={() => onUndo(event.id)}
                             className="min-h-9 rounded-lg border border-[var(--ru-color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
@@ -155,9 +161,13 @@ export default function TournamentHistoryPanel({
                                     ? "Отменить возвращение"
                                     : event.type === "participant-eliminated"
                                       ? "Отменить выбытие"
-                                      : event.type === "timer-level-changed"
-                                        ? "Отменить переход"
-                                        : "Отменить корректировку"}
+                                      : event.type === "timer-paused"
+                                        ? "Отменить паузу"
+                                        : event.type === "timer-resumed"
+                                          ? "Отменить возобновление"
+                                          : event.type === "timer-level-changed"
+                                            ? "Отменить переход"
+                                            : "Отменить корректировку"}
                           </button>
                         </div>
                       )}

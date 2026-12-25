@@ -581,6 +581,41 @@ test.describe("История операций", () => {
     await expectNoHorizontalOverflow(page, "история операций после reload");
   });
 
+  test("отменяет ручную паузу и возобновление без возврата прошедшего времени", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    await page.getByRole("button", { name: "Пауза", exact: true }).click();
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const pauseEvent = history.locator('[data-event-type="timer-paused"]').last();
+    await expect(pauseEvent).toContainText("Таймер приостановлен");
+    await pauseEvent.getByRole("button", { name: "Отменить паузу таймера" }).click();
+    const pauseDialog = page.getByRole("alertdialog");
+    await expect(pauseDialog).toContainText("Возобновить таймер");
+    await pauseDialog.getByRole("button", { name: "Отменить паузу" }).click();
+    await expect(page.getByRole("button", { name: "Пауза", exact: true })).toBeVisible();
+    await expect(history).toContainText("Отмена паузы таймера");
+
+    await page.getByRole("button", { name: "Пауза", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Старт", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Старт", exact: true }).click();
+    const resumeEvent = history.locator('[data-event-type="timer-resumed"]').last();
+    await expect(resumeEvent).toContainText("Таймер возобновлён");
+    await resumeEvent
+      .getByRole("button", { name: "Отменить возобновление таймера" })
+      .click();
+    const resumeDialog = page.getByRole("alertdialog");
+    await expect(resumeDialog).toContainText("не будет возвращено");
+    await resumeDialog
+      .getByRole("button", { name: "Отменить возобновление" })
+      .click();
+    await expect(page.getByRole("button", { name: "Старт", exact: true })).toBeVisible();
+    await expect(history).toContainText("Отмена возобновления таймера");
+    await expectNoHorizontalOverflow(page, "отмена паузы и возобновления / 320px");
+  });
   test("отменяет переименование участника, сохраняя исходную запись в истории", async ({
     page,
   }) => {

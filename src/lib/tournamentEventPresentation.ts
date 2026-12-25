@@ -162,12 +162,14 @@ export function getTournamentEventPresentation(
       };
     case "timer-paused":
       return {
-        title: "Таймер приостановлен",
+        title: event.undoesEventId
+          ? "Отмена возобновления таймера"
+          : "Таймер приостановлен",
         details: `${getRowLabel(session, event.rowIndex)} · осталось ${formatTimerTime(event.secondsRemaining)}`,
       };
     case "timer-resumed":
       return {
-        title: "Таймер возобновлён",
+        title: event.undoesEventId ? "Отмена паузы таймера" : "Таймер возобновлён",
         details: `${getRowLabel(session, event.rowIndex)} · осталось ${formatTimerTime(event.secondsRemaining)}`,
       };
     case "timer-level-changed": {
@@ -513,6 +515,55 @@ function canUndoElimination(
   return !hasLaterPlacementOperation && !hasLaterParticipantOperation;
 }
 
+function canUndoTimerToggle(
+  session: TournamentSession,
+  event: Extract<TournamentEvent, { type: "timer-paused" | "timer-resumed" }>,
+  now: number,
+): boolean {
+  if (
+    event.source !== "manual" ||
+    event.undoesEventId ||
+    hasExistingCompensation(session, event.id) ||
+    !Number.isSafeInteger(event.rowIndex) ||
+    event.rowIndex < 0 ||
+    event.rowIndex >= session.settings.blindStructure.rows.length ||
+    !Number.isSafeInteger(event.secondsRemaining) ||
+    event.secondsRemaining <= 0 ||
+    session.timer.currentRowIndex !== event.rowIndex ||
+    session.timer.secondsRemaining !== event.secondsRemaining ||
+    session.timer.updatedAt !== event.occurredAt
+  ) {
+    return false;
+  }
+
+  const eventIndex = session.events.findIndex((item) => item.id === event.id);
+  if (eventIndex < 0) return false;
+
+  const timerEventTypes = new Set([
+    "timer-paused",
+    "timer-resumed",
+    "timer-level-changed",
+    "timer-adjusted",
+    "timer-finished",
+  ]);
+  if (
+    session.events
+      .slice(eventIndex + 1)
+      .some((item) => timerEventTypes.has(item.type))
+  ) {
+    return false;
+  }
+
+  if (event.type === "timer-paused") {
+    return session.timer.isPaused;
+  }
+
+  if (session.timer.isPaused) return false;
+  const elapsedMilliseconds = now - event.occurredAt;
+  if (elapsedMilliseconds < 0) return false;
+  const elapsedSeconds = Math.floor(elapsedMilliseconds / 1000);
+  return elapsedSeconds < event.secondsRemaining;
+}
 function canUndoTimerOperation(
   session: TournamentSession,
   event: Extract<
@@ -580,6 +631,7 @@ function canUndoTimerOperation(
 export function canUndoTournamentEvent(
   session: TournamentSession,
   event: TournamentEvent,
+  now = Date.now(),
 ): boolean {
   if (session.status !== "running") return false;
   if (event.type === "tournament-renamed") {
@@ -596,6 +648,9 @@ export function canUndoTournamentEvent(
   }
   if (event.type === "participant-eliminated") {
     return canUndoElimination(session, event);
+  }
+  if (event.type === "timer-paused" || event.type === "timer-resumed") {
+    return canUndoTimerToggle(session, event, now);
   }
   if (event.type === "timer-level-changed" || event.type === "timer-adjusted") {
     return canUndoTimerOperation(session, event);

@@ -692,6 +692,13 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
       occurredAt: value.occurredAt,
       rowIndex: value.rowIndex,
       secondsRemaining: value.secondsRemaining,
+      ...(value.source === "manual" || value.source === "remote"
+        ? { source: value.source }
+        : {}),
+      ...(typeof value.undoesEventId === "string" &&
+      value.undoesEventId.length > 0
+        ? { undoesEventId: value.undoesEventId }
+        : {}),
     };
   }
 

@@ -389,6 +389,23 @@ describe("migrateTournamentStore", () => {
         participantName: "Борис",
         undoesEventId: "event-22",
       },
+      {
+        id: "event-24",
+        type: "timer-resumed",
+        occurredAt: 510,
+        rowIndex: 2,
+        secondsRemaining: 300,
+        source: "manual",
+      },
+      {
+        id: "event-25",
+        type: "timer-paused",
+        occurredAt: 520,
+        rowIndex: 2,
+        secondsRemaining: 295,
+        source: "manual",
+        undoesEventId: "event-24",
+      },
     ];
     const migrated = migrateTournamentStore(
       {

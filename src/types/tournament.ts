@@ -236,6 +236,9 @@ export type TournamentEvent =
       occurredAt: number;
       rowIndex: number;
       secondsRemaining: number;
+      /** Legacy entries omit source and are intentionally not undoable. */
+      source?: "manual" | "remote";
+      undoesEventId?: string;
     }
   | {
       id: string;

@@ -252,6 +252,7 @@ function applyRemoteCommandToSession(
               type: "timer-paused",
               rowIndex: recovered.timer.currentRowIndex,
               secondsRemaining: recovered.timer.secondsRemaining,
+              source: "remote",
             },
             now,
           );
@@ -284,6 +285,7 @@ function applyRemoteCommandToSession(
           type: "timer-resumed",
           rowIndex: session.timer.currentRowIndex,
           secondsRemaining: session.timer.secondsRemaining,
+          source: "remote",
         },
         now,
       );
@@ -1346,7 +1348,7 @@ export const useTournamentStore = create<TournamentStore>()(
           if (
             !session ||
             !targetEvent ||
-            !canUndoTournamentEvent(session, targetEvent)
+            !canUndoTournamentEvent(session, targetEvent, now)
           ) {
             return state;
           }
@@ -1538,6 +1540,67 @@ export const useTournamentStore = create<TournamentStore>()(
             };
           }
 
+          if (targetEvent.type === "timer-paused") {
+            const compensationEvent = createEvent(
+              {
+                type: "timer-resumed",
+                rowIndex: targetEvent.rowIndex,
+                secondsRemaining: targetEvent.secondsRemaining,
+                source: "manual",
+                undoesEventId: targetEvent.id,
+              },
+              now,
+            );
+            undone = true;
+
+            return {
+              sessions: updateSession(state.sessions, sessionId, (current) => ({
+                ...current,
+                timer: {
+                  ...current.timer,
+                  isPaused: false,
+                  updatedAt: now,
+                },
+                events: [...current.events, compensationEvent],
+                updatedAt: now,
+              })),
+            };
+          }
+
+          if (targetEvent.type === "timer-resumed") {
+            const elapsedSeconds = Math.floor(
+              (now - targetEvent.occurredAt) / 1000,
+            );
+            const secondsRemaining =
+              targetEvent.secondsRemaining - elapsedSeconds;
+            if (secondsRemaining <= 0) return state;
+
+            const compensationEvent = createEvent(
+              {
+                type: "timer-paused",
+                rowIndex: targetEvent.rowIndex,
+                secondsRemaining,
+                source: "manual",
+                undoesEventId: targetEvent.id,
+              },
+              now,
+            );
+            undone = true;
+
+            return {
+              sessions: updateSession(state.sessions, sessionId, (current) => ({
+                ...current,
+                timer: {
+                  ...current.timer,
+                  secondsRemaining,
+                  isPaused: true,
+                  updatedAt: now,
+                },
+                events: [...current.events, compensationEvent],
+                updatedAt: now,
+              })),
+            };
+          }
           if (targetEvent.type === "timer-level-changed") {
             const compensationEvent = createEvent(
               {
@@ -1751,6 +1814,7 @@ export const useTournamentStore = create<TournamentStore>()(
                 type: "timer-paused",
                 rowIndex: recovered.timer.currentRowIndex,
                 secondsRemaining: recovered.timer.secondsRemaining,
+                source: "manual",
               },
               now,
             );
@@ -1780,6 +1844,7 @@ export const useTournamentStore = create<TournamentStore>()(
             type: "timer-resumed",
             rowIndex: session.timer.currentRowIndex,
             secondsRemaining: session.timer.secondsRemaining,
+            source: "manual",
           },
           now,
         );
