@@ -101,7 +101,15 @@ test("cleans a stale root service worker once in development mode", async ({
     });
   });
 
+  let documentLoadCount = 0;
+  page.on("load", () => {
+    documentLoadCount += 1;
+  });
+
   await page.goto("/");
+  await expect
+    .poll(() => documentLoadCount, { timeout: 15_000 })
+    .toBe(2);
   await expect(page.getByTestId("app-online-status")).toBeVisible();
 
   await expect
