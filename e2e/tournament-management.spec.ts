@@ -969,6 +969,93 @@ test.describe("История операций", () => {
     ).toHaveCount(0);
     await expectNoHorizontalOverflow(page, "отмена последнего выбытия / 320px");
   });
+
+  test("скрывает отмену прежнего выбытия после следующего выбытия", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page, undefined, undefined, undefined, 2);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const findParticipant = (name: string) =>
+      participants
+        .getByTestId("tournament-participant-row")
+        .filter({ hasText: name });
+    const fourthPlayer = findParticipant("Игрок 4");
+    const thirdPlayer = findParticipant("Игрок 3");
+
+    await fourthPlayer.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
+    await expect(fourthPlayer).toContainText("Выбыл · 4 место");
+
+    await thirdPlayer.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
+    await expect(thirdPlayer).toContainText("Выбыл · 3 место");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const fourthPlaceEvent = history
+      .locator('[data-event-type="participant-eliminated"]')
+      .filter({ hasText: "Игрок 4" });
+    const thirdPlaceEvent = history
+      .locator('[data-event-type="participant-eliminated"]')
+      .filter({ hasText: "Игрок 3" });
+
+    await expect(fourthPlaceEvent).toHaveCount(1);
+    await expect(thirdPlaceEvent).toHaveCount(1);
+    await expect(
+      fourthPlaceEvent.getByRole("button", {
+        name: "Отменить выбытие игрока Игрок 4",
+      }),
+    ).toHaveCount(0);
+    await expect(
+      thirdPlaceEvent.getByRole("button", {
+        name: "Отменить выбытие игрока Игрок 3",
+      }),
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(
+      page,
+      "история после следующего выбытия / 320px",
+    );
+  });
+
+  test("скрывает отмену выбытия после поздней регистрации", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page, undefined, undefined, 2, 1);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const thirdPlayer = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Игрок 3" });
+
+    await thirdPlayer.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
+    await expect(thirdPlayer).toContainText("Выбыл · 3 место");
+
+    const lateRegistrationInput = page.getByLabel("Имя нового игрока");
+    await lateRegistrationInput.fill("Вера");
+    await lateRegistrationInput.press("Enter");
+    await expect(participants).toContainText("Вера");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const eliminationEvent = history
+      .locator('[data-event-type="participant-eliminated"]')
+      .filter({ hasText: "Игрок 3" });
+
+    await expect(eliminationEvent).toHaveCount(1);
+    await expect(
+      eliminationEvent.getByRole("button", {
+        name: "Отменить выбытие игрока Игрок 3",
+      }),
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(
+      page,
+      "история после поздней регистрации / 320px",
+    );
+  });
 });
 
 test("отменяет ручной переход уровня, выполненный на паузе", async ({
