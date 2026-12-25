@@ -453,9 +453,7 @@ test.describe("История операций", () => {
       .click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toContainText("исходная останется без изменений");
-    await dialog
-      .getByRole("button", { name: "Отменить изменение" })
-      .click();
+    await dialog.getByRole("button", { name: "Отменить изменение" }).click();
 
     await expect(annaRow).toContainText("Стек: 10 000");
     await expect(history).toContainText("Отмена изменения стека");

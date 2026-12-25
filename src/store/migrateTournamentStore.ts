@@ -515,6 +515,10 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
       participantName: value.participantName,
       previousStack: value.previousStack,
       stack: value.stack,
+      ...(typeof value.undoesEventId === "string" &&
+      value.undoesEventId.length > 0
+        ? { undoesEventId: value.undoesEventId }
+        : {}),
     };
   }
 

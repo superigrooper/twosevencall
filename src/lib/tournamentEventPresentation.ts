@@ -1,5 +1,3 @@
-"use client";
-
 import type { TournamentEvent, TournamentSession } from "@/types/tournament";
 
 const numberFormatter = new Intl.NumberFormat("ru-RU", {

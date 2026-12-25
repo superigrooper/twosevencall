@@ -267,6 +267,16 @@ describe("migrateTournamentStore", () => {
         occurredAt: 390,
         method: "icm",
       },
+      {
+        id: "event-13",
+        type: "participant-stack-updated",
+        occurredAt: 400,
+        participantId: "player-1",
+        participantName: "Анна Иванова",
+        previousStack: 12_000,
+        stack: 10_000,
+        undoesEventId: "event-5",
+      },
     ];
     const migrated = migrateTournamentStore(
       {
