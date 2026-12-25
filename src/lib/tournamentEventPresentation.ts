@@ -81,7 +81,8 @@ export function getTournamentEventPresentation(
       ].filter((item): item is string => item !== null);
 
       return {
-        title: event.type === "rebuy-purchased" ? "Покупка ребая" : "Покупка аддона",
+        title:
+          event.type === "rebuy-purchased" ? "Покупка ребая" : "Покупка аддона",
         details: details.join(" · "),
       };
     }
@@ -89,11 +90,11 @@ export function getTournamentEventPresentation(
       return {
         title: "Выбытие игрока",
         details: [
-            getParticipantName(
-              session,
-              event.participantId,
-              event.participantName,
-            ),
+          getParticipantName(
+            session,
+            event.participantId,
+            event.participantName,
+          ),
           `уровень ${event.levelNumber}`,
           event.finishPlace === null
             ? "место не определено"
