@@ -686,7 +686,7 @@ test.describe("История операций", () => {
     await expect(pauseEvents).toHaveCount(2);
     await expect(resumeEvent).toHaveCount(1);
     await expect(
-      pauseEvents.first().getByRole("button", {
+      pauseEvents.last().getByRole("button", {
         name: "Отменить паузу таймера",
       }),
     ).toHaveCount(0);
@@ -696,7 +696,7 @@ test.describe("История операций", () => {
       }),
     ).toHaveCount(0);
     await expect(
-      pauseEvents.last().getByRole("button", {
+      pauseEvents.first().getByRole("button", {
         name: "Отменить паузу таймера",
       }),
     ).toBeVisible();
