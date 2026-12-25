@@ -1525,9 +1525,9 @@ test("отменяет ручной возврат на предыдущий у�
   await expect(
     previousLevelEvent.getByRole("button", undoButton),
   ).toBeVisible();
-  await expect(
-    levelEvents.last().getByRole("button", undoButton),
-  ).toHaveCount(0);
+  await expect(levelEvents.last().getByRole("button", undoButton)).toHaveCount(
+    0,
+  );
 
   await previousLevelEvent.getByRole("button", undoButton).click();
   const dialog = page.getByRole("alertdialog");
