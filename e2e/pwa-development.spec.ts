@@ -33,50 +33,71 @@ test("cleans a stale root service worker once in development mode", async ({
         return true;
       },
     };
-    const serviceWorkerContainer = {
-      get controller() {
-        return readCount(unregisterCountKey) === 0 ? appWorker : null;
+    const nativeServiceWorker = navigator.serviceWorker;
+    const serviceWorkerContainer = new Proxy(nativeServiceWorker, {
+      get(target, property) {
+        if (property === "controller") {
+          return readCount(unregisterCountKey) === 0 ? appWorker : null;
+        }
+        if (property === "getRegistrations") {
+          return async () => {
+            const lookupCount = readCount(lookupCountKey);
+            window.sessionStorage.setItem(
+              lookupCountKey,
+              String(lookupCount + 1),
+            );
+            return lookupCount === 0 ? [registration] : [];
+          };
+        }
+
+        const value = Reflect.get(target, property, target);
+        return typeof value === "function" ? value.bind(target) : value;
       },
-      getRegistrations: async () => {
-        const lookupCount = readCount(lookupCountKey);
-        window.sessionStorage.setItem(lookupCountKey, String(lookupCount + 1));
-        return lookupCount === 0 ? [registration] : [];
-      },
-    };
+    });
 
     Object.defineProperty(navigator, "serviceWorker", {
       configurable: true,
-      value: serviceWorkerContainer,
+      get: () => serviceWorkerContainer,
     });
 
-    const cacheStorage = {
-      keys: async () =>
-        JSON.parse(
-          window.sessionStorage.getItem(cacheNamesKey) ?? "[]",
-        ) as string[],
-      delete: async (cacheName: string) => {
-        const deletedCacheNames = JSON.parse(
-          window.sessionStorage.getItem(deletedCacheNamesKey) ?? "[]",
-        ) as string[];
-        deletedCacheNames.push(cacheName);
-        window.sessionStorage.setItem(
-          deletedCacheNamesKey,
-          JSON.stringify(deletedCacheNames),
-        );
+    const nativeCacheStorage = window.caches;
+    const cacheStorage = new Proxy(nativeCacheStorage, {
+      get(target, property) {
+        if (property === "keys") {
+          return async () =>
+            JSON.parse(
+              window.sessionStorage.getItem(cacheNamesKey) ?? "[]",
+            ) as string[];
+        }
+        if (property === "delete") {
+          return async (cacheName: string) => {
+            const deletedCacheNames = JSON.parse(
+              window.sessionStorage.getItem(deletedCacheNamesKey) ?? "[]",
+            ) as string[];
+            deletedCacheNames.push(cacheName);
+            window.sessionStorage.setItem(
+              deletedCacheNamesKey,
+              JSON.stringify(deletedCacheNames),
+            );
 
-        const cacheNames = JSON.parse(
-          window.sessionStorage.getItem(cacheNamesKey) ?? "[]",
-        ) as string[];
-        window.sessionStorage.setItem(
-          cacheNamesKey,
-          JSON.stringify(cacheNames.filter((name) => name !== cacheName)),
-        );
-        return true;
+            const cacheNames = JSON.parse(
+              window.sessionStorage.getItem(cacheNamesKey) ?? "[]",
+            ) as string[];
+            window.sessionStorage.setItem(
+              cacheNamesKey,
+              JSON.stringify(cacheNames.filter((name) => name !== cacheName)),
+            );
+            return true;
+          };
+        }
+
+        const value = Reflect.get(target, property, target);
+        return typeof value === "function" ? value.bind(target) : value;
       },
-    };
+    });
     Object.defineProperty(window, "caches", {
       configurable: true,
-      value: cacheStorage,
+      get: () => cacheStorage,
     });
   });
 
