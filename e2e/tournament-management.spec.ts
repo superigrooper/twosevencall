@@ -926,6 +926,66 @@ test.describe("История операций", () => {
       "отмена переименования турнира / 320px",
     );
   });
+  test("скрывает отмену прежнего названия турнира после повторного переименования", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto("/tournaments/new");
+
+    const addPlayer = page.getByRole("button", { name: /Добавить игрока/ });
+    await page.getByLabel("Имя нового игрока").fill("Анна");
+    await addPlayer.click();
+    await page.getByLabel("Имя нового игрока").fill("Борис");
+    await addPlayer.click();
+
+    const nameInput = page.getByLabel("Название турнира");
+    await nameInput.fill("Friday Poker A");
+    await nameInput.blur();
+
+    await page.getByRole("button", { name: /Далее: Блайнды/ }).click();
+    const stepNavigation = page.getByRole("navigation", {
+      name: "Этапы создания турнира",
+    });
+    await stepNavigation.getByRole("button").nth(0).click();
+
+    await nameInput.fill("Friday Poker B");
+    await nameInput.blur();
+
+    await page.getByRole("button", { name: /Далее: Блайнды/ }).click();
+    await page.getByRole("button", { name: /Далее: Ребаи и аддоны/ }).click();
+    await page.getByRole("button", { name: /Далее: Выплаты/ }).click();
+    await page.getByRole("button", { name: /Далее: Проверка/ }).click();
+    await page.getByRole("button", { name: "Начать турнир" }).click();
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const renameEvents = history.locator(
+      '[data-event-type="tournament-renamed"]',
+    );
+    await expect(renameEvents).toHaveCount(2);
+    await expect(renameEvents.first()).toContainText(
+      "Friday Poker A → Friday Poker B",
+    );
+    await expect(renameEvents.last()).toContainText(
+      "Новый турнир → Friday Poker A",
+    );
+    await expect(
+      renameEvents.last().getByRole("button", {
+        name: "Отменить переименование турнира Friday Poker A",
+      }),
+    ).toHaveCount(0);
+    await expect(
+      renameEvents.first().getByRole("button", {
+        name: "Отменить переименование турнира Friday Poker B",
+      }),
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(
+      page,
+      "история после повторного переименования турнира / 320px",
+    );
+  });
+
   test("отменяет возвращение игрока и восстанавливает прежние места", async ({
     page,
   }) => {
