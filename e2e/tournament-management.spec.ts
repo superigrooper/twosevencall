@@ -491,7 +491,7 @@ test.describe("История операций", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 900 });
-    await createTournament(page, undefined, undefined, 2);
+    await createTournament(page, undefined, 2, 2);
 
     const participants = page.getByTestId("tournament-participants-panel");
     const annaRow = participants
