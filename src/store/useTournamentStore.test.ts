@@ -487,6 +487,81 @@ describe("useTournamentStore — running tournament", () => {
     ).toBeNull();
   });
 
+  it("keeps late registration, rebuy, and add-on events non-undoable", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const participantId =
+      useTournamentStore.getState().sessions[0].participants[0].id;
+
+    expect(
+      useTournamentStore.getState().purchaseRebuy(sessionId, participantId, NOW + 1),
+    ).toBeTruthy();
+    let session = useTournamentStore.getState().sessions[0];
+    const rebuyEvent = session.events.at(-1);
+    if (rebuyEvent?.type !== "rebuy-purchased") {
+      throw new Error("Событие ребая не найдено.");
+    }
+    let eventsBeforeAttempt = [...session.events];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, rebuyEvent.id, NOW + 2),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+
+    const lateParticipantId = useTournamentStore
+      .getState()
+      .registerLateParticipant(sessionId, "Вера", NOW + 3);
+    expect(lateParticipantId).toBeTruthy();
+    session = useTournamentStore.getState().sessions[0];
+    const registrationEvent = session.events.at(-1);
+    if (registrationEvent?.type !== "participant-registered") {
+      throw new Error("Событие поздней регистрации не найдено.");
+    }
+    eventsBeforeAttempt = [...session.events];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, registrationEvent.id, NOW + 4),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+    expect(
+      useTournamentStore.getState().sessions[0].participants.some(
+        (participant) => participant.id === lateParticipantId,
+      ),
+    ).toBe(true);
+
+    useTournamentStore
+      .getState()
+      .setTournamentTimer(sessionId, { currentRowIndex: 2 }, NOW + 5);
+    expect(
+      useTournamentStore.getState().purchaseAddon(sessionId, participantId, NOW + 6),
+    ).toBeTruthy();
+    session = useTournamentStore.getState().sessions[0];
+    const addonEvent = session.events.at(-1);
+    if (addonEvent?.type !== "addon-purchased") {
+      throw new Error("Событие аддона не найдено.");
+    }
+    eventsBeforeAttempt = [...session.events];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, addonEvent.id, NOW + 7),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+    expect(
+      calculateTournamentPrizePool(
+        useTournamentStore.getState().sessions[0].participants,
+      ),
+    ).toBe(100);
+  });
+
   it("stores only valid live stacks for active participants", () => {
     const sessionId = createValidDraft();
     useTournamentStore.getState().startTournament(sessionId, NOW);
@@ -1939,4 +2014,110 @@ describe("useTournamentStore — running tournament", () => {
     expect(useTournamentStore.getState().sessions).toEqual([]);
     expect(useTournamentStore.getState().activeSessionId).toBeNull();
   });
-});
+
+  it("keeps manual, automatic, and ICM completion events non-undoable", () => {
+    const manualSessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    useTournamentStore.getState().startTournament(manualSessionId, NOW);
+    useTournamentStore.setState((state) => ({
+      sessions: state.sessions.map((session) =>
+        session.id === manualSessionId
+          ? {
+              ...session,
+              participants: session.participants.map((participant, index) => ({
+                ...participant,
+                finishPlace: index + 1,
+              })),
+            }
+          : session,
+      ),
+    }));
+    expect(
+      useTournamentStore.getState().completeTournament(manualSessionId, NOW + 1),
+    ).toBe(true);
+    let session = useTournamentStore.getState().sessions.find(
+      (item) => item.id === manualSessionId,
+    );
+    if (!session) throw new Error("Сессия ручного завершения не найдена.");
+    let completionEvent = session.events.at(-1);
+    if (
+      completionEvent?.type !== "tournament-completed" ||
+      completionEvent.method !== "manual"
+    ) {
+      throw new Error("Событие ручного завершения не найдено.");
+    }
+    let eventsBeforeAttempt = [...session.events];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(manualSessionId, completionEvent.id, NOW + 2),
+    ).toBe(false);
+    expect(
+      useTournamentStore.getState().sessions.find(
+        (item) => item.id === manualSessionId,
+      )?.events,
+    ).toEqual(eventsBeforeAttempt);
+
+    const icmSessionId = createValidDraft(NOW + 10, ["Анна", "Борис"]);
+    useTournamentStore.getState().startTournament(icmSessionId, NOW + 10);
+    expect(
+      useTournamentStore
+        .getState()
+        .settleTournamentByIcm(icmSessionId, NOW + 11),
+    ).toBe(true);
+    session = useTournamentStore.getState().sessions.find(
+      (item) => item.id === icmSessionId,
+    );
+    if (!session) throw new Error("Сессия ICM не найдена.");
+    completionEvent = session.events.at(-1);
+    if (
+      completionEvent?.type !== "tournament-completed" ||
+      completionEvent.method !== "icm"
+    ) {
+      throw new Error("Событие завершения ICM не найдено.");
+    }
+    eventsBeforeAttempt = [...session.events];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(icmSessionId, completionEvent.id, NOW + 12),
+    ).toBe(false);
+    const icmAfterAttempt = useTournamentStore.getState().sessions.find(
+      (item) => item.id === icmSessionId,
+    );
+    expect(icmAfterAttempt?.events).toEqual(eventsBeforeAttempt);
+    expect(icmAfterAttempt?.icmSettlement).toBeDefined();
+
+    const automaticSessionId = createValidDraft(NOW + 20, ["Анна", "Борис"]);
+    useTournamentStore.getState().startTournament(automaticSessionId, NOW + 20);
+    const [first] = useTournamentStore.getState().sessions.find(
+      (item) => item.id === automaticSessionId,
+    )?.participants ?? [];
+    if (!first) throw new Error("Участник автоматического завершения не найден.");
+    useTournamentStore
+      .getState()
+      .eliminateParticipant(automaticSessionId, first.id, NOW + 21);
+    session = useTournamentStore.getState().sessions.find(
+      (item) => item.id === automaticSessionId,
+    );
+    if (!session) throw new Error("Сессия автоматического завершения не найдена.");
+    completionEvent = session.events.at(-1);
+    if (
+      completionEvent?.type !== "tournament-completed" ||
+      completionEvent.method !== "last-player"
+    ) {
+      throw new Error("Событие автоматического завершения не найдено.");
+    }
+    eventsBeforeAttempt = [...session.events];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(automaticSessionId, completionEvent.id, NOW + 22),
+    ).toBe(false);
+    expect(
+      useTournamentStore.getState().sessions.find(
+        (item) => item.id === automaticSessionId,
+      )?.events,
+    ).toEqual(eventsBeforeAttempt);
+  });
+
+ });
