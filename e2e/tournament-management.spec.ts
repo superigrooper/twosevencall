@@ -1709,6 +1709,43 @@ test("скрывает отмену прежнего перехода после
   );
 });
 
+test("не предлагает отмену ручного перехода уровня при работающем таймере", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await createTournament(page);
+
+  await expect(
+    page.getByRole("button", { name: "Пауза", exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Следующий уровень" }).click();
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+
+  await page.getByTestId("tournament-history-toggle").click();
+
+  const history = page.getByTestId("tournament-event-history");
+  const levelEvent = history
+    .locator('[data-event-type="timer-level-changed"]')
+    .filter({ hasText: "Уровень 1 → Уровень 2" });
+
+  await expect(levelEvent).toHaveCount(1);
+  await expect(
+    levelEvent.getByRole("button", {
+      name: "Отменить переход уровня таймера",
+    }),
+  ).toHaveCount(0);
+
+  await expect(
+    page.getByRole("button", { name: "Пауза", exact: true }),
+  ).toBeVisible();
+
+  await expectNoHorizontalOverflow(
+    page,
+    "история перехода работающего таймера / 320px",
+  );
+});
+
 test.describe("Сортировка списка участников", () => {
   test("сортирует действующих игроков по стеку, а выбывших переносит вниз", async ({
     page,
