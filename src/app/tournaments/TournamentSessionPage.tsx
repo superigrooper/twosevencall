@@ -1510,7 +1510,8 @@ export default function TournamentSessionPage({
           </section>
         )}
 
-        {(pendingUndoEvent?.type === "tournament-renamed" ||
+        {(pendingUndoEvent?.type === "tournament-started" ||
+          pendingUndoEvent?.type === "tournament-renamed" ||
           pendingUndoEvent?.type === "participant-renamed" ||
           pendingUndoEvent?.type === "participant-stack-updated" ||
           pendingUndoEvent?.type === "participant-reinstated" ||
@@ -1522,7 +1523,9 @@ export default function TournamentSessionPage({
           <AppDialog
             dialogRole="alertdialog"
             title={
-              pendingUndoEvent.type === "tournament-renamed"
+              pendingUndoEvent.type === "tournament-started"
+                ? "Отменить запуск турнира?"
+                : pendingUndoEvent.type === "tournament-renamed"
                 ? "Отменить переименование турнира?"
                 : pendingUndoEvent.type === "participant-renamed"
                   ? "Отменить переименование игрока?"
@@ -1541,7 +1544,9 @@ export default function TournamentSessionPage({
                               : "Отменить корректировку времени?"
             }
             description={
-              pendingUndoEvent.type === "tournament-renamed"
+              pendingUndoEvent.type === "tournament-started"
+                ? `Вернуть турнир «${session.name}» в черновик? Таймер будет остановлен и сброшен к первой ступени. Состав, настройки и записи бай-инов сохранятся. Это можно сделать, пока после запуска не было других операций. В истории появится компенсирующая запись.`
+                : pendingUndoEvent.type === "tournament-renamed"
                 ? `Вернуть турниру название «${pendingUndoEvent.previousName}» вместо «${pendingUndoEvent.name}»? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
                 : pendingUndoEvent.type === "participant-renamed"
                   ? `Вернуть игроку «${pendingUndoEvent.name}» прежнее имя «${pendingUndoEvent.previousName}»? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
@@ -1560,7 +1565,9 @@ export default function TournamentSessionPage({
                               : `Вернуть оставшееся время к прежнему значению? Таймер должен оставаться на паузе, а после корректировки не должно быть других операций таймера.`
             }
             confirmLabel={
-              pendingUndoEvent.type === "tournament-renamed"
+              pendingUndoEvent.type === "tournament-started"
+                ? "Вернуть в черновик"
+                : pendingUndoEvent.type === "tournament-renamed"
                 ? "Отменить переименование"
                 : pendingUndoEvent.type === "participant-renamed"
                   ? "Отменить переименование"
@@ -1585,6 +1592,13 @@ export default function TournamentSessionPage({
                 session.id,
                 pendingUndoEvent.id,
               );
+              if (didUndo && pendingUndoEvent.type === "tournament-started") {
+                setUndoEventConfirmation(null);
+                router.push(
+                  `/tournaments/new?draft=${encodeURIComponent(session.id)}`,
+                );
+                return;
+              }
               setMessage(
                 didUndo
                   ? pendingUndoEvent.type === "tournament-renamed"

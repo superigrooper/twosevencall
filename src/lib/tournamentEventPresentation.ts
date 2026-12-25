@@ -217,6 +217,11 @@ export function getTournamentEventPresentation(
         title: "Турнир запущен",
         details: session.name,
       };
+    case "tournament-start-undone":
+      return {
+        title: "Отмена запуска турнира",
+        details: "Турнир возвращён в черновик",
+      };
     case "tournament-completed": {
       const methodLabels = {
         manual: "вручную",
@@ -291,6 +296,19 @@ export function canRestoreDraftParticipantRemoval(
       "participantId" in item && item.participantId === event.participantId
     );
   });
+}
+
+function canUndoTournamentStart(
+  session: TournamentSession,
+  event: Extract<TournamentEvent, { type: "tournament-started" }>,
+): boolean {
+  return (
+    session.startedAt === event.occurredAt &&
+    session.timer.currentRowIndex === 0 &&
+    !session.timer.isPaused &&
+    session.events.at(-1)?.id === event.id &&
+    !hasExistingCompensation(session, event.id)
+  );
 }
 
 function canUndoTournamentRename(
@@ -636,6 +654,9 @@ export function canUndoTournamentEvent(
   now = Date.now(),
 ): boolean {
   if (session.status !== "running") return false;
+  if (event.type === "tournament-started") {
+    return canUndoTournamentStart(session, event);
+  }
   if (event.type === "tournament-renamed") {
     return canUndoTournamentRename(session, event);
   }

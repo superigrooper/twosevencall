@@ -536,6 +536,86 @@ describe("useTournamentStore — running tournament", () => {
     ).toBe(false);
   });
 
+  it("returns an immediately started tournament to its original draft", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    const draft = useTournamentStore.getState().sessions[0];
+    const firstRowSeconds =
+      draft.settings.blindStructure.rows[0].duration * 60;
+
+    useTournamentStore.getState().startTournament(sessionId, NOW + 1);
+    const started = useTournamentStore.getState().sessions[0];
+    const startEvent = started.events.at(-1);
+    if (startEvent?.type !== "tournament-started") {
+      throw new Error("Событие запуска турнира не найдено.");
+    }
+    const originalEvents = [...started.events];
+    const originalParticipants = [...started.participants];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, startEvent.id, NOW + 2),
+    ).toBe(true);
+
+    const restored = useTournamentStore.getState().sessions[0];
+    expect(restored.status).toBe("draft");
+    expect(restored.startedAt).toBeNull();
+    expect(restored.completedAt).toBeNull();
+    expect(restored.timer).toEqual({
+      currentRowIndex: 0,
+      secondsRemaining: firstRowSeconds,
+      isPaused: true,
+      updatedAt: NOW + 2,
+    });
+    expect(restored.participants).toEqual(originalParticipants);
+    expect(restored.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+    expect(restored.events.at(-1)).toMatchObject({
+      type: "tournament-start-undone",
+      undoesEventId: startEvent.id,
+    });
+    expect(useTournamentStore.getState().activeSessionId).toBe(sessionId);
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, startEvent.id, NOW + 3),
+    ).toBe(false);
+  });
+
+  it("does not undo a tournament start after a later participant operation", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    const participantId =
+      useTournamentStore.getState().sessions[0].participants[0].id;
+
+    useTournamentStore.getState().startTournament(sessionId, NOW + 1);
+    const startEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    if (startEvent?.type !== "tournament-started") {
+      throw new Error("Событие запуска турнира не найдено.");
+    }
+    expect(
+      useTournamentStore
+        .getState()
+        .setParticipantStack(sessionId, participantId, 12_500, NOW + 2),
+    ).toBe(true);
+
+    const eventsBeforeAttempt = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, startEvent.id, NOW + 3),
+    ).toBe(false);
+    const unchanged = useTournamentStore.getState().sessions[0];
+    expect(unchanged.status).toBe("running");
+    expect(unchanged.events).toEqual(eventsBeforeAttempt);
+    expect(
+      unchanged.participants.find((item) => item.id === participantId)
+        ?.currentStack,
+    ).toBe(12_500);
+  });
+
   it("undoes the latest tournament rename after the tournament starts", () => {
     const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
     const initialName = useTournamentStore.getState().sessions[0].name;

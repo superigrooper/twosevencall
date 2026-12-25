@@ -632,6 +632,66 @@ test.describe("История операций", () => {
       "отмена паузы и возобновления / 320px",
     );
   });
+  test("возвращает случайно запущенный турнир в сохранённый черновик", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    const sessionId = new URL(page.url()).searchParams.get("id");
+    if (!sessionId) {
+      throw new Error("ID запущенного турнира не найден в адресе страницы.");
+    }
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const startEvent = history.locator('[data-event-type="tournament-started"]');
+    await expect(startEvent).toHaveCount(1);
+    await expect(startEvent.first()).toContainText("Турнир запущен");
+    await startEvent
+      .getByRole("button", { name: "Отменить запуск турнира" })
+      .click();
+
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("Вернуть турнир");
+    await dialog.getByRole("button", { name: "Вернуть в черновик" }).click();
+
+    const expectDraftRoute = async () => {
+      await expect
+        .poll(() => new URL(page.url()).searchParams.get("draft"))
+        .toBe(sessionId);
+    };
+    await expectDraftRoute();
+    const tournamentName = page.getByLabel("Название турнира");
+    await expect(tournamentName).toHaveValue("Новый турнир");
+    await expect(page.getByLabel("Имя игрока 1")).toHaveValue("Анна");
+    await expect(page.getByLabel("Имя игрока 2")).toHaveValue("Борис");
+
+    await page.reload();
+    await expectDraftRoute();
+    await expect(page.getByLabel("Имя игрока 1")).toHaveValue("Анна");
+    await expect(page.getByLabel("Имя игрока 2")).toHaveValue("Борис");
+    await expectNoHorizontalOverflow(page, "возврат к черновику / 320px");
+
+    await page.getByRole("button", { name: /Далее: Блайнды/ }).click();
+    await page
+      .getByRole("button", { name: /Далее: Ребаи и аддоны/ })
+      .click();
+    await page.getByRole("button", { name: /Далее: Выплаты/ }).click();
+    await page.getByRole("button", { name: /Далее: Проверка/ }).click();
+    await page.getByRole("button", { name: "Начать турнир" }).click();
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const restoredHistory = page.getByTestId("tournament-event-history");
+    await expect(restoredHistory).toContainText("Отмена запуска турнира");
+    const startEvents = restoredHistory.locator(
+      '[data-event-type="tournament-started"]',
+    );
+    await expect(startEvents).toHaveCount(2);
+    await expect(startEvents.last()).toHaveAttribute("data-undone", "true");
+  });
+
   test("отменяет переименование участника, сохраняя исходную запись в истории", async ({
     page,
   }) => {

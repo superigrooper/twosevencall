@@ -412,6 +412,19 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
     return { id: value.id, type: value.type, occurredAt: value.occurredAt };
   }
 
+  if (
+    value.type === "tournament-start-undone" &&
+    typeof value.undoesEventId === "string" &&
+    value.undoesEventId.length > 0
+  ) {
+    return {
+      id: value.id,
+      type: "tournament-start-undone",
+      occurredAt: value.occurredAt,
+      undoesEventId: value.undoesEventId,
+    };
+  }
+
   if (value.type === "tournament-completed") {
     let method: "manual" | "last-player" | "icm" | undefined;
     if (value.method === "manual") {

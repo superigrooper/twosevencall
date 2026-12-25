@@ -290,6 +290,12 @@ export type TournamentEvent =
     }
   | {
       id: string;
+      type: "tournament-start-undone";
+      occurredAt: number;
+      undoesEventId: string;
+    }
+  | {
+      id: string;
       type: "tournament-completed";
       occurredAt: number;
       method?: "manual" | "last-player" | "icm";

@@ -406,6 +406,17 @@ describe("migrateTournamentStore", () => {
         source: "manual",
         undoesEventId: "event-24",
       },
+      {
+        id: "event-26",
+        type: "tournament-started",
+        occurredAt: 525,
+      },
+      {
+        id: "event-27",
+        type: "tournament-start-undone",
+        occurredAt: 530,
+        undoesEventId: "event-26",
+      },
     ];
     const migrated = migrateTournamentStore(
       {

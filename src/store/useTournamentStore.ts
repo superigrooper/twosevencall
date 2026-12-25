@@ -1353,6 +1353,38 @@ export const useTournamentStore = create<TournamentStore>()(
             return state;
           }
 
+          if (targetEvent.type === "tournament-started") {
+            const firstRow = session.settings.blindStructure.rows[0];
+            if (!firstRow) return state;
+
+            const compensationEvent = createEvent(
+              {
+                type: "tournament-start-undone",
+                undoesEventId: targetEvent.id,
+              },
+              now,
+            );
+            undone = true;
+
+            return {
+              sessions: updateSession(state.sessions, sessionId, (current) => ({
+                ...current,
+                status: "draft",
+                timer: {
+                  currentRowIndex: 0,
+                  secondsRemaining: firstRow.duration * 60,
+                  isPaused: true,
+                  updatedAt: now,
+                },
+                events: [...current.events, compensationEvent],
+                startedAt: null,
+                completedAt: null,
+                updatedAt: now,
+              })),
+              activeSessionId: sessionId,
+            };
+          }
+
           if (targetEvent.type === "tournament-renamed") {
             const compensationEvent = createEvent(
               {
