@@ -2131,5 +2131,4 @@ describe("useTournamentStore — running tournament", () => {
         .sessions.find((item) => item.id === automaticSessionId)?.events,
     ).toEqual(eventsBeforeAttempt);
   });
-
 });
