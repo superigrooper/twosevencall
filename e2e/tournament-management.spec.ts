@@ -1802,15 +1802,15 @@ test("оставляет отмену перехода таймера досту
   );
 });
 
-test("не предлагает отмену автоматического перехода уровня после истечения времени", async ({ page }) => {
+test("не предлагает отмену автоматического перехода уровня после истечения времени", async ({
+  page,
+}) => {
   const startedAt = new Date("2026-12-25T10:00:00.000Z");
   await page.clock.setFixedTime(startedAt);
   await page.setViewportSize({ width: 320, height: 900 });
   await createTournament(page);
 
-  await page.clock.setFixedTime(
-    new Date(startedAt.getTime() + 16 * 60 * 1000),
-  );
+  await page.clock.setFixedTime(new Date(startedAt.getTime() + 16 * 60 * 1000));
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
 
   await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
