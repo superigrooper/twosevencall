@@ -1510,7 +1510,8 @@ export default function TournamentSessionPage({
           </section>
         )}
 
-        {(pendingUndoEvent?.type === "participant-stack-updated" ||
+        {(pendingUndoEvent?.type === "participant-renamed" ||
+          pendingUndoEvent?.type === "participant-stack-updated" ||
           pendingUndoEvent?.type === "participant-reinstated" ||
           pendingUndoEvent?.type === "participant-eliminated" ||
           pendingUndoEvent?.type === "timer-level-changed" ||
@@ -1518,8 +1519,10 @@ export default function TournamentSessionPage({
           <AppDialog
             dialogRole="alertdialog"
             title={
-              pendingUndoEvent.type === "participant-stack-updated"
-                ? "Отменить изменение стека?"
+              pendingUndoEvent.type === "participant-renamed"
+                ? "Отменить переименование игрока?"
+                : pendingUndoEvent.type === "participant-stack-updated"
+                  ? "Отменить изменение стека?"
                 : pendingUndoEvent.type === "participant-reinstated"
                   ? "Отменить возвращение игрока?"
                   : pendingUndoEvent.type === "participant-eliminated"
@@ -1529,8 +1532,10 @@ export default function TournamentSessionPage({
                       : "Отменить корректировку времени?"
             }
             description={
-              pendingUndoEvent.type === "participant-stack-updated"
-                ? `Вернуть стек игрока «${pendingUndoEvent.participantName}» к предыдущему значению? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
+              pendingUndoEvent.type === "participant-renamed"
+                ? `Вернуть игроку «${pendingUndoEvent.name}» прежнее имя «${pendingUndoEvent.previousName}»? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
+                : pendingUndoEvent.type === "participant-stack-updated"
+                  ? `Вернуть стек игрока «${pendingUndoEvent.participantName}» к предыдущему значению? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
                 : pendingUndoEvent.type === "participant-reinstated"
                   ? `Снова отметить игрока «${pendingUndoEvent.participantName ?? "Игрок"}» выбывшим и восстановить места участников, изменённые при его возвращении? В истории появится компенсирующая запись, исходные события останутся без изменений.`
                   : pendingUndoEvent.type === "participant-eliminated"
@@ -1540,8 +1545,10 @@ export default function TournamentSessionPage({
                       : `Вернуть оставшееся время к прежнему значению? Таймер должен оставаться на паузе, а после корректировки не должно быть других операций таймера.`
             }
             confirmLabel={
-              pendingUndoEvent.type === "participant-stack-updated"
-                ? "Отменить изменение"
+              pendingUndoEvent.type === "participant-renamed"
+                ? "Отменить переименование"
+                : pendingUndoEvent.type === "participant-stack-updated"
+                  ? "Отменить изменение"
                 : pendingUndoEvent.type === "participant-reinstated"
                   ? "Отменить возвращение"
                   : pendingUndoEvent.type === "participant-eliminated"
@@ -1559,8 +1566,10 @@ export default function TournamentSessionPage({
               );
               setMessage(
                 didUndo
-                  ? pendingUndoEvent.type === "participant-stack-updated"
-                    ? "Изменение стека отменено. Обе записи сохранены в истории."
+                  ? pendingUndoEvent.type === "participant-renamed"
+                    ? "Переименование игрока отменено. Обе записи сохранены в истории."
+                    : pendingUndoEvent.type === "participant-stack-updated"
+                      ? "Изменение стека отменено. Обе записи сохранены в истории."
                     : pendingUndoEvent.type === "participant-reinstated"
                       ? "Возвращение игрока отменено. Места восстановлены, обе записи сохранены в истории."
                       : pendingUndoEvent.type === "participant-eliminated"

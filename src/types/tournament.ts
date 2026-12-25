@@ -148,6 +148,15 @@ export type TournamentEvent =
     }
   | {
       id: string;
+      type: "participant-rename-undone";
+      occurredAt: number;
+      participantId: string;
+      previousName: string;
+      name: string;
+      undoesEventId: string;
+    }
+  | {
+      id: string;
       type: "rebuy-purchased" | "addon-purchased";
       occurredAt: number;
       participantId: string;

@@ -477,6 +477,26 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
   }
 
   if (
+    value.type === "participant-rename-undone" &&
+    typeof value.participantId === "string" &&
+    typeof value.previousName === "string" &&
+    value.previousName.trim().length > 0 &&
+    typeof value.name === "string" &&
+    value.name.trim().length > 0 &&
+    typeof value.undoesEventId === "string" &&
+    value.undoesEventId.length > 0
+  ) {
+    return {
+      id: value.id,
+      type: "participant-rename-undone",
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      previousName: value.previousName,
+      name: value.name,
+      undoesEventId: value.undoesEventId,
+    };
+  }
+  if (
     (value.type === "rebuy-purchased" || value.type === "addon-purchased") &&
     typeof value.participantId === "string" &&
     typeof value.entryId === "string" &&

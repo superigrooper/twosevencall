@@ -63,6 +63,11 @@ export function getTournamentEventPresentation(
         title: "Переименование участника",
         details: `${event.previousName} → ${event.name}`,
       };
+    case "participant-rename-undone":
+      return {
+        title: "Отмена переименования участника",
+        details: `${event.previousName} → ${event.name}`,
+      };
     case "rebuy-purchased":
     case "addon-purchased": {
       const participant = session.participants.find(
@@ -227,6 +232,34 @@ function hasExistingCompensation(
   );
 }
 
+function canUndoParticipantRename(
+  session: TournamentSession,
+  event: Extract<TournamentEvent, { type: "participant-renamed" }>,
+): boolean {
+  if (
+    !event.previousName.trim() ||
+    !event.name.trim() ||
+    event.previousName === event.name ||
+    hasExistingCompensation(session, event.id)
+  ) {
+    return false;
+  }
+
+  const eventIndex = session.events.findIndex((item) => item.id === event.id);
+  if (eventIndex < 0) return false;
+
+  const participant = session.participants.find(
+    (item) => item.id === event.participantId,
+  );
+  if (!participant || participant.name !== event.name) return false;
+
+  return !session.events
+    .slice(eventIndex + 1)
+    .some(
+      (item) =>
+        "participantId" in item && item.participantId === event.participantId,
+    );
+}
 function canUndoStackCorrection(
   session: TournamentSession,
   event: Extract<TournamentEvent, { type: "participant-stack-updated" }>,
@@ -472,6 +505,9 @@ export function canUndoTournamentEvent(
   event: TournamentEvent,
 ): boolean {
   if (session.status !== "running") return false;
+  if (event.type === "participant-renamed") {
+    return canUndoParticipantRename(session, event);
+  }
   if (event.type === "participant-stack-updated") {
     return canUndoStackCorrection(session, event);
   }

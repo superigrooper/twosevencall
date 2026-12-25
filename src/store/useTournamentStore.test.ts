@@ -437,6 +437,89 @@ describe("useTournamentStore — running tournament", () => {
     ).toBe(false);
   });
 
+  it("undoes a draft participant rename after the tournament starts", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    const participantId =
+      useTournamentStore.getState().sessions[0].participants[0].id;
+
+    useTournamentStore
+      .getState()
+      .updateDraftParticipant(sessionId, participantId, "Анна Иванова");
+
+    const beforeStart = useTournamentStore.getState().sessions[0];
+    const renameEvent = beforeStart.events.at(-1);
+    if (renameEvent?.type !== "participant-renamed") {
+      throw new Error("Событие переименования участника не найдено.");
+    }
+    const originalEvents = [...beforeStart.events];
+
+    useTournamentStore.getState().startTournament(sessionId, NOW + 1);
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, renameEvent.id, NOW + 2),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(
+      afterUndo.participants.find((item) => item.id === participantId)?.name,
+    ).toBe("Анна");
+    expect(afterUndo.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "participant-rename-undone",
+      participantId,
+      previousName: "Анна Иванова",
+      name: "Анна",
+      undoesEventId: renameEvent.id,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, renameEvent.id, NOW + 3),
+    ).toBe(false);
+  });
+
+  it("does not undo a participant rename after a later operation on that player", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    const participantId =
+      useTournamentStore.getState().sessions[0].participants[0].id;
+
+    useTournamentStore
+      .getState()
+      .updateDraftParticipant(sessionId, participantId, "Анна Иванова");
+    const renameEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    if (renameEvent?.type !== "participant-renamed") {
+      throw new Error("Событие переименования участника не найдено.");
+    }
+
+    useTournamentStore.getState().startTournament(sessionId, NOW + 1);
+    expect(
+      useTournamentStore
+        .getState()
+        .setParticipantStack(sessionId, participantId, 12_000, NOW + 2),
+    ).toBe(true);
+
+    const eventsBeforeAttempt = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, renameEvent.id, NOW + 3),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+    expect(
+      useTournamentStore.getState().sessions[0].participants.find(
+        (item) => item.id === participantId,
+      )?.name,
+    ).toBe("Анна Иванова");
+  });
+
   it("undoes the latest stack correction by appending a compensating event", () => {
     const sessionId = createValidDraft();
     useTournamentStore.getState().startTournament(sessionId, NOW);

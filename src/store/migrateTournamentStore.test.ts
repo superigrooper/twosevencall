@@ -337,6 +337,15 @@ describe("migrateTournamentStore", () => {
         secondsRemaining: 300,
         undoesEventId: "event-9",
       },
+      {
+        id: "event-20",
+        type: "participant-rename-undone",
+        occurredAt: 470,
+        participantId: "player-1",
+        previousName: "Анна Иванова",
+        name: "Анна",
+        undoesEventId: "event-4",
+      },
     ];
     const migrated = migrateTournamentStore(
       {

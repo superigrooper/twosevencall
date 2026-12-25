@@ -134,6 +134,9 @@ export default function NewTournamentPage() {
   const [activeStep, setActiveStep] = useState(0);
   const [selectedBlindPresetId, setSelectedBlindPresetId] = useState("");
   const [newPlayerName, setNewPlayerName] = useState("");
+  const [draftParticipantNameEdits, setDraftParticipantNameEdits] = useState<
+    Record<string, string>
+  >({});
   const [errors, setErrors] = useState<string[]>([]);
   const [feedback, setFeedback] = useState("");
   const [isStructureEditorOpen, setIsStructureEditorOpen] = useState(false);
@@ -876,10 +879,26 @@ export default function NewTournamentPage() {
                       </span>
                       <input
                         className={`${fieldClass} flex-1`}
-                        value={player.name}
+                        value={draftParticipantNameEdits[player.id] ?? player.name}
                         aria-label={`Имя игрока ${index + 1}`}
                         onChange={(event) =>
+                          setDraftParticipantNameEdits((current) => ({
+                            ...current,
+                            [player.id]: event.target.value,
+                          }))
+                        }
+                        onBlur={(event) => {
                           updateDraftParticipant(
+                            session.id,
+                            player.id,
+                            event.currentTarget.value.trim(),
+                          );
+                          setDraftParticipantNameEdits((current) => {
+                            const next = { ...current };
+                            delete next[player.id];
+                            return next;
+                          });
+                        }}
                             session.id,
                             player.id,
                             event.target.value,

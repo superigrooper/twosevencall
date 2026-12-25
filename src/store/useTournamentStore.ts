@@ -1290,6 +1290,37 @@ export const useTournamentStore = create<TournamentStore>()(
             return state;
           }
 
+          if (targetEvent.type === "participant-renamed") {
+            const participant = session.participants.find(
+              (item) => item.id === targetEvent.participantId,
+            );
+            if (!participant) return state;
+
+            const compensationEvent = createEvent(
+              {
+                type: "participant-rename-undone",
+                participantId: participant.id,
+                previousName: targetEvent.name,
+                name: targetEvent.previousName,
+                undoesEventId: targetEvent.id,
+              },
+              now,
+            );
+            undone = true;
+
+            return {
+              sessions: updateSession(state.sessions, sessionId, (current) => ({
+                ...current,
+                participants: current.participants.map((item) =>
+                  item.id === participant.id
+                    ? { ...item, name: targetEvent.previousName }
+                    : item,
+                ),
+                events: [...current.events, compensationEvent],
+                updatedAt: now,
+              })),
+            };
+          }
           if (targetEvent.type === "participant-stack-updated") {
             const restoredStack = targetEvent.previousStack;
             if (restoredStack === null) return state;
