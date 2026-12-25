@@ -487,7 +487,9 @@ test.describe("Статистика турнира и учёт стеков", ()
 });
 
 test.describe("История операций", () => {
-  test("не предлагает отмену для ребая и поздней регистрации", async ({ page }) => {
+  test("не предлагает отмену для ребая и поздней регистрации", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 320, height: 900 });
     await createTournament(page, undefined, undefined, 2);
 
@@ -513,7 +515,10 @@ test.describe("История операций", () => {
     await expect(registrationEvent).toHaveCount(1);
     await expect(rebuyEvent.getByRole("button")).toHaveCount(0);
     await expect(registrationEvent.getByRole("button")).toHaveCount(0);
-    await expectNoHorizontalOverflow(page, "неотменяемые события истории / 320px");
+    await expectNoHorizontalOverflow(
+      page,
+      "неотменяемые события истории / 320px",
+    );
   });
 
   test("сохраняет отмену после перезагрузки и остаётся адаптивной в обеих темах", async ({
