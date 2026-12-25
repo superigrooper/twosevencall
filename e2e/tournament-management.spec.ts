@@ -482,10 +482,7 @@ test.describe("История операций", () => {
 
     await page.getByRole("button", { name: "Темно: темная тема" }).click();
     await expect(page.locator("html")).toHaveClass(/navy/);
-    await expect(historyPanel).toHaveCSS(
-      "background-color",
-      "rgb(31, 41, 55)",
-    );
+    await expect(historyPanel).toHaveCSS("background-color", "rgb(31, 41, 55)");
 
     for (const width of [320, 375, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
@@ -509,9 +506,9 @@ test.describe("История операций", () => {
     await page.getByTestId("tournament-history-toggle").click();
     const restoredHistory = page.getByTestId("tournament-event-history");
     await expect(restoredHistory).toContainText("Отмена изменения стека");
-    await expect(
-      restoredHistory.locator('[data-undone="true"]'),
-    ).toHaveCount(1);
+    await expect(restoredHistory.locator('[data-undone="true"]')).toHaveCount(
+      1,
+    );
     await expect(
       restoredHistory.getByRole("button", {
         name: "Отменить изменение стека Анна",
