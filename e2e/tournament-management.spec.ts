@@ -1035,7 +1035,9 @@ test("скрывает отмену прежнего перехода после
   await createTournament(page);
 
   await page.getByRole("button", { name: "Пауза", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Старт", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Старт", exact: true }),
+  ).toBeVisible();
 
   const nextLevelButton = page.getByRole("button", {
     name: "Следующий уровень",
@@ -1051,13 +1053,17 @@ test("скрывает отмену прежнего перехода после
   const undoButton = { name: "Отменить переход уровня таймера" };
 
   await expect(levelEvents).toHaveCount(1);
-  await expect(levelEvents.first().getByRole("button", undoButton)).toBeVisible();
+  await expect(
+    levelEvents.first().getByRole("button", undoButton),
+  ).toBeVisible();
 
   await nextLevelButton.click();
   await expect(page.getByTestId("timer-level")).toContainText("Уровень 3");
   await expect(levelEvents).toHaveCount(2);
 
-  await expect(levelEvents.first().getByRole("button", undoButton)).toBeVisible();
+  await expect(
+    levelEvents.first().getByRole("button", undoButton),
+  ).toBeVisible();
   await expect(levelEvents.last().getByRole("button")).toHaveCount(0);
   await expectNoHorizontalOverflow(
     page,
