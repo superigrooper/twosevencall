@@ -553,12 +553,7 @@ describe("useTournamentStore — running tournament", () => {
   });
 
   it("does not undo an elimination after a later elimination changes the placement sequence", () => {
-    const sessionId = createValidDraft(NOW, [
-      "Анна",
-      "Борис",
-      "Вера",
-      "Игорь",
-    ]);
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера", "Игорь"]);
     useTournamentStore.getState().startTournament(sessionId, NOW);
     const participants = useTournamentStore.getState().sessions[0].participants;
     const vera = participants.find((item) => item.name === "Вера");
@@ -568,7 +563,9 @@ describe("useTournamentStore — running tournament", () => {
     useTournamentStore
       .getState()
       .eliminateParticipant(sessionId, igor.id, NOW + 1);
-    const eliminationEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    const eliminationEvent = useTournamentStore
+      .getState()
+      .sessions[0].events.at(-1);
     if (eliminationEvent?.type !== "participant-eliminated") {
       throw new Error("Событие выбытия игрока не найдено.");
     }
@@ -609,7 +606,9 @@ describe("useTournamentStore — running tournament", () => {
     useTournamentStore
       .getState()
       .eliminateParticipant(sessionId, vera.id, NOW + 1);
-    const eliminationEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    const eliminationEvent = useTournamentStore
+      .getState()
+      .sessions[0].events.at(-1);
     if (eliminationEvent?.type !== "participant-eliminated") {
       throw new Error("Событие выбытия игрока не найдено.");
     }
