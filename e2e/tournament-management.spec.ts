@@ -422,6 +422,55 @@ test.describe("Статистика турнира и учёт стеков", ()
   });
 });
 
+test.describe("История операций", () => {
+  test("показывает подробности и безопасно отменяет последнюю поправку стека", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const annaRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Анна" });
+    await annaRow.getByRole("button", { name: "Изменить стек Анна" }).click();
+    await page
+      .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
+      .fill("12500");
+    await annaRow.getByRole("button", { name: "Сохранить стек" }).click();
+    await expect(annaRow).toContainText("Стек: 12 500");
+
+    const historyToggle = page.getByTestId("tournament-history-toggle");
+    await expect(historyToggle).toContainText("История операций");
+    await historyToggle.click();
+
+    const history = page.getByTestId("tournament-event-history");
+    await expect(history).toContainText("Изменён стек игрока");
+    await expect(history).toContainText("10 000 → 12 500");
+
+    await history
+      .getByRole("button", { name: "Отменить изменение стека Анна" })
+      .click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText(
+      "исходная останется без изменений",
+    );
+    await dialog
+      .getByRole("button", { name: "Отменить изменение" })
+      .click();
+
+    await expect(annaRow).toContainText("Стек: 10 000");
+    await expect(history).toContainText("Отмена изменения стека");
+    await expect(history.locator('[data-undone="true"]')).toHaveCount(1);
+    await expect(
+      history.getByRole("button", {
+        name: "Отменить изменение стека Анна",
+      }),
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(page, "история операций");
+  });
+});
+
 test.describe("Сортировка списка участников", () => {
   test("сортирует действующих игроков по стеку, а выбывших переносит вниз", async ({
     page,

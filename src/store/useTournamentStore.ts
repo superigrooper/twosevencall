@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { getTournamentIcmSettlementPreview } from "@/lib/tournamentIcmSettlement";
+import { canUndoTournamentEvent } from "@/lib/tournamentEventPresentation";
 import {
   calculateTournamentPrizePool,
   canParticipantPurchaseAddon,
@@ -1270,6 +1271,60 @@ export const useTournamentStore = create<TournamentStore>()(
           })),
         }));
         return true;
+      },
+
+      undoTournamentEvent: (sessionId, eventId, now = Date.now()) => {
+        let undone = false;
+
+        set((state) => {
+          const session = getSession(state.sessions, sessionId);
+          const targetEvent = session?.events.find(
+            (event) => event.id === eventId,
+          );
+
+          if (
+            !session ||
+            !targetEvent ||
+            targetEvent.type !== "participant-stack-updated" ||
+            targetEvent.previousStack === null ||
+            !canUndoTournamentEvent(session, targetEvent)
+          ) {
+            return state;
+          }
+
+          const participant = session.participants.find(
+            (item) => item.id === targetEvent.participantId,
+          );
+          if (!participant) return state;
+
+          const compensationEvent = createEvent(
+            {
+              type: "participant-stack-updated",
+              participantId: participant.id,
+              participantName: participant.name,
+              previousStack: targetEvent.stack,
+              stack: targetEvent.previousStack,
+              undoesEventId: targetEvent.id,
+            },
+            now,
+          );
+          undone = true;
+
+          return {
+            sessions: updateSession(state.sessions, sessionId, (current) => ({
+              ...current,
+              participants: current.participants.map((item) =>
+                item.id === participant.id
+                  ? { ...item, currentStack: targetEvent.previousStack }
+                  : item,
+              ),
+              events: [...current.events, compensationEvent],
+              updatedAt: now,
+            })),
+          };
+        });
+
+        return undone;
       },
 
       eliminateParticipant: (sessionId, participantId, now = Date.now()) => {

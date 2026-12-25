@@ -177,6 +177,8 @@ export type TournamentEvent =
       previousStack: number | null;
       stack: number;
       participantName: string;
+      /** Links a compensating stack correction to the original immutable event. */
+      undoesEventId?: string;
     }
   | {
       id: string;
@@ -360,6 +362,11 @@ export interface TournamentStore {
     sessionId: string,
     participantId: string,
     stack: number,
+    now?: number,
+  ) => boolean;
+  undoTournamentEvent: (
+    sessionId: string,
+    eventId: string,
     now?: number,
   ) => boolean;
   eliminateParticipant: (

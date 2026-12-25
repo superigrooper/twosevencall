@@ -437,6 +437,93 @@ describe("useTournamentStore — running tournament", () => {
     ).toBe(false);
   });
 
+  it("undoes the latest stack correction by appending a compensating event", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const participantId =
+      useTournamentStore.getState().sessions[0].participants[0].id;
+
+    expect(
+      useTournamentStore
+        .getState()
+        .setParticipantStack(sessionId, participantId, 12_500, NOW + 1),
+    ).toBe(true);
+
+    const beforeUndo = useTournamentStore.getState().sessions[0];
+    const originalEvent = beforeUndo.events.at(-1);
+    if (!originalEvent || originalEvent.type !== "participant-stack-updated") {
+      throw new Error("Событие изменения стека не найдено.");
+    }
+    const originalEvents = [...beforeUndo.events];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, originalEvent.id, NOW + 2),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(
+      afterUndo.participants.find((item) => item.id === participantId)
+        ?.currentStack,
+    ).toBe(10_000);
+    expect(afterUndo.events).toHaveLength(originalEvents.length + 1);
+    expect(afterUndo.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "participant-stack-updated",
+      participantId,
+      previousStack: 12_500,
+      stack: 10_000,
+      undoesEventId: originalEvent.id,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, originalEvent.id, NOW + 3),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toHaveLength(
+      originalEvents.length + 1,
+    );
+  });
+
+  it("does not undo a stack correction after a later operation for that participant", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const participantId =
+      useTournamentStore.getState().sessions[0].participants[0].id;
+
+    useTournamentStore
+      .getState()
+      .setParticipantStack(sessionId, participantId, 12_500, NOW + 1);
+    const targetEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    if (!targetEvent || targetEvent.type !== "participant-stack-updated") {
+      throw new Error("Событие изменения стека не найдено.");
+    }
+
+    expect(
+      useTournamentStore
+        .getState()
+        .purchaseRebuy(sessionId, participantId, NOW + 2),
+    ).toBeTruthy();
+    const eventsBeforeAttempt = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, targetEvent.id, NOW + 3),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+    expect(
+      useTournamentStore.getState().sessions[0].participants[0].currentStack,
+    ).toBe(22_500);
+  });
+
   it("keeps draft history when participants are renamed or removed", () => {
     const sessionId = createValidDraft();
     const [anna, boris] =

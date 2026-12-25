@@ -6,6 +6,7 @@ import AppDialog from "@/components/AppDialog";
 import BackToListLink from "@/components/BackToListLink";
 import Footer from "@/components/Footer";
 import NumberStepper from "@/components/NumberStepper";
+import TournamentHistoryPanel from "@/components/TournamentHistoryPanel";
 import TournamentTvPublisher from "@/components/TournamentTvPublisher";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import type { TournamentMZone } from "@/lib/tournamentModel";
@@ -103,6 +104,9 @@ export default function TournamentSessionPage({
   const setParticipantStack = useTournamentStore(
     (state) => state.setParticipantStack,
   );
+  const undoTournamentEvent = useTournamentStore(
+    (state) => state.undoTournamentEvent,
+  );
   const eliminateParticipant = useTournamentStore(
     (state) => state.eliminateParticipant,
   );
@@ -119,6 +123,9 @@ export default function TournamentSessionPage({
   const [finishDialog, setFinishDialog] = useState(false);
   const [participantActionConfirmation, setParticipantActionConfirmation] =
     useState<ParticipantActionConfirmation | null>(null);
+  const [undoEventConfirmation, setUndoEventConfirmation] = useState<
+    string | null
+  >(null);
   const [isTvMode, setIsTvMode] = useState(false);
   const timerPageRef = useRef<HTMLDivElement>(null);
 
@@ -355,6 +362,9 @@ export default function TournamentSessionPage({
   const hasUnassignedResults =
     !session.icmSettlement &&
     resultParticipants.some((participant) => participant.finishPlace === null);
+  const pendingUndoEvent = undoEventConfirmation
+    ? session.events.find((event) => event.id === undoEventConfirmation)
+    : undefined;
   const availability =
     session.status === "running"
       ? getTournamentActionAvailability(
@@ -1372,6 +1382,13 @@ export default function TournamentSessionPage({
           </aside>
         </div>
 
+        {!isTvMode && (
+          <TournamentHistoryPanel
+            session={session}
+            onUndo={setUndoEventConfirmation}
+          />
+        )}
+
         {session.status === "completed" && (
           <section
             data-testid="tournament-results-panel"
@@ -1491,6 +1508,29 @@ export default function TournamentSessionPage({
               </p>
             )}
           </section>
+        )}
+
+        {pendingUndoEvent?.type === "participant-stack-updated" && (
+          <AppDialog
+            dialogRole="alertdialog"
+            title="Отменить изменение стека?"
+            description={`Вернуть стек игрока «${pendingUndoEvent.participantName}» к предыдущему значению? В истории появится новая компенсирующая запись, а исходная останется без изменений.`}
+            confirmLabel="Отменить изменение"
+            cancelLabel="Оставить как есть"
+            onCancel={() => setUndoEventConfirmation(null)}
+            onConfirm={() => {
+              const didUndo = undoTournamentEvent(
+                session.id,
+                pendingUndoEvent.id,
+              );
+              setMessage(
+                didUndo
+                  ? "Изменение стека отменено. Обе записи сохранены в истории."
+                  : "Это изменение уже нельзя отменить в текущем состоянии турнира.",
+              );
+              setUndoEventConfirmation(null);
+            }}
+          />
         )}
 
         {finishDialog && (
