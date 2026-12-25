@@ -507,6 +507,26 @@ test.describe("Навигация приложения", () => {
     ).toBeVisible();
   });
 
+  test("футер и раздел О приложении показывают commit текущей сборки", async ({
+    page,
+  }) => {
+    await page.goto("/guide");
+
+    const footerCommit = page.getByTestId("app-footer-commit");
+    await expect(footerCommit).toHaveText(/^[a-f0-9]{7}$/);
+    const commitUrl = await footerCommit.getAttribute("href");
+    expect(commitUrl).toMatch(
+      /^https:\/\/github\.com\/superigrooper\/twosevencall\/commit\/[a-f0-9]{40}$/,
+    );
+
+    const buildDetails = page.getByTestId("app-build-details");
+    await expect(buildDetails).toBeVisible();
+    await expect(buildDetails).toContainText("Версия приложения");
+    await expect(buildDetails).toContainText("Коммит сборки");
+    await expect(buildDetails).toContainText("Дата сборки");
+    await expect(buildDetails).toContainText(commitUrl?.split("/").at(-1) ?? "");
+  });
+
   test("раздел Контакты содержит ссылки на репозиторий и обратную связь", async ({
     page,
   }) => {
