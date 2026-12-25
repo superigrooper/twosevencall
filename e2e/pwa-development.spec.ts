@@ -39,10 +39,7 @@ test("cleans a stale root service worker once in development mode", async ({
       },
       getRegistrations: async () => {
         const lookupCount = readCount(lookupCountKey);
-        window.sessionStorage.setItem(
-          lookupCountKey,
-          String(lookupCount + 1),
-        );
+        window.sessionStorage.setItem(lookupCountKey, String(lookupCount + 1));
         return lookupCount === 0 ? [registration] : [];
       },
     };
