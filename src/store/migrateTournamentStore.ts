@@ -383,17 +383,20 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
   }
 
   if (value.type === "tournament-completed") {
-    const method =
-      value.method === "manual" ||
-      value.method === "last-player" ||
-      value.method === "icm"
-        ? { method: value.method }
-        : {};
+    let method: "manual" | "last-player" | "icm" | undefined;
+    if (value.method === "manual") {
+      method = "manual";
+    } else if (value.method === "last-player") {
+      method = "last-player";
+    } else if (value.method === "icm") {
+      method = "icm";
+    }
+
     return {
       id: value.id,
       type: value.type,
       occurredAt: value.occurredAt,
-      ...method,
+      ...(method ? { method } : {}),
     };
   }
 
