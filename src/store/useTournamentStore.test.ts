@@ -539,8 +539,7 @@ describe("useTournamentStore — running tournament", () => {
   it("returns an immediately started tournament to its original draft", () => {
     const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
     const draft = useTournamentStore.getState().sessions[0];
-    const firstRowSeconds =
-      draft.settings.blindStructure.rows[0].duration * 60;
+    const firstRowSeconds = draft.settings.blindStructure.rows[0].duration * 60;
 
     useTournamentStore.getState().startTournament(sessionId, NOW + 1);
     const started = useTournamentStore.getState().sessions[0];
@@ -629,11 +628,13 @@ describe("useTournamentStore — running tournament", () => {
     }
 
     expect(
-      useTournamentStore.getState().undoTournamentEvent(
-        sessionId,
-        startEvent.id,
-        startEvent.occurredAt + firstRow.duration * 60_000 + 1_000,
-      ),
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(
+          sessionId,
+          startEvent.id,
+          startEvent.occurredAt + firstRow.duration * 60_000 + 1_000,
+        ),
     ).toBe(false);
     expect(useTournamentStore.getState().sessions[0].status).toBe("running");
   });
