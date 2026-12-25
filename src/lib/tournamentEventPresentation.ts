@@ -481,10 +481,7 @@ export function canUndoTournamentEvent(
   if (event.type === "participant-eliminated") {
     return canUndoElimination(session, event);
   }
-  if (
-    event.type === "timer-level-changed" ||
-    event.type === "timer-adjusted"
-  ) {
+  if (event.type === "timer-level-changed" || event.type === "timer-adjusted") {
     return canUndoTimerOperation(session, event);
   }
   return false;

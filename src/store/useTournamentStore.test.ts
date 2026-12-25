@@ -1073,9 +1073,7 @@ describe("useTournamentStore — running tournament", () => {
     const sessionId = createValidDraft();
     useTournamentStore.getState().startTournament(sessionId, NOW);
     useTournamentStore.getState().pauseTournament(sessionId, NOW + 1);
-    useTournamentStore
-      .getState()
-      .advanceTournamentRow(sessionId, NOW + 2);
+    useTournamentStore.getState().advanceTournamentRow(sessionId, NOW + 2);
     const transitionEvent = useTournamentStore
       .getState()
       .sessions[0].events.at(-1);
