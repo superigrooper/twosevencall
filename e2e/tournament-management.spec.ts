@@ -423,7 +423,7 @@ test.describe("Статистика турнира и учёт стеков", ()
 });
 
 test.describe("История операций", () => {
-  test("показывает подробности и безопасно отменяет последнюю поправку стека", async ({
+  test("сохраняет отмену после перезагрузки и остаётся адаптивной в обеих темах", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 900 });
@@ -463,7 +463,61 @@ test.describe("История операций", () => {
         name: "Отменить изменение стека Анна",
       }),
     ).toHaveCount(0);
-    await expectNoHorizontalOverflow(page, "история операций");
+
+    const historyPanel = page.getByTestId("tournament-history-panel");
+    await page.getByRole("button", { name: "Светло: светлая тема" }).click();
+    await expect(page.locator("html")).toHaveClass(/light/);
+    await expect(historyPanel).toHaveCSS(
+      "background-color",
+      "rgb(255, 255, 255)",
+    );
+
+    for (const width of [320, 375, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectNoHorizontalOverflow(
+        page,
+        `история операций / светлая тема / ${width}px`,
+      );
+    }
+
+    await page.getByRole("button", { name: "Темно: темная тема" }).click();
+    await expect(page.locator("html")).toHaveClass(/navy/);
+    await expect(historyPanel).toHaveCSS(
+      "background-color",
+      "rgb(31, 41, 55)",
+    );
+
+    for (const width of [320, 375, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectNoHorizontalOverflow(
+        page,
+        `история операций / тёмная тема / ${width}px`,
+      );
+    }
+
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/navy/);
+
+    const restoredParticipants = page.getByTestId(
+      "tournament-participants-panel",
+    );
+    const restoredAnnaRow = restoredParticipants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Анна" });
+    await expect(restoredAnnaRow).toContainText("Стек: 10 000");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const restoredHistory = page.getByTestId("tournament-event-history");
+    await expect(restoredHistory).toContainText("Отмена изменения стека");
+    await expect(
+      restoredHistory.locator('[data-undone="true"]'),
+    ).toHaveCount(1);
+    await expect(
+      restoredHistory.getByRole("button", {
+        name: "Отменить изменение стека Анна",
+      }),
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(page, "история операций после reload");
   });
 });
 
