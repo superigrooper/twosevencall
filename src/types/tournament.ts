@@ -123,6 +123,23 @@ export type TournamentEvent =
       type: "participant-registered";
       occurredAt: number;
       participantId: string;
+      /** Name snapshot keeps the event readable if the participant is later removed. */
+      participantName?: string;
+    }
+  | {
+      id: string;
+      type: "participant-removed";
+      occurredAt: number;
+      participantId: string;
+      participantName: string;
+    }
+  | {
+      id: string;
+      type: "participant-renamed";
+      occurredAt: number;
+      participantId: string;
+      previousName: string;
+      name: string;
     }
   | {
       id: string;
@@ -131,6 +148,10 @@ export type TournamentEvent =
       participantId: string;
       entryId: string;
       levelNumber: number | null;
+      /** Immutable financial snapshot; optional on legacy records. */
+      amount?: number;
+      chips?: number;
+      participantName?: string;
     }
   | {
       id: string;
@@ -139,17 +160,72 @@ export type TournamentEvent =
       participantId: string;
       levelNumber: number;
       finishPlace: number | null;
+      participantName?: string;
     }
   | {
       id: string;
       type: "participant-reinstated";
       occurredAt: number;
       participantId: string;
+      participantName?: string;
     }
   | {
       id: string;
-      type: "tournament-started" | "tournament-completed";
+      type: "participant-stack-updated";
       occurredAt: number;
+      participantId: string;
+      previousStack: number | null;
+      stack: number;
+      participantName: string;
+    }
+  | {
+      id: string;
+      type: "timer-paused" | "timer-resumed";
+      occurredAt: number;
+      rowIndex: number;
+      secondsRemaining: number;
+    }
+  | {
+      id: string;
+      type: "timer-level-changed";
+      occurredAt: number;
+      previousRowIndex: number;
+      rowIndex: number;
+      previousSecondsRemaining: number;
+      secondsRemaining: number;
+      source: "automatic" | "manual" | "next" | "previous" | "remote";
+    }
+  | {
+      id: string;
+      type: "timer-adjusted";
+      occurredAt: number;
+      rowIndex: number;
+      previousSecondsRemaining: number;
+      secondsRemaining: number;
+    }
+  | {
+      id: string;
+      type: "timer-finished";
+      occurredAt: number;
+      rowIndex: number;
+    }
+  | {
+      id: string;
+      type: "tournament-renamed";
+      occurredAt: number;
+      previousName: string;
+      name: string;
+    }
+  | {
+      id: string;
+      type: "tournament-started";
+      occurredAt: number;
+    }
+  | {
+      id: string;
+      type: "tournament-completed";
+      occurredAt: number;
+      method?: "manual" | "last-player" | "icm";
     };
 
 /** Reusable setup. It deliberately contains no live player or timer state. */

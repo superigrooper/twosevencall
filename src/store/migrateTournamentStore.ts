@@ -373,11 +373,23 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
     return null;
   }
 
-  if (
-    value.type === "tournament-started" ||
-    value.type === "tournament-completed"
-  ) {
+  const participantName =
+    typeof value.participantName === "string"
+      ? { participantName: value.participantName }
+      : {};
+
+  if (value.type === "tournament-started") {
     return { id: value.id, type: value.type, occurredAt: value.occurredAt };
+  }
+
+  if (value.type === "tournament-completed") {
+    const method =
+      value.method === "manual" ||
+      value.method === "last-player" ||
+      value.method === "icm"
+        ? { method: value.method }
+        : {};
+    return { id: value.id, type: value.type, occurredAt: value.occurredAt, ...method };
   }
 
   if (
@@ -389,6 +401,40 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
       type: value.type,
       occurredAt: value.occurredAt,
       participantId: value.participantId,
+      ...participantName,
+    };
+  }
+
+  if (
+    value.type === "participant-removed" &&
+    typeof value.participantId === "string" &&
+    typeof value.participantName === "string" &&
+    value.participantName.trim().length > 0
+  ) {
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      participantName: value.participantName,
+    };
+  }
+
+  if (
+    value.type === "participant-renamed" &&
+    typeof value.participantId === "string" &&
+    typeof value.previousName === "string" &&
+    value.previousName.trim().length > 0 &&
+    typeof value.name === "string" &&
+    value.name.trim().length > 0
+  ) {
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      previousName: value.previousName,
+      name: value.name,
     };
   }
 
@@ -396,7 +442,10 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
     (value.type === "rebuy-purchased" || value.type === "addon-purchased") &&
     typeof value.participantId === "string" &&
     typeof value.entryId === "string" &&
-    isNullablePositiveInteger(value.levelNumber)
+    isNullablePositiveInteger(value.levelNumber) &&
+    (value.amount === undefined ||
+      (isFiniteNumber(value.amount) && value.amount >= 0)) &&
+    (value.chips === undefined || isIntegerInRange(value.chips, 1))
   ) {
     return {
       id: value.id,
@@ -405,6 +454,9 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
       participantId: value.participantId,
       entryId: value.entryId,
       levelNumber: value.levelNumber,
+      ...(value.amount !== undefined ? { amount: value.amount } : {}),
+      ...(value.chips !== undefined ? { chips: value.chips } : {}),
+      ...participantName,
     };
   }
 
@@ -421,6 +473,7 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
       participantId: value.participantId,
       levelNumber: value.levelNumber,
       finishPlace: value.finishPlace,
+      ...participantName,
     };
   }
 
@@ -433,12 +486,114 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
       type: value.type,
       occurredAt: value.occurredAt,
       participantId: value.participantId,
+      ...participantName,
+    };
+  }
+
+  if (
+    value.type === "participant-stack-updated" &&
+    typeof value.participantId === "string" &&
+    typeof value.participantName === "string" &&
+    value.participantName.trim().length > 0 &&
+    (value.previousStack === null ||
+      isIntegerInRange(value.previousStack, 0)) &&
+    isIntegerInRange(value.stack, 0)
+  ) {
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      participantName: value.participantName,
+      previousStack: value.previousStack,
+      stack: value.stack,
+    };
+  }
+
+  if (
+    (value.type === "timer-paused" || value.type === "timer-resumed") &&
+    isIntegerInRange(value.rowIndex, 0) &&
+    isIntegerInRange(value.secondsRemaining, 0)
+  ) {
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      rowIndex: value.rowIndex,
+      secondsRemaining: value.secondsRemaining,
+    };
+  }
+
+  if (
+    value.type === "timer-level-changed" &&
+    isIntegerInRange(value.previousRowIndex, 0) &&
+    isIntegerInRange(value.rowIndex, 0) &&
+    isIntegerInRange(value.previousSecondsRemaining, 0) &&
+    isIntegerInRange(value.secondsRemaining, 0) &&
+    (value.source === "automatic" ||
+      value.source === "manual" ||
+      value.source === "next" ||
+      value.source === "previous" ||
+      value.source === "remote")
+  ) {
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      previousRowIndex: value.previousRowIndex,
+      rowIndex: value.rowIndex,
+      previousSecondsRemaining: value.previousSecondsRemaining,
+      secondsRemaining: value.secondsRemaining,
+      source: value.source,
+    };
+  }
+
+  if (
+    value.type === "timer-adjusted" &&
+    isIntegerInRange(value.rowIndex, 0) &&
+    isIntegerInRange(value.previousSecondsRemaining, 0) &&
+    isIntegerInRange(value.secondsRemaining, 0)
+  ) {
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      rowIndex: value.rowIndex,
+      previousSecondsRemaining: value.previousSecondsRemaining,
+      secondsRemaining: value.secondsRemaining,
+    };
+  }
+
+  if (
+    value.type === "timer-finished" &&
+    isIntegerInRange(value.rowIndex, 0)
+  ) {
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      rowIndex: value.rowIndex,
+    };
+  }
+
+  if (
+    value.type === "tournament-renamed" &&
+    typeof value.previousName === "string" &&
+    value.previousName.trim().length > 0 &&
+    typeof value.name === "string" &&
+    value.name.trim().length > 0
+  ) {
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      previousName: value.previousName,
+      name: value.name,
     };
   }
 
   return null;
 }
-
 function normalizeTimer(
   value: unknown,
   settings: TournamentSettings,

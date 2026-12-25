@@ -402,6 +402,20 @@ describe("useTournamentStore — running tournament", () => {
     expect(
       useTournamentStore.getState().sessions[0].participants[0].currentStack,
     ).toBe(12_500);
+    expect(useTournamentStore.getState().sessions[0].events.at(-1)).toMatchObject({
+      type: "participant-stack-updated",
+      participantId: playerId,
+      participantName: "Анна",
+      previousStack: 10_000,
+      stack: 12_500,
+    });
+    const eventCount = useTournamentStore.getState().sessions[0].events.length;
+    expect(
+      useTournamentStore
+        .getState()
+        .setParticipantStack(sessionId, playerId, 12_500, NOW + 2),
+    ).toBe(true);
+    expect(useTournamentStore.getState().sessions[0].events).toHaveLength(eventCount);
     expect(
       useTournamentStore
         .getState()
@@ -417,6 +431,41 @@ describe("useTournamentStore — running tournament", () => {
         .getState()
         .setParticipantStack(sessionId, "missing", 100, NOW + 4),
     ).toBe(false);
+  });
+
+  it("keeps draft history when participants are renamed or removed", () => {
+    const sessionId = createValidDraft();
+    const [anna, boris] = useTournamentStore.getState().sessions[0].participants;
+    const initialEventCount = useTournamentStore.getState().sessions[0].events.length;
+
+    useTournamentStore
+      .getState()
+      .updateDraftParticipant(sessionId, anna.id, "Анна Иванова");
+    useTournamentStore.getState().removeDraftParticipant(sessionId, boris.id);
+
+    const session = useTournamentStore.getState().sessions[0];
+    expect(session.participants.map((participant) => participant.name)).toEqual([
+      "Анна Иванова",
+    ]);
+    expect(session.events).toHaveLength(initialEventCount + 2);
+    expect(session.events.slice(-2)).toMatchObject([
+      {
+        type: "participant-renamed",
+        participantId: anna.id,
+        previousName: "Анна",
+        name: "Анна Иванова",
+      },
+      {
+        type: "participant-removed",
+        participantId: boris.id,
+        participantName: "Борис",
+      },
+    ]);
+    expect(session.events[1]).toMatchObject({
+      type: "participant-registered",
+      participantId: boris.id,
+      participantName: "Борис",
+    });
   });
 
   it("allows late registration through the break after the configured level", () => {
@@ -578,6 +627,27 @@ describe("useTournamentStore — running tournament", () => {
     expect(useTournamentStore.getState().sessions[0].timer.isPaused).toBe(
       false,
     );
+  });
+
+  it("records a remote timer operation only once when a command is redelivered", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const command: TournamentTvRemoteCommand = { type: "timer.pause" };
+
+    const first = useTournamentStore
+      .getState()
+      .applyRemoteCommand(sessionId, "remote-command-pause-001", command, NOW + 1_000);
+    const duplicate = useTournamentStore
+      .getState()
+      .applyRemoteCommand(sessionId, "remote-command-pause-001", command, NOW + 2_000);
+
+    expect(first.status).toBe("applied");
+    expect(duplicate.duplicate).toBe(true);
+    expect(
+      useTournamentStore.getState().sessions[0].events.filter(
+        (event) => event.type === "timer-paused",
+      ),
+    ).toHaveLength(1);
   });
 
   it("completes the tournament on a remote final elimination and deduplicates it", () => {
@@ -796,6 +866,14 @@ describe("useTournamentStore — running tournament", () => {
     timer = useTournamentStore.getState().sessions[0].timer;
     expect(timer.isPaused).toBe(false);
     expect(timer.updatedAt).toBe(NOW + 9_000);
+
+    const eventTypes = useTournamentStore
+      .getState()
+      .sessions[0].events.map((event) => event.type);
+    expect(eventTypes).toContain("timer-adjusted");
+    expect(eventTypes).toContain("timer-level-changed");
+    expect(eventTypes).toContain("timer-paused");
+    expect(eventTypes).toContain("timer-resumed");
   });
 
   it("catches up across multiple levels and a break after a long suspension", () => {
@@ -822,6 +900,14 @@ describe("useTournamentStore — running tournament", () => {
       isPaused: false,
       updatedAt: NOW + 2_000,
     });
+    expect(
+      useTournamentStore.getState().sessions[0].events.filter(
+        (event) => event.type === "timer-level-changed",
+      ),
+    ).toMatchObject([
+      { previousRowIndex: 0, rowIndex: 1, source: "next" },
+      { previousRowIndex: 1, rowIndex: 0, source: "previous" },
+    ]);
   });
 
   it("does not complete a tournament while any participant place is undefined", () => {

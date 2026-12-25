@@ -189,6 +189,97 @@ describe("migrateTournamentStore", () => {
     });
   });
 
+  it("preserves expanded operation history and legacy-compatible event metadata", () => {
+    const session = createSession();
+    const addedEvents: TournamentSession["events"] = [
+      {
+        id: "event-3",
+        type: "participant-removed",
+        occurredAt: 300,
+        participantId: "player-2",
+        participantName: "Борис",
+      },
+      {
+        id: "event-4",
+        type: "participant-renamed",
+        occurredAt: 310,
+        participantId: "player-1",
+        previousName: "Анна",
+        name: "Анна Иванова",
+      },
+      {
+        id: "event-5",
+        type: "participant-stack-updated",
+        occurredAt: 320,
+        participantId: "player-1",
+        participantName: "Анна Иванова",
+        previousStack: null,
+        stack: 12_000,
+      },
+      {
+        id: "event-6",
+        type: "timer-paused",
+        occurredAt: 330,
+        rowIndex: 1,
+        secondsRemaining: 120,
+      },
+      {
+        id: "event-7",
+        type: "timer-resumed",
+        occurredAt: 340,
+        rowIndex: 1,
+        secondsRemaining: 120,
+      },
+      {
+        id: "event-8",
+        type: "timer-level-changed",
+        occurredAt: 350,
+        previousRowIndex: 1,
+        rowIndex: 2,
+        previousSecondsRemaining: 120,
+        secondsRemaining: 600,
+        source: "manual",
+      },
+      {
+        id: "event-9",
+        type: "timer-adjusted",
+        occurredAt: 360,
+        rowIndex: 2,
+        previousSecondsRemaining: 600,
+        secondsRemaining: 300,
+      },
+      {
+        id: "event-10",
+        type: "timer-finished",
+        occurredAt: 370,
+        rowIndex: 2,
+      },
+      {
+        id: "event-11",
+        type: "tournament-renamed",
+        occurredAt: 380,
+        previousName: "Домашний турнир",
+        name: "Финальный стол",
+      },
+      {
+        id: "event-12",
+        type: "tournament-completed",
+        occurredAt: 390,
+        method: "icm",
+      },
+    ];
+    const migrated = migrateTournamentStore(
+      {
+        templates: [],
+        sessions: [{ ...session, events: [...session.events, ...addedEvents] }],
+        activeSessionId: session.id,
+      },
+      4,
+    );
+
+    expect(migrated.sessions[0].events.slice(2)).toEqual(addedEvents);
+  });
+
   it("restores and validates the durable remote command ledger", () => {
     const session = createSession();
     const migrated = migrateTournamentStore(
