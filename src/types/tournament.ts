@@ -137,6 +137,18 @@ export type TournamentEvent =
       occurredAt: number;
       participantId: string;
       participantName: string;
+      /** Full draft-only snapshot; absent on legacy removal events. */
+      participantSnapshot?: TournamentParticipant;
+      /** Position in the draft roster before the removal. */
+      participantIndex?: number;
+    }
+  | {
+      id: string;
+      type: "participant-removal-undone";
+      occurredAt: number;
+      participantId: string;
+      participantName: string;
+      undoesEventId: string;
     }
   | {
       id: string;
@@ -376,6 +388,11 @@ export interface TournamentStore {
     name: string,
   ) => void;
   removeDraftParticipant: (sessionId: string, participantId: string) => void;
+  restoreDraftParticipantRemoval: (
+    sessionId: string,
+    eventId: string,
+    now?: number,
+  ) => boolean;
   saveTemplate: (
     sessionId: string,
     name?: string,

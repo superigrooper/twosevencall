@@ -126,6 +126,56 @@ async function expectInsideViewport(locator: Locator, viewportWidth: number) {
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewportWidth + 1);
 }
 
+test.describe("Восстановление участника в черновике", () => {
+  test("восстанавливает последнего удалённого игрока с исходным бай-ином", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto("/tournaments/new");
+
+    const addPlayer = page.getByRole("button", { name: /Добавить игрока/ });
+    await page.getByLabel("Имя нового игрока").fill("Анна");
+    await addPlayer.click();
+    await page.getByLabel("Имя нового игрока").fill("Борис");
+    await addPlayer.click();
+
+    await page.getByRole("button", { name: "Удалить игрока Борис" }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("стартовый бай-ин");
+    await dialog.getByRole("button", { name: "Удалить игрока" }).click();
+
+    const restorePanel = page.getByTestId("draft-removed-participant");
+    await expect(restorePanel).toContainText("Последний удалённый игрок: Борис");
+    await restorePanel
+      .getByRole("button", { name: "Восстановить игрока Борис" })
+      .click();
+
+    await expect(page.getByLabel("Имя игрока 1")).toHaveValue("Анна");
+    await expect(page.getByLabel("Имя игрока 2")).toHaveValue("Борис");
+    await expect(restorePanel).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Светло: светлая тема" }).click();
+    await expect(page.locator("html")).toHaveClass(/light/);
+    for (const width of [320, 375, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectNoHorizontalOverflow(
+        page,
+        `восстановление участника / светлая тема / ${width}px`,
+      );
+    }
+
+    await page.getByRole("button", { name: "Темно: темная тема" }).click();
+    await expect(page.locator("html")).toHaveClass(/navy/);
+    for (const width of [320, 375, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectNoHorizontalOverflow(
+        page,
+        `восстановление участника / тёмная тема / ${width}px`,
+      );
+    }
+  });
+});
+
 test.describe("Редактирование названия турнира", () => {
   test("позволяет менять первую букву слова и полностью очищать название", async ({
     page,

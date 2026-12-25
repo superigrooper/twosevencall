@@ -16,6 +16,7 @@ import {
   type SavedPlayerList,
 } from "@/lib/savedPlayerLists";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
+import { canRestoreDraftParticipantRemoval } from "@/lib/tournamentEventPresentation";
 import {
   ensureBreakAfterLevel,
   validateTournamentForStart,
@@ -127,6 +128,9 @@ export default function NewTournamentPage() {
   const removeDraftParticipant = useTournamentStore(
     (state) => state.removeDraftParticipant,
   );
+  const restoreDraftParticipantRemoval = useTournamentStore(
+    (state) => state.restoreDraftParticipantRemoval,
+  );
   const saveTemplate = useTournamentStore((state) => state.saveTemplate);
   const startTournament = useTournamentStore((state) => state.startTournament);
   const draftInitializedRef = useRef(false);
@@ -176,6 +180,16 @@ export default function NewTournamentPage() {
   );
   const settings = session?.settings;
   const players = session?.participants ?? [];
+  const restorableDraftRemoval = useMemo(() => {
+    if (!session) return null;
+    return (
+      [...session.events].reverse().find(
+        (event) =>
+          event.type === "participant-removed" &&
+          canRestoreDraftParticipantRemoval(session, event),
+      ) ?? null
+    );
+  }, [session]);
 
   useEffect(() => {
     if (!hasHydrated || draftInitializedRef.current) return;
@@ -934,6 +948,31 @@ export default function NewTournamentPage() {
                 </p>
               )}
             </div>
+            {restorableDraftRemoval && (
+              <div
+                data-testid="draft-removed-participant"
+                className="mt-4 flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[var(--ru-color-text)]">
+                    Последний удалённый игрок: {restorableDraftRemoval.participantName}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
+                    Можно вернуть исходную регистрацию и стартовый бай-ин, пока турнир не запущен.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Восстановить игрока ${restorableDraftRemoval.participantName}`}
+                  onClick={() =>
+                    restoreDraftParticipantRemoval(session.id, restorableDraftRemoval.id)
+                  }
+                  className="min-h-10 w-full shrink-0 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] sm:w-auto"
+                >
+                  Восстановить игрока
+                </button>
+              </div>
+            )}
             <section
               aria-label="Сохранённые списки игроков"
               data-testid="saved-player-lists"
@@ -2209,7 +2248,7 @@ export default function NewTournamentPage() {
         <AppDialog
           dialogRole="alertdialog"
           title={`Удалить игрока «${draftParticipantToRemove.name}» из турнира?`}
-          description="Участник будет удалён из текущего черновика турнира. Его можно будет добавить повторно."
+          description="Участник будет удалён из текущего черновика. До запуска турнира можно восстановить его исходную регистрацию и стартовый бай-ин."
           confirmLabel="Удалить игрока"
           danger
           onCancel={() => setDraftParticipantToRemove(null)}

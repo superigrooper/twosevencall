@@ -354,6 +354,41 @@ describe("migrateTournamentStore", () => {
         name: "Турнир",
         undoesEventId: "event-5",
       },
+      {
+        id: "event-22",
+        type: "participant-removed",
+        occurredAt: 490,
+        participantId: "player-2",
+        participantName: "Борис",
+        participantIndex: 1,
+        participantSnapshot: {
+          id: "player-2",
+          name: "Борис",
+          status: "active",
+          entries: [
+            {
+              id: "entry-2",
+              kind: "buy-in",
+              amount: 20,
+              chips: 10_000,
+              levelNumber: null,
+              createdAt: 100,
+            },
+          ],
+          currentStack: 10_000,
+          registeredAt: 100,
+          eliminatedAtLevel: null,
+          finishPlace: null,
+        },
+      },
+      {
+        id: "event-23",
+        type: "participant-removal-undone",
+        occurredAt: 500,
+        participantId: "player-2",
+        participantName: "Борис",
+        undoesEventId: "event-22",
+      },
     ];
     const migrated = migrateTournamentStore(
       {

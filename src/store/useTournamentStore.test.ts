@@ -241,6 +241,98 @@ describe("useTournamentStore — drafts and templates", () => {
     );
   });
 
+  it("restores draft participant removals in reverse order without changing their buy-ins", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера"]);
+    const initialSession = useTournamentStore.getState().sessions[0];
+    const [anna, boris, vera] = initialSession.participants;
+    const originalEvents = [...initialSession.events];
+
+    useTournamentStore.getState().removeDraftParticipant(sessionId, anna.id);
+    useTournamentStore.getState().removeDraftParticipant(sessionId, boris.id);
+
+    const afterRemoval = useTournamentStore.getState().sessions[0];
+    const annaRemoval = afterRemoval.events.at(-2);
+    const borisRemoval = afterRemoval.events.at(-1);
+    if (annaRemoval?.type !== "participant-removed" || borisRemoval?.type !== "participant-removed") {
+      throw new Error("События удаления участников не найдены.");
+    }
+
+    expect(annaRemoval.participantSnapshot).toEqual(anna);
+    expect(annaRemoval.participantIndex).toBe(0);
+    expect(borisRemoval.participantSnapshot).toEqual(boris);
+    expect(borisRemoval.participantIndex).toBe(0);
+    expect(calculateTournamentPrizePool(afterRemoval.participants)).toBe(20);
+
+    expect(
+      useTournamentStore
+        .getState()
+        .restoreDraftParticipantRemoval(sessionId, annaRemoval.id, NOW + 1),
+    ).toBe(false);
+    expect(
+      useTournamentStore
+        .getState()
+        .restoreDraftParticipantRemoval(sessionId, borisRemoval.id, NOW + 2),
+    ).toBe(true);
+
+    const withBorisRestored = useTournamentStore.getState().sessions[0];
+    expect(withBorisRestored.participants).toEqual([boris, vera]);
+    expect(calculateTournamentPrizePool(withBorisRestored.participants)).toBe(40);
+    expect(withBorisRestored.events.slice(0, afterRemoval.events.length)).toEqual(
+      afterRemoval.events,
+    );
+    expect(withBorisRestored.events.at(-1)).toMatchObject({
+      type: "participant-removal-undone",
+      participantId: boris.id,
+      participantName: boris.name,
+      undoesEventId: borisRemoval.id,
+    });
+
+    expect(
+      useTournamentStore
+        .getState()
+        .restoreDraftParticipantRemoval(sessionId, borisRemoval.id, NOW + 3),
+    ).toBe(false);
+    expect(
+      useTournamentStore
+        .getState()
+        .restoreDraftParticipantRemoval(sessionId, annaRemoval.id, NOW + 4),
+    ).toBe(true);
+
+    const restoredSession = useTournamentStore.getState().sessions[0];
+    expect(restoredSession.participants).toEqual([anna, boris, vera]);
+    expect(calculateTournamentPrizePool(restoredSession.participants)).toBe(60);
+    expect(restoredSession.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+  });
+
+  it("does not restore a removed participant after the draft has started", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера"]);
+    const removedParticipant =
+      useTournamentStore.getState().sessions[0].participants[0];
+    useTournamentStore
+      .getState()
+      .removeDraftParticipant(sessionId, removedParticipant.id);
+    const removalEvent = useTournamentStore
+      .getState()
+      .sessions[0].events.at(-1);
+    if (removalEvent?.type !== "participant-removed") {
+      throw new Error("Событие удаления участника не найдено.");
+    }
+
+    useTournamentStore.getState().startTournament(sessionId, NOW + 1);
+    expect(
+      useTournamentStore
+        .getState()
+        .restoreDraftParticipantRemoval(sessionId, removalEvent.id, NOW + 2),
+    ).toBe(false);
+    expect(
+      useTournamentStore.getState().sessions[0].participants.some(
+        (item) => item.id === removedParticipant.id,
+      ),
+    ).toBe(false);
+  });
+
   it("saves a settings-only template and creates new empty drafts from it", () => {
     const sessionId = createValidDraft();
     const templateId = useTournamentStore

@@ -449,12 +449,42 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
     typeof value.participantName === "string" &&
     value.participantName.trim().length > 0
   ) {
+    const participantSnapshot = normalizeParticipant(value.participantSnapshot);
+    const participantIndex = isIntegerInRange(value.participantIndex, 0)
+      ? value.participantIndex
+      : undefined;
+    const hasUndoSnapshot =
+      participantSnapshot?.id === value.participantId &&
+      participantSnapshot.name === value.participantName &&
+      participantIndex !== undefined;
+
     return {
       id: value.id,
       type: value.type,
       occurredAt: value.occurredAt,
       participantId: value.participantId,
       participantName: value.participantName,
+      ...(hasUndoSnapshot
+        ? { participantSnapshot, participantIndex }
+        : {}),
+    };
+  }
+
+  if (
+    value.type === "participant-removal-undone" &&
+    typeof value.participantId === "string" &&
+    typeof value.participantName === "string" &&
+    value.participantName.trim().length > 0 &&
+    typeof value.undoesEventId === "string" &&
+    value.undoesEventId.length > 0
+  ) {
+    return {
+      id: value.id,
+      type: "participant-removal-undone",
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      participantName: value.participantName,
+      undoesEventId: value.undoesEventId,
     };
   }
 

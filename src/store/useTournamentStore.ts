@@ -1,6 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { canUndoTournamentEvent } from "@/lib/tournamentEventPresentation";
+import {
+  canRestoreDraftParticipantRemoval,
+  canUndoTournamentEvent,
+} from "@/lib/tournamentEventPresentation";
 import { getTournamentIcmSettlementPreview } from "@/lib/tournamentIcmSettlement";
 import {
   calculateTournamentPrizePool,
@@ -867,6 +870,13 @@ export const useTournamentStore = create<TournamentStore>()(
             type: "participant-removed",
             participantId,
             participantName: participant.name,
+            participantSnapshot: {
+              ...participant,
+              entries: participant.entries.map((entry) => ({ ...entry })),
+            },
+            participantIndex: session.participants.findIndex(
+              (item) => item.id === participantId,
+            ),
           },
           now,
         );
@@ -882,6 +892,53 @@ export const useTournamentStore = create<TournamentStore>()(
         }));
       },
 
+      restoreDraftParticipantRemoval: (sessionId, eventId, now = Date.now()) => {
+        let restored = false;
+        set((state) => {
+          const session = getSession(state.sessions, sessionId);
+          const event = session?.events.find((item) => item.id === eventId);
+          if (
+            !session ||
+            !event ||
+            event.type !== "participant-removed" ||
+            !canRestoreDraftParticipantRemoval(session, event) ||
+            !event.participantSnapshot ||
+            event.participantIndex === undefined
+          ) {
+            return state;
+          }
+
+          const participantSnapshot = event.participantSnapshot;
+          const participant = {
+            ...participantSnapshot,
+            entries: participantSnapshot.entries.map((entry) => ({ ...entry })),
+          };
+          const compensationEvent = createEvent(
+            {
+              type: "participant-removal-undone",
+              participantId: participant.id,
+              participantName: participant.name,
+              undoesEventId: event.id,
+            },
+            now,
+          );
+          restored = true;
+
+          return {
+            sessions: updateSession(state.sessions, sessionId, (current) => ({
+              ...current,
+              participants: [
+                ...current.participants.slice(0, event.participantIndex),
+                participant,
+                ...current.participants.slice(event.participantIndex),
+              ],
+              events: [...current.events, compensationEvent],
+              updatedAt: now,
+            })),
+          };
+        });
+        return restored;
+      },
       saveTemplate: (sessionId, name, now = Date.now()) => {
         const session = getSession(get().sessions, sessionId);
         if (!session || session.status !== "draft") return null;
