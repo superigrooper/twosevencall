@@ -656,6 +656,41 @@ test.describe("История операций", () => {
     );
   });
 
+  test("скрывает отмену паузы после последующего возобновления таймера", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    await page.getByRole("button", { name: "Пауза", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Старт", exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Старт", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Пауза", exact: true }),
+    ).toBeVisible();
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const pauseEvent = history.locator('[data-event-type="timer-paused"]');
+    const resumeEvent = history.locator('[data-event-type="timer-resumed"]');
+    await expect(pauseEvent).toHaveCount(1);
+    await expect(resumeEvent).toHaveCount(1);
+    await expect(
+      pauseEvent.getByRole("button", { name: "Отменить паузу таймера" }),
+    ).toHaveCount(0);
+    await expect(
+      resumeEvent.getByRole("button", {
+        name: "Отменить возобновление таймера",
+      }),
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(
+      page,
+      "история после возобновления таймера / 320px",
+    );
+  });
+
   test("отменяет ручную паузу и возобновление без возврата прошедшего времени", async ({
     page,
   }) => {
