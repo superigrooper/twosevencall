@@ -1089,6 +1089,121 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
     }
   });
 
+  test("не предлагает отмену удалённых операций таймера в истории турнира", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const apiState = {
+      latestPayload: null as SnapshotPayload | null,
+      revision: 0,
+      stopped: false,
+      claimUnavailableOnce: false,
+      viewerUnavailable: false,
+      heartbeatUnauthorizedOnce: false,
+      activeLeaseToken: null as string | null,
+      leaseRequests: 0,
+      heartbeatRequests: 0,
+      snapshotRequests: 0,
+      viewerGetRequests: 0,
+      viewerClaimRequests: 0,
+      pendingRemoteCommands: [] as unknown[],
+      remoteCommandAcks: {} as Record<
+        string,
+        { status: string; message?: string }
+      >,
+      remoteCommandPollRequests: 0,
+      remoteCommandAckAttempts: {} as Record<string, number>,
+      failRemoteAckOnce: false,
+    };
+
+    await mockTournamentTvApi(context, apiState);
+
+    const submitRemoteCommand = async (
+      commandId: string,
+      command:
+        | { type: "timer.pause" }
+        | { type: "timer.set-level"; rowIndex: number }
+        | { type: "timer.resume" },
+    ) => {
+      apiState.pendingRemoteCommands.push({
+        commandId,
+        createdAt: Date.now(),
+        command,
+      });
+      await expect
+        .poll(() => apiState.remoteCommandAcks[commandId]?.status, {
+          timeout: 10_000,
+        })
+        .toBe("applied");
+    };
+
+    try {
+      await setupTournament(page);
+      await page
+        .getByRole("button", { name: "Включить ТВ-трансляцию" })
+        .click();
+
+      await expect(page.getByTestId("tournament-tv-share-url")).toBeVisible();
+      await expect
+        .poll(() => apiState.latestPayload?.participants.length)
+        .toBe(2);
+
+      await submitRemoteCommand("remote-manager-timer-pause-001", {
+        type: "timer.pause",
+      });
+      await expect(
+        page.getByTestId("tournament-session-status"),
+      ).toContainText("На паузе");
+
+      await submitRemoteCommand("remote-manager-timer-level-001", {
+        type: "timer.set-level",
+        rowIndex: 1,
+      });
+      await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+
+      await submitRemoteCommand("remote-manager-timer-resume-001", {
+        type: "timer.resume",
+      });
+      await expect(
+        page.getByRole("button", { name: "Пауза", exact: true }),
+      ).toBeVisible();
+
+      await page.getByTestId("tournament-history-toggle").click();
+      const history = page.getByTestId("tournament-event-history");
+      const pauseEvent = history.locator(
+        '[data-event-type="timer-paused"]',
+      );
+      const levelEvent = history
+        .locator('[data-event-type="timer-level-changed"]')
+        .filter({ hasText: "с пульта" });
+      const resumeEvent = history.locator(
+        '[data-event-type="timer-resumed"]',
+      );
+
+      await expect(pauseEvent).toHaveCount(1);
+      await expect(levelEvent).toHaveCount(1);
+      await expect(resumeEvent).toHaveCount(1);
+      await expect(
+        pauseEvent.getByRole("button", {
+          name: "Отменить паузу таймера",
+        }),
+      ).toHaveCount(0);
+      await expect(
+        levelEvent.getByRole("button", {
+          name: "Отменить переход уровня таймера",
+        }),
+      ).toHaveCount(0);
+      await expect(
+        resumeEvent.getByRole("button", {
+          name: "Отменить возобновление таймера",
+        }),
+      ).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  });
+
   test("передаёт подтверждение второму организатору через реальный Redis после потери publisher lease без повторного применения команды", async ({
     browser,
   }) => {
