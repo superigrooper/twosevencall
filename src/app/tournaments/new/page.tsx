@@ -879,7 +879,9 @@ export default function NewTournamentPage() {
                       </span>
                       <input
                         className={`${fieldClass} flex-1`}
-                        value={draftParticipantNameEdits[player.id] ?? player.name}
+                        value={
+                          draftParticipantNameEdits[player.id] ?? player.name
+                        }
                         aria-label={`Имя игрока ${index + 1}`}
                         onChange={(event) =>
                           setDraftParticipantNameEdits((current) => ({
@@ -899,11 +901,6 @@ export default function NewTournamentPage() {
                             return next;
                           });
                         }}
-                            session.id,
-                            player.id,
-                            event.target.value,
-                          )
-                        }
                       />
                       <span className="hidden shrink-0 text-xs text-[var(--ru-color-text-subtle)] sm:inline">
                         {formatMoney(settings.buyIn.price)}
