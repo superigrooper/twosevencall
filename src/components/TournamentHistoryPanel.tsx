@@ -121,23 +121,23 @@ export default function TournamentHistoryPanel({
                     {(event.type === "participant-stack-updated" ||
                       event.type === "participant-reinstated") &&
                       canUndo && (
-                      <div className="mt-2">
-                        <button
-                          type="button"
-                          aria-label={
-                            event.type === "participant-stack-updated"
-                              ? `Отменить изменение стека ${event.participantName}`
-                              : `Отменить возвращение игрока ${event.participantName ?? "игрока"}`
-                          }
-                          onClick={() => onUndo(event.id)}
-                          className="min-h-9 rounded-lg border border-[var(--ru-color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
-                        >
-                          {event.type === "participant-stack-updated"
-                            ? "Отменить изменение"
-                            : "Отменить возвращение"}
-                        </button>
-                      </div>
-                    )}
+                        <div className="mt-2">
+                          <button
+                            type="button"
+                            aria-label={
+                              event.type === "participant-stack-updated"
+                                ? `Отменить изменение стека ${event.participantName}`
+                                : `Отменить возвращение игрока ${event.participantName ?? "игрока"}`
+                            }
+                            onClick={() => onUndo(event.id)}
+                            className="min-h-9 rounded-lg border border-[var(--ru-color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
+                          >
+                            {event.type === "participant-stack-updated"
+                              ? "Отменить изменение"
+                              : "Отменить возвращение"}
+                          </button>
+                        </div>
+                      )}
                   </li>
                 );
               })}
