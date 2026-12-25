@@ -144,7 +144,8 @@ export default function TournamentHistoryPanel({
                                         ? "Отменить паузу таймера"
                                         : event.type === "timer-resumed"
                                           ? "Отменить возобновление таймера"
-                                          : event.type === "timer-level-changed"
+                                          : event.type ===
+                                              "timer-level-changed"
                                             ? "Отменить переход уровня таймера"
                                             : "Отменить корректировку времени"
                             }

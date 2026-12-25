@@ -1400,7 +1400,9 @@ describe("useTournamentStore — running tournament", () => {
         NOW + 5_000,
       );
     expect(result.status).toBe("applied");
-    const remotePauseEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    const remotePauseEvent = useTournamentStore
+      .getState()
+      .sessions[0].events.at(-1);
     if (remotePauseEvent?.type !== "timer-paused") {
       throw new Error("Удалённое событие паузы таймера не найдено.");
     }

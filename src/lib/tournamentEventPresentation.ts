@@ -169,7 +169,9 @@ export function getTournamentEventPresentation(
       };
     case "timer-resumed":
       return {
-        title: event.undoesEventId ? "Отмена паузы таймера" : "Таймер возобновлён",
+        title: event.undoesEventId
+          ? "Отмена паузы таймера"
+          : "Таймер возобновлён",
         details: `${getRowLabel(session, event.rowIndex)} · осталось ${formatTimerTime(event.secondsRemaining)}`,
       };
     case "timer-level-changed": {
