@@ -616,6 +616,28 @@ describe("useTournamentStore — running tournament", () => {
     ).toBe(12_500);
   });
 
+  it("does not undo a tournament start after the first level expires", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    const firstRow =
+      useTournamentStore.getState().sessions[0].settings.blindStructure.rows[0];
+    if (!firstRow) throw new Error("У турнира отсутствует первый уровень.");
+
+    useTournamentStore.getState().startTournament(sessionId, NOW + 1);
+    const startEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    if (startEvent?.type !== "tournament-started") {
+      throw new Error("Событие запуска турнира не найдено.");
+    }
+
+    expect(
+      useTournamentStore.getState().undoTournamentEvent(
+        sessionId,
+        startEvent.id,
+        startEvent.occurredAt + firstRow.duration * 60_000 + 1_000,
+      ),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].status).toBe("running");
+  });
+
   it("undoes the latest tournament rename after the tournament starts", () => {
     const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
     const initialName = useTournamentStore.getState().sessions[0].name;

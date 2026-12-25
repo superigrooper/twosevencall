@@ -1,3 +1,4 @@
+import { getTournamentRemainingSeconds } from "@/lib/tournamentTimer";
 import type { TournamentEvent, TournamentSession } from "@/types/tournament";
 
 const numberFormatter = new Intl.NumberFormat("ru-RU", {
@@ -301,13 +302,19 @@ export function canRestoreDraftParticipantRemoval(
 function canUndoTournamentStart(
   session: TournamentSession,
   event: Extract<TournamentEvent, { type: "tournament-started" }>,
+  now: number,
 ): boolean {
   return (
     session.startedAt === event.occurredAt &&
     session.timer.currentRowIndex === 0 &&
     !session.timer.isPaused &&
     session.events.at(-1)?.id === event.id &&
-    !hasExistingCompensation(session, event.id)
+    !hasExistingCompensation(session, event.id) &&
+    getTournamentRemainingSeconds(
+      session.timer.secondsRemaining,
+      session.timer.updatedAt,
+      now,
+    ) > 0
   );
 }
 
@@ -655,7 +662,7 @@ export function canUndoTournamentEvent(
 ): boolean {
   if (session.status !== "running") return false;
   if (event.type === "tournament-started") {
-    return canUndoTournamentStart(session, event);
+    return canUndoTournamentStart(session, event, now);
   }
   if (event.type === "tournament-renamed") {
     return canUndoTournamentRename(session, event);

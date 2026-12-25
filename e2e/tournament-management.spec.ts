@@ -645,7 +645,9 @@ test.describe("История операций", () => {
 
     await page.getByTestId("tournament-history-toggle").click();
     const history = page.getByTestId("tournament-event-history");
-    const startEvent = history.locator('[data-event-type="tournament-started"]');
+    const startEvent = history.locator(
+      '[data-event-type="tournament-started"]',
+    );
     await expect(startEvent).toHaveCount(1);
     await expect(startEvent.first()).toContainText("Турнир запущен");
     await startEvent
@@ -674,9 +676,7 @@ test.describe("История операций", () => {
     await expectNoHorizontalOverflow(page, "возврат к черновику / 320px");
 
     await page.getByRole("button", { name: /Далее: Блайнды/ }).click();
-    await page
-      .getByRole("button", { name: /Далее: Ребаи и аддоны/ })
-      .click();
+    await page.getByRole("button", { name: /Далее: Ребаи и аддоны/ }).click();
     await page.getByRole("button", { name: /Далее: Выплаты/ }).click();
     await page.getByRole("button", { name: /Далее: Проверка/ }).click();
     await page.getByRole("button", { name: "Начать турнир" }).click();
