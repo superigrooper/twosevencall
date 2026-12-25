@@ -1285,45 +1285,107 @@ export const useTournamentStore = create<TournamentStore>()(
           if (
             !session ||
             !targetEvent ||
-            targetEvent.type !== "participant-stack-updated" ||
             !canUndoTournamentEvent(session, targetEvent)
           ) {
             return state;
           }
 
-          const restoredStack = targetEvent.previousStack;
-          if (restoredStack === null) return state;
+          if (targetEvent.type === "participant-stack-updated") {
+            const restoredStack = targetEvent.previousStack;
+            if (restoredStack === null) return state;
 
-          const participant = session.participants.find(
-            (item) => item.id === targetEvent.participantId,
-          );
-          if (!participant) return state;
+            const participant = session.participants.find(
+              (item) => item.id === targetEvent.participantId,
+            );
+            if (!participant) return state;
 
-          const compensationEvent = createEvent(
-            {
-              type: "participant-stack-updated",
-              participantId: participant.id,
-              participantName: participant.name,
-              previousStack: targetEvent.stack,
-              stack: restoredStack,
-              undoesEventId: targetEvent.id,
-            },
-            now,
-          );
-          undone = true;
+            const compensationEvent = createEvent(
+              {
+                type: "participant-stack-updated",
+                participantId: participant.id,
+                participantName: participant.name,
+                previousStack: targetEvent.stack,
+                stack: restoredStack,
+                undoesEventId: targetEvent.id,
+              },
+              now,
+            );
+            undone = true;
 
-          return {
-            sessions: updateSession(state.sessions, sessionId, (current) => ({
-              ...current,
-              participants: current.participants.map((item) =>
-                item.id === participant.id
-                  ? { ...item, currentStack: restoredStack }
-                  : item,
-              ),
-              events: [...current.events, compensationEvent],
-              updatedAt: now,
-            })),
-          };
+            return {
+              sessions: updateSession(state.sessions, sessionId, (current) => ({
+                ...current,
+                participants: current.participants.map((item) =>
+                  item.id === participant.id
+                    ? { ...item, currentStack: restoredStack }
+                    : item,
+                ),
+                events: [...current.events, compensationEvent],
+                updatedAt: now,
+              })),
+            };
+          }
+
+          if (targetEvent.type === "participant-reinstated") {
+            const participant = session.participants.find(
+              (item) => item.id === targetEvent.participantId,
+            );
+            if (
+              !participant ||
+              targetEvent.previousEliminatedAtLevel === undefined ||
+              targetEvent.previousFinishPlace === undefined ||
+              !targetEvent.shiftedPlacements
+            ) {
+              return state;
+            }
+
+            const compensationEvent = createEvent(
+              {
+                type: "participant-reinstatement-undone",
+                participantId: participant.id,
+                participantName: participant.name,
+                previousEliminatedAtLevel:
+                  targetEvent.previousEliminatedAtLevel,
+                previousFinishPlace: targetEvent.previousFinishPlace,
+                shiftedPlacements: targetEvent.shiftedPlacements,
+                undoesEventId: targetEvent.id,
+              },
+              now,
+            );
+            const previousPlaces = new Map(
+              targetEvent.shiftedPlacements.map((snapshot) => [
+                snapshot.participantId,
+                snapshot.finishPlace,
+              ]),
+            );
+            undone = true;
+
+            return {
+              sessions: updateSession(state.sessions, sessionId, (current) => ({
+                ...current,
+                participants: current.participants.map((item) => {
+                  if (item.id === participant.id) {
+                    return {
+                      ...item,
+                      status: "eliminated",
+                      eliminatedAtLevel:
+                        targetEvent.previousEliminatedAtLevel ?? null,
+                      finishPlace: targetEvent.previousFinishPlace ?? null,
+                    };
+                  }
+
+                  const previousFinishPlace = previousPlaces.get(item.id);
+                  return previousFinishPlace === undefined
+                    ? item
+                    : { ...item, finishPlace: previousFinishPlace };
+                }),
+                events: [...current.events, compensationEvent],
+                updatedAt: now,
+              })),
+            };
+          }
+
+          return state;
         });
 
         return undone;
@@ -1408,11 +1470,23 @@ export const useTournamentStore = create<TournamentStore>()(
         if (!participant || participant.status !== "eliminated") return;
 
         const reinstatedFinishPlace = participant.finishPlace;
+        const shiftedPlacements = session.participants.flatMap((item) =>
+          reinstatedFinishPlace !== null &&
+          item.id !== participantId &&
+          item.status === "eliminated" &&
+          item.finishPlace !== null &&
+          item.finishPlace < reinstatedFinishPlace
+            ? [{ participantId: item.id, finishPlace: item.finishPlace }]
+            : [],
+        );
         const event = createEvent(
           {
             type: "participant-reinstated",
             participantId,
             participantName: participant.name,
+            previousEliminatedAtLevel: participant.eliminatedAtLevel,
+            previousFinishPlace: reinstatedFinishPlace,
+            shiftedPlacements,
           },
           now,
         );

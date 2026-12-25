@@ -10,6 +10,7 @@ import type {
   TournamentEntry,
   TournamentEvent,
   TournamentParticipant,
+  TournamentParticipantPlacementSnapshot,
   TournamentSession,
   TournamentSettings,
   TournamentStore,
@@ -63,6 +64,35 @@ function isNullablePositiveInteger(value: unknown): value is number | null {
 
 function isNullableTimestamp(value: unknown): value is number | null {
   return value === null || (isFiniteNumber(value) && value >= 0);
+}
+
+function normalizePlacementSnapshots(
+  value: unknown,
+): TournamentParticipantPlacementSnapshot[] | null {
+  if (!Array.isArray(value) || value.length > MAX_PARTICIPANTS) return null;
+
+  const seenParticipantIds = new Set<string>();
+  const snapshots: TournamentParticipantPlacementSnapshot[] = [];
+
+  for (const item of value) {
+    if (
+      !isRecord(item) ||
+      typeof item.participantId !== "string" ||
+      item.participantId.trim().length === 0 ||
+      !isIntegerInRange(item.finishPlace, 1) ||
+      seenParticipantIds.has(item.participantId)
+    ) {
+      return null;
+    }
+
+    seenParticipantIds.add(item.participantId);
+    snapshots.push({
+      participantId: item.participantId,
+      finishPlace: item.finishPlace,
+    });
+  }
+
+  return snapshots;
 }
 
 function isPayoutProfile(value: unknown): value is PayoutProfileId {
@@ -489,12 +519,57 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
     value.type === "participant-reinstated" &&
     typeof value.participantId === "string"
   ) {
+    const shiftedPlacements = normalizePlacementSnapshots(
+      value.shiftedPlacements,
+    );
+    const hasUndoSnapshot =
+      (value.previousEliminatedAtLevel === null ||
+        isIntegerInRange(value.previousEliminatedAtLevel, 1)) &&
+      isNullablePositiveInteger(value.previousFinishPlace) &&
+      shiftedPlacements !== null;
+
     return {
       id: value.id,
       type: value.type,
       occurredAt: value.occurredAt,
       participantId: value.participantId,
       ...participantName,
+      ...(hasUndoSnapshot
+        ? {
+            previousEliminatedAtLevel: value.previousEliminatedAtLevel,
+            previousFinishPlace: value.previousFinishPlace,
+            shiftedPlacements,
+          }
+        : {}),
+    };
+  }
+
+  if (
+    value.type === "participant-reinstatement-undone" &&
+    typeof value.participantId === "string" &&
+    typeof value.participantName === "string" &&
+    value.participantName.trim().length > 0 &&
+    typeof value.undoesEventId === "string" &&
+    value.undoesEventId.length > 0 &&
+    (value.previousEliminatedAtLevel === null ||
+      isIntegerInRange(value.previousEliminatedAtLevel, 1)) &&
+    isNullablePositiveInteger(value.previousFinishPlace)
+  ) {
+    const shiftedPlacements = normalizePlacementSnapshots(
+      value.shiftedPlacements,
+    );
+    if (!shiftedPlacements) return null;
+
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      participantName: value.participantName,
+      previousEliminatedAtLevel: value.previousEliminatedAtLevel,
+      previousFinishPlace: value.previousFinishPlace,
+      shiftedPlacements,
+      undoesEventId: value.undoesEventId,
     };
   }
 

@@ -117,6 +117,11 @@ export interface TournamentIcmSettlement {
   payouts: TournamentIcmPayout[];
 }
 
+export interface TournamentParticipantPlacementSnapshot {
+  participantId: string;
+  finishPlace: number;
+}
+
 export type TournamentEvent =
   | {
       id: string;
@@ -168,6 +173,20 @@ export type TournamentEvent =
       occurredAt: number;
       participantId: string;
       participantName?: string;
+      previousEliminatedAtLevel?: number | null;
+      previousFinishPlace?: number | null;
+      shiftedPlacements?: TournamentParticipantPlacementSnapshot[];
+    }
+  | {
+      id: string;
+      type: "participant-reinstatement-undone";
+      occurredAt: number;
+      participantId: string;
+      participantName: string;
+      previousEliminatedAtLevel: number | null;
+      previousFinishPlace: number | null;
+      shiftedPlacements: TournamentParticipantPlacementSnapshot[];
+      undoesEventId: string;
     }
   | {
       id: string;

@@ -104,11 +104,35 @@ export function getTournamentEventPresentation(
     case "participant-reinstated":
       return {
         title: "Возвращение игрока в игру",
-        details: getParticipantName(
-          session,
-          event.participantId,
+        details: [
+          getParticipantName(
+            session,
+            event.participantId,
+            event.participantName,
+          ),
+          event.previousFinishPlace === undefined
+            ? null
+            : event.previousFinishPlace === null
+              ? "прежнее место не определено"
+              : `прежнее место ${formatNumber(event.previousFinishPlace)}`,
+        ]
+          .filter((item): item is string => item !== null)
+          .join(" · "),
+      };
+    case "participant-reinstatement-undone":
+      return {
+        title: "Отмена возвращения игрока",
+        details: [
           event.participantName,
-        ),
+          event.previousFinishPlace === null
+            ? "восстановлено без определённого места"
+            : `восстановлено ${formatNumber(event.previousFinishPlace)} место`,
+          event.shiftedPlacements.length > 0
+            ? `восстановлено мест: ${event.shiftedPlacements.length}`
+            : null,
+        ]
+          .filter((item): item is string => item !== null)
+          .join(" · "),
       };
     case "participant-stack-updated":
       return {
@@ -181,13 +205,20 @@ export function getTournamentEventPresentation(
   }
 }
 
-export function canUndoTournamentEvent(
+function hasExistingCompensation(
   session: TournamentSession,
-  event: TournamentEvent,
+  eventId: string,
+): boolean {
+  return session.events.some(
+    (item) => "undoesEventId" in item && item.undoesEventId === eventId,
+  );
+}
+
+function canUndoStackCorrection(
+  session: TournamentSession,
+  event: Extract<TournamentEvent, { type: "participant-stack-updated" }>,
 ): boolean {
   if (
-    session.status !== "running" ||
-    event.type !== "participant-stack-updated" ||
     event.undoesEventId ||
     event.previousStack === null ||
     !Number.isSafeInteger(event.previousStack) ||
@@ -197,14 +228,7 @@ export function canUndoTournamentEvent(
   }
 
   const eventIndex = session.events.findIndex((item) => item.id === event.id);
-  if (
-    eventIndex < 0 ||
-    session.events.some(
-      (item) =>
-        item.type === "participant-stack-updated" &&
-        item.undoesEventId === event.id,
-    )
-  ) {
+  if (eventIndex < 0 || hasExistingCompensation(session, event.id)) {
     return false;
   }
 
@@ -219,12 +243,111 @@ export function canUndoTournamentEvent(
     return false;
   }
 
+  return !session.events.slice(eventIndex + 1).some(
+    (item) =>
+      "participantId" in item && item.participantId === event.participantId,
+  );
+}
+
+function canUndoReinstatement(
+  session: TournamentSession,
+  event: Extract<TournamentEvent, { type: "participant-reinstated" }>,
+): boolean {
+  if (
+    event.previousEliminatedAtLevel === undefined ||
+    event.previousFinishPlace === undefined ||
+    !event.shiftedPlacements ||
+    hasExistingCompensation(session, event.id)
+  ) {
+    return false;
+  }
+
+  const eventIndex = session.events.findIndex((item) => item.id === event.id);
+  if (eventIndex < 0) return false;
+
+  const participant = session.participants.find(
+    (item) => item.id === event.participantId,
+  );
+  if (
+    !participant ||
+    participant.status !== "active" ||
+    participant.eliminatedAtLevel !== null ||
+    participant.finishPlace !== null
+  ) {
+    return false;
+  }
+
+  const affectedParticipantIds = new Set([event.participantId]);
+  for (const snapshot of event.shiftedPlacements) {
+    if (
+      snapshot.participantId === event.participantId ||
+      affectedParticipantIds.has(snapshot.participantId) ||
+      event.previousFinishPlace === null ||
+      snapshot.finishPlace >= event.previousFinishPlace
+    ) {
+      return false;
+    }
+    affectedParticipantIds.add(snapshot.participantId);
+
+    const shiftedParticipant = session.participants.find(
+      (item) => item.id === snapshot.participantId,
+    );
+    if (
+      !shiftedParticipant ||
+      shiftedParticipant.status !== "eliminated" ||
+      shiftedParticipant.finishPlace !== snapshot.finishPlace + 1
+    ) {
+      return false;
+    }
+  }
+
+  if (
+    event.previousFinishPlace === null &&
+    event.shiftedPlacements.length > 0
+  ) {
+    return false;
+  }
+
+  const expectedShiftedIds = new Set(
+    session.participants
+      .filter(
+        (item) =>
+          item.id !== event.participantId &&
+          item.status === "eliminated" &&
+          item.finishPlace !== null &&
+          event.previousFinishPlace !== null &&
+          item.finishPlace <= event.previousFinishPlace,
+      )
+      .map((item) => item.id),
+  );
+  if (
+    expectedShiftedIds.size !== event.shiftedPlacements.length ||
+    [...expectedShiftedIds].some((id) => !affectedParticipantIds.has(id))
+  ) {
+    return false;
+  }
+
   const hasLaterParticipantOperation = session.events
     .slice(eventIndex + 1)
     .some(
       (item) =>
-        "participantId" in item && item.participantId === event.participantId,
+        "participantId" in item &&
+        affectedParticipantIds.has(item.participantId),
     );
 
   return !hasLaterParticipantOperation;
+}
+
+export function canUndoTournamentEvent(
+  session: TournamentSession,
+  event: TournamentEvent,
+): boolean {
+  if (session.status !== "running") return false;
+  if (event.type === "participant-stack-updated") {
+    return canUndoStackCorrection(session, event);
+  }
+  if (event.type === "participant-reinstated") {
+    return canUndoReinstatement(session, event);
+  }
+  return false;
 }
