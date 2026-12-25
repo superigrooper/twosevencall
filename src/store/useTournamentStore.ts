@@ -190,10 +190,7 @@ function recoverSessionTimer(
   }
   if (secondsRemaining === 0) {
     events.push(
-      createEvent(
-        { type: "timer-finished", rowIndex: currentRowIndex },
-        now,
-      ),
+      createEvent({ type: "timer-finished", rowIndex: currentRowIndex }, now),
     );
   }
 
@@ -354,7 +351,11 @@ function applyRemoteCommandToSession(
 
       const participant = createParticipant(name, session.settings, now);
       const event = createEvent(
-        { type: "participant-registered", participantId: participant.id, participantName: participant.name },
+        {
+          type: "participant-registered",
+          participantId: participant.id,
+          participantName: participant.name,
+        },
         now,
       );
       return {
@@ -584,7 +585,10 @@ function applyRemoteCommandToSession(
         ? activeParticipants.find((item) => item.id !== participant.id)
         : undefined;
       const completedEvent = isFinalElimination
-        ? createEvent({ type: "tournament-completed", method: "last-player" }, now)
+        ? createEvent(
+            { type: "tournament-completed", method: "last-player" },
+            now,
+          )
         : null;
 
       return {
@@ -632,7 +636,11 @@ function applyRemoteCommandToSession(
       }
 
       const event = createEvent(
-        { type: "participant-reinstated", participantId: participant.id, participantName: participant.name },
+        {
+          type: "participant-reinstated",
+          participantId: participant.id,
+          participantName: participant.name,
+        },
         now,
       );
       return {
@@ -744,7 +752,9 @@ export const useTournamentStore = create<TournamentStore>()(
 
         const now = Date.now();
         const nextName =
-          updates.name === undefined ? existing.name : updates.name.slice(0, 80);
+          updates.name === undefined
+            ? existing.name
+            : updates.name.slice(0, 80);
         const event =
           nextName !== existing.name
             ? createEvent(
@@ -1296,7 +1306,10 @@ export const useTournamentStore = create<TournamentStore>()(
           ? activeParticipants.find((item) => item.id !== participantId)
           : undefined;
         const completedEvent = isFinalElimination
-          ? createEvent({ type: "tournament-completed", method: "last-player" }, now)
+          ? createEvent(
+              { type: "tournament-completed", method: "last-player" },
+              now,
+            )
           : null;
 
         set((state) => ({
@@ -1339,7 +1352,11 @@ export const useTournamentStore = create<TournamentStore>()(
 
         const reinstatedFinishPlace = participant.finishPlace;
         const event = createEvent(
-          { type: "participant-reinstated", participantId, participantName: participant.name },
+          {
+            type: "participant-reinstated",
+            participantId,
+            participantName: participant.name,
+          },
           now,
         );
         set((state) => ({
@@ -1512,11 +1529,17 @@ export const useTournamentStore = create<TournamentStore>()(
             if (rows.length === 0) return session;
             const nextIndex = session.timer.currentRowIndex + 1;
             if (nextIndex >= rows.length) {
-              if (session.timer.secondsRemaining === 0 && session.timer.isPaused) {
+              if (
+                session.timer.secondsRemaining === 0 &&
+                session.timer.isPaused
+              ) {
                 return session;
               }
               const event = createEvent(
-                { type: "timer-finished", rowIndex: session.timer.currentRowIndex },
+                {
+                  type: "timer-finished",
+                  rowIndex: session.timer.currentRowIndex,
+                },
                 now,
               );
               return {
@@ -1606,7 +1629,10 @@ export const useTournamentStore = create<TournamentStore>()(
           return false;
         }
 
-        const event = createEvent({ type: "tournament-completed", method: "manual" }, now);
+        const event = createEvent(
+          { type: "tournament-completed", method: "manual" },
+          now,
+        );
         set((state) => ({
           sessions: updateSession(state.sessions, sessionId, (current) => ({
             ...current,
@@ -1631,7 +1657,10 @@ export const useTournamentStore = create<TournamentStore>()(
         const settledParticipantIds = new Set(
           preview.rows.map((row) => row.participantId),
         );
-        const event = createEvent({ type: "tournament-completed", method: "icm" }, now);
+        const event = createEvent(
+          { type: "tournament-completed", method: "icm" },
+          now,
+        );
 
         set((state) => ({
           sessions: updateSession(state.sessions, sessionId, (current) => ({

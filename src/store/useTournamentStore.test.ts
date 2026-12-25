@@ -402,7 +402,9 @@ describe("useTournamentStore — running tournament", () => {
     expect(
       useTournamentStore.getState().sessions[0].participants[0].currentStack,
     ).toBe(12_500);
-    expect(useTournamentStore.getState().sessions[0].events.at(-1)).toMatchObject({
+    expect(
+      useTournamentStore.getState().sessions[0].events.at(-1),
+    ).toMatchObject({
       type: "participant-stack-updated",
       participantId: playerId,
       participantName: "Анна",
@@ -415,7 +417,9 @@ describe("useTournamentStore — running tournament", () => {
         .getState()
         .setParticipantStack(sessionId, playerId, 12_500, NOW + 2),
     ).toBe(true);
-    expect(useTournamentStore.getState().sessions[0].events).toHaveLength(eventCount);
+    expect(useTournamentStore.getState().sessions[0].events).toHaveLength(
+      eventCount,
+    );
     expect(
       useTournamentStore
         .getState()
@@ -435,8 +439,10 @@ describe("useTournamentStore — running tournament", () => {
 
   it("keeps draft history when participants are renamed or removed", () => {
     const sessionId = createValidDraft();
-    const [anna, boris] = useTournamentStore.getState().sessions[0].participants;
-    const initialEventCount = useTournamentStore.getState().sessions[0].events.length;
+    const [anna, boris] =
+      useTournamentStore.getState().sessions[0].participants;
+    const initialEventCount =
+      useTournamentStore.getState().sessions[0].events.length;
 
     useTournamentStore
       .getState()
@@ -444,9 +450,9 @@ describe("useTournamentStore — running tournament", () => {
     useTournamentStore.getState().removeDraftParticipant(sessionId, boris.id);
 
     const session = useTournamentStore.getState().sessions[0];
-    expect(session.participants.map((participant) => participant.name)).toEqual([
-      "Анна Иванова",
-    ]);
+    expect(session.participants.map((participant) => participant.name)).toEqual(
+      ["Анна Иванова"],
+    );
     expect(session.events).toHaveLength(initialEventCount + 2);
     expect(session.events.slice(-2)).toMatchObject([
       {
@@ -636,17 +642,27 @@ describe("useTournamentStore — running tournament", () => {
 
     const first = useTournamentStore
       .getState()
-      .applyRemoteCommand(sessionId, "remote-command-pause-001", command, NOW + 1_000);
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-pause-001",
+        command,
+        NOW + 1_000,
+      );
     const duplicate = useTournamentStore
       .getState()
-      .applyRemoteCommand(sessionId, "remote-command-pause-001", command, NOW + 2_000);
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-pause-001",
+        command,
+        NOW + 2_000,
+      );
 
     expect(first.status).toBe("applied");
     expect(duplicate.duplicate).toBe(true);
     expect(
-      useTournamentStore.getState().sessions[0].events.filter(
-        (event) => event.type === "timer-paused",
-      ),
+      useTournamentStore
+        .getState()
+        .sessions[0].events.filter((event) => event.type === "timer-paused"),
     ).toHaveLength(1);
   });
 
@@ -901,9 +917,11 @@ describe("useTournamentStore — running tournament", () => {
       updatedAt: NOW + 2_000,
     });
     expect(
-      useTournamentStore.getState().sessions[0].events.filter(
-        (event) => event.type === "timer-level-changed",
-      ),
+      useTournamentStore
+        .getState()
+        .sessions[0].events.filter(
+          (event) => event.type === "timer-level-changed",
+        ),
     ).toMatchObject([
       { previousRowIndex: 0, rowIndex: 1, source: "next" },
       { previousRowIndex: 1, rowIndex: 0, source: "previous" },

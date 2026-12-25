@@ -389,7 +389,12 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
       value.method === "icm"
         ? { method: value.method }
         : {};
-    return { id: value.id, type: value.type, occurredAt: value.occurredAt, ...method };
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      ...method,
+    };
   }
 
   if (
@@ -564,10 +569,7 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
     };
   }
 
-  if (
-    value.type === "timer-finished" &&
-    isIntegerInRange(value.rowIndex, 0)
-  ) {
+  if (value.type === "timer-finished" && isIntegerInRange(value.rowIndex, 0)) {
     return {
       id: value.id,
       type: value.type,
