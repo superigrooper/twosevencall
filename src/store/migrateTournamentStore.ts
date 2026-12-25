@@ -522,10 +522,20 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
     const shiftedPlacements = normalizePlacementSnapshots(
       value.shiftedPlacements,
     );
+    const previousEliminatedAtLevel =
+      value.previousEliminatedAtLevel === null
+        ? null
+        : isIntegerInRange(value.previousEliminatedAtLevel, 1)
+          ? value.previousEliminatedAtLevel
+          : undefined;
+    const previousFinishPlace = isNullablePositiveInteger(
+      value.previousFinishPlace,
+    )
+      ? value.previousFinishPlace
+      : undefined;
     const hasUndoSnapshot =
-      (value.previousEliminatedAtLevel === null ||
-        isIntegerInRange(value.previousEliminatedAtLevel, 1)) &&
-      isNullablePositiveInteger(value.previousFinishPlace) &&
+      previousEliminatedAtLevel !== undefined &&
+      previousFinishPlace !== undefined &&
       shiftedPlacements !== null;
 
     const reinstatedEvent: Extract<
@@ -539,8 +549,8 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
       ...participantName,
       ...(hasUndoSnapshot
         ? {
-            previousEliminatedAtLevel: value.previousEliminatedAtLevel,
-            previousFinishPlace: value.previousFinishPlace,
+            previousEliminatedAtLevel,
+            previousFinishPlace,
             shiftedPlacements,
           }
         : {}),
