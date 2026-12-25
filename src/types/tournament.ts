@@ -225,6 +225,8 @@ export type TournamentEvent =
       previousSecondsRemaining: number;
       secondsRemaining: number;
       source: "automatic" | "manual" | "next" | "previous" | "remote";
+      /** Links a manual timer rollback to the original immutable event. */
+      undoesEventId?: string;
     }
   | {
       id: string;
@@ -233,6 +235,8 @@ export type TournamentEvent =
       rowIndex: number;
       previousSecondsRemaining: number;
       secondsRemaining: number;
+      /** Links a manual timer rollback to the original immutable event. */
+      undoesEventId?: string;
     }
   | {
       id: string;

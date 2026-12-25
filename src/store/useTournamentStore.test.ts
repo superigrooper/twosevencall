@@ -970,6 +970,174 @@ describe("useTournamentStore — running tournament", () => {
     expect(session.processedRemoteCommands?.[0].status).toBe("rejected");
   });
 
+  it("undoes a manual next-level transition while the timer is paused", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    useTournamentStore.getState().pauseTournament(sessionId, NOW + 1);
+
+    expect(useTournamentStore.getState().sessions[0].timer).toMatchObject({
+      currentRowIndex: 0,
+      secondsRemaining: 900,
+      isPaused: true,
+    });
+
+    useTournamentStore
+      .getState()
+      .advanceTournamentRow(sessionId, NOW + 2);
+    const beforeUndo = useTournamentStore.getState().sessions[0];
+    const transitionEvent = beforeUndo.events.at(-1);
+    if (transitionEvent?.type !== "timer-level-changed") {
+      throw new Error("Событие перехода уровня не найдено.");
+    }
+    const originalEvents = [...beforeUndo.events];
+
+    expect(transitionEvent).toMatchObject({
+      previousRowIndex: 0,
+      rowIndex: 1,
+      previousSecondsRemaining: 900,
+      secondsRemaining: 900,
+      source: "next",
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, transitionEvent.id, NOW + 3),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(afterUndo.timer).toEqual({
+      currentRowIndex: 0,
+      secondsRemaining: 900,
+      isPaused: true,
+      updatedAt: NOW + 3,
+    });
+    expect(afterUndo.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "timer-level-changed",
+      previousRowIndex: 1,
+      rowIndex: 0,
+      previousSecondsRemaining: 900,
+      secondsRemaining: 900,
+      source: "manual",
+      undoesEventId: transitionEvent.id,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, transitionEvent.id, NOW + 4),
+    ).toBe(false);
+  });
+
+  it("undoes a manual timer adjustment while paused", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    useTournamentStore.getState().pauseTournament(sessionId, NOW + 1);
+    useTournamentStore
+      .getState()
+      .setTournamentTimer(sessionId, { secondsRemaining: 300 }, NOW + 2);
+
+    const beforeUndo = useTournamentStore.getState().sessions[0];
+    const adjustmentEvent = beforeUndo.events.at(-1);
+    if (adjustmentEvent?.type !== "timer-adjusted") {
+      throw new Error("Событие корректировки времени не найдено.");
+    }
+
+    expect(adjustmentEvent).toMatchObject({
+      rowIndex: 0,
+      previousSecondsRemaining: 900,
+      secondsRemaining: 300,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, adjustmentEvent.id, NOW + 3),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(afterUndo.timer).toEqual({
+      currentRowIndex: 0,
+      secondsRemaining: 900,
+      isPaused: true,
+      updatedAt: NOW + 3,
+    });
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "timer-adjusted",
+      rowIndex: 0,
+      previousSecondsRemaining: 300,
+      secondsRemaining: 900,
+      undoesEventId: adjustmentEvent.id,
+    });
+  });
+
+  it("does not undo a paused timer transition after a later timer operation", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    useTournamentStore.getState().pauseTournament(sessionId, NOW + 1);
+    useTournamentStore
+      .getState()
+      .advanceTournamentRow(sessionId, NOW + 2);
+    const transitionEvent = useTournamentStore
+      .getState()
+      .sessions[0].events.at(-1);
+    if (transitionEvent?.type !== "timer-level-changed") {
+      throw new Error("Событие перехода уровня не найдено.");
+    }
+
+    useTournamentStore.getState().resumeTournament(sessionId, NOW + 3);
+    useTournamentStore.getState().pauseTournament(sessionId, NOW + 4);
+    const eventsBeforeAttempt = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
+
+    expect(useTournamentStore.getState().sessions[0].timer.isPaused).toBe(true);
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, transitionEvent.id, NOW + 5),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+    expect(
+      useTournamentStore.getState().sessions[0].timer.currentRowIndex,
+    ).toBe(1);
+  });
+
+  it("does not undo a remote timer level transition", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    useTournamentStore.getState().pauseTournament(sessionId, NOW + 1);
+    const result = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-timer-level-undo-001",
+        { type: "timer.set-level", rowIndex: 2 },
+        NOW + 2,
+      );
+    expect(result.status).toBe("applied");
+
+    const session = useTournamentStore.getState().sessions[0];
+    const remoteEvent = session.events.at(-1);
+    if (remoteEvent?.type !== "timer-level-changed") {
+      throw new Error("Событие удалённой смены уровня не найдено.");
+    }
+    expect(remoteEvent.source).toBe("remote");
+    expect(session.timer.isPaused).toBe(true);
+    const eventsBeforeAttempt = [...session.events];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, remoteEvent.id, NOW + 3),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+  });
+
   it("applies remote timer commands using absolute blind-row indices", () => {
     const sessionId = createValidDraft();
     useTournamentStore.getState().startTournament(sessionId, NOW);

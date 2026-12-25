@@ -317,6 +317,26 @@ describe("migrateTournamentStore", () => {
         finishPlace: 4,
         undoesEventId: "event-16",
       },
+      {
+        id: "event-18",
+        type: "timer-level-changed",
+        occurredAt: 450,
+        previousRowIndex: 1,
+        rowIndex: 2,
+        previousSecondsRemaining: 120,
+        secondsRemaining: 600,
+        source: "manual",
+        undoesEventId: "event-8",
+      },
+      {
+        id: "event-19",
+        type: "timer-adjusted",
+        occurredAt: 460,
+        rowIndex: 2,
+        previousSecondsRemaining: 600,
+        secondsRemaining: 300,
+        undoesEventId: "event-9",
+      },
     ];
     const migrated = migrateTournamentStore(
       {

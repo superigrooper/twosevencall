@@ -1425,6 +1425,65 @@ export const useTournamentStore = create<TournamentStore>()(
             };
           }
 
+          if (targetEvent.type === "timer-level-changed") {
+            const compensationEvent = createEvent(
+              {
+                type: "timer-level-changed",
+                previousRowIndex: targetEvent.rowIndex,
+                rowIndex: targetEvent.previousRowIndex,
+                previousSecondsRemaining: targetEvent.secondsRemaining,
+                secondsRemaining: targetEvent.previousSecondsRemaining,
+                source: "manual",
+                undoesEventId: targetEvent.id,
+              },
+              now,
+            );
+            undone = true;
+
+            return {
+              sessions: updateSession(state.sessions, sessionId, (current) => ({
+                ...current,
+                timer: {
+                  ...current.timer,
+                  currentRowIndex: targetEvent.previousRowIndex,
+                  secondsRemaining: targetEvent.previousSecondsRemaining,
+                  isPaused: true,
+                  updatedAt: now,
+                },
+                events: [...current.events, compensationEvent],
+                updatedAt: now,
+              })),
+            };
+          }
+
+          if (targetEvent.type === "timer-adjusted") {
+            const compensationEvent = createEvent(
+              {
+                type: "timer-adjusted",
+                rowIndex: targetEvent.rowIndex,
+                previousSecondsRemaining: targetEvent.secondsRemaining,
+                secondsRemaining: targetEvent.previousSecondsRemaining,
+                undoesEventId: targetEvent.id,
+              },
+              now,
+            );
+            undone = true;
+
+            return {
+              sessions: updateSession(state.sessions, sessionId, (current) => ({
+                ...current,
+                timer: {
+                  ...current.timer,
+                  secondsRemaining: targetEvent.previousSecondsRemaining,
+                  isPaused: true,
+                  updatedAt: now,
+                },
+                events: [...current.events, compensationEvent],
+                updatedAt: now,
+              })),
+            };
+          }
+
           return state;
         });
 

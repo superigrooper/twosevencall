@@ -668,6 +668,10 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
       previousSecondsRemaining: value.previousSecondsRemaining,
       secondsRemaining: value.secondsRemaining,
       source: value.source,
+      ...(typeof value.undoesEventId === "string" &&
+      value.undoesEventId.length > 0
+        ? { undoesEventId: value.undoesEventId }
+        : {}),
     };
   }
 
@@ -684,6 +688,10 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
       rowIndex: value.rowIndex,
       previousSecondsRemaining: value.previousSecondsRemaining,
       secondsRemaining: value.secondsRemaining,
+      ...(typeof value.undoesEventId === "string" &&
+      value.undoesEventId.length > 0
+        ? { undoesEventId: value.undoesEventId }
+        : {}),
     };
   }
 

@@ -170,13 +170,17 @@ export function getTournamentEventPresentation(
       } satisfies Record<typeof event.source, string>;
 
       return {
-        title: "Смена уровня таймера",
+        title: event.undoesEventId
+          ? "Отмена перехода уровня таймера"
+          : "Смена уровня таймера",
         details: `${getRowLabel(session, event.previousRowIndex)} → ${getRowLabel(session, event.rowIndex)} · ${formatTimerTime(event.previousSecondsRemaining)} → ${formatTimerTime(event.secondsRemaining)} · ${sourceLabels[event.source]}`,
       };
     }
     case "timer-adjusted":
       return {
-        title: "Корректировка времени",
+        title: event.undoesEventId
+          ? "Отмена корректировки времени"
+          : "Корректировка времени",
         details: `${getRowLabel(session, event.rowIndex)} · ${formatTimerTime(event.previousSecondsRemaining)} → ${formatTimerTime(event.secondsRemaining)}`,
       };
     case "timer-finished":
@@ -399,6 +403,70 @@ function canUndoElimination(
   return !hasLaterPlacementOperation && !hasLaterParticipantOperation;
 }
 
+function canUndoTimerOperation(
+  session: TournamentSession,
+  event: Extract<
+    TournamentEvent,
+    { type: "timer-level-changed" | "timer-adjusted" }
+  >,
+): boolean {
+  if (
+    !session.timer.isPaused ||
+    ("undoesEventId" in event && event.undoesEventId) ||
+    hasExistingCompensation(session, event.id)
+  ) {
+    return false;
+  }
+
+  const eventIndex = session.events.findIndex((item) => item.id === event.id);
+  if (eventIndex < 0) return false;
+
+  const rowCount = session.settings.blindStructure.rows.length;
+  const isValidRowIndex = (index: number) =>
+    Number.isSafeInteger(index) && index >= 0 && index < rowCount;
+
+  if (event.type === "timer-level-changed") {
+    if (
+      (event.source !== "manual" &&
+        event.source !== "next" &&
+        event.source !== "previous") ||
+      !isValidRowIndex(event.previousRowIndex) ||
+      !isValidRowIndex(event.rowIndex) ||
+      event.previousRowIndex === event.rowIndex ||
+      !Number.isSafeInteger(event.previousSecondsRemaining) ||
+      event.previousSecondsRemaining < 0 ||
+      !Number.isSafeInteger(event.secondsRemaining) ||
+      event.secondsRemaining < 0 ||
+      session.timer.currentRowIndex !== event.rowIndex ||
+      session.timer.secondsRemaining !== event.secondsRemaining
+    ) {
+      return false;
+    }
+  } else if (
+    !isValidRowIndex(event.rowIndex) ||
+    !Number.isSafeInteger(event.previousSecondsRemaining) ||
+    event.previousSecondsRemaining < 0 ||
+    !Number.isSafeInteger(event.secondsRemaining) ||
+    event.secondsRemaining < 0 ||
+    session.timer.currentRowIndex !== event.rowIndex ||
+    session.timer.secondsRemaining !== event.secondsRemaining
+  ) {
+    return false;
+  }
+
+  const timerEventTypes = new Set([
+    "timer-paused",
+    "timer-resumed",
+    "timer-level-changed",
+    "timer-adjusted",
+    "timer-finished",
+  ]);
+
+  return !session.events.slice(eventIndex + 1).some((item) =>
+    timerEventTypes.has(item.type),
+  );
+}
+
 export function canUndoTournamentEvent(
   session: TournamentSession,
   event: TournamentEvent,
@@ -412,6 +480,12 @@ export function canUndoTournamentEvent(
   }
   if (event.type === "participant-eliminated") {
     return canUndoElimination(session, event);
+  }
+  if (
+    event.type === "timer-level-changed" ||
+    event.type === "timer-adjusted"
+  ) {
+    return canUndoTimerOperation(session, event);
   }
   return false;
 }

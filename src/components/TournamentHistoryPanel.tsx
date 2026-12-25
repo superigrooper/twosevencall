@@ -30,10 +30,7 @@ export default function TournamentHistoryPanel({
   const visibleEvents = orderedEvents.slice(0, visibleCount);
   const undoneEventIds = new Set(
     session.events.flatMap((event) =>
-      (event.type === "participant-stack-updated" ||
-        event.type === "participant-reinstatement-undone" ||
-        event.type === "participant-elimination-undone") &&
-      event.undoesEventId
+      "undoesEventId" in event && event.undoesEventId
         ? [event.undoesEventId]
         : [],
     ),
@@ -121,7 +118,9 @@ export default function TournamentHistoryPanel({
                     </div>
                     {(event.type === "participant-stack-updated" ||
                       event.type === "participant-reinstated" ||
-                      event.type === "participant-eliminated") &&
+                      event.type === "participant-eliminated" ||
+                      event.type === "timer-level-changed" ||
+                      event.type === "timer-adjusted") &&
                       canUndo && (
                         <div className="mt-2">
                           <button
@@ -131,7 +130,11 @@ export default function TournamentHistoryPanel({
                                 ? `Отменить изменение стека ${event.participantName}`
                                 : event.type === "participant-reinstated"
                                   ? `Отменить возвращение игрока ${event.participantName ?? "игрока"}`
-                                  : `Отменить выбытие игрока ${event.participantName ?? "игрока"}`
+                                  : event.type === "participant-eliminated"
+                                    ? `Отменить выбытие игрока ${event.participantName ?? "игрока"}`
+                                    : event.type === "timer-level-changed"
+                                      ? "Отменить переход уровня таймера"
+                                      : "Отменить корректировку времени"
                             }
                             onClick={() => onUndo(event.id)}
                             className="min-h-9 rounded-lg border border-[var(--ru-color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
@@ -140,7 +143,11 @@ export default function TournamentHistoryPanel({
                               ? "Отменить изменение"
                               : event.type === "participant-reinstated"
                                 ? "Отменить возвращение"
-                                : "Отменить выбытие"}
+                                : event.type === "participant-eliminated"
+                                  ? "Отменить выбытие"
+                                  : event.type === "timer-level-changed"
+                                    ? "Отменить переход"
+                                    : "Отменить корректировку"}
                           </button>
                         </div>
                       )}
