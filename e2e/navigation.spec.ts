@@ -524,7 +524,9 @@ test.describe("Навигация приложения", () => {
     await expect(buildDetails).toContainText("Версия приложения");
     await expect(buildDetails).toContainText("Коммит сборки");
     await expect(buildDetails).toContainText("Дата сборки");
-    await expect(buildDetails).toContainText(commitUrl?.split("/").at(-1) ?? "");
+    await expect(buildDetails).toContainText(
+      commitUrl?.split("/").at(-1) ?? "",
+    );
   });
 
   test("раздел Контакты содержит ссылки на репозиторий и обратную связь", async ({
