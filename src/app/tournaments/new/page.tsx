@@ -182,13 +182,12 @@ export default function NewTournamentPage() {
   const players = session?.participants ?? [];
   const restorableDraftRemoval = useMemo(() => {
     if (!session) return null;
-    return (
-      [...session.events].reverse().find(
-        (event) =>
-          event.type === "participant-removed" &&
-          canRestoreDraftParticipantRemoval(session, event),
-      ) ?? null
-    );
+    for (const event of [...session.events].reverse()) {
+      if (event.type === "participant-removed" && canRestoreDraftParticipantRemoval(session, event)) {
+        return event;
+      }
+    }
+    return null;
   }, [session]);
 
   useEffect(() => {

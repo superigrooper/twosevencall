@@ -264,7 +264,7 @@ export function canRestoreDraftParticipantRemoval(
     !entry ||
     entry.kind !== "buy-in" ||
     entry.levelNumber !== null ||
-    participant.currentStack !== entry.chips ||
+    (participant.currentStack !== undefined && participant.currentStack !== entry.chips) ||
     hasExistingCompensation(session, event.id)
   ) {
     return false;
@@ -285,6 +285,7 @@ export function canRestoreDraftParticipantRemoval(
     return "participantId" in item && item.participantId === event.participantId;
   });
 }
+
 function canUndoTournamentRename(
   session: TournamentSession,
   event: Extract<TournamentEvent, { type: "tournament-renamed" }>,
