@@ -277,6 +277,27 @@ describe("migrateTournamentStore", () => {
         stack: 10_000,
         undoesEventId: "event-5",
       },
+      {
+        id: "event-14",
+        type: "participant-reinstated",
+        occurredAt: 410,
+        participantId: "player-1",
+        participantName: "Анна Иванова",
+        previousEliminatedAtLevel: 3,
+        previousFinishPlace: 4,
+        shiftedPlacements: [{ participantId: "player-2", finishPlace: 3 }],
+      },
+      {
+        id: "event-15",
+        type: "participant-reinstatement-undone",
+        occurredAt: 420,
+        participantId: "player-1",
+        participantName: "Анна Иванова",
+        previousEliminatedAtLevel: 3,
+        previousFinishPlace: 4,
+        shiftedPlacements: [{ participantId: "player-2", finishPlace: 3 }],
+        undoesEventId: "event-14",
+      },
     ];
     const migrated = migrateTournamentStore(
       {

@@ -138,12 +138,15 @@ function resetStore() {
   storageMock.removeItem.mockClear();
 }
 
-function createValidDraft(now = NOW): string {
+function createValidDraft(
+  now = NOW,
+  players = ["Анна", "Борис"],
+): string {
   return useTournamentStore.getState().createDraft(
     {
       name: "Домашний турнир",
       settings: createSettings(),
-      players: ["Анна", "Борис"],
+      players,
     },
     now,
   );
@@ -486,6 +489,156 @@ describe("useTournamentStore — running tournament", () => {
     expect(useTournamentStore.getState().sessions[0].events).toHaveLength(
       originalEvents.length + 1,
     );
+  });
+
+  it("undoes a reinstatement and restores the exact previous finish places", () => {
+    const sessionId = createValidDraft(NOW, [
+      "Анна",
+      "Борис",
+      "Вера",
+      "Игорь",
+    ]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const participants = useTournamentStore.getState().sessions[0].participants;
+    const vera = participants.find((item) => item.name === "Вера");
+    const igor = participants.find((item) => item.name === "Игорь");
+    if (!vera || !igor) throw new Error("Участники для теста не найдены.");
+
+    useTournamentStore
+      .getState()
+      .eliminateParticipant(sessionId, igor.id, NOW + 1);
+    useTournamentStore
+      .getState()
+      .eliminateParticipant(sessionId, vera.id, NOW + 2);
+
+    expect(
+      useTournamentStore.getState().sessions[0].participants.find(
+        (item) => item.id === vera.id,
+      )?.finishPlace,
+    ).toBe(3);
+
+    useTournamentStore
+      .getState()
+      .reinstateParticipant(sessionId, igor.id, NOW + 3);
+
+    const beforeUndo = useTournamentStore.getState().sessions[0];
+    const reinstatementEvent = beforeUndo.events.at(-1);
+    if (
+      !reinstatementEvent ||
+      reinstatementEvent.type !== "participant-reinstated"
+    ) {
+      throw new Error("Событие возвращения игрока не найдено.");
+    }
+    const originalEvents = [...beforeUndo.events];
+
+    expect(reinstatementEvent).toMatchObject({
+      previousEliminatedAtLevel: 1,
+      previousFinishPlace: 4,
+      shiftedPlacements: [{ participantId: vera.id, finishPlace: 3 }],
+    });
+    expect(
+      beforeUndo.participants.find((item) => item.id === vera.id)?.finishPlace,
+    ).toBe(4);
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, reinstatementEvent.id, NOW + 4),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(afterUndo.participants).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: igor.id,
+          status: "eliminated",
+          eliminatedAtLevel: 1,
+          finishPlace: 4,
+        }),
+        expect.objectContaining({
+          id: vera.id,
+          status: "eliminated",
+          finishPlace: 3,
+        }),
+      ]),
+    );
+    expect(afterUndo.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "participant-reinstatement-undone",
+      participantId: igor.id,
+      previousEliminatedAtLevel: 1,
+      previousFinishPlace: 4,
+      shiftedPlacements: [{ participantId: vera.id, finishPlace: 3 }],
+      undoesEventId: reinstatementEvent.id,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, reinstatementEvent.id, NOW + 5),
+    ).toBe(false);
+  });
+
+  it("does not undo a reinstatement after a later operation for an affected participant", () => {
+    const sessionId = createValidDraft(NOW, [
+      "Анна",
+      "Борис",
+      "Вера",
+      "Игорь",
+    ]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const participants = useTournamentStore.getState().sessions[0].participants;
+    const vera = participants.find((item) => item.name === "Вера");
+    const igor = participants.find((item) => item.name === "Игорь");
+    if (!vera || !igor) throw new Error("Участники для теста не найдены.");
+
+    useTournamentStore
+      .getState()
+      .eliminateParticipant(sessionId, igor.id, NOW + 1);
+    useTournamentStore
+      .getState()
+      .eliminateParticipant(sessionId, vera.id, NOW + 2);
+    useTournamentStore
+      .getState()
+      .reinstateParticipant(sessionId, igor.id, NOW + 3);
+
+    const reinstatementEvent = useTournamentStore
+      .getState()
+      .sessions[0].events.at(-1);
+    if (
+      !reinstatementEvent ||
+      reinstatementEvent.type !== "participant-reinstated"
+    ) {
+      throw new Error("Событие возвращения игрока не найдено.");
+    }
+
+    expect(
+      useTournamentStore
+        .getState()
+        .setParticipantStack(sessionId, igor.id, 9_000, NOW + 4),
+    ).toBe(true);
+    const eventsBeforeAttempt = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, reinstatementEvent.id, NOW + 5),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+    expect(
+      useTournamentStore
+        .getState()
+        .sessions[0].participants.find((item) => item.id === igor.id),
+    ).toMatchObject({
+      status: "active",
+      currentStack: 9_000,
+      finishPlace: null,
+    });
   });
 
   it("does not undo a stack correction after a later operation for that participant", () => {
