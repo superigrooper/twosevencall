@@ -346,6 +346,14 @@ describe("migrateTournamentStore", () => {
         name: "Анна",
         undoesEventId: "event-4",
       },
+      {
+        id: "event-21",
+        type: "tournament-rename-undone",
+        occurredAt: 480,
+        previousName: "Friday Poker Open",
+        name: "Турнир",
+        undoesEventId: "event-5",
+      },
     ];
     const migrated = migrateTournamentStore(
       {

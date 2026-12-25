@@ -1290,6 +1290,27 @@ export const useTournamentStore = create<TournamentStore>()(
             return state;
           }
 
+          if (targetEvent.type === "tournament-renamed") {
+            const compensationEvent = createEvent(
+              {
+                type: "tournament-rename-undone",
+                previousName: targetEvent.name,
+                name: targetEvent.previousName,
+                undoesEventId: targetEvent.id,
+              },
+              now,
+            );
+            undone = true;
+
+            return {
+              sessions: updateSession(state.sessions, sessionId, (current) => ({
+                ...current,
+                name: targetEvent.previousName,
+                events: [...current.events, compensationEvent],
+                updatedAt: now,
+              })),
+            };
+          }
           if (targetEvent.type === "participant-renamed") {
             const participant = session.participants.find(
               (item) => item.id === targetEvent.participantId,

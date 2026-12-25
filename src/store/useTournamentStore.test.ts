@@ -437,6 +437,67 @@ describe("useTournamentStore — running tournament", () => {
     ).toBe(false);
   });
 
+  it("undoes the latest tournament rename after the tournament starts", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    const initialName = useTournamentStore.getState().sessions[0].name;
+
+    useTournamentStore
+      .getState()
+      .updateDraft(sessionId, { name: "Friday Poker Open" });
+    const beforeStart = useTournamentStore.getState().sessions[0];
+    const renameEvent = beforeStart.events.at(-1);
+    if (renameEvent?.type !== "tournament-renamed") {
+      throw new Error("Событие переименования турнира не найдено.");
+    }
+    const originalEvents = [...beforeStart.events];
+
+    useTournamentStore.getState().startTournament(sessionId, NOW + 1);
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, renameEvent.id, NOW + 2),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(afterUndo.name).toBe(initialName);
+    expect(afterUndo.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "tournament-rename-undone",
+      previousName: "Friday Poker Open",
+      name: initialName,
+      undoesEventId: renameEvent.id,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, renameEvent.id, NOW + 3),
+    ).toBe(false);
+  });
+
+  it("does not undo an earlier tournament rename after a later rename", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore
+      .getState()
+      .updateDraft(sessionId, { name: "Friday Poker A" });
+    const firstRename = useTournamentStore.getState().sessions[0].events.at(-1);
+    if (firstRename?.type !== "tournament-renamed") {
+      throw new Error("Первое событие переименования турнира не найдено.");
+    }
+    useTournamentStore
+      .getState()
+      .updateDraft(sessionId, { name: "Friday Poker B" });
+
+    useTournamentStore.getState().startTournament(sessionId, NOW + 1);
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, firstRename.id, NOW + 2),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].name).toBe("Friday Poker B");
+  });
+
   it("undoes a draft participant rename after the tournament starts", () => {
     const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
     const participantId =

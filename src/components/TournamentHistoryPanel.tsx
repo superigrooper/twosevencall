@@ -116,7 +116,8 @@ export default function TournamentHistoryPanel({
                         )}
                       </div>
                     </div>
-                    {(event.type === "participant-renamed" ||
+                    {(event.type === "tournament-renamed" ||
+                      event.type === "participant-renamed" ||
                       event.type === "participant-stack-updated" ||
                       event.type === "participant-reinstated" ||
                       event.type === "participant-eliminated" ||
@@ -127,8 +128,10 @@ export default function TournamentHistoryPanel({
                           <button
                             type="button"
                             aria-label={
-                              event.type === "participant-renamed"
-                                ? `Отменить переименование игрока ${event.name}`
+                              event.type === "tournament-renamed"
+                                ? `Отменить переименование турнира ${event.name}`
+                                : event.type === "participant-renamed"
+                                  ? `Отменить переименование игрока ${event.name}`
                                 : event.type === "participant-stack-updated"
                                   ? `Отменить изменение стека ${event.participantName}`
                                   : event.type === "participant-reinstated"
@@ -142,8 +145,10 @@ export default function TournamentHistoryPanel({
                             onClick={() => onUndo(event.id)}
                             className="min-h-9 rounded-lg border border-[var(--ru-color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
                           >
-                            {event.type === "participant-renamed"
+                            {event.type === "tournament-renamed"
                               ? "Отменить переименование"
+                              : event.type === "participant-renamed"
+                                ? "Отменить переименование"
                               : event.type === "participant-stack-updated"
                                 ? "Отменить изменение"
                                 : event.type === "participant-reinstated"

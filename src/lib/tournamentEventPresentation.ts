@@ -198,6 +198,11 @@ export function getTournamentEventPresentation(
         title: "Переименование турнира",
         details: `${event.previousName || "Без названия"} → ${event.name || "Без названия"}`,
       };
+    case "tournament-rename-undone":
+      return {
+        title: "Отмена переименования турнира",
+        details: `${event.previousName || "Без названия"} → ${event.name || "Без названия"}`,
+      };
     case "tournament-started":
       return {
         title: "Турнир запущен",
@@ -232,6 +237,26 @@ function hasExistingCompensation(
   );
 }
 
+function canUndoTournamentRename(
+  session: TournamentSession,
+  event: Extract<TournamentEvent, { type: "tournament-renamed" }>,
+): boolean {
+  if (
+    !event.previousName.trim() ||
+    !event.name.trim() ||
+    event.previousName === event.name ||
+    hasExistingCompensation(session, event.id)
+  ) {
+    return false;
+  }
+
+  const eventIndex = session.events.findIndex((item) => item.id === event.id);
+  if (eventIndex < 0 || session.name !== event.name) return false;
+
+  return !session.events
+    .slice(eventIndex + 1)
+    .some((item) => item.type === "tournament-renamed");
+}
 function canUndoParticipantRename(
   session: TournamentSession,
   event: Extract<TournamentEvent, { type: "participant-renamed" }>,
@@ -505,6 +530,9 @@ export function canUndoTournamentEvent(
   event: TournamentEvent,
 ): boolean {
   if (session.status !== "running") return false;
+  if (event.type === "tournament-renamed") {
+    return canUndoTournamentRename(session, event);
+  }
   if (event.type === "participant-renamed") {
     return canUndoParticipantRename(session, event);
   }

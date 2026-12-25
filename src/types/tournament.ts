@@ -262,6 +262,14 @@ export type TournamentEvent =
     }
   | {
       id: string;
+      type: "tournament-rename-undone";
+      occurredAt: number;
+      previousName: string;
+      name: string;
+      undoesEventId: string;
+    }
+  | {
+      id: string;
       type: "tournament-started";
       occurredAt: number;
     }

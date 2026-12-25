@@ -137,6 +137,9 @@ export default function NewTournamentPage() {
   const [draftParticipantNameEdits, setDraftParticipantNameEdits] = useState<
     Record<string, string>
   >({});
+  const [draftTournamentNameEdit, setDraftTournamentNameEdit] = useState<
+    string | null
+  >(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [feedback, setFeedback] = useState("");
   const [isStructureEditorOpen, setIsStructureEditorOpen] = useState(false);
@@ -780,12 +783,15 @@ export default function NewTournamentPage() {
                 <span className={labelClass}>Название турнира</span>
                 <input
                   className={fieldClass}
-                  value={session.name}
+                  value={draftTournamentNameEdit ?? session.name}
                   maxLength={80}
-                  onChange={(event) => updateName(event.target.value)}
-                  onBlur={(event) =>
-                    updateName(event.currentTarget.value.trim())
+                  onChange={(event) =>
+                    setDraftTournamentNameEdit(event.target.value)
                   }
+                  onBlur={(event) => {
+                    updateName(event.currentTarget.value.trim());
+                    setDraftTournamentNameEdit(null);
+                  }}
                   placeholder="Например, Friday Poker"
                 />
               </label>

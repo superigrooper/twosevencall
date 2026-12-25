@@ -1510,7 +1510,8 @@ export default function TournamentSessionPage({
           </section>
         )}
 
-        {(pendingUndoEvent?.type === "participant-renamed" ||
+        {(pendingUndoEvent?.type === "tournament-renamed" ||
+          pendingUndoEvent?.type === "participant-renamed" ||
           pendingUndoEvent?.type === "participant-stack-updated" ||
           pendingUndoEvent?.type === "participant-reinstated" ||
           pendingUndoEvent?.type === "participant-eliminated" ||
@@ -1519,8 +1520,10 @@ export default function TournamentSessionPage({
           <AppDialog
             dialogRole="alertdialog"
             title={
-              pendingUndoEvent.type === "participant-renamed"
-                ? "Отменить переименование игрока?"
+              pendingUndoEvent.type === "tournament-renamed"
+                ? "Отменить переименование турнира?"
+                : pendingUndoEvent.type === "participant-renamed"
+                  ? "Отменить переименование игрока?"
                 : pendingUndoEvent.type === "participant-stack-updated"
                   ? "Отменить изменение стека?"
                   : pendingUndoEvent.type === "participant-reinstated"
@@ -1532,8 +1535,10 @@ export default function TournamentSessionPage({
                         : "Отменить корректировку времени?"
             }
             description={
-              pendingUndoEvent.type === "participant-renamed"
-                ? `Вернуть игроку «${pendingUndoEvent.name}» прежнее имя «${pendingUndoEvent.previousName}»? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
+              pendingUndoEvent.type === "tournament-renamed"
+                ? `Вернуть турниру название «${pendingUndoEvent.previousName}» вместо «${pendingUndoEvent.name}»? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
+                : pendingUndoEvent.type === "participant-renamed"
+                  ? `Вернуть игроку «${pendingUndoEvent.name}» прежнее имя «${pendingUndoEvent.previousName}»? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
                 : pendingUndoEvent.type === "participant-stack-updated"
                   ? `Вернуть стек игрока «${pendingUndoEvent.participantName}» к предыдущему значению? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
                   : pendingUndoEvent.type === "participant-reinstated"
@@ -1545,8 +1550,10 @@ export default function TournamentSessionPage({
                         : `Вернуть оставшееся время к прежнему значению? Таймер должен оставаться на паузе, а после корректировки не должно быть других операций таймера.`
             }
             confirmLabel={
-              pendingUndoEvent.type === "participant-renamed"
+              pendingUndoEvent.type === "tournament-renamed"
                 ? "Отменить переименование"
+                : pendingUndoEvent.type === "participant-renamed"
+                  ? "Отменить переименование"
                 : pendingUndoEvent.type === "participant-stack-updated"
                   ? "Отменить изменение"
                   : pendingUndoEvent.type === "participant-reinstated"
@@ -1566,8 +1573,10 @@ export default function TournamentSessionPage({
               );
               setMessage(
                 didUndo
-                  ? pendingUndoEvent.type === "participant-renamed"
-                    ? "Переименование игрока отменено. Обе записи сохранены в истории."
+                  ? pendingUndoEvent.type === "tournament-renamed"
+                    ? "Переименование турнира отменено. Обе записи сохранены в истории."
+                    : pendingUndoEvent.type === "participant-renamed"
+                      ? "Переименование игрока отменено. Обе записи сохранены в истории."
                     : pendingUndoEvent.type === "participant-stack-updated"
                       ? "Изменение стека отменено. Обе записи сохранены в истории."
                       : pendingUndoEvent.type === "participant-reinstated"
