@@ -462,9 +462,9 @@ function canUndoTimerOperation(
     "timer-finished",
   ]);
 
-  return !session.events.slice(eventIndex + 1).some((item) =>
-    timerEventTypes.has(item.type),
-  );
+  return !session.events
+    .slice(eventIndex + 1)
+    .some((item) => timerEventTypes.has(item.type));
 }
 
 export function canUndoTournamentEvent(

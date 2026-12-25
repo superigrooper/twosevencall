@@ -981,9 +981,7 @@ describe("useTournamentStore — running tournament", () => {
       isPaused: true,
     });
 
-    useTournamentStore
-      .getState()
-      .advanceTournamentRow(sessionId, NOW + 2);
+    useTournamentStore.getState().advanceTournamentRow(sessionId, NOW + 2);
     const beforeUndo = useTournamentStore.getState().sessions[0];
     const transitionEvent = beforeUndo.events.at(-1);
     if (transitionEvent?.type !== "timer-level-changed") {
