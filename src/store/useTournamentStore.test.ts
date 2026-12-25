@@ -138,10 +138,7 @@ function resetStore() {
   storageMock.removeItem.mockClear();
 }
 
-function createValidDraft(
-  now = NOW,
-  players = ["Анна", "Борис"],
-): string {
+function createValidDraft(now = NOW, players = ["Анна", "Борис"]): string {
   return useTournamentStore.getState().createDraft(
     {
       name: "Домашний турнир",
@@ -492,12 +489,7 @@ describe("useTournamentStore — running tournament", () => {
   });
 
   it("undoes a reinstatement and restores the exact previous finish places", () => {
-    const sessionId = createValidDraft(NOW, [
-      "Анна",
-      "Борис",
-      "Вера",
-      "Игорь",
-    ]);
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера", "Игорь"]);
     useTournamentStore.getState().startTournament(sessionId, NOW);
     const participants = useTournamentStore.getState().sessions[0].participants;
     const vera = participants.find((item) => item.name === "Вера");
@@ -512,9 +504,10 @@ describe("useTournamentStore — running tournament", () => {
       .eliminateParticipant(sessionId, vera.id, NOW + 2);
 
     expect(
-      useTournamentStore.getState().sessions[0].participants.find(
-        (item) => item.id === vera.id,
-      )?.finishPlace,
+      useTournamentStore
+        .getState()
+        .sessions[0].participants.find((item) => item.id === vera.id)
+        ?.finishPlace,
     ).toBe(3);
 
     useTournamentStore
@@ -581,12 +574,7 @@ describe("useTournamentStore — running tournament", () => {
   });
 
   it("does not undo a reinstatement after a later operation for an affected participant", () => {
-    const sessionId = createValidDraft(NOW, [
-      "Анна",
-      "Борис",
-      "Вера",
-      "Игорь",
-    ]);
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера", "Игорь"]);
     useTournamentStore.getState().startTournament(sessionId, NOW);
     const participants = useTournamentStore.getState().sessions[0].participants;
     const vera = participants.find((item) => item.name === "Вера");

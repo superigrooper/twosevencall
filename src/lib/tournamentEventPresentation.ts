@@ -243,10 +243,12 @@ function canUndoStackCorrection(
     return false;
   }
 
-  return !session.events.slice(eventIndex + 1).some(
-    (item) =>
-      "participantId" in item && item.participantId === event.participantId,
-  );
+  return !session.events
+    .slice(eventIndex + 1)
+    .some(
+      (item) =>
+        "participantId" in item && item.participantId === event.participantId,
+    );
 }
 
 function canUndoReinstatement(
