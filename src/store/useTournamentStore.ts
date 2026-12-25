@@ -1286,11 +1286,13 @@ export const useTournamentStore = create<TournamentStore>()(
             !session ||
             !targetEvent ||
             targetEvent.type !== "participant-stack-updated" ||
-            targetEvent.previousStack === null ||
             !canUndoTournamentEvent(session, targetEvent)
           ) {
             return state;
           }
+
+          const restoredStack = targetEvent.previousStack;
+          if (restoredStack === null) return state;
 
           const participant = session.participants.find(
             (item) => item.id === targetEvent.participantId,
@@ -1303,7 +1305,7 @@ export const useTournamentStore = create<TournamentStore>()(
               participantId: participant.id,
               participantName: participant.name,
               previousStack: targetEvent.stack,
-              stack: targetEvent.previousStack,
+              stack: restoredStack,
               undoesEventId: targetEvent.id,
             },
             now,
@@ -1315,7 +1317,7 @@ export const useTournamentStore = create<TournamentStore>()(
               ...current,
               participants: current.participants.map((item) =>
                 item.id === participant.id
-                  ? { ...item, currentStack: targetEvent.previousStack }
+                  ? { ...item, currentStack: restoredStack }
                   : item,
               ),
               events: [...current.events, compensationEvent],

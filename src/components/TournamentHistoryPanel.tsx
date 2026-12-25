@@ -116,7 +116,7 @@ export default function TournamentHistoryPanel({
                         )}
                       </div>
                     </div>
-                    {canUndo && (
+                    {event.type === "participant-stack-updated" && canUndo && (
                       <div className="mt-2">
                         <button
                           type="button"
