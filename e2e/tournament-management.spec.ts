@@ -1493,6 +1493,57 @@ test("отменяет ручной переход уровня, выполне�
   await expectNoHorizontalOverflow(page, "отмена перехода таймера / 320px");
 });
 
+test("отменяет ручной возврат на предыдущий уровень на паузе", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await createTournament(page);
+
+  const timerControls = page.getByTestId("timer-control-buttons");
+  await timerControls.getByRole("button", { name: "Пауза" }).click();
+  await timerControls
+    .getByRole("button", { name: "Следующий уровень" })
+    .click();
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+
+  await timerControls
+    .getByRole("button", { name: "Предыдущий уровень" })
+    .click();
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 1");
+
+  await page.getByTestId("tournament-history-toggle").click();
+  const history = page.getByTestId("tournament-event-history");
+  const levelEvents = history.locator(
+    '[data-event-type="timer-level-changed"]',
+  );
+  const undoButton = { name: "Отменить переход уровня таймера" };
+  await expect(levelEvents).toHaveCount(2);
+  await expect(levelEvents.first()).toContainText("Уровень 2 → Уровень 1");
+  await expect(levelEvents.first().getByRole("button", undoButton)).toBeVisible();
+  await expect(
+    levelEvents.last().getByRole("button", undoButton),
+  ).toHaveCount(0);
+
+  await levelEvents.first().getByRole("button", undoButton).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("таймер на паузе");
+  await dialog.getByRole("button", { name: "Отменить переход" }).click();
+
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+  await expect(page.getByTestId("tournament-session-status")).toContainText(
+    "На паузе",
+  );
+  await expect(history).toContainText("Отмена перехода уровня таймера");
+  await expect(levelEvents.first()).toHaveAttribute("data-undone", "true");
+  await expect(
+    history.getByRole("button", { name: "Отменить переход уровня таймера" }),
+  ).toHaveCount(0);
+  await expectNoHorizontalOverflow(
+    page,
+    "отмена возврата на предыдущий уровень / 320px",
+  );
+});
+
 test("не предлагает отмену финансовых операций и завершения турнира", async ({
   page,
 }) => {
