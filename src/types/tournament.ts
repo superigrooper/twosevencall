@@ -169,6 +169,16 @@ export type TournamentEvent =
     }
   | {
       id: string;
+      type: "participant-elimination-undone";
+      occurredAt: number;
+      participantId: string;
+      participantName: string;
+      levelNumber: number;
+      finishPlace: number;
+      undoesEventId: string;
+    }
+  | {
+      id: string;
       type: "participant-reinstated";
       occurredAt: number;
       participantId: string;

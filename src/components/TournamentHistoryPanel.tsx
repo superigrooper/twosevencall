@@ -31,7 +31,8 @@ export default function TournamentHistoryPanel({
   const undoneEventIds = new Set(
     session.events.flatMap((event) =>
       (event.type === "participant-stack-updated" ||
-        event.type === "participant-reinstatement-undone") &&
+        event.type === "participant-reinstatement-undone" ||
+        event.type === "participant-elimination-undone") &&
       event.undoesEventId
         ? [event.undoesEventId]
         : [],
@@ -119,7 +120,8 @@ export default function TournamentHistoryPanel({
                       </div>
                     </div>
                     {(event.type === "participant-stack-updated" ||
-                      event.type === "participant-reinstated") &&
+                      event.type === "participant-reinstated" ||
+                      event.type === "participant-eliminated") &&
                       canUndo && (
                         <div className="mt-2">
                           <button
@@ -127,14 +129,18 @@ export default function TournamentHistoryPanel({
                             aria-label={
                               event.type === "participant-stack-updated"
                                 ? `Отменить изменение стека ${event.participantName}`
-                                : `Отменить возвращение игрока ${event.participantName ?? "игрока"}`
+                                : event.type === "participant-reinstated"
+                                  ? `Отменить возвращение игрока ${event.participantName ?? "игрока"}`
+                                  : `Отменить выбытие игрока ${event.participantName ?? "игрока"}`
                             }
                             onClick={() => onUndo(event.id)}
                             className="min-h-9 rounded-lg border border-[var(--ru-color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
                           >
                             {event.type === "participant-stack-updated"
                               ? "Отменить изменение"
-                              : "Отменить возвращение"}
+                              : event.type === "participant-reinstated"
+                                ? "Отменить возвращение"
+                                : "Отменить выбытие"}
                           </button>
                         </div>
                       )}

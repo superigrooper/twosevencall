@@ -298,6 +298,25 @@ describe("migrateTournamentStore", () => {
         shiftedPlacements: [{ participantId: "player-2", finishPlace: 3 }],
         undoesEventId: "event-14",
       },
+      {
+        id: "event-16",
+        type: "participant-eliminated",
+        occurredAt: 430,
+        participantId: "player-2",
+        participantName: "Борис",
+        levelNumber: 3,
+        finishPlace: 4,
+      },
+      {
+        id: "event-17",
+        type: "participant-elimination-undone",
+        occurredAt: 440,
+        participantId: "player-2",
+        participantName: "Борис",
+        levelNumber: 3,
+        finishPlace: 4,
+        undoesEventId: "event-16",
+      },
     ];
     const migrated = migrateTournamentStore(
       {

@@ -1385,6 +1385,46 @@ export const useTournamentStore = create<TournamentStore>()(
             };
           }
 
+          if (targetEvent.type === "participant-eliminated") {
+            const participant = session.participants.find(
+              (item) => item.id === targetEvent.participantId,
+            );
+            if (!participant || targetEvent.finishPlace === null) {
+              return state;
+            }
+
+            const compensationEvent = createEvent(
+              {
+                type: "participant-elimination-undone",
+                participantId: participant.id,
+                participantName: participant.name,
+                levelNumber: targetEvent.levelNumber,
+                finishPlace: targetEvent.finishPlace,
+                undoesEventId: targetEvent.id,
+              },
+              now,
+            );
+            undone = true;
+
+            return {
+              sessions: updateSession(state.sessions, sessionId, (current) => ({
+                ...current,
+                participants: current.participants.map((item) =>
+                  item.id === participant.id
+                    ? {
+                        ...item,
+                        status: "active",
+                        eliminatedAtLevel: null,
+                        finishPlace: null,
+                      }
+                    : item,
+                ),
+                events: [...current.events, compensationEvent],
+                updatedAt: now,
+              })),
+            };
+          }
+
           return state;
         });
 

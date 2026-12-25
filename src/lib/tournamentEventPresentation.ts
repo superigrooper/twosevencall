@@ -101,6 +101,15 @@ export function getTournamentEventPresentation(
             : `${formatNumber(event.finishPlace)} место`,
         ].join(" · "),
       };
+    case "participant-elimination-undone":
+      return {
+        title: "Отмена выбытия игрока",
+        details: [
+          event.participantName,
+          `восстановлено ${formatNumber(event.finishPlace)} место`,
+          `уровень ${event.levelNumber}`,
+        ].join(" · "),
+      };
     case "participant-reinstated":
       return {
         title: "Возвращение игрока в игру",
@@ -343,6 +352,53 @@ function canUndoReinstatement(
   return !hasLaterParticipantOperation;
 }
 
+function canUndoElimination(
+  session: TournamentSession,
+  event: Extract<TournamentEvent, { type: "participant-eliminated" }>,
+): boolean {
+  if (
+    event.finishPlace === null ||
+    !Number.isSafeInteger(event.finishPlace) ||
+    event.finishPlace < 1 ||
+    !Number.isSafeInteger(event.levelNumber) ||
+    event.levelNumber < 1 ||
+    hasExistingCompensation(session, event.id)
+  ) {
+    return false;
+  }
+
+  const eventIndex = session.events.findIndex((item) => item.id === event.id);
+  if (eventIndex < 0) return false;
+
+  const participant = session.participants.find(
+    (item) => item.id === event.participantId,
+  );
+  if (
+    !participant ||
+    participant.status !== "eliminated" ||
+    participant.eliminatedAtLevel !== event.levelNumber ||
+    participant.finishPlace !== event.finishPlace
+  ) {
+    return false;
+  }
+
+  const laterEvents = session.events.slice(eventIndex + 1);
+  const hasLaterPlacementOperation = laterEvents.some(
+    (item) =>
+      item.type === "participant-registered" ||
+      item.type === "participant-eliminated" ||
+      item.type === "participant-reinstated" ||
+      item.type === "participant-reinstatement-undone" ||
+      item.type === "participant-elimination-undone",
+  );
+  const hasLaterParticipantOperation = laterEvents.some(
+    (item) =>
+      "participantId" in item && item.participantId === event.participantId,
+  );
+
+  return !hasLaterPlacementOperation && !hasLaterParticipantOperation;
+}
+
 export function canUndoTournamentEvent(
   session: TournamentSession,
   event: TournamentEvent,
@@ -353,6 +409,9 @@ export function canUndoTournamentEvent(
   }
   if (event.type === "participant-reinstated") {
     return canUndoReinstatement(session, event);
+  }
+  if (event.type === "participant-eliminated") {
+    return canUndoElimination(session, event);
   }
   return false;
 }

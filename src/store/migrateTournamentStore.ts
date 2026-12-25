@@ -516,6 +516,28 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
   }
 
   if (
+    value.type === "participant-elimination-undone" &&
+    typeof value.participantId === "string" &&
+    typeof value.participantName === "string" &&
+    value.participantName.trim().length > 0 &&
+    isIntegerInRange(value.levelNumber, 1) &&
+    isIntegerInRange(value.finishPlace, 1) &&
+    typeof value.undoesEventId === "string" &&
+    value.undoesEventId.length > 0
+  ) {
+    return {
+      id: value.id,
+      type: "participant-elimination-undone",
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      participantName: value.participantName,
+      levelNumber: value.levelNumber,
+      finishPlace: value.finishPlace,
+      undoesEventId: value.undoesEventId,
+    };
+  }
+
+  if (
     value.type === "participant-reinstated" &&
     typeof value.participantId === "string"
   ) {

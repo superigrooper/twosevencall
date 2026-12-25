@@ -1511,23 +1511,30 @@ export default function TournamentSessionPage({
         )}
 
         {(pendingUndoEvent?.type === "participant-stack-updated" ||
-          pendingUndoEvent?.type === "participant-reinstated") && (
+          pendingUndoEvent?.type === "participant-reinstated" ||
+          pendingUndoEvent?.type === "participant-eliminated") && (
           <AppDialog
             dialogRole="alertdialog"
             title={
               pendingUndoEvent.type === "participant-stack-updated"
                 ? "Отменить изменение стека?"
-                : "Отменить возвращение игрока?"
+                : pendingUndoEvent.type === "participant-reinstated"
+                  ? "Отменить возвращение игрока?"
+                  : "Отменить выбытие игрока?"
             }
             description={
               pendingUndoEvent.type === "participant-stack-updated"
                 ? `Вернуть стек игрока «${pendingUndoEvent.participantName}» к предыдущему значению? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
-                : `Снова отметить игрока «${pendingUndoEvent.participantName ?? "Игрок"}» выбывшим и восстановить места участников, изменённые при его возвращении? В истории появится компенсирующая запись, исходные события останутся без изменений.`
+                : pendingUndoEvent.type === "participant-reinstated"
+                  ? `Снова отметить игрока «${pendingUndoEvent.participantName ?? "Игрок"}» выбывшим и восстановить места участников, изменённые при его возвращении? В истории появится компенсирующая запись, исходные события останутся без изменений.`
+                  : `Вернуть игрока «${pendingUndoEvent.participantName ?? "Игрок"}» в игру? Это последнее выбытие, после которого места участников не менялись. В историю добавится компенсирующая запись.`
             }
             confirmLabel={
               pendingUndoEvent.type === "participant-stack-updated"
                 ? "Отменить изменение"
-                : "Отменить возвращение"
+                : pendingUndoEvent.type === "participant-reinstated"
+                  ? "Отменить возвращение"
+                  : "Отменить выбытие"
             }
             cancelLabel="Оставить как есть"
             onCancel={() => setUndoEventConfirmation(null)}
@@ -1540,7 +1547,9 @@ export default function TournamentSessionPage({
                 didUndo
                   ? pendingUndoEvent.type === "participant-stack-updated"
                     ? "Изменение стека отменено. Обе записи сохранены в истории."
-                    : "Возвращение игрока отменено. Места восстановлены, обе записи сохранены в истории."
+                    : pendingUndoEvent.type === "participant-reinstated"
+                      ? "Возвращение игрока отменено. Места восстановлены, обе записи сохранены в истории."
+                      : "Выбытие отменено. Игрок возвращён в игру, обе записи сохранены в истории."
                   : "Это действие уже нельзя отменить в текущем состоянии турнира.",
               );
               setUndoEventConfirmation(null);
