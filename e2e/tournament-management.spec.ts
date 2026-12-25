@@ -1746,6 +1746,62 @@ test("не предлагает отмену ручного перехода у�
   );
 });
 
+test("оставляет отмену перехода таймера доступной после изменения стека участника", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await createTournament(page);
+
+  const timerControls = page.getByTestId("timer-control-buttons");
+  await timerControls.getByRole("button", { name: "Пауза" }).click();
+  await timerControls
+    .getByRole("button", { name: "Следующий уровень" })
+    .click();
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+
+  const participants = page.getByTestId("tournament-participants-panel");
+  const annaRow = participants
+    .getByTestId("tournament-participant-row")
+    .filter({ hasText: "Анна" });
+  await annaRow.getByRole("button", { name: "Изменить стек Анна" }).click();
+  await page
+    .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
+    .fill("12500");
+  await annaRow.getByRole("button", { name: "Сохранить стек" }).click();
+  await expect(annaRow).toContainText("Стек: 12 500");
+
+  await page.getByTestId("tournament-history-toggle").click();
+  const history = page.getByTestId("tournament-event-history");
+  const levelEvent = history
+    .locator('[data-event-type="timer-level-changed"]')
+    .filter({ hasText: "Уровень 1 → Уровень 2" });
+  await expect(levelEvent).toHaveCount(1);
+  await expect(
+    levelEvent.getByRole("button", {
+      name: "Отменить переход уровня таймера",
+    }),
+  ).toBeVisible();
+
+  await levelEvent
+    .getByRole("button", { name: "Отменить переход уровня таймера" })
+    .click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("таймер на паузе");
+  await dialog.getByRole("button", { name: "Отменить переход" }).click();
+
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 1");
+  await expect(page.getByTestId("tournament-session-status")).toContainText(
+    "На паузе",
+  );
+  await expect(annaRow).toContainText("Стек: 12 500");
+  await expect(levelEvent).toHaveAttribute("data-undone", "true");
+  await expect(history).toContainText("Отмена перехода уровня таймера");
+  await expectNoHorizontalOverflow(
+    page,
+    "отмена перехода после изменения стека / 320px",
+  );
+});
+
 test.describe("Сортировка списка участников", () => {
   test("сортирует действующих игроков по стеку, а выбывших переносит вниз", async ({
     page,
