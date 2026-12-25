@@ -790,6 +790,57 @@ test.describe("История операций", () => {
     );
   });
 
+  test("сохраняет отмену паузы таймера после перезагрузки", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date("2026-12-15T10:00:00.000Z") });
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    await page.getByRole("button", { name: "Пауза", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Старт", exact: true }),
+    ).toBeVisible();
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const pauseEvent = history.locator('[data-event-type="timer-paused"]');
+    await expect(pauseEvent).toHaveCount(1);
+    await pauseEvent
+      .getByRole("button", { name: "Отменить паузу таймера" })
+      .click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("Возобновить таймер");
+    await dialog.getByRole("button", { name: "Отменить паузу" }).click();
+    await expect(
+      page.getByRole("button", { name: "Пауза", exact: true }),
+    ).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Пауза", exact: true }),
+    ).toBeVisible();
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const restoredHistory = page.getByTestId("tournament-event-history");
+    const restoredPauseEvent = restoredHistory.locator(
+      '[data-event-type="timer-paused"]',
+    );
+    await expect(restoredPauseEvent).toHaveCount(1);
+    await expect(restoredPauseEvent).toHaveAttribute("data-undone", "true");
+    await expect(restoredHistory).toContainText("Отмена паузы таймера");
+    await expect(
+      restoredPauseEvent.getByRole("button", {
+        name: "Отменить паузу таймера",
+      }),
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(
+      page,
+      "история после перезагрузки и отмены паузы / 320px",
+    );
+  });
+
   test("отменяет ручную паузу и возобновление без возврата прошедшего времени", async ({
     page,
   }) => {
