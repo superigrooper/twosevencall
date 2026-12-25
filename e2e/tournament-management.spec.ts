@@ -656,6 +656,56 @@ test.describe("История операций", () => {
     );
   });
 
+  test("скрывает отмену возобновления после повторной паузы таймера", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date("2026-12-15T10:00:00.000Z") });
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    const pauseButton = page.getByRole("button", {
+      name: "Пауза",
+      exact: true,
+    });
+    const resumeButton = page.getByRole("button", {
+      name: "Старт",
+      exact: true,
+    });
+
+    await pauseButton.click();
+    await expect(resumeButton).toBeVisible();
+    await resumeButton.click();
+    await expect(pauseButton).toBeVisible();
+    await pauseButton.click();
+    await expect(resumeButton).toBeVisible();
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const pauseEvents = history.locator('[data-event-type="timer-paused"]');
+    const resumeEvent = history.locator('[data-event-type="timer-resumed"]');
+    await expect(pauseEvents).toHaveCount(2);
+    await expect(resumeEvent).toHaveCount(1);
+    await expect(
+      pauseEvents.first().getByRole("button", {
+        name: "Отменить паузу таймера",
+      }),
+    ).toHaveCount(0);
+    await expect(
+      resumeEvent.getByRole("button", {
+        name: "Отменить возобновление таймера",
+      }),
+    ).toHaveCount(0);
+    await expect(
+      pauseEvents.last().getByRole("button", {
+        name: "Отменить паузу таймера",
+      }),
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(
+      page,
+      "история после повторной паузы таймера / 320px",
+    );
+  });
+
   test("скрывает отмену паузы после последующего возобновления таймера", async ({
     page,
   }) => {
