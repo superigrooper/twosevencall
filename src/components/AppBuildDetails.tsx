@@ -20,8 +20,7 @@ function formatBuildTime(value: string): string {
 
 const detailClass =
   "min-w-0 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-4";
-const labelClass =
-  "text-xs font-medium text-[var(--ru-color-text-subtle)]";
+const labelClass = "text-xs font-medium text-[var(--ru-color-text-subtle)]";
 const valueClass =
   "mt-2 break-words text-sm font-semibold text-[var(--ru-color-text)]";
 
