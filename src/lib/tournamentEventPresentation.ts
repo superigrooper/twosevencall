@@ -264,7 +264,8 @@ export function canRestoreDraftParticipantRemoval(
     !entry ||
     entry.kind !== "buy-in" ||
     entry.levelNumber !== null ||
-    (participant.currentStack !== undefined && participant.currentStack !== entry.chips) ||
+    (participant.currentStack !== undefined &&
+      participant.currentStack !== entry.chips) ||
     hasExistingCompensation(session, event.id)
   ) {
     return false;
@@ -282,7 +283,9 @@ export function canRestoreDraftParticipantRemoval(
     if (item.type === "participant-removed") {
       return !hasExistingCompensation(session, item.id);
     }
-    return "participantId" in item && item.participantId === event.participantId;
+    return (
+      "participantId" in item && item.participantId === event.participantId
+    );
   });
 }
 

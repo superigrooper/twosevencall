@@ -183,7 +183,10 @@ export default function NewTournamentPage() {
   const restorableDraftRemoval = useMemo(() => {
     if (!session) return null;
     for (const event of [...session.events].reverse()) {
-      if (event.type === "participant-removed" && canRestoreDraftParticipantRemoval(session, event)) {
+      if (
+        event.type === "participant-removed" &&
+        canRestoreDraftParticipantRemoval(session, event)
+      ) {
         return event;
       }
     }
@@ -964,12 +967,11 @@ export default function NewTournamentPage() {
                   type="button"
                   aria-label={`Восстановить игрока ${restorableDraftRemoval.participantName}`}
                   onClick={() => {
-                    if (session) {
-                      restoreDraftParticipantRemoval(
-                        session.id,
-                        restorableDraftRemoval.id,
-                      );
-                    }
+                    if (!session) return;
+                    restoreDraftParticipantRemoval(
+                      session.id,
+                      restorableDraftRemoval.id,
+                    );
                   }}
                   className="min-h-10 w-full shrink-0 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] sm:w-auto"
                 >

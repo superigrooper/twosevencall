@@ -253,7 +253,10 @@ describe("useTournamentStore — drafts and templates", () => {
     const afterRemoval = useTournamentStore.getState().sessions[0];
     const annaRemoval = afterRemoval.events.at(-2);
     const borisRemoval = afterRemoval.events.at(-1);
-    if (annaRemoval?.type !== "participant-removed" || borisRemoval?.type !== "participant-removed") {
+    if (
+      annaRemoval?.type !== "participant-removed" ||
+      borisRemoval?.type !== "participant-removed"
+    ) {
       throw new Error("События удаления участников не найдены.");
     }
 
@@ -276,10 +279,12 @@ describe("useTournamentStore — drafts and templates", () => {
 
     const withBorisRestored = useTournamentStore.getState().sessions[0];
     expect(withBorisRestored.participants).toEqual([boris, vera]);
-    expect(calculateTournamentPrizePool(withBorisRestored.participants)).toBe(40);
-    expect(withBorisRestored.events.slice(0, afterRemoval.events.length)).toEqual(
-      afterRemoval.events,
-    );
+    expect(
+      calculateTournamentPrizePool(withBorisRestored.participants),
+    ).toBe(40);
+    expect(
+      withBorisRestored.events.slice(0, afterRemoval.events.length),
+    ).toEqual(afterRemoval.events);
     expect(withBorisRestored.events.at(-1)).toMatchObject({
       type: "participant-removal-undone",
       participantId: boris.id,

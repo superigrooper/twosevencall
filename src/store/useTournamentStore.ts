@@ -892,7 +892,11 @@ export const useTournamentStore = create<TournamentStore>()(
         }));
       },
 
-      restoreDraftParticipantRemoval: (sessionId, eventId, now = Date.now()) => {
+      restoreDraftParticipantRemoval: (
+        sessionId,
+        eventId,
+        now = Date.now(),
+      ) => {
         let restored = false;
         set((state) => {
           const session = getSession(state.sessions, sessionId);
