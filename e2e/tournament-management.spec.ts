@@ -967,6 +967,57 @@ test("отменяет ручной переход уровня, выполне�
   await expectNoHorizontalOverflow(page, "отмена перехода таймера / 320px");
 });
 
+test("не предлагает отмену финансовых операций и завершения турнира", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await createTournament(page, 1, 1, 1);
+
+  const participants = page.getByTestId("tournament-participants-panel");
+  const rows = participants.locator("div.divide-y > div");
+  const annaRow = rows.filter({ hasText: "Анна" }).first();
+
+  await page.getByLabel("Имя нового игрока").fill("Вера");
+  await page.getByLabel("Имя нового игрока").press("Enter");
+  await expect(participants).toContainText("3 зарегистрировано");
+  const veraRow = rows.filter({ hasText: "Вера" }).first();
+
+  await annaRow.getByRole("button", { name: "+ Ребай" }).click();
+  await confirmParticipantAction(page, "Записать ребай");
+
+  await page.getByRole("button", { name: "Следующий уровень" }).click();
+  await expect(page.getByTestId("timer-level")).toContainText(
+    "СЕЙЧАС ПЕРЕРЫВ",
+  );
+  await annaRow.getByRole("button", { name: "+ Аддон" }).click();
+  await confirmParticipantAction(page, "Записать аддон");
+
+  await annaRow.getByRole("button", { name: "Выбыл", exact: true }).click();
+  await confirmParticipantAction(page, "Подтвердить выбытие");
+  await veraRow.getByRole("button", { name: "Выбыл", exact: true }).click();
+  await confirmParticipantAction(page, "Подтвердить выбытие");
+  await expect(page.getByTestId("tournament-page-header")).toContainText(
+    "Турнир завершён",
+  );
+
+  await page.getByTestId("tournament-history-toggle").click();
+  const history = page.getByTestId("tournament-event-history");
+  const nonUndoableEventTypes = [
+    "participant-registered",
+    "rebuy-purchased",
+    "addon-purchased",
+    "tournament-completed",
+  ];
+
+  for (const eventType of nonUndoableEventTypes) {
+    const events = history.locator(`[data-event-type="${eventType}"]`);
+    await expect(events.first()).toBeVisible();
+    await expect(events.getByRole("button")).toHaveCount(0);
+  }
+
+  await expectNoHorizontalOverflow(page, "история без отмены финансовых операций / 320px");
+});
+
 test.describe("Сортировка списка участников", () => {
   test("сортирует действующих игроков по стеку, а выбывших переносит вниз", async ({
     page,
