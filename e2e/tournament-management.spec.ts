@@ -931,6 +931,56 @@ test.describe("История операций", () => {
     await expectNoHorizontalOverflow(page, "отмена возвращения игрока / 320px");
   });
 
+  test("скрывает отмену возвращения после изменения стека игрока", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page, undefined, undefined, undefined, 2);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const fourthPlaceRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Игрок 4" });
+    const thirdPlaceRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Игрок 3" });
+
+    await fourthPlaceRow.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
+    await thirdPlaceRow.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
+
+    await fourthPlaceRow.getByRole("button", { name: "Вернуть" }).click();
+    await confirmParticipantAction(page, "Вернуть в игру");
+    await expect(fourthPlaceRow).toContainText("В игре");
+    await expect(thirdPlaceRow).toContainText("Выбыл · 4 место");
+
+    await fourthPlaceRow
+      .getByRole("button", { name: "Изменить стек Игрок 4" })
+      .click();
+    await page
+      .getByRole("spinbutton", { name: "Стек игрока Игрок 4", exact: true })
+      .fill("9000");
+    await fourthPlaceRow.getByRole("button", { name: "Сохранить стек" }).click();
+    await expect(fourthPlaceRow).toContainText("Стек: 9 000");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const reinstatementEvent = history.locator(
+      '[data-event-type="participant-reinstated"]',
+    );
+    await expect(reinstatementEvent).toHaveCount(1);
+    await expect(
+      reinstatementEvent.getByRole("button", {
+        name: "Отменить возвращение игрока Игрок 4",
+      }),
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(
+      page,
+      "история после изменения стека возвращённого игрока / 320px",
+    );
+  });
+
   test("отменяет последнее выбытие игрока через историю операций", async ({
     page,
   }) => {
