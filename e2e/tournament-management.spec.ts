@@ -527,12 +527,21 @@ test.describe("История операций", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 900 });
-    await createTournament(page, undefined, undefined, undefined, 0, "Анна Иванова");
+    await createTournament(
+      page,
+      undefined,
+      undefined,
+      undefined,
+      0,
+      "Анна Иванова",
+    );
 
     const historyToggle = page.getByTestId("tournament-history-toggle");
     await historyToggle.click();
     const history = page.getByTestId("tournament-event-history");
-    const renameEvents = history.locator('[data-event-type="participant-renamed"]');
+    const renameEvents = history.locator(
+      '[data-event-type="participant-renamed"]',
+    );
     await expect(renameEvents).toHaveCount(1);
     await expect(renameEvents.first()).toContainText("Анна → Анна Иванова");
 
@@ -543,7 +552,9 @@ test.describe("История операций", () => {
       .click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toContainText("прежнее имя «Анна»");
-    await dialog.getByRole("button", { name: "Отменить переименование" }).click();
+    await dialog
+      .getByRole("button", { name: "Отменить переименование" })
+      .click();
 
     const participants = page.getByTestId("tournament-participants-panel");
     await expect(participants).toContainText("Анна");
@@ -562,9 +573,13 @@ test.describe("История операций", () => {
     ).toContainText("Анна");
     await page.getByTestId("tournament-history-toggle").click();
     const restoredHistory = page.getByTestId("tournament-event-history");
-    await expect(restoredHistory).toContainText("Отмена переименования участника");
+    await expect(restoredHistory).toContainText(
+      "Отмена переименования участника",
+    );
     await expect(
-      restoredHistory.locator('[data-event-type="participant-renamed"]').first(),
+      restoredHistory
+        .locator('[data-event-type="participant-renamed"]')
+        .first(),
     ).toHaveAttribute("data-undone", "true");
     await expectNoHorizontalOverflow(page, "отмена переименования / 320px");
   });
