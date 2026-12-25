@@ -7,7 +7,7 @@
 ## 1. Что потребуется
 
 - **Node.js 24** — рекомендуемая версия для разработки и сборки проекта. Она же используется в GitHub Actions проекта.
-- **pnpm 11.20.0** — версия закреплена в поле `packageManager` файла `package.json`.
+- **pnpm 12.30.1** — версия закреплена в поле `packageManager` файла `package.json`.
 - **Git** — нужен для клонирования репозитория и последующего получения обновлений. Вместо него можно скачать ZIP-архив исходников.
 - **Docker Desktop** — нужен для локальной ТВ-трансляции через Docker Redis.
 
@@ -23,11 +23,11 @@ npm --version
 Установите требуемую версию pnpm:
 
 ```bash
-npm install --global pnpm@11.20.0
+npm install --global pnpm@12.30.1
 pnpm --version
 ```
 
-Команда `pnpm --version` должна показать `11.20.0`.
+Команда `pnpm --version` должна показать `12.30.1`.
 
 ## 2. Скачать исходный код
 
@@ -105,6 +105,34 @@ origin страницы менеджера. Если открыть менедж
 открывается в локальную сеть. Upstash используется в Vercel Preview и Production.
 
 Для обычной локальной работы приложения отдельный файл `.env` не требуется. При этом проект сохраняет настройки, пресеты и игровой прогресс в локальном хранилище браузера: они принадлежат конкретному браузеру и устройству и не синхронизируются автоматически с другими пользователями или экземплярами приложения.
+
+### Файл окружения и переменные TV/Redis
+
+В репозитории есть безопасный шаблон `.env.example`. Он содержит только локальный
+адрес Redis и комментарии к необязательным настройкам — секретов в нём нет.
+При необходимости скопируйте его в `.env.local` (например, `cp .env.example
+.env.local` в macOS/Linux или `Copy-Item .env.example .env.local` в PowerShell).
+Next.js загружает `.env.local` для локального запуска. Сам файл `.env.local`
+не коммитится.
+
+| Переменная | Назначение |
+| --- | --- |
+| `TOURNAMENT_TV_REDIS_URL` | Адрес TCP Redis для локального Node.js runtime. По умолчанию — `redis://127.0.0.1:6379`; используется с Docker Redis, не переключает Vercel на локальный Redis. |
+| `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` | Полная пара Upstash REST credentials для Vercel Preview/Production. |
+| `KV_REST_API_URL` + `KV_REST_API_TOKEN` | Альтернативная полная пара, которую может предоставить интеграция Upstash из Vercel Marketplace. Настройте одну полную пару; если присутствуют обе, приоритет у `UPSTASH_REDIS_REST_*`. |
+| `TOURNAMENT_TV_REDIS_KEY_PREFIX` | Необязательный namespace ключей Upstash. Если не задан, приложение выбирает namespace по окружению: production или development/preview. |
+| `TOURNAMENT_TV_TRUSTED_PROXY_HOPS` | Необязательное число доверенных reverse proxy в самостоятельном Node.js-развёртывании. Оставьте незаданным, если цепочка прокси не проверена. |
+
+Upstash URL и tokens — серверные секреты: задавайте их в настройках окружения
+Vercel, а не в клиентском коде или коммитимом файле. Для локального Docker
+Redis Upstash credentials не нужны. Системные переменные `VERCEL` и
+`VERCEL_ENV` задаются самой платформой и не должны вручную переноситься в
+`.env.local`.
+
+Переменные `TOURNAMENT_TV_REDIS_INTEGRATION_URL` и
+`TOURNAMENT_TV_REDIS_E2E` относятся только к Redis integration/E2E-тестам.
+Не задавайте их для обычного запуска или Production. Playwright-конфигурация
+сама задаёт тестовый Redis URL и отдельный namespace при включённом E2E-сценарии.
 
 ### Локальное хранилище ТВ-трансляции
 
@@ -335,7 +363,7 @@ pnpm install --frozen-lockfile
 
 ## 7. Если сборка не проходит
 
-- Проверьте версии команд: `node --version` и `pnpm --version`. Для этого проекта используйте Node.js 24 и pnpm 11.20.0.
+- Проверьте версии команд: `node --version` и `pnpm --version`. Для этого проекта используйте Node.js 24 и pnpm 12.30.1.
 - Выполняйте `pnpm install --frozen-lockfile` из корня проекта, где находятся `package.json` и `pnpm-lock.yaml`.
 - Если изменяли зависимости, обновите lock-файл командой `pnpm install` и сохраните оба изменённых файла в Git.
 - В Vercel проверьте, что корневая папка проекта — `./`, а Framework Preset определён как Next.js.
