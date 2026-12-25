@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import AppBuildDetails from "@/components/AppBuildDetails";
 import Footer from "@/components/Footer";
 import { usePokerStore } from "@/store/usePokerStore";
 import type { Theme } from "@/types/poker";
@@ -22,6 +23,7 @@ const guideSections = [
   { href: "#structures", label: "Пресеты и структуры" },
   { href: "#horse", label: "H.O.R.S.E." },
   { href: "#other", label: "Другие разделы" },
+  { href: "#app-build", label: "Версия и сборка" },
 ];
 
 export default function GuidePage() {
@@ -602,6 +604,15 @@ export default function GuidePage() {
                 </Link>
               </div>
             </div>
+          </section>
+
+          <section id="app-build" className={sectionClass}>
+            <h2 className={headingClass}>Версия и сборка</h2>
+            <p className={paragraphClass}>
+              Здесь указаны данные именно той сборки приложения, которая сейчас
+              открыта. Номер коммита ведёт к исходному коду этой версии.
+            </p>
+            <AppBuildDetails />
           </section>
 
           <p className="px-2 pb-2 text-xs leading-6 text-[var(--ru-color-text-subtle)]">
