@@ -963,9 +963,14 @@ export default function NewTournamentPage() {
                 <button
                   type="button"
                   aria-label={`Восстановить игрока ${restorableDraftRemoval.participantName}`}
-                  onClick={() =>
-                    restoreDraftParticipantRemoval(session.id, restorableDraftRemoval.id)
-                  }
+                  onClick={() => {
+                    if (session) {
+                      restoreDraftParticipantRemoval(
+                        session.id,
+                        restorableDraftRemoval.id,
+                      );
+                    }
+                  }}
                   className="min-h-10 w-full shrink-0 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] sm:w-auto"
                 >
                   Восстановить игрока
