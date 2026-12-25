@@ -776,6 +776,16 @@ test.describe("Восстановление после закрытия брау
     }
 
     if (expectedSecondsRemaining <= 0) expectedSecondsRemaining = 0;
+    const expectedEventTypes = [...sessionBeforeClose.eventTypes];
+    if (
+      expectedCurrentRowIndex !== sessionBeforeClose.timer.currentRowIndex
+    ) {
+      expectedEventTypes.push("timer-level-changed");
+    }
+    if (expectedSecondsRemaining === 0) {
+      expectedEventTypes.push("timer-finished");
+    }
+
     const reopenedContext = await browser.newContext({ storageState });
     try {
       const reopenedPage = await reopenedContext.newPage();
@@ -802,7 +812,7 @@ test.describe("Восстановление после закрытия брау
         name: sessionBeforeClose.name,
         status: "running",
         participants: sessionBeforeClose.participants,
-        eventTypes: sessionBeforeClose.eventTypes,
+        eventTypes: expectedEventTypes,
         timer: {
           currentRowIndex: expectedCurrentRowIndex,
           secondsRemaining: expectedSecondsRemaining,
