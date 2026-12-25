@@ -47,7 +47,11 @@ export function getTournamentEventPresentation(
     case "participant-registered":
       return {
         title: "Регистрация игрока",
-        details: getParticipantName(session, event.participantId, event.participantName),
+        details: getParticipantName(
+          session,
+          event.participantId,
+          event.participantName,
+        ),
       };
     case "participant-removed":
       return {
@@ -70,14 +74,19 @@ export function getTournamentEventPresentation(
       const amount = event.amount ?? entry?.amount;
       const chips = event.chips ?? entry?.chips;
       const details = [
-        getParticipantName(session, event.participantId, event.participantName),
+        getParticipantName(
+          session,
+          event.participantId,
+          event.participantName,
+        ),
         amount === undefined ? null : `взнос ${formatNumber(amount)}`,
         chips === undefined ? null : `+${formatNumber(chips)} фишек`,
         event.levelNumber === null ? null : `уровень ${event.levelNumber}`,
       ].filter((item): item is string => item !== null);
 
       return {
-        title: event.type === "rebuy-purchased" ? "Покупка ребая" : "Покупка аддона",
+        title:
+            event.type === "rebuy-purchased" ? "Покупка ребая" : "Покупка аддона",
         details: details.join(" · "),
       };
     }
@@ -85,7 +94,11 @@ export function getTournamentEventPresentation(
       return {
         title: "Выбытие игрока",
         details: [
-          getParticipantName(session, event.participantId, event.participantName),
+          getParticipantName(
+          session,
+          event.participantId,
+          event.participantName,
+        ),
           `уровень ${event.levelNumber}`,
           event.finishPlace === null
             ? "место не определено"
@@ -95,11 +108,17 @@ export function getTournamentEventPresentation(
     case "participant-reinstated":
       return {
         title: "Возвращение игрока в игру",
-        details: getParticipantName(session, event.participantId, event.participantName),
+        details: getParticipantName(
+          session,
+          event.participantId,
+          event.participantName,
+        ),
       };
     case "participant-stack-updated":
       return {
-        title: event.undoesEventId ? "Отмена изменения стека" : "Изменён стек игрока",
+        title: event.undoesEventId
+            ? "Отмена изменения стека"
+            : "Изменён стек игрока",
         details: `${event.participantName}: ${event.previousStack === null ? "не указан" : formatNumber(event.previousStack)} → ${formatNumber(event.stack)} фишек`,
       };
     case "timer-paused":
@@ -208,8 +227,7 @@ export function canUndoTournamentEvent(
     .slice(eventIndex + 1)
     .some(
       (item) =>
-        "participantId" in item &&
-        item.participantId === event.participantId,
+        "participantId" in item && item.participantId === event.participantId,
     );
 
   return !hasLaterParticipantOperation;

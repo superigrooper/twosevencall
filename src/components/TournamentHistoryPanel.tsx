@@ -138,7 +138,9 @@ export default function TournamentHistoryPanel({
             <button
               type="button"
               onClick={() =>
-                setVisibleCount((count) => count + Math.min(12, orderedEvents.length - count))
+                setVisibleCount(
+                    (count) => count + Math.min(12, orderedEvents.length - count),
+                  )
               }
               className="my-2 min-h-10 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-semibold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
             >
