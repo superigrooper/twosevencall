@@ -119,13 +119,22 @@ cp .env.example .env.local
 
 В PowerShell используйте `Copy-Item .env.example .env.local`.
 
-| Переменная | Назначение |
-| --- | --- |
-| `TOURNAMENT_TV_REDIS_URL` | Адрес TCP Redis для локального Node.js runtime. По умолчанию — `redis://127.0.0.1:6379`; используется с Docker Redis, не переключает Vercel на локальный Redis. |
-| `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` | Полная пара Upstash REST credentials для Vercel Preview/Production. |
-| `KV_REST_API_URL` + `KV_REST_API_TOKEN` | Альтернативная полная пара, которую может предоставить интеграция Upstash из Vercel Marketplace. Настройте одну полную пару; если присутствуют обе, приоритет у `UPSTASH_REDIS_REST_*`. |
-| `TOURNAMENT_TV_REDIS_KEY_PREFIX` | Необязательный namespace ключей Upstash. Если не задан, приложение выбирает namespace по окружению: production или development/preview. |
-| `TOURNAMENT_TV_TRUSTED_PROXY_HOPS` | Необязательное число доверенных reverse proxy в самостоятельном Node.js-развёртывании. Оставьте незаданным, если цепочка прокси не проверена. |
+Поддерживаемые переменные:
+
+- `TOURNAMENT_TV_REDIS_URL` — адрес TCP Redis для локального Node.js runtime.
+  По умолчанию — `redis://127.0.0.1:6379`; используется с Docker Redis и не
+  переключает Vercel на локальный Redis.
+- `UPSTASH_REDIS_REST_URL` и `UPSTASH_REDIS_REST_TOKEN` — полная пара Upstash
+  REST credentials для Vercel Preview/Production.
+- `KV_REST_API_URL` и `KV_REST_API_TOKEN` — альтернативная полная пара от
+  интеграции Upstash из Vercel Marketplace. Настройте одну полную пару; если
+  присутствуют обе, приоритет у `UPSTASH_REDIS_REST_*`.
+- `TOURNAMENT_TV_REDIS_KEY_PREFIX` — необязательный namespace ключей Upstash.
+  Если не задан, приложение выбирает namespace по окружению: production или
+  development/preview.
+- `TOURNAMENT_TV_TRUSTED_PROXY_HOPS` — необязательное число доверенных reverse
+  proxy в самостоятельном Node.js-развёртывании. Оставьте незаданным, если
+  цепочка прокси не проверена.
 
 Upstash URL и tokens — серверные секреты: задавайте их в настройках окружения
 Vercel, а не в клиентском коде или коммитимом файле. Для локального Docker
