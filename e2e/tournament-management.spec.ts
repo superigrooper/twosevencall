@@ -827,6 +827,56 @@ test.describe("История операций", () => {
     ).toHaveAttribute("data-undone", "true");
     await expectNoHorizontalOverflow(page, "отмена переименования / 320px");
   });
+  test("скрывает отмену переименования игрока после изменения его стека", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(
+      page,
+      undefined,
+      undefined,
+      undefined,
+      0,
+      "Анна Иванова",
+    );
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const annaRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Анна Иванова" });
+
+    await annaRow
+      .getByRole("button", { name: "Изменить стек Анна Иванова" })
+      .click();
+    await page
+      .getByRole("spinbutton", {
+        name: "Стек игрока Анна Иванова",
+        exact: true,
+      })
+      .fill("12000");
+    await annaRow
+      .getByRole("button", { name: "Сохранить стек" })
+      .click();
+    await expect(annaRow).toContainText("Стек: 12 000");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const renameEvent = history.locator(
+      '[data-event-type="participant-renamed"]',
+    );
+    await expect(renameEvent).toHaveCount(1);
+    await expect(renameEvent).toContainText("Анна → Анна Иванова");
+    await expect(
+      renameEvent.getByRole("button", {
+        name: "Отменить переименование игрока Анна Иванова",
+      }),
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(
+      page,
+      "история после изменения стека переименованного игрока / 320px",
+    );
+  });
+
   test("отменяет переименование турнира и сохраняет исходную запись", async ({
     page,
   }) => {
