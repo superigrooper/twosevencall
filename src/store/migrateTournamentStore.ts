@@ -528,7 +528,10 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
       isNullablePositiveInteger(value.previousFinishPlace) &&
       shiftedPlacements !== null;
 
-    return {
+    const reinstatedEvent: Extract<
+      TournamentEvent,
+      { type: "participant-reinstated" }
+    > = {
       id: value.id,
       type: "participant-reinstated",
       occurredAt: value.occurredAt,
@@ -542,6 +545,7 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
           }
         : {}),
     };
+    return reinstatedEvent;
   }
 
   if (
