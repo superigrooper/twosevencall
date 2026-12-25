@@ -777,9 +777,7 @@ test.describe("Восстановление после закрытия брау
 
     if (expectedSecondsRemaining <= 0) expectedSecondsRemaining = 0;
     const expectedEventTypes = [...sessionBeforeClose.eventTypes];
-    if (
-      expectedCurrentRowIndex !== sessionBeforeClose.timer.currentRowIndex
-    ) {
+    if (expectedCurrentRowIndex !== sessionBeforeClose.timer.currentRowIndex) {
       expectedEventTypes.push("timer-level-changed");
     }
     if (expectedSecondsRemaining === 0) {
