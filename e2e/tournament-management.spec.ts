@@ -767,6 +767,48 @@ test.describe("История операций", () => {
     await expect(startEvents.last()).toHaveAttribute("data-undone", "true");
   });
 
+  test("скрывает отмену запуска после последующей операции с участником", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    const historyToggle = page.getByTestId("tournament-history-toggle");
+    await historyToggle.click();
+    const history = page.getByTestId("tournament-event-history");
+    const startEvent = history.locator(
+      '[data-event-type="tournament-started"]',
+    );
+    const undoButton = { name: "Отменить запуск турнира" };
+    await expect(startEvent).toHaveCount(1);
+    await expect(startEvent).toContainText("Турнир запущен");
+    await expect(startEvent.getByRole("button", undoButton)).toBeVisible();
+
+    await historyToggle.click();
+    const participants = page.getByTestId("tournament-participants-panel");
+    const annaRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Анна" });
+    await annaRow.getByRole("button", { name: "Изменить стек Анна" }).click();
+    await page
+      .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
+      .fill("12500");
+    await annaRow.getByRole("button", { name: "Сохранить стек" }).click();
+    await expect(annaRow).toContainText("Стек: 12 500");
+
+    await historyToggle.click();
+    await expect(startEvent).toHaveCount(1);
+    const stackEvent = history.locator(
+      '[data-event-type="participant-stack-updated"]',
+    );
+    await expect(stackEvent).toHaveCount(1);
+    await expect(startEvent.getByRole("button", undoButton)).toHaveCount(0);
+    await expectNoHorizontalOverflow(
+      page,
+      "история после изменения стека / 320px",
+    );
+  });
+
   test("отменяет переименование участника, сохраняя исходную запись в истории", async ({
     page,
   }) => {
