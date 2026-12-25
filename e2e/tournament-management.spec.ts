@@ -487,6 +487,35 @@ test.describe("Статистика турнира и учёт стеков", ()
 });
 
 test.describe("История операций", () => {
+  test("не предлагает отмену для ребая и поздней регистрации", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page, undefined, undefined, 2);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const annaRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Анна" });
+    await annaRow.getByRole("button", { name: "+ Ребай" }).click();
+    await confirmParticipantAction(page, "Записать ребай");
+
+    const lateRegistrationInput = page.getByLabel("Имя нового игрока");
+    await lateRegistrationInput.fill("Вера");
+    await lateRegistrationInput.press("Enter");
+    await expect(participants).toContainText("Вера");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const rebuyEvent = history.locator('[data-event-type="rebuy-purchased"]');
+    const registrationEvent = history.locator(
+      '[data-event-type="participant-registered"]',
+    );
+    await expect(rebuyEvent).toHaveCount(1);
+    await expect(registrationEvent).toHaveCount(1);
+    await expect(rebuyEvent.getByRole("button")).toHaveCount(0);
+    await expect(registrationEvent.getByRole("button")).toHaveCount(0);
+    await expectNoHorizontalOverflow(page, "неотменяемые события истории / 320px");
+  });
+
   test("сохраняет отмену после перезагрузки и остаётся адаптивной в обеих темах", async ({
     page,
   }) => {
