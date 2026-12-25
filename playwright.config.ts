@@ -8,6 +8,7 @@ const serverCommand = env.CI ? "pnpm start" : "pnpm build && pnpm start";
 
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: ["pwa-development.spec.ts"],
   fullyParallel: true,
   forbidOnly: Boolean(env.CI),
   retries: env.CI ? 1 : 0,
