@@ -1510,12 +1510,25 @@ export default function TournamentSessionPage({
           </section>
         )}
 
-        {pendingUndoEvent?.type === "participant-stack-updated" && (
+        {(pendingUndoEvent?.type === "participant-stack-updated" ||
+          pendingUndoEvent?.type === "participant-reinstated") && (
           <AppDialog
             dialogRole="alertdialog"
-            title="Отменить изменение стека?"
-            description={`Вернуть стек игрока «${pendingUndoEvent.participantName}» к предыдущему значению? В истории появится новая компенсирующая запись, а исходная останется без изменений.`}
-            confirmLabel="Отменить изменение"
+            title={
+              pendingUndoEvent.type === "participant-stack-updated"
+                ? "Отменить изменение стека?"
+                : "Отменить возвращение игрока?"
+            }
+            description={
+              pendingUndoEvent.type === "participant-stack-updated"
+                ? `Вернуть стек игрока «${pendingUndoEvent.participantName}» к предыдущему значению? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
+                : `Снова отметить игрока «${pendingUndoEvent.participantName ?? "Игрок"}» выбывшим и восстановить места участников, изменённые при его возвращении? В истории появится компенсирующая запись, исходные события останутся без изменений.`
+            }
+            confirmLabel={
+              pendingUndoEvent.type === "participant-stack-updated"
+                ? "Отменить изменение"
+                : "Отменить возвращение"
+            }
             cancelLabel="Оставить как есть"
             onCancel={() => setUndoEventConfirmation(null)}
             onConfirm={() => {
@@ -1525,8 +1538,10 @@ export default function TournamentSessionPage({
               );
               setMessage(
                 didUndo
-                  ? "Изменение стека отменено. Обе записи сохранены в истории."
-                  : "Это изменение уже нельзя отменить в текущем состоянии турнира.",
+                  ? pendingUndoEvent.type === "participant-stack-updated"
+                    ? "Изменение стека отменено. Обе записи сохранены в истории."
+                    : "Возвращение игрока отменено. Места восстановлены, обе записи сохранены в истории."
+                  : "Это действие уже нельзя отменить в текущем состоянии турнира.",
               );
               setUndoEventConfirmation(null);
             }}

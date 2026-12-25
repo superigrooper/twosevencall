@@ -516,10 +516,62 @@ test.describe("История операций", () => {
     ).toHaveCount(0);
     await expectNoHorizontalOverflow(page, "история операций после reload");
   });
+
+  test("отменяет возвращение игрока и восстанавливает прежние места", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page, undefined, undefined, undefined, 2);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const findRow = (name: string) =>
+      participants
+        .getByTestId("tournament-participant-row")
+        .filter({ hasText: name });
+
+    const fourthPlaceRow = findRow("Игрок 4");
+    const thirdPlaceRow = findRow("Игрок 3");
+
+    await fourthPlaceRow.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
+    await expect(fourthPlaceRow).toContainText("Выбыл · 4 место");
+
+    await thirdPlaceRow.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
+    await expect(thirdPlaceRow).toContainText("Выбыл · 3 место");
+
+    await fourthPlaceRow.getByRole("button", { name: "Вернуть" }).click();
+    await confirmParticipantAction(page, "Вернуть в игру");
+    await expect(fourthPlaceRow).toContainText("В игре");
+    await expect(thirdPlaceRow).toContainText("Выбыл · 4 место");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    await expect(history).toContainText("Возвращение игрока в игру");
+
+    await history
+      .getByRole("button", {
+        name: "Отменить возвращение игрока Игрок 4",
+      })
+      .click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("восстановить места участников");
+    await dialog.getByRole("button", { name: "Отменить возвращение" }).click();
+
+    await expect(fourthPlaceRow).toContainText("Выбыл · 4 место");
+    await expect(thirdPlaceRow).toContainText("Выбыл · 3 место");
+    await expect(history).toContainText("Отмена возвращения игрока");
+    await expect(history.locator('[data-undone="true"]')).toHaveCount(1);
+    await expect(
+      history.getByRole("button", {
+        name: "Отменить возвращение игрока Игрок 4",
+      }),
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(page, "отмена возвращения игрока / 320px");
+  });
 });
 
-test.describe("Сортировка списка участников", () => {
-  test("сортирует действующих игроков по стеку, а выбывших переносит вниз", async ({
+test.describe("Сортировка списка участников", () =>  test("сортирует действующих игроков по стеку, а выбывших переносит вниз", async ({
     page,
   }) => {
     await createTournament(page, undefined, undefined, undefined, 1);
