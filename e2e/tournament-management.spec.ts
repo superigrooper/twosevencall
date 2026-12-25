@@ -512,7 +512,7 @@ test.describe("История операций", () => {
       '[data-event-type="participant-registered"]',
     );
     await expect(rebuyEvent).toHaveCount(1);
-    await expect(registrationEvent).toHaveCount(1);
+    await expect(registrationEvent).toHaveCount(3);
     await expect(rebuyEvent.getByRole("button")).toHaveCount(0);
     await expect(registrationEvent.getByRole("button")).toHaveCount(0);
     await expectNoHorizontalOverflow(
