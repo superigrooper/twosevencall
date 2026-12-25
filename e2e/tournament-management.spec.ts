@@ -961,7 +961,9 @@ test.describe("История операций", () => {
     await page
       .getByRole("spinbutton", { name: "Стек игрока Игрок 4", exact: true })
       .fill("9000");
-    await fourthPlaceRow.getByRole("button", { name: "Сохранить стек" }).click();
+    await fourthPlaceRow
+      .getByRole("button", { name: "Сохранить стек" })
+      .click();
     await expect(fourthPlaceRow).toContainText("Стек: 9 000");
 
     await page.getByTestId("tournament-history-toggle").click();
