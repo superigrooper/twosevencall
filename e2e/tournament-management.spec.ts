@@ -991,9 +991,7 @@ test("не предлагает отмену финансовых операци
   await confirmParticipantAction(page, "Записать ребай");
 
   await page.getByRole("button", { name: "Следующий уровень" }).click();
-  await expect(page.getByTestId("timer-level")).toContainText(
-    "СЕЙЧАС ПЕРЕРЫВ",
-  );
+  await expect(page.getByTestId("timer-level")).toContainText("СЕЙЧАС ПЕРЕРЫВ");
   await annaRow.getByRole("button", { name: "+ Аддон" }).click();
   await confirmParticipantAction(page, "Записать аддон");
 
