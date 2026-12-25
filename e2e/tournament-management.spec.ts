@@ -145,7 +145,9 @@ test.describe("Восстановление участника в чернови
     await dialog.getByRole("button", { name: "Удалить игрока" }).click();
 
     const restorePanel = page.getByTestId("draft-removed-participant");
-    await expect(restorePanel).toContainText("Последний удалённый игрок: Борис");
+    await expect(restorePanel).toContainText(
+      "Последний удалённый игрок: Борис",
+    );
     await restorePanel
       .getByRole("button", { name: "Восстановить игрока Борис" })
       .click();
