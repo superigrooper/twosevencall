@@ -1028,6 +1028,43 @@ test("не предлагает отмену финансовых операци
   );
 });
 
+test("скрывает отмену прежнего перехода после следующей операции таймера", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await createTournament(page);
+
+  await page.getByRole("button", { name: "Пауза", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Старт", exact: true })).toBeVisible();
+
+  const nextLevelButton = page.getByRole("button", {
+    name: "Следующий уровень",
+  });
+  await nextLevelButton.click();
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+
+  await page.getByTestId("tournament-history-toggle").click();
+  const history = page.getByTestId("tournament-event-history");
+  const levelEvents = history.locator(
+    '[data-event-type="timer-level-changed"]',
+  );
+  const undoButton = { name: "Отменить переход уровня таймера" };
+
+  await expect(levelEvents).toHaveCount(1);
+  await expect(levelEvents.first().getByRole("button", undoButton)).toBeVisible();
+
+  await nextLevelButton.click();
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 3");
+  await expect(levelEvents).toHaveCount(2);
+
+  await expect(levelEvents.first().getByRole("button", undoButton)).toBeVisible();
+  await expect(levelEvents.last().getByRole("button")).toHaveCount(0);
+  await expectNoHorizontalOverflow(
+    page,
+    "история после повторного перехода уровня / 320px",
+  );
+});
+
 test.describe("Сортировка списка участников", () => {
   test("сортирует действующих игроков по стеку, а выбывших переносит вниз", async ({
     page,
