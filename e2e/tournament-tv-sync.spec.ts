@@ -1152,9 +1152,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await submitRemoteCommand("remote-manager-timer-pause-001", {
         type: "timer.pause",
       });
-      await expect(
-        page.getByTestId("tournament-session-status"),
-      ).toContainText("На паузе");
+      await expect(page.getByTestId("tournament-session-status")).toContainText(
+        "На паузе",
+      );
 
       await submitRemoteCommand("remote-manager-timer-level-001", {
         type: "timer.set-level",
@@ -1171,15 +1171,11 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
 
       await page.getByTestId("tournament-history-toggle").click();
       const history = page.getByTestId("tournament-event-history");
-      const pauseEvent = history.locator(
-        '[data-event-type="timer-paused"]',
-      );
+      const pauseEvent = history.locator('[data-event-type="timer-paused"]');
       const levelEvent = history
         .locator('[data-event-type="timer-level-changed"]')
         .filter({ hasText: "с пульта" });
-      const resumeEvent = history.locator(
-        '[data-event-type="timer-resumed"]',
-      );
+      const resumeEvent = history.locator('[data-event-type="timer-resumed"]');
 
       await expect(pauseEvent).toHaveCount(1);
       await expect(levelEvent).toHaveCount(1);
