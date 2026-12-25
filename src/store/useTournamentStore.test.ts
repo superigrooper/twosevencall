@@ -514,9 +514,10 @@ describe("useTournamentStore — running tournament", () => {
       eventsBeforeAttempt,
     );
     expect(
-      useTournamentStore.getState().sessions[0].participants.find(
-        (item) => item.id === participantId,
-      )?.name,
+      useTournamentStore
+        .getState()
+        .sessions[0].participants.find((item) => item.id === participantId)
+        ?.name,
     ).toBe("Анна Иванова");
   });
 
