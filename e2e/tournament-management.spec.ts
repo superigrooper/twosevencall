@@ -1833,6 +1833,38 @@ test("не предлагает отмену автоматического пе
   );
 });
 
+test("не предлагает отмену после завершения структуры блайндов", async ({
+  page,
+}) => {
+  const startedAt = new Date("2026-12-25T10:00:00.000Z");
+  await page.clock.setFixedTime(startedAt);
+  await page.setViewportSize({ width: 320, height: 900 });
+  await createTournament(page);
+
+  const fullStructureElapsedTime = new Date(
+    startedAt.getTime() + 24 * 60 * 60 * 1000,
+  );
+  await page.clock.setFixedTime(fullStructureElapsedTime);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+
+  await expect(page.getByTestId("timer-clock")).toHaveText("00:00");
+  await expect(page.getByTestId("tournament-session-status")).toContainText(
+    "На паузе",
+  );
+
+  await page.getByTestId("tournament-history-toggle").click();
+  const history = page.getByTestId("tournament-event-history");
+  const finishedEvent = history.locator('[data-event-type="timer-finished"]');
+
+  await expect(finishedEvent).toHaveCount(1);
+  await expect(finishedEvent).toContainText("Структура блайндов завершена");
+  await expect(finishedEvent.getByRole("button")).toHaveCount(0);
+  await expectNoHorizontalOverflow(
+    page,
+    "история завершения структуры блайндов / 320px",
+  );
+});
+
 test.describe("Сортировка списка участников", () => {
   test("сортирует действующих игроков по стеку, а выбывших переносит вниз", async ({
     page,
