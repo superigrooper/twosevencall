@@ -2,6 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
+import {
+  cleanupDevelopmentServiceWorker,
+  isApplicationServiceWorker,
+} from "@/lib/serviceWorkerDevelopmentCleanup";
+
+const DEVELOPMENT_SERVICE_WORKER_RELOAD_KEY =
+  "twosevencall:dev-service-worker-cleanup-reload";
+let developmentServiceWorkerCleanupPromise: Promise<void> | null = null;
 
 interface InstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -134,15 +142,74 @@ export default function PwaControls({
     window.addEventListener("appinstalled", handleAppInstalled);
     document.addEventListener("click", handleOfflineNavigation, true);
 
-    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .register("/sw.js", { scope: "/" })
-        .catch((error: unknown) => {
-          console.error(
-            "Не удалось зарегистрировать Service Worker TWOSEVENCALL:",
-            error,
-          );
-        });
+    if ("serviceWorker" in navigator) {
+      if (process.env.NODE_ENV === "production") {
+        navigator.serviceWorker
+          .register("/sw.js", { scope: "/" })
+          .catch((error: unknown) => {
+            console.error(
+              "Не удалось зарегистрировать Service Worker TWOSEVENCALL:",
+              error,
+            );
+          });
+      } else {
+        const appWorkerControlsThisPage = isApplicationServiceWorker(
+          navigator.serviceWorker.controller,
+          window.location.origin,
+        );
+
+        if (!appWorkerControlsThisPage) {
+          try {
+            window.sessionStorage.removeItem(
+              DEVELOPMENT_SERVICE_WORKER_RELOAD_KEY,
+            );
+          } catch {
+            // Session storage is optional; cleanup still proceeds.
+          }
+        }
+
+        if (!developmentServiceWorkerCleanupPromise) {
+          developmentServiceWorkerCleanupPromise =
+            cleanupDevelopmentServiceWorker(
+              window.location.origin,
+              navigator.serviceWorker,
+              window.caches,
+            )
+              .then(() => {
+                if (!appWorkerControlsThisPage) return;
+
+                let shouldReload = false;
+                try {
+                  const alreadyReloaded =
+                    window.sessionStorage.getItem(
+                      DEVELOPMENT_SERVICE_WORKER_RELOAD_KEY,
+                    ) === "1";
+                  if (alreadyReloaded) {
+                    window.sessionStorage.removeItem(
+                      DEVELOPMENT_SERVICE_WORKER_RELOAD_KEY,
+                    );
+                  } else {
+                    window.sessionStorage.setItem(
+                      DEVELOPMENT_SERVICE_WORKER_RELOAD_KEY,
+                      "1",
+                    );
+                    shouldReload = true;
+                  }
+                } catch {
+                  // Do not risk a reload loop when session storage is unavailable.
+                }
+
+                if (shouldReload) window.location.reload();
+              })
+              .catch((error: unknown) => {
+                developmentServiceWorkerCleanupPromise = null;
+                console.error(
+                  "Не удалось очистить Service Worker и кеш разработки TWOSEVENCALL:",
+                  error,
+                );
+              });
+        }
+      }
     }
 
     return () => {
