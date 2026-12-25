@@ -464,9 +464,7 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
       occurredAt: value.occurredAt,
       participantId: value.participantId,
       participantName: value.participantName,
-      ...(hasUndoSnapshot
-        ? { participantSnapshot, participantIndex }
-        : {}),
+      ...(hasUndoSnapshot ? { participantSnapshot, participantIndex } : {}),
     };
   }
 

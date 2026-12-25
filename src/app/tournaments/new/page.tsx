@@ -957,10 +957,12 @@ export default function NewTournamentPage() {
               >
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[var(--ru-color-text)]">
-                    Последний удалённый игрок: {restorableDraftRemoval.participantName}
+                    Последний удалённый игрок:{" "}
+                    {restorableDraftRemoval.participantName}
                   </p>
                   <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                    Можно вернуть исходную регистрацию и стартовый бай-ин, пока турнир не запущен.
+                    Можно вернуть исходную регистрацию и стартовый бай-ин, пока
+                    турнир не запущен.
                   </p>
                 </div>
                 <button

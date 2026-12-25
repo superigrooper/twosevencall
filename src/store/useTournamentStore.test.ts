@@ -279,9 +279,9 @@ describe("useTournamentStore — drafts and templates", () => {
 
     const withBorisRestored = useTournamentStore.getState().sessions[0];
     expect(withBorisRestored.participants).toEqual([boris, vera]);
-    expect(
-      calculateTournamentPrizePool(withBorisRestored.participants),
-    ).toBe(40);
+    expect(calculateTournamentPrizePool(withBorisRestored.participants)).toBe(
+      40,
+    );
     expect(
       withBorisRestored.events.slice(0, afterRemoval.events.length),
     ).toEqual(afterRemoval.events);
@@ -332,9 +332,11 @@ describe("useTournamentStore — drafts and templates", () => {
         .restoreDraftParticipantRemoval(sessionId, removalEvent.id, NOW + 2),
     ).toBe(false);
     expect(
-      useTournamentStore.getState().sessions[0].participants.some(
-        (item) => item.id === removedParticipant.id,
-      ),
+      useTournamentStore
+        .getState()
+        .sessions[0].participants.some(
+          (item) => item.id === removedParticipant.id,
+        ),
     ).toBe(false);
   });
 
