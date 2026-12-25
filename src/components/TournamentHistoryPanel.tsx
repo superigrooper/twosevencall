@@ -5,7 +5,56 @@ import {
   canUndoTournamentEvent,
   getTournamentEventPresentation,
 } from "@/lib/tournamentEventPresentation";
-import type { TournamentSession } from "@/types/tournament";
+import type { TournamentEvent, TournamentSession } from "@/types/tournament";
+
+function getUndoAriaLabel(event: TournamentEvent): string {
+  switch (event.type) {
+    case "tournament-renamed":
+      return `Отменить переименование турнира ${event.name}`;
+    case "participant-renamed":
+      return `Отменить переименование игрока ${event.name}`;
+    case "participant-stack-updated":
+      return `Отменить изменение стека ${event.participantName}`;
+    case "participant-reinstated":
+      return `Отменить возвращение игрока ${event.participantName ?? "игрока"}`;
+    case "participant-eliminated":
+      return `Отменить выбытие игрока ${event.participantName ?? "игрока"}`;
+    case "timer-paused":
+      return "Отменить паузу таймера";
+    case "timer-resumed":
+      return "Отменить возобновление таймера";
+    case "timer-level-changed":
+      return "Отменить переход уровня таймера";
+    case "timer-adjusted":
+      return "Отменить корректировку времени";
+    default:
+      return "Отменить действие";
+  }
+}
+
+function getUndoButtonLabel(event: TournamentEvent): string {
+  switch (event.type) {
+    case "tournament-renamed":
+    case "participant-renamed":
+      return "Отменить переименование";
+    case "participant-stack-updated":
+      return "Отменить изменение";
+    case "participant-reinstated":
+      return "Отменить возвращение";
+    case "participant-eliminated":
+      return "Отменить выбытие";
+    case "timer-paused":
+      return "Отменить паузу";
+    case "timer-resumed":
+      return "Отменить возобновление";
+    case "timer-level-changed":
+      return "Отменить переход";
+    case "timer-adjusted":
+      return "Отменить корректировку";
+    default:
+      return "Отменить действие";
+  }
+}
 
 const eventDateFormatter = new Intl.DateTimeFormat("ru-RU", {
   day: "2-digit",
@@ -129,46 +178,11 @@ export default function TournamentHistoryPanel({
                         <div className="mt-2">
                           <button
                             type="button"
-                            aria-label={
-                              event.type === "tournament-renamed"
-                                ? `Отменить переименование турнира ${event.name}`
-                                : event.type === "participant-renamed"
-                                  ? `Отменить переименование игрока ${event.name}`
-                                  : event.type === "participant-stack-updated"
-                                    ? `Отменить изменение стека ${event.participantName}`
-                                    : event.type === "participant-reinstated"
-                                      ? `Отменить возвращение игрока ${event.participantName ?? "игрока"}`
-                                      : event.type === "participant-eliminated"
-                                        ? `Отменить выбытие игрока ${event.participantName ?? "игрока"}`
-                                        : event.type === "timer-paused"
-                                        ? "Отменить паузу таймера"
-                                        : event.type === "timer-resumed"
-                                            ? "Отменить возобновление таймера"
-                                            : event.type ===
-                                                "timer-level-changed"
-                                            ? "Отменить переход уровня таймера"
-                                            : "Отменить корректировку времени"
-                            }
+                            aria-label={getUndoAriaLabel(event)}
                             onClick={() => onUndo(event.id)}
                             className="min-h-9 rounded-lg border border-[var(--ru-color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
                           >
-                            {event.type === "tournament-renamed"
-                              ? "Отменить переименование"
-                              : event.type === "participant-renamed"
-                                ? "Отменить переименование"
-                                : event.type === "participant-stack-updated"
-                                  ? "Отменить изменение"
-                                  : event.type === "participant-reinstated"
-                                    ? "Отменить возвращение"
-                                    : event.type === "participant-eliminated"
-                                      ? "Отменить выбытие"
-                                      : event.type === "timer-paused"
-                                        ? "Отменить паузу"
-                                        : event.type === "timer-resumed"
-                                          ? "Отменить возобновление"
-                                          : event.type === "timer-level-changed"
-                                            ? "Отменить переход"
-                                            : "Отменить корректировку"}
+                            {getUndoButtonLabel(event)}
                           </button>
                         </div>
                       )}
