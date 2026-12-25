@@ -992,6 +992,20 @@ test("не предлагает отмену финансовых операци
   await annaRow.getByRole("button", { name: "+ Аддон" }).click();
   await confirmParticipantAction(page, "Записать аддон");
 
+  await page.getByTestId("tournament-history-toggle").click();
+  const history = page.getByTestId("tournament-event-history");
+  const financialEventTypes = [
+    "participant-registered",
+    "rebuy-purchased",
+    "addon-purchased",
+  ];
+
+  for (const eventType of financialEventTypes) {
+    const events = history.locator(`[data-event-type="${eventType}"]`);
+    await expect(events.first()).toBeVisible();
+    await expect(events.getByRole("button")).toHaveCount(0);
+  }
+
   await annaRow.getByRole("button", { name: "Выбыл", exact: true }).click();
   await confirmParticipantAction(page, "Подтвердить выбытие");
   await veraRow.getByRole("button", { name: "Выбыл", exact: true }).click();
@@ -1000,22 +1014,15 @@ test("не предлагает отмену финансовых операци
     "Турнир завершён",
   );
 
-  await page.getByTestId("tournament-history-toggle").click();
-  const history = page.getByTestId("tournament-event-history");
-  const nonUndoableEventTypes = [
-    "participant-registered",
-    "rebuy-purchased",
-    "addon-purchased",
-    "tournament-completed",
-  ];
-
-  for (const eventType of nonUndoableEventTypes) {
-    const events = history.locator(`[data-event-type="${eventType}"]`);
-    await expect(events.first()).toBeVisible();
-    await expect(events.getByRole("button")).toHaveCount(0);
-  }
-
-  await expectNoHorizontalOverflow(page, "история без отмены финансовых операций / 320px");
+  const completionEvent = history.locator(
+    '[data-event-type="tournament-completed"]',
+  );
+  await expect(completionEvent).toBeVisible();
+  await expect(completionEvent.getByRole("button")).toHaveCount(0);
+  await expectNoHorizontalOverflow(
+    page,
+    "история без отмены финансовых операций / 320px",
+  );
 });
 
 test.describe("Сортировка списка участников", () => {
