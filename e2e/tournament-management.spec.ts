@@ -809,6 +809,63 @@ test.describe("История операций", () => {
     );
   });
 
+  test("скрывает отмену запуска после истечения первого уровня", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date("2026-12-15T10:00:00.000Z") });
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    const historyToggle = page.getByTestId("tournament-history-toggle");
+    await historyToggle.click();
+    const history = page.getByTestId("tournament-event-history");
+    const startEvent = history.locator(
+      '[data-event-type="tournament-started"]',
+    );
+    const undoButton = { name: "Отменить запуск турнира" };
+    await expect(startEvent).toHaveCount(1);
+    await expect(startEvent.getByRole("button", undoButton)).toBeVisible();
+
+    await historyToggle.click();
+    const firstLevelDuration = await page.evaluate(() => {
+      const serialized = localStorage.getItem("raise-up-tournaments");
+      if (!serialized) throw new Error("Хранилище турниров не найдено.");
+      const persisted = JSON.parse(serialized) as {
+        state?: {
+          sessions?: Array<{
+            status: string;
+            settings: {
+              blindStructure: { rows: Array<{ duration: number }> };
+            };
+          }>;
+        };
+      };
+      const session = persisted.state?.sessions?.find(
+        (item) => item.status === "running",
+      );
+      const firstRow = session?.settings.blindStructure.rows[0];
+      if (!firstRow || !Number.isSafeInteger(firstRow.duration)) {
+        throw new Error("Длительность первого уровня не найдена.");
+      }
+      return firstRow.duration * 60_000;
+    });
+
+    await page.clock.fastForward(firstLevelDuration + 1_000);
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("focus"));
+    });
+    await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+
+    await historyToggle.click();
+    await expect(startEvent).toHaveCount(1);
+    await expect(startEvent.getByRole("button", undoButton)).toHaveCount(0);
+    await expectNoHorizontalOverflow(
+      page,
+      "история после истечения первого уровня / 320px",
+    );
+  });
+
   test("отменяет переименование участника, сохраняя исходную запись в истории", async ({
     page,
   }) => {
