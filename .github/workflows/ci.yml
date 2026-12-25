@@ -93,6 +93,11 @@ jobs:
           TOURNAMENT_TV_REDIS_URL: redis://127.0.0.1:6379
           TOURNAMENT_TV_REDIS_KEY_PREFIX: twosevencall:tv:e2e
 
+      - name: Run development-mode Service Worker regression test
+        run: pnpm test:e2e:dev
+        env:
+          CI: true
+
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@v7
