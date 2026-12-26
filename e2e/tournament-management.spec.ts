@@ -1693,7 +1693,7 @@ test("отменяет ручной переход на перерыв, сохр
   await expectNoHorizontalOverflow(page, "отмена перехода на перерыв / 320px");
 });
 
-test("предлагает отмену только для последней операции игрока и не отменяет завершение", async ({
+test("предлагает отмену только для последней операции игрока и автоматического завершения", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 900 });
@@ -1749,7 +1749,11 @@ test("предлагает отмену только для последней �
     '[data-event-type="tournament-completed"]',
   );
   await expect(completionEvent).toBeVisible();
-  await expect(completionEvent.getByRole("button")).toHaveCount(0);
+  await expect(
+    completionEvent.getByRole("button", {
+      name: "Отменить завершение турнира",
+    }),
+  ).toBeVisible();
   await expectNoHorizontalOverflow(
     page,
     "история финансовых компенсаций / 320px",
