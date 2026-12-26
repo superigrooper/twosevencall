@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
+import TournamentOperatorIdentityField from "@/components/TournamentOperatorIdentityField";
+import { getTournamentEventActorIdentity } from "@/lib/tournamentEventActor";
 import {
   getTournamentTvRemoteCommandStaleMessage,
   TOURNAMENT_TV_OFFLINE_PAUSE_QUEUE_TTL_MS,
@@ -801,6 +803,7 @@ export default function TournamentRemoteController({
               commandId: pending.commandId,
               command: pending.command,
               createdAt: pending.createdAt,
+              actor: getTournamentEventActorIdentity("remote"),
             }),
             cache: "no-store",
             credentials: "same-origin",
@@ -1002,6 +1005,7 @@ export default function TournamentRemoteController({
               commandId: pending.commandId,
               command: pending.command,
               createdAt: pending.createdAt,
+              actor: getTournamentEventActorIdentity("remote"),
             }),
             cache: "no-store",
             credentials: "same-origin",
@@ -1350,6 +1354,8 @@ export default function TournamentRemoteController({
             {getRemoteStatusLabel(status)}
           </span>
         </header>
+
+        <TournamentOperatorIdentityField defaultName="Оператор пульта" />
 
         {message && (
           <output

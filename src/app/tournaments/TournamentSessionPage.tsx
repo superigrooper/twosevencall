@@ -8,6 +8,7 @@ import BackToListLink from "@/components/BackToListLink";
 import Footer from "@/components/Footer";
 import NumberStepper from "@/components/NumberStepper";
 import TournamentHistoryPanel from "@/components/TournamentHistoryPanel";
+import TournamentOperatorIdentityField from "@/components/TournamentOperatorIdentityField";
 import TournamentTvPublisher from "@/components/TournamentTvPublisher";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import type { TournamentMZone } from "@/lib/tournamentModel";
@@ -599,6 +600,9 @@ export default function TournamentSessionPage({
                       : "Турнир идёт"
                     : "Турнир завершён"}
                 </span>
+              </div>
+              <div className="mt-3">
+                <TournamentOperatorIdentityField defaultName="Организатор" />
               </div>
             </div>
             <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">

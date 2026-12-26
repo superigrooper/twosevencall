@@ -927,6 +927,36 @@ describe("useTournamentStore — running tournament", () => {
     ).toBe(30_000);
   });
 
+  it("records the remote operator and originating device on new events", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const actor = {
+      actorName: "Оператор мобильного пульта",
+      deviceId: "phone-device-001",
+      deviceLabel: "iPhone · Safari",
+    };
+
+    const result = useTournamentStore.getState().applyRemoteCommand(
+      sessionId,
+      "remote-command-attribution-001",
+      { type: "timer.pause" },
+      NOW + 1,
+      actor,
+    );
+
+    const event = useTournamentStore.getState().sessions[0].events.at(-1);
+    expect(result.status).toBe("applied");
+    expect(event).toMatchObject({
+      type: "timer-paused",
+      actor: {
+        source: "remote",
+        actorName: "Оператор мобильного пульта",
+        deviceId: "phone-device-001",
+        deviceLabel: "iPhone · Safari",
+      },
+    });
+  });
+
   it("returns an immediately started tournament to its original draft", () => {
     const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
     const draft = useTournamentStore.getState().sessions[0];
@@ -1819,6 +1849,7 @@ describe("useTournamentStore — running tournament", () => {
     }
     expect(pauseEvent).toMatchObject({
       source: "manual",
+      actor: { source: "app", actorName: "Организатор" },
       rowIndex: 0,
       secondsRemaining: 895,
     });

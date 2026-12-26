@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { allocateChipsEvenly } from "@/lib/tournamentChipDistribution";
+import { getTournamentEventActor } from "@/lib/tournamentEventActor";
 import {
   canRestoreDraftParticipantRemoval,
   canUndoTournamentEvent,
@@ -21,6 +22,8 @@ import type {
   ProcessedTournamentRemoteCommand,
   TournamentEntry,
   TournamentEvent,
+  TournamentEventActor,
+  TournamentEventActorIdentity,
   TournamentIcmStackOverride,
   TournamentParticipant,
   TournamentParticipantStackSnapshot,
@@ -135,11 +138,24 @@ function createParticipant(
   };
 }
 
-function createEvent(event: NewTournamentEvent, now: number): TournamentEvent {
+function createEvent(
+  event: NewTournamentEvent,
+  now: number,
+  actor?: TournamentEventActor,
+): TournamentEvent {
+  const eventSource = "source" in event ? event.source : undefined;
+  const source =
+    eventSource === "automatic"
+      ? "system"
+      : eventSource === "remote"
+        ? "remote"
+        : "app";
+
   return {
     ...event,
     id: createId("event"),
     occurredAt: now,
+    actor: actor ?? event.actor ?? getTournamentEventActor(source),
   } as TournamentEvent;
 }
 
@@ -197,7 +213,11 @@ function recoverSessionTimer(
   }
   if (secondsRemaining === 0) {
     events.push(
-      createEvent({ type: "timer-finished", rowIndex: currentRowIndex }, now),
+      createEvent(
+        { type: "timer-finished", rowIndex: currentRowIndex },
+        now,
+        getTournamentEventActor("system"),
+      ),
     );
   }
 
@@ -1291,7 +1311,13 @@ export const useTournamentStore = create<TournamentStore>()(
         set({ activeSessionId: sessionId });
       },
 
-      applyRemoteCommand: (sessionId, commandId, command, now = Date.now()) => {
+      applyRemoteCommand: (
+        sessionId,
+        commandId,
+        command,
+        now = Date.now(),
+        actor,
+      ) => {
         let result: TournamentRemoteCommandApplicationResult | null = null;
 
         set((state) => {
@@ -1318,6 +1344,18 @@ export const useTournamentStore = create<TournamentStore>()(
           }
 
           const outcome = applyRemoteCommandToSession(session, command, now);
+          const remoteActor = getTournamentEventActor("remote", actor);
+          const newEvents = outcome.session.events
+            .slice(session.events.length)
+            .map((event) =>
+              event.actor?.source === "system"
+                ? event
+                : { ...event, actor: remoteActor },
+            );
+          const attributedSession =
+            newEvents.length > 0
+              ? { ...outcome.session, events: [...session.events, ...newEvents] }
+              : outcome.session;
           const processed: ProcessedTournamentRemoteCommand = {
             commandId,
             status: outcome.status,
@@ -1325,7 +1363,7 @@ export const useTournamentStore = create<TournamentStore>()(
             processedAt: now,
           };
           const nextSession: TournamentSession = {
-            ...outcome.session,
+            ...attributedSession,
             processedRemoteCommands: [
               ...(session.processedRemoteCommands ?? []),
               processed,

@@ -137,11 +137,14 @@ export interface TournamentParticipantPlacementSnapshot {
   finishPlace: number;
 }
 
+import type { TournamentEventActor } from "@/types/tournamentEventActor";
+
 export type TournamentEvent =
   | {
       id: string;
       type: "participant-registered";
       occurredAt: number;
+      actor?: TournamentEventActor;
       participantId: string;
       /** Name snapshot keeps the event readable if the participant is later removed. */
       participantName?: string;
@@ -150,6 +153,7 @@ export type TournamentEvent =
       id: string;
       type: "participant-removed";
       occurredAt: number;
+      actor?: TournamentEventActor;
       participantId: string;
       participantName: string;
       /** Full draft-only snapshot; absent on legacy removal events. */
@@ -161,6 +165,7 @@ export type TournamentEvent =
       id: string;
       type: "participant-removal-undone";
       occurredAt: number;
+      actor?: TournamentEventActor;
       participantId: string;
       participantName: string;
       undoesEventId: string;
@@ -169,6 +174,7 @@ export type TournamentEvent =
       id: string;
       type: "participant-renamed";
       occurredAt: number;
+      actor?: TournamentEventActor;
       participantId: string;
       previousName: string;
       name: string;
@@ -177,6 +183,7 @@ export type TournamentEvent =
       id: string;
       type: "participant-rename-undone";
       occurredAt: number;
+      actor?: TournamentEventActor;
       participantId: string;
       previousName: string;
       name: string;
@@ -186,6 +193,7 @@ export type TournamentEvent =
       id: string;
       type: "rebuy-purchased" | "addon-purchased";
       occurredAt: number;
+      actor?: TournamentEventActor;
       participantId: string;
       entryId: string;
       levelNumber: number | null;
@@ -198,6 +206,7 @@ export type TournamentEvent =
       id: string;
       type: "participant-eliminated";
       occurredAt: number;
+      actor?: TournamentEventActor;
       participantId: string;
       levelNumber: number;
       finishPlace: number | null;
@@ -209,6 +218,7 @@ export type TournamentEvent =
       id: string;
       type: "participant-elimination-undone";
       occurredAt: number;
+      actor?: TournamentEventActor;
       participantId: string;
       participantName: string;
       levelNumber: number;
@@ -221,6 +231,7 @@ export type TournamentEvent =
       id: string;
       type: "participant-reinstated";
       occurredAt: number;
+      actor?: TournamentEventActor;
       participantId: string;
       participantName?: string;
       previousEliminatedAtLevel?: number | null;
@@ -231,6 +242,7 @@ export type TournamentEvent =
       id: string;
       type: "participant-reinstatement-undone";
       occurredAt: number;
+      actor?: TournamentEventActor;
       participantId: string;
       participantName: string;
       previousEliminatedAtLevel: number | null;
@@ -242,6 +254,7 @@ export type TournamentEvent =
       id: string;
       type: "participant-stack-updated";
       occurredAt: number;
+      actor?: TournamentEventActor;
       participantId: string;
       previousStack: number | null;
       stack: number;
@@ -255,6 +268,7 @@ export type TournamentEvent =
       id: string;
       type: "timer-paused" | "timer-resumed";
       occurredAt: number;
+      actor?: TournamentEventActor;
       rowIndex: number;
       secondsRemaining: number;
       /** Legacy entries omit source and are intentionally not undoable. */
@@ -265,6 +279,7 @@ export type TournamentEvent =
       id: string;
       type: "timer-level-changed";
       occurredAt: number;
+      actor?: TournamentEventActor;
       previousRowIndex: number;
       rowIndex: number;
       previousSecondsRemaining: number;
@@ -277,6 +292,7 @@ export type TournamentEvent =
       id: string;
       type: "timer-adjusted";
       occurredAt: number;
+      actor?: TournamentEventActor;
       rowIndex: number;
       previousSecondsRemaining: number;
       secondsRemaining: number;
@@ -287,12 +303,14 @@ export type TournamentEvent =
       id: string;
       type: "timer-finished";
       occurredAt: number;
+      actor?: TournamentEventActor;
       rowIndex: number;
     }
   | {
       id: string;
       type: "tournament-renamed";
       occurredAt: number;
+      actor?: TournamentEventActor;
       previousName: string;
       name: string;
     }
@@ -300,6 +318,7 @@ export type TournamentEvent =
       id: string;
       type: "tournament-rename-undone";
       occurredAt: number;
+      actor?: TournamentEventActor;
       previousName: string;
       name: string;
       undoesEventId: string;
@@ -308,17 +327,20 @@ export type TournamentEvent =
       id: string;
       type: "tournament-started";
       occurredAt: number;
+      actor?: TournamentEventActor;
     }
   | {
       id: string;
       type: "tournament-start-undone";
       occurredAt: number;
+      actor?: TournamentEventActor;
       undoesEventId: string;
     }
   | {
       id: string;
       type: "tournament-completed";
       occurredAt: number;
+      actor?: TournamentEventActor;
       method?: "manual" | "last-player" | "icm";
       /** Before/after stack snapshots when values were corrected for an ICM deal. */
       stackChanges?: TournamentParticipantStackSnapshot[];
@@ -441,6 +463,7 @@ export interface TournamentStore {
     commandId: string,
     command: TournamentTvRemoteCommand,
     now?: number,
+    actor?: import("@/types/tournamentEventActor").TournamentEventActorIdentity,
   ) => TournamentRemoteCommandApplicationResult;
   registerLateParticipant: (
     sessionId: string,

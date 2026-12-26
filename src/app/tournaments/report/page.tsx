@@ -78,6 +78,32 @@ function getParticipantResult(
   return payoutByPlace.get(participant.finishPlace) ?? 0;
 }
 
+function getEventSourceLabel(event: TournamentEvent): string {
+  if (event.actor?.source === "app") return "Приложение";
+  if (event.actor?.source === "remote") return "Мобильный пульт";
+  if (event.actor?.source === "system") return "Система";
+
+  const legacySource = "source" in event ? event.source : undefined;
+  if (legacySource === "remote") return "Мобильный пульт · старая запись";
+  if (legacySource === "automatic") return "Система";
+  if (
+    legacySource === "manual" ||
+    legacySource === "next" ||
+    legacySource === "previous"
+  ) {
+    return "Приложение · старая запись";
+  }
+  return "Источник не записан";
+}
+
+function getEventActorName(event: TournamentEvent): string {
+  if (event.actor?.actorName) return event.actor.actorName;
+  const legacySource = "source" in event ? event.source : undefined;
+  if (legacySource === "remote") return "Оператор пульта · имя не записано";
+  if (legacySource === "automatic") return "Система";
+  return "Не записано · старая запись";
+}
+
 function getEventUndoTarget(event: TournamentEvent): string | null {
   return "undoesEventId" in event ? (event.undoesEventId ?? null) : null;
 }
@@ -630,6 +656,26 @@ function ReportContent() {
                     <p className="break-words text-xs leading-5 text-slate-700">
                       {presentation.details}
                     </p>
+                    <div
+                      data-testid="tournament-report-event-attribution"
+                      className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600"
+                    >
+                      <span>
+                        <strong>Кто:</strong> {getEventActorName(event)}
+                      </span>
+                      <span>
+                        <strong>Источник:</strong> {getEventSourceLabel(event)}
+                      </span>
+                      <span>
+                        <strong>Устройство:</strong>{" "}
+                        {event.actor?.deviceLabel ?? "Не записано"}
+                      </span>
+                      {event.actor?.deviceId && (
+                        <span className="font-mono">
+                          ID: {event.actor.deviceId.slice(0, 12)}
+                        </span>
+                      )}
+                    </div>
                     {compensation && (
                       <p className="mt-1 text-[11px] font-semibold text-amber-800">
                         Отменено компенсирующей записью от{" "}

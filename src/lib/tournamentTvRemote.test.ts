@@ -102,6 +102,36 @@ describe("tournament remote command contracts", () => {
     ).toBe(false);
   });
 
+  it("preserves remote operator and device identity in command envelopes", () => {
+    const actor = {
+      actorName: "Оператор",
+      deviceId: "phone-device-001",
+      deviceLabel: "iPhone · Safari",
+    };
+    const envelope = {
+      commandId,
+      createdAt,
+      command: { type: "timer.resume" },
+      actor,
+    };
+
+    expect(tournamentTvRemoteCommandEnvelopeSchema.parse(envelope)).toEqual(
+      envelope,
+    );
+    expect(
+      tournamentTvRemoteCommandSubmissionSchema.safeParse({
+        ...envelope,
+        actor: { ...actor, actorName: " " },
+      }).success,
+    ).toBe(false);
+    expect(
+      tournamentTvRemoteCommandEnvelopeSchema.safeParse({
+        ...envelope,
+        actor: { ...actor, deviceLabel: "x".repeat(101) },
+      }).success,
+    ).toBe(false);
+  });
+
   it("requires a command ID and timestamp in the persisted envelope", () => {
     const envelope = {
       commandId,

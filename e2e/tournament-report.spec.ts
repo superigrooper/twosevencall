@@ -22,6 +22,7 @@ test("формирует полный печатный отчёт турнира
   await page.getByRole("button", { name: /Далее: Выплаты/ }).click();
   await page.getByRole("button", { name: /Далее: Проверка/ }).click();
   await page.getByRole("button", { name: "Начать турнир" }).click();
+  await page.getByLabel("Имя оператора").fill("Тестовый организатор");
 
   const annaRow = page
     .getByTestId("tournament-participant-row")
@@ -46,6 +47,11 @@ test("формирует полный печатный отчёт турнира
   const history = page.getByTestId("tournament-report-operation-history");
   await expect(history).toContainText("Турнир запущен");
   await expect(history).toContainText("Изменён стек игрока");
+  await expect(history).toContainText("Тестовый организатор");
+  await expect(history).toContainText("Источник: Приложение");
+  await expect(
+    history.getByTestId("tournament-report-event-attribution").first(),
+  ).toContainText("Устройство:");
   await expect(history).toContainText("Борис");
   await expect(history).toContainText(/10\s?000 → 9\s?000/);
   await expect(page.getByTestId("tournament-report-print")).toBeVisible();
