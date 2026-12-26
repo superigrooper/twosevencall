@@ -556,7 +556,20 @@ function normalizeEvent(
       type: value.type,
       occurredAt: value.occurredAt,
       participantId: value.participantId,
-      ...participantName,
+      ...(typeof value.participantName === "string"
+        ? { participantName: value.participantName.trim().slice(0, 80) }
+        : {}),
+      ...(typeof value.entryId === "string" && value.entryId.trim().length > 0
+        ? { entryId: value.entryId }
+        : {}),
+      ...(value.registrationSource === "draft" ||
+      value.registrationSource === "late"
+        ? { registrationSource: value.registrationSource }
+        : {}),
+      ...(isFiniteNumber(value.amount) && value.amount >= 0
+        ? { amount: value.amount }
+        : {}),
+      ...(isIntegerInRange(value.chips, 1) ? { chips: value.chips } : {}),
     };
   }
 
