@@ -614,6 +614,10 @@ function applyRemoteCommandToSession(
           type: "participant-registered",
           participantId: participant.id,
           participantName: participant.name,
+          entryId: participant.entries[0]?.id,
+          registrationSource: "late",
+          amount: participant.entries[0]?.amount,
+          chips: participant.entries[0]?.chips,
         },
         now,
       );
@@ -984,6 +988,10 @@ export const useTournamentStore = create<TournamentStore>()(
               type: "participant-registered",
               participantId: participant.id,
               participantName: participant.name,
+              entryId: participant.entries[0]?.id,
+              registrationSource: "draft",
+              amount: participant.entries[0]?.amount,
+              chips: participant.entries[0]?.chips,
             },
             now,
           ),
@@ -1088,6 +1096,10 @@ export const useTournamentStore = create<TournamentStore>()(
             type: "participant-registered",
             participantId: participant.id,
             participantName: participant.name,
+            entryId: participant.entries[0]?.id,
+            registrationSource: "draft",
+            amount: participant.entries[0]?.amount,
+            chips: participant.entries[0]?.chips,
           },
           now,
         );
@@ -1456,6 +1468,10 @@ export const useTournamentStore = create<TournamentStore>()(
             type: "participant-registered",
             participantId: participant.id,
             participantName: participant.name,
+            entryId: participant.entries[0]?.id,
+            registrationSource: "late",
+            amount: participant.entries[0]?.amount,
+            chips: participant.entries[0]?.chips,
           },
           now,
         );
@@ -1749,6 +1765,102 @@ export const useTournamentStore = create<TournamentStore>()(
               })),
             };
           }
+          if (targetEvent.type === "participant-registered") {
+            const participant = session.participants.find(
+              (item) => item.id === targetEvent.participantId,
+            );
+            const entry = participant?.entries.find(
+              (item) => item.id === targetEvent.entryId,
+            );
+            if (!participant || !entry || !targetEvent.entryId) return state;
+
+            const compensationEvent = createEvent(
+              {
+                type: "participant-registration-undone",
+                participantId: participant.id,
+                participantName: participant.name,
+                entryId: entry.id,
+                amount: entry.amount,
+                chips: entry.chips,
+                undoesEventId: targetEvent.id,
+              },
+              now,
+            );
+            undone = true;
+
+            return {
+              sessions: updateSession(state.sessions, sessionId, (current) => ({
+                ...current,
+                participants: current.participants.filter(
+                  (item) => item.id !== participant.id,
+                ),
+                events: [...current.events, compensationEvent],
+                updatedAt: now,
+              })),
+            };
+          }
+
+          if (
+            targetEvent.type === "rebuy-purchased" ||
+            targetEvent.type === "addon-purchased"
+          ) {
+            const participant = session.participants.find(
+              (item) => item.id === targetEvent.participantId,
+            );
+            const entry = participant?.entries.find(
+              (item) => item.id === targetEvent.entryId,
+            );
+            const amount = targetEvent.amount ?? entry?.amount;
+            const chips = targetEvent.chips ?? entry?.chips;
+            if (
+              !participant ||
+              !entry ||
+              amount === undefined ||
+              chips === undefined ||
+              typeof participant.currentStack !== "number"
+            ) {
+              return state;
+            }
+
+            const compensationEvent = createEvent(
+              {
+                type: "entry-purchase-undone",
+                participantId: participant.id,
+                participantName: participant.name,
+                entryId: entry.id,
+                kind:
+                  targetEvent.type === "rebuy-purchased" ? "rebuy" : "addon",
+                levelNumber: entry.levelNumber,
+                amount,
+                chips,
+                undoesEventId: targetEvent.id,
+              },
+              now,
+            );
+            undone = true;
+
+            return {
+              sessions: updateSession(state.sessions, sessionId, (current) => ({
+                ...current,
+                participants: current.participants.map((item) =>
+                  item.id === participant.id
+                    ? {
+                        ...item,
+                        entries: item.entries.filter(
+                          (candidate) => candidate.id !== entry.id,
+                        ),
+                        ...(typeof item.currentStack === "number"
+                          ? { currentStack: item.currentStack - chips }
+                          : {}),
+                      }
+                    : item,
+                ),
+                events: [...current.events, compensationEvent],
+                updatedAt: now,
+              })),
+            };
+          }
+
           if (targetEvent.type === "participant-stack-updated") {
             const restoredStack = targetEvent.previousStack;
             if (restoredStack === null) return state;

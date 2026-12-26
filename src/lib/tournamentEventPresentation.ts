@@ -47,12 +47,34 @@ export function getTournamentEventPresentation(
   switch (event.type) {
     case "participant-registered":
       return {
-        title: "Регистрация игрока",
-        details: getParticipantName(
-          session,
-          event.participantId,
+        title:
+          event.registrationSource === "late"
+            ? "Поздняя регистрация игрока"
+            : "Регистрация игрока",
+        details: [
+          getParticipantName(
+            session,
+            event.participantId,
+            event.participantName,
+          ),
+          event.amount === undefined
+            ? null
+            : `взнос ${formatNumber(event.amount)}`,
+          event.chips === undefined
+            ? null
+            : `+${formatNumber(event.chips)} фишек`,
+        ]
+          .filter((item): item is string => item !== null)
+          .join(" · "),
+      };
+    case "participant-registration-undone":
+      return {
+        title: "Отмена поздней регистрации игрока",
+        details: [
           event.participantName,
-        ),
+          `возврат взноса ${formatNumber(event.amount)}`,
+          `−${formatNumber(event.chips)} фишек`,
+        ].join(" · "),
       };
     case "participant-removed":
       return {
@@ -97,6 +119,21 @@ export function getTournamentEventPresentation(
         details: details.join(" · "),
       };
     }
+    case "entry-purchase-undone":
+      return {
+        title:
+          event.kind === "rebuy"
+            ? "Отмена покупки ребая"
+            : "Отмена покупки аддона",
+        details: [
+          event.participantName,
+          `возврат взноса ${formatNumber(event.amount)}`,
+          `−${formatNumber(event.chips)} фишек`,
+          event.levelNumber === null ? null : `уровень ${event.levelNumber}`,
+        ]
+          .filter((item): item is string => item !== null)
+          .join(" · "),
+      };
     case "participant-eliminated":
       return {
         title: "Выбытие игрока",
@@ -431,6 +468,116 @@ function hasLaterOperationOnParticipants(
   return session.events
     .slice(eventIndex + 1)
     .some((item) => eventTouchesParticipants(item, participantIds));
+}
+
+function canUndoLateRegistration(
+  session: TournamentSession,
+  event: Extract<TournamentEvent, { type: "participant-registered" }>,
+): boolean {
+  if (
+    event.registrationSource !== "late" ||
+    !event.entryId ||
+    hasExistingCompensation(session, event.id)
+  ) {
+    return false;
+  }
+
+  const eventIndex = session.events.findIndex((item) => item.id === event.id);
+  if (eventIndex < 0) return false;
+
+  const participant = session.participants.find(
+    (item) => item.id === event.participantId,
+  );
+  const entry = participant?.entries.find((item) => item.id === event.entryId);
+  if (
+    !participant ||
+    participant.status !== "active" ||
+    participant.name !== event.participantName ||
+    participant.registeredAt !== event.occurredAt ||
+    participant.entries.length !== 1 ||
+    !entry ||
+    entry.kind !== "buy-in" ||
+    entry.levelNumber !== null ||
+    entry.createdAt !== event.occurredAt ||
+    !Number.isSafeInteger(entry.amount) ||
+    entry.amount < 0 ||
+    !Number.isSafeInteger(entry.chips) ||
+    entry.chips <= 0 ||
+    participant.currentStack !== entry.chips ||
+    (event.amount !== undefined && event.amount !== entry.amount) ||
+    (event.chips !== undefined && event.chips !== entry.chips) ||
+    session.participants.filter((item) => item.status === "active").length <= 2
+  ) {
+    return false;
+  }
+
+  const laterEvents = session.events.slice(eventIndex + 1);
+  const hasLaterPlacementOperation = laterEvents.some(
+    (item) =>
+      item.type === "participant-registered" ||
+      item.type === "participant-registration-undone" ||
+      item.type === "participant-eliminated" ||
+      item.type === "participant-elimination-undone" ||
+      item.type === "participant-reinstated" ||
+      item.type === "participant-reinstatement-undone",
+  );
+  if (hasLaterPlacementOperation) return false;
+
+  return !hasLaterOperationOnParticipants(
+    session,
+    eventIndex,
+    new Set([participant.id]),
+  );
+}
+
+function canUndoEntryPurchase(
+  session: TournamentSession,
+  event: Extract<
+    TournamentEvent,
+    { type: "rebuy-purchased" | "addon-purchased" }
+  >,
+): boolean {
+  if (hasExistingCompensation(session, event.id)) return false;
+
+  const eventIndex = session.events.findIndex((item) => item.id === event.id);
+  if (eventIndex < 0) return false;
+
+  const participant = session.participants.find(
+    (item) => item.id === event.participantId,
+  );
+  const entry = participant?.entries.find((item) => item.id === event.entryId);
+  const expectedKind = event.type === "rebuy-purchased" ? "rebuy" : "addon";
+  const amount = event.amount ?? entry?.amount;
+  const chips = event.chips ?? entry?.chips;
+
+  if (
+    !participant ||
+    participant.status !== "active" ||
+    !entry ||
+    entry.kind !== expectedKind ||
+    participant.entries.at(-1)?.id !== entry.id ||
+    entry.createdAt !== event.occurredAt ||
+    entry.levelNumber !== event.levelNumber ||
+    amount === undefined ||
+    !Number.isSafeInteger(amount) ||
+    amount < 0 ||
+    chips === undefined ||
+    !Number.isSafeInteger(chips) ||
+    chips <= 0 ||
+    (event.amount !== undefined && event.amount !== entry.amount) ||
+    (event.chips !== undefined && event.chips !== entry.chips) ||
+    (participant.currentStack !== undefined &&
+      (!Number.isSafeInteger(participant.currentStack) ||
+        participant.currentStack < chips))
+  ) {
+    return false;
+  }
+
+  return !hasLaterOperationOnParticipants(
+    session,
+    eventIndex,
+    new Set([participant.id]),
+  );
 }
 
 function canUndoStackCorrection(
@@ -814,6 +961,12 @@ export function canUndoTournamentEvent(
   }
   if (event.type === "participant-renamed") {
     return canUndoParticipantRename(session, event);
+  }
+  if (event.type === "participant-registered") {
+    return canUndoLateRegistration(session, event);
+  }
+  if (event.type === "rebuy-purchased" || event.type === "addon-purchased") {
+    return canUndoEntryPurchase(session, event);
   }
   if (event.type === "participant-stack-updated") {
     return canUndoStackCorrection(session, event);

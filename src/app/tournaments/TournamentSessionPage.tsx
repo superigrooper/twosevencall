@@ -36,6 +36,7 @@ import {
 import { getTournamentRemainingSeconds } from "@/lib/tournamentTimer";
 import { usePokerStore } from "@/store/usePokerStore";
 import { useTournamentStore } from "@/store/useTournamentStore";
+import type { TournamentEvent } from "@/types/tournament";
 import downloadBlob from "@/utils/downloadBlob";
 import getThemeClass from "@/utils/getThemeClass";
 
@@ -50,6 +51,152 @@ function formatRatio(value: number): string {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   }).format(value);
+}
+
+type UndoableTournamentEvent = Extract<
+  TournamentEvent,
+  {
+    type:
+      | "participant-registered"
+      | "rebuy-purchased"
+      | "addon-purchased"
+      | "tournament-started"
+      | "tournament-renamed"
+      | "participant-renamed"
+      | "participant-stack-updated"
+      | "participant-reinstated"
+      | "participant-eliminated"
+      | "timer-paused"
+      | "timer-resumed"
+      | "timer-level-changed"
+      | "timer-adjusted";
+  }
+>;
+
+function getUndoConfirmationTitle(event: UndoableTournamentEvent): string {
+  switch (event.type) {
+    case "participant-registered":
+      return "Отменить позднюю регистрацию?";
+    case "rebuy-purchased":
+      return "Отменить покупку ребая?";
+    case "addon-purchased":
+      return "Отменить покупку аддона?";
+    case "tournament-started":
+      return "Отменить запуск турнира?";
+    case "tournament-renamed":
+      return "Отменить переименование турнира?";
+    case "participant-renamed":
+      return "Отменить переименование игрока?";
+    case "participant-stack-updated":
+      return "Отменить изменение стека?";
+    case "participant-reinstated":
+      return "Отменить возвращение игрока?";
+    case "participant-eliminated":
+      return "Отменить выбытие игрока?";
+    case "timer-paused":
+      return "Отменить паузу таймера?";
+    case "timer-resumed":
+      return "Отменить возобновление таймера?";
+    case "timer-level-changed":
+      return "Отменить переход уровня?";
+    case "timer-adjusted":
+      return "Отменить корректировку времени?";
+  }
+}
+
+function getUndoConfirmationDescription(
+  event: UndoableTournamentEvent,
+  tournamentName: string,
+): string {
+  switch (event.type) {
+    case "participant-registered":
+      return `Удалить позднюю регистрацию игрока «${event.participantName ?? "Игрок"}» и вернуть её взнос из призового фонда? В истории появится компенсирующая запись, а исходная регистрация останется без изменений.`;
+    case "rebuy-purchased":
+      return `Удалить покупку ребая игрока «${event.participantName ?? "Игрок"}»? Взнос будет вычтен из призового фонда, а выданные фишки — из текущего стека. В истории появится компенсирующая запись.`;
+    case "addon-purchased":
+      return `Удалить покупку аддона игрока «${event.participantName ?? "Игрок"}»? Взнос будет вычтен из призового фонда, а выданные фишки — из текущего стека. В истории появится компенсирующая запись.`;
+    case "tournament-started":
+      return `Вернуть турнир «${tournamentName}» в черновик? Таймер будет остановлен и сброшен к первой ступени. Состав, настройки и записи бай-инов сохранятся. Это доступно, пока не истекло время первого уровня и после запуска не было других операций. В истории появится компенсирующая запись.`;
+    case "tournament-renamed":
+      return `Вернуть турниру название «${event.previousName}» вместо «${event.name}»? В истории появится новая компенсирующая запись, а исходная останется без изменений.`;
+    case "participant-renamed":
+      return `Вернуть игроку «${event.name}» прежнее имя «${event.previousName}»? В истории появится новая компенсирующая запись, а исходная останется без изменений.`;
+    case "participant-stack-updated":
+      return `Вернуть стек игрока «${event.participantName}» к предыдущему значению? В истории появится новая компенсирующая запись, а исходная останется без изменений.`;
+    case "participant-reinstated":
+      return `Снова отметить игрока «${event.participantName ?? "Игрок"}» выбывшим и восстановить места участников, изменённые при его возвращении? В истории появится компенсирующая запись, исходные события останутся без изменений.`;
+    case "participant-eliminated":
+      return `Вернуть игрока «${event.participantName ?? "Игрок"}» в игру? Это последнее выбытие, после которого места участников не менялись. В историю добавится компенсирующая запись.`;
+    case "timer-paused":
+      return "Возобновить таймер на том же уровне с тем же оставшимся временем? В журнал добавится компенсирующая запись.";
+    case "timer-resumed":
+      return "Приостановить таймер сейчас с актуальным остатком. Время, прошедшее после возобновления, не будет возвращено.";
+    case "timer-level-changed":
+      return "Вернуть таймер к предыдущему уровню и прежнему оставшемуся времени? Это возможно, только пока таймер на паузе и после изменения не было других операций таймера. В историю добавится компенсирующая запись.";
+    case "timer-adjusted":
+      return "Вернуть оставшееся время к прежнему значению? Таймер должен оставаться на паузе, а после корректировки не должно быть других операций таймера.";
+  }
+}
+
+function getUndoConfirmationLabel(event: UndoableTournamentEvent): string {
+  switch (event.type) {
+    case "participant-registered":
+      return "Отменить регистрацию";
+    case "rebuy-purchased":
+      return "Отменить ребай";
+    case "addon-purchased":
+      return "Отменить аддон";
+    case "tournament-started":
+      return "Вернуть в черновик";
+    case "tournament-renamed":
+    case "participant-renamed":
+      return "Отменить переименование";
+    case "participant-stack-updated":
+      return "Отменить изменение";
+    case "participant-reinstated":
+      return "Отменить возвращение";
+    case "participant-eliminated":
+      return "Отменить выбытие";
+    case "timer-paused":
+      return "Отменить паузу";
+    case "timer-resumed":
+      return "Отменить возобновление";
+    case "timer-level-changed":
+      return "Отменить переход";
+    case "timer-adjusted":
+      return "Отменить корректировку";
+  }
+}
+
+function getUndoSuccessMessage(event: UndoableTournamentEvent): string {
+  switch (event.type) {
+    case "participant-registered":
+      return "Поздняя регистрация отменена. Игрок и его взнос удалены, обе записи сохранены в истории.";
+    case "rebuy-purchased":
+      return "Покупка ребая отменена. Взнос и выданные фишки удалены, обе записи сохранены в истории.";
+    case "addon-purchased":
+      return "Покупка аддона отменена. Взнос и выданные фишки удалены, обе записи сохранены в истории.";
+    case "tournament-renamed":
+      return "Переименование турнира отменено. Обе записи сохранены в истории.";
+    case "participant-renamed":
+      return "Переименование игрока отменено. Обе записи сохранены в истории.";
+    case "participant-stack-updated":
+      return "Изменение стека отменено. Обе записи сохранены в истории.";
+    case "participant-reinstated":
+      return "Возвращение игрока отменено. Места восстановлены, обе записи сохранены в истории.";
+    case "participant-eliminated":
+      return "Выбытие отменено. Игрок возвращён в игру, обе записи сохранены в истории.";
+    case "timer-paused":
+      return "Пауза отменена. Таймер возобновлён, обе записи сохранены в истории.";
+    case "timer-resumed":
+      return "Возобновление отменено. Таймер остановлен с актуальным остатком, обе записи сохранены в истории.";
+    case "timer-level-changed":
+      return "Переход уровня отменён. Обе записи сохранены в истории.";
+    case "timer-adjusted":
+      return "Корректировка времени отменена. Обе записи сохранены в истории.";
+    case "tournament-started":
+      return "Запуск турнира отменён. Турнир возвращён в черновик.";
+  }
 }
 
 const mZoneTextColors: Record<TournamentMZone, string> = {
@@ -1543,7 +1690,10 @@ export default function TournamentSessionPage({
           </section>
         )}
 
-        {(pendingUndoEvent?.type === "tournament-started" ||
+        {(pendingUndoEvent?.type === "participant-registered" ||
+          pendingUndoEvent?.type === "rebuy-purchased" ||
+          pendingUndoEvent?.type === "addon-purchased" ||
+          pendingUndoEvent?.type === "tournament-started" ||
           pendingUndoEvent?.type === "tournament-renamed" ||
           pendingUndoEvent?.type === "participant-renamed" ||
           pendingUndoEvent?.type === "participant-stack-updated" ||
@@ -1555,69 +1705,12 @@ export default function TournamentSessionPage({
           pendingUndoEvent?.type === "timer-adjusted") && (
           <AppDialog
             dialogRole="alertdialog"
-            title={
-              pendingUndoEvent.type === "tournament-started"
-                ? "Отменить запуск турнира?"
-                : pendingUndoEvent.type === "tournament-renamed"
-                  ? "Отменить переименование турнира?"
-                  : pendingUndoEvent.type === "participant-renamed"
-                    ? "Отменить переименование игрока?"
-                    : pendingUndoEvent.type === "participant-stack-updated"
-                      ? "Отменить изменение стека?"
-                      : pendingUndoEvent.type === "participant-reinstated"
-                        ? "Отменить возвращение игрока?"
-                        : pendingUndoEvent.type === "participant-eliminated"
-                          ? "Отменить выбытие игрока?"
-                          : pendingUndoEvent.type === "timer-paused"
-                            ? "Отменить паузу таймера?"
-                            : pendingUndoEvent.type === "timer-resumed"
-                              ? "Отменить возобновление таймера?"
-                              : pendingUndoEvent.type === "timer-level-changed"
-                                ? "Отменить переход уровня?"
-                                : "Отменить корректировку времени?"
-            }
-            description={
-              pendingUndoEvent.type === "tournament-started"
-                ? `Вернуть турнир «${session.name}» в черновик? Таймер будет остановлен и сброшен к первой ступени. Состав, настройки и записи бай-инов сохранятся. Это доступно, пока не истекло время первого уровня и после запуска не было других операций. В истории появится компенсирующая запись.`
-                : pendingUndoEvent.type === "tournament-renamed"
-                  ? `Вернуть турниру название «${pendingUndoEvent.previousName}» вместо «${pendingUndoEvent.name}»? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
-                  : pendingUndoEvent.type === "participant-renamed"
-                    ? `Вернуть игроку «${pendingUndoEvent.name}» прежнее имя «${pendingUndoEvent.previousName}»? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
-                    : pendingUndoEvent.type === "participant-stack-updated"
-                      ? `Вернуть стек игрока «${pendingUndoEvent.participantName}» к предыдущему значению? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
-                      : pendingUndoEvent.type === "participant-reinstated"
-                        ? `Снова отметить игрока «${pendingUndoEvent.participantName ?? "Игрок"}» выбывшим и восстановить места участников, изменённые при его возвращении? В истории появится компенсирующая запись, исходные события останутся без изменений.`
-                        : pendingUndoEvent.type === "participant-eliminated"
-                          ? `Вернуть игрока «${pendingUndoEvent.participantName ?? "Игрок"}» в игру? Это последнее выбытие, после которого места участников не менялись. В историю добавится компенсирующая запись.`
-                          : pendingUndoEvent.type === "timer-paused"
-                            ? "Возобновить таймер на том же уровне с тем же оставшимся временем? В журнал добавится компенсирующая запись."
-                            : pendingUndoEvent.type === "timer-resumed"
-                              ? "Приостановить таймер сейчас с актуальным остатком. Время, прошедшее после возобновления, не будет возвращено."
-                              : pendingUndoEvent.type === "timer-level-changed"
-                                ? `Вернуть таймер к предыдущему уровню и прежнему оставшемуся времени? Это возможно, только пока таймер на паузе и после изменения не было других операций таймера. В историю добавится компенсирующая запись.`
-                                : `Вернуть оставшееся время к прежнему значению? Таймер должен оставаться на паузе, а после корректировки не должно быть других операций таймера.`
-            }
-            confirmLabel={
-              pendingUndoEvent.type === "tournament-started"
-                ? "Вернуть в черновик"
-                : pendingUndoEvent.type === "tournament-renamed"
-                  ? "Отменить переименование"
-                  : pendingUndoEvent.type === "participant-renamed"
-                    ? "Отменить переименование"
-                    : pendingUndoEvent.type === "participant-stack-updated"
-                      ? "Отменить изменение"
-                      : pendingUndoEvent.type === "participant-reinstated"
-                        ? "Отменить возвращение"
-                        : pendingUndoEvent.type === "participant-eliminated"
-                          ? "Отменить выбытие"
-                          : pendingUndoEvent.type === "timer-paused"
-                            ? "Отменить паузу"
-                            : pendingUndoEvent.type === "timer-resumed"
-                              ? "Отменить возобновление"
-                              : pendingUndoEvent.type === "timer-level-changed"
-                                ? "Отменить переход"
-                                : "Отменить корректировку"
-            }
+            title={getUndoConfirmationTitle(pendingUndoEvent)}
+            description={getUndoConfirmationDescription(
+              pendingUndoEvent,
+              session.name,
+            )}
+            confirmLabel={getUndoConfirmationLabel(pendingUndoEvent)}
             cancelLabel="Оставить как есть"
             onCancel={() => setUndoEventConfirmation(null)}
             onConfirm={() => {
@@ -1634,24 +1727,7 @@ export default function TournamentSessionPage({
               }
               setMessage(
                 didUndo
-                  ? pendingUndoEvent.type === "tournament-renamed"
-                    ? "Переименование турнира отменено. Обе записи сохранены в истории."
-                    : pendingUndoEvent.type === "participant-renamed"
-                      ? "Переименование игрока отменено. Обе записи сохранены в истории."
-                      : pendingUndoEvent.type === "participant-stack-updated"
-                        ? "Изменение стека отменено. Обе записи сохранены в истории."
-                        : pendingUndoEvent.type === "participant-reinstated"
-                          ? "Возвращение игрока отменено. Места восстановлены, обе записи сохранены в истории."
-                          : pendingUndoEvent.type === "participant-eliminated"
-                            ? "Выбытие отменено. Игрок возвращён в игру, обе записи сохранены в истории."
-                            : pendingUndoEvent.type === "timer-paused"
-                              ? "Пауза отменена. Таймер возобновлён, обе записи сохранены в истории."
-                              : pendingUndoEvent.type === "timer-resumed"
-                                ? "Возобновление отменено. Таймер остановлен с актуальным остатком, обе записи сохранены в истории."
-                                : pendingUndoEvent.type ===
-                                    "timer-level-changed"
-                                  ? "Переход уровня отменён. Обе записи сохранены в истории."
-                                  : "Корректировка времени отменена. Обе записи сохранены в истории."
+                  ? getUndoSuccessMessage(pendingUndoEvent)
                   : "Это действие уже нельзя отменить в текущем состоянии турнира.",
               );
               setUndoEventConfirmation(null);

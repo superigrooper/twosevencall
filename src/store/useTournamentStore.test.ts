@@ -487,11 +487,14 @@ describe("useTournamentStore — running tournament", () => {
     ).toBeNull();
   });
 
-  it("keeps late registration, rebuy, and add-on events non-undoable", () => {
+  it("compensates the latest rebuy and add-on purchases without rewriting history", () => {
     const sessionId = createValidDraft();
     useTournamentStore.getState().startTournament(sessionId, NOW);
     const participantId =
       useTournamentStore.getState().sessions[0].participants[0].id;
+    const initialPrizePool = calculateTournamentPrizePool(
+      useTournamentStore.getState().sessions[0].participants,
+    );
 
     expect(
       useTournamentStore
@@ -503,69 +506,214 @@ describe("useTournamentStore — running tournament", () => {
     if (rebuyEvent?.type !== "rebuy-purchased") {
       throw new Error("Событие ребая не найдено.");
     }
-    let eventsBeforeAttempt = [...session.events];
+    const originalRebuyEvents = [...session.events];
+
     expect(
       useTournamentStore
         .getState()
         .undoTournamentEvent(sessionId, rebuyEvent.id, NOW + 2),
-    ).toBe(false);
-    expect(useTournamentStore.getState().sessions[0].events).toEqual(
-      eventsBeforeAttempt,
-    );
-
-    const lateParticipantId = useTournamentStore
-      .getState()
-      .registerLateParticipant(sessionId, "Вера", NOW + 3);
-    expect(lateParticipantId).toBeTruthy();
-    session = useTournamentStore.getState().sessions[0];
-    const registrationEvent = session.events.at(-1);
-    if (registrationEvent?.type !== "participant-registered") {
-      throw new Error("Событие поздней регистрации не найдено.");
-    }
-    eventsBeforeAttempt = [...session.events];
-    expect(
-      useTournamentStore
-        .getState()
-        .undoTournamentEvent(sessionId, registrationEvent.id, NOW + 4),
-    ).toBe(false);
-    expect(useTournamentStore.getState().sessions[0].events).toEqual(
-      eventsBeforeAttempt,
-    );
-    expect(
-      useTournamentStore
-        .getState()
-        .sessions[0].participants.some(
-          (participant) => participant.id === lateParticipantId,
-        ),
     ).toBe(true);
+
+    session = useTournamentStore.getState().sessions[0];
+    const participantAfterRebuyUndo = session.participants.find(
+      (item) => item.id === participantId,
+    );
+    expect(participantAfterRebuyUndo?.entries).toHaveLength(1);
+    expect(participantAfterRebuyUndo?.currentStack).toBe(10_000);
+    expect(calculateTournamentPrizePool(session.participants)).toBe(
+      initialPrizePool,
+    );
+    expect(session.events.slice(0, originalRebuyEvents.length)).toEqual(
+      originalRebuyEvents,
+    );
+    expect(session.events.at(-1)).toMatchObject({
+      type: "entry-purchase-undone",
+      kind: "rebuy",
+      participantId,
+      entryId: rebuyEvent.entryId,
+      amount: 20,
+      chips: 10_000,
+      undoesEventId: rebuyEvent.id,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, rebuyEvent.id, NOW + 3),
+    ).toBe(false);
 
     useTournamentStore
       .getState()
-      .setTournamentTimer(sessionId, { currentRowIndex: 2 }, NOW + 5);
+      .setTournamentTimer(sessionId, { currentRowIndex: 2 }, NOW + 4);
     expect(
       useTournamentStore
         .getState()
-        .purchaseAddon(sessionId, participantId, NOW + 6),
+        .purchaseAddon(sessionId, participantId, NOW + 5),
     ).toBeTruthy();
     session = useTournamentStore.getState().sessions[0];
     const addonEvent = session.events.at(-1);
     if (addonEvent?.type !== "addon-purchased") {
       throw new Error("Событие аддона не найдено.");
     }
-    eventsBeforeAttempt = [...session.events];
+
     expect(
       useTournamentStore
         .getState()
-        .undoTournamentEvent(sessionId, addonEvent.id, NOW + 7),
+        .undoTournamentEvent(sessionId, addonEvent.id, NOW + 6),
+    ).toBe(true);
+
+    session = useTournamentStore.getState().sessions[0];
+    expect(
+      session.participants.find((item) => item.id === participantId)
+        ?.currentStack,
+    ).toBe(10_000);
+    expect(calculateTournamentPrizePool(session.participants)).toBe(
+      initialPrizePool,
+    );
+    expect(session.events.at(-1)).toMatchObject({
+      type: "entry-purchase-undone",
+      kind: "addon",
+      participantId,
+      entryId: addonEvent.entryId,
+      amount: 20,
+      chips: 15_000,
+      undoesEventId: addonEvent.id,
+    });
+  });
+
+  it("compensates a late registration only before later placement operations", () => {
+    const initialNames = ["Анна", "Борис", "Вера"];
+    const sessionId = createValidDraft(NOW, initialNames);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const initialPrizePool = calculateTournamentPrizePool(
+      useTournamentStore.getState().sessions[0].participants,
+    );
+    const lateParticipantId = useTournamentStore
+      .getState()
+      .registerLateParticipant(sessionId, "Григорий", NOW + 1);
+    expect(lateParticipantId).toBeTruthy();
+
+    const beforeUndo = useTournamentStore.getState().sessions[0];
+    const registrationEvent = beforeUndo.events.at(-1);
+    if (registrationEvent?.type !== "participant-registered") {
+      throw new Error("Событие поздней регистрации не найдено.");
+    }
+    const originalEvents = [...beforeUndo.events];
+    expect(registrationEvent).toMatchObject({
+      registrationSource: "late",
+      participantId: lateParticipantId,
+      participantName: "Григорий",
+      amount: 20,
+      chips: 10_000,
+    });
+    expect(calculateTournamentPrizePool(beforeUndo.participants)).toBe(
+      initialPrizePool + 20,
+    );
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, registrationEvent.id, NOW + 2),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(afterUndo.participants.map((item) => item.name)).toEqual(
+      initialNames,
+    );
+    expect(calculateTournamentPrizePool(afterUndo.participants)).toBe(
+      initialPrizePool,
+    );
+    expect(afterUndo.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "participant-registration-undone",
+      participantId: lateParticipantId,
+      participantName: "Григорий",
+      amount: 20,
+      chips: 10_000,
+      undoesEventId: registrationEvent.id,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, registrationEvent.id, NOW + 3),
+    ).toBe(false);
+  });
+
+  it("does not undo a purchase after a later operation changes that player's stack", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const participantId =
+      useTournamentStore.getState().sessions[0].participants[0].id;
+    expect(
+      useTournamentStore
+        .getState()
+        .purchaseRebuy(sessionId, participantId, NOW + 1),
+    ).toBeTruthy();
+
+    const purchaseEvent = useTournamentStore
+      .getState()
+      .sessions[0].events.at(-1);
+    if (purchaseEvent?.type !== "rebuy-purchased") {
+      throw new Error("Событие ребая не найдено.");
+    }
+    expect(
+      useTournamentStore
+        .getState()
+        .setParticipantStack(sessionId, participantId, 12_500, NOW + 2),
+    ).toBe(true);
+    const eventsBeforeAttempt = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, purchaseEvent.id, NOW + 3),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+  });
+
+  it("does not undo a late registration after a later elimination changes placements", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера"]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const lateParticipantId = useTournamentStore
+      .getState()
+      .registerLateParticipant(sessionId, "Григорий", NOW + 1);
+    expect(lateParticipantId).toBeTruthy();
+    const registrationEvent = useTournamentStore
+      .getState()
+      .sessions[0].events.at(-1);
+    if (registrationEvent?.type !== "participant-registered") {
+      throw new Error("Событие поздней регистрации не найдено.");
+    }
+
+    const firstParticipantId =
+      useTournamentStore.getState().sessions[0].participants[0].id;
+    expect(
+      useTournamentStore
+        .getState()
+        .eliminateParticipant(sessionId, firstParticipantId, NOW + 2),
+    ).toBe(true);
+    const eventsBeforeAttempt = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, registrationEvent.id, NOW + 3),
     ).toBe(false);
     expect(useTournamentStore.getState().sessions[0].events).toEqual(
       eventsBeforeAttempt,
     );
     expect(
-      calculateTournamentPrizePool(
-        useTournamentStore.getState().sessions[0].participants,
-      ),
-    ).toBe(100);
+      useTournamentStore
+        .getState()
+        .sessions[0].participants.some((item) => item.id === lateParticipantId),
+    ).toBe(true);
   });
 
   it("stores only valid live stacks for active participants", () => {
@@ -1643,6 +1791,53 @@ describe("useTournamentStore — running tournament", () => {
         .getState()
         .registerLateParticipant(sessionId, "Григорий", NOW + 3),
     ).toBeNull();
+  });
+
+  it("compensates late registration received from the mobile remote", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+
+    const result = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-register-late-001",
+        { type: "participant.register-late", name: "Вера" },
+        NOW + 1,
+      );
+    expect(result).toEqual({
+      status: "applied",
+      message: null,
+      duplicate: false,
+    });
+
+    const beforeUndo = useTournamentStore.getState().sessions[0];
+    const registrationEvent = beforeUndo.events.at(-1);
+    if (registrationEvent?.type !== "participant-registered") {
+      throw new Error("Событие удалённой поздней регистрации не найдено.");
+    }
+    expect(registrationEvent).toMatchObject({
+      registrationSource: "late",
+      participantName: "Вера",
+      amount: 20,
+      chips: 10_000,
+    });
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, registrationEvent.id, NOW + 2),
+    ).toBe(true);
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(afterUndo.participants.map((item) => item.name)).toEqual([
+      "Анна",
+      "Борис",
+    ]);
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "participant-registration-undone",
+      participantName: "Вера",
+      undoesEventId: registrationEvent.id,
+    });
   });
 
   it("applies a remote rebuy once and returns the stored result on redelivery", () => {

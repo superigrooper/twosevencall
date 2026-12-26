@@ -147,6 +147,22 @@ export type TournamentEvent =
       participantId: string;
       /** Name snapshot keeps the event readable if the participant is later removed. */
       participantName?: string;
+      entryId?: string;
+      registrationSource?: "draft" | "late";
+      amount?: number;
+      chips?: number;
+    }
+  | {
+      id: string;
+      type: "participant-registration-undone";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      participantId: string;
+      participantName: string;
+      entryId: string;
+      amount: number;
+      chips: number;
+      undoesEventId: string;
     }
   | {
       id: string;
@@ -200,6 +216,20 @@ export type TournamentEvent =
       amount?: number;
       chips?: number;
       participantName?: string;
+    }
+  | {
+      id: string;
+      type: "entry-purchase-undone";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      participantId: string;
+      participantName: string;
+      entryId: string;
+      kind: "rebuy" | "addon";
+      levelNumber: number | null;
+      amount: number;
+      chips: number;
+      undoesEventId: string;
     }
   | {
       id: string;
