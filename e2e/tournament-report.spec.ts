@@ -37,9 +37,9 @@ test("формирует полный печатный отчёт турнира
   await expect(
     page.getByRole("heading", { name: "Отчёт турнира", exact: true }),
   ).toBeVisible();
-  await expect(page.getByTestId("tournament-report-participants")).toContainText(
-    "Анна",
-  );
+  await expect(
+    page.getByTestId("tournament-report-participants"),
+  ).toContainText("Анна");
   await expect(
     page.getByTestId("tournament-report-financial-ledger"),
   ).toContainText("Бай-ин");
