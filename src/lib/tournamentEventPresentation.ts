@@ -1016,6 +1016,7 @@ function canUndoTournamentCompletion(
       eliminationEvent?.type !== "participant-eliminated" ||
       eliminationEvent.occurredAt !== event.occurredAt ||
       eliminationEvent.finishPlace !== 2 ||
+      !eliminationEvent.stackChanges?.length ||
       !canUndoElimination(session, eliminationEvent)
     ) {
       return false;
@@ -1027,10 +1028,23 @@ function canUndoTournamentCompletion(
     const eliminatedSnapshot = snapshot.participants.find(
       (participant) => participant.id === eliminationEvent.participantId,
     );
+    const winnerSnapshot = activeSnapshotParticipants.find(
+      (participant) => participant.id !== eliminationEvent.participantId,
+    );
+    const currentWinner = winnerSnapshot
+      ? session.participants.find(
+          (participant) => participant.id === winnerSnapshot.id,
+        )
+      : undefined;
     if (
       activeSnapshotParticipants.length !== 2 ||
       !eliminatedSnapshot ||
       eliminatedSnapshot.status !== "active" ||
+      !winnerSnapshot ||
+      winnerSnapshot.finishPlace !== null ||
+      !currentWinner ||
+      currentWinner.status !== "active" ||
+      currentWinner.finishPlace !== 1 ||
       activeSnapshotParticipants.some(
         (participant) => participant.finishPlace !== null,
       )
