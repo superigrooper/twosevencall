@@ -488,9 +488,7 @@ function canUndoLateRegistration(
   const participant = session.participants.find(
     (item) => item.id === event.participantId,
   );
-  const entry = participant?.entries.find(
-    (item) => item.id === event.entryId,
-  );
+  const entry = participant?.entries.find((item) => item.id === event.entryId);
   if (
     !participant ||
     participant.status !== "active" ||

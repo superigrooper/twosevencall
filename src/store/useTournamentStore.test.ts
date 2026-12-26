@@ -651,7 +651,9 @@ describe("useTournamentStore — running tournament", () => {
         .purchaseRebuy(sessionId, participantId, NOW + 1),
     ).toBeTruthy();
 
-    const purchaseEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    const purchaseEvent = useTournamentStore
+      .getState()
+      .sessions[0].events.at(-1);
     if (purchaseEvent?.type !== "rebuy-purchased") {
       throw new Error("Событие ребая не найдено.");
     }
