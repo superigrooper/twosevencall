@@ -2226,9 +2226,9 @@ describe("useTournamentStore — running tournament", () => {
       { participantId: anna.id, stack: anna.currentStack + 500 },
       { participantId: boris.id, stack: boris.currentStack - 500 },
     ];
-    expect(
-      stackOverrides.reduce((total, item) => total + item.stack, 0),
-    ).toBe(anna.currentStack + boris.currentStack);
+    expect(stackOverrides.reduce((total, item) => total + item.stack, 0)).toBe(
+      anna.currentStack + boris.currentStack,
+    );
 
     expect(
       useTournamentStore
@@ -2276,14 +2276,12 @@ describe("useTournamentStore — running tournament", () => {
     }
 
     expect(
-      useTournamentStore.getState().settleTournamentByIcm(
-        sessionId,
-        NOW + 5_000,
-        [
+      useTournamentStore
+        .getState()
+        .settleTournamentByIcm(sessionId, NOW + 5_000, [
           { participantId: anna.id, stack: anna.currentStack + 500 },
           { participantId: boris.id, stack: boris.currentStack },
-        ],
-      ),
+        ]),
     ).toBe(false);
     expect(useTournamentStore.getState().sessions[0].status).toBe("running");
     expect(
