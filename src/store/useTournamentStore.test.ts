@@ -662,7 +662,9 @@ describe("useTournamentStore — running tournament", () => {
         .getState()
         .setParticipantStack(sessionId, participantId, 12_500, NOW + 2),
     ).toBe(true);
-    const eventsBeforeAttempt = [...useTournamentStore.getState().sessions[0].events];
+    const eventsBeforeAttempt = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
 
     expect(
       useTournamentStore
@@ -695,7 +697,9 @@ describe("useTournamentStore — running tournament", () => {
         .getState()
         .eliminateParticipant(sessionId, firstParticipantId, NOW + 2),
     ).toBe(true);
-    const eventsBeforeAttempt = [...useTournamentStore.getState().sessions[0].events];
+    const eventsBeforeAttempt = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
 
     expect(
       useTournamentStore

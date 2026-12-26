@@ -545,9 +545,7 @@ function canUndoEntryPurchase(
   const participant = session.participants.find(
     (item) => item.id === event.participantId,
   );
-  const entry = participant?.entries.find(
-    (item) => item.id === event.entryId,
-  );
+  const entry = participant?.entries.find((item) => item.id === event.entryId);
   const expectedKind = event.type === "rebuy-purchased" ? "rebuy" : "addon";
   const amount = event.amount ?? entry?.amount;
   const chips = event.chips ?? entry?.chips;
