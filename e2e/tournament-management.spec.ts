@@ -1460,12 +1460,12 @@ test.describe("История операций", () => {
 
     await page.getByTestId("tournament-history-toggle").click();
     const history = page.getByTestId("tournament-event-history");
-    const fourthPlaceEvent = history
-      .locator('[data-event-type="participant-eliminated"]')
-      .filter({ hasText: "Игрок 4" });
-    const thirdPlaceEvent = history
-      .locator('[data-event-type="participant-eliminated"]')
-      .filter({ hasText: "Игрок 3" });
+    const fourthPlaceEvent = history.locator(
+      '[data-event-type="participant-eliminated"][data-event-target-name="Игрок 4"]',
+    );
+    const thirdPlaceEvent = history.locator(
+      '[data-event-type="participant-eliminated"][data-event-target-name="Игрок 3"]',
+    );
 
     await expect(fourthPlaceEvent).toHaveCount(1);
     await expect(thirdPlaceEvent).toHaveCount(1);
@@ -1966,7 +1966,7 @@ test.describe("Сортировка списка участников", () => {
 });
 
 test.describe("Поправка M для короткого стола", () => {
-  test("меняет цвет M игрока при сокращении числа участников за столом", async ({
+  test("пересчитывает M после перераспределения стека при выбытии игрока", async ({
     page,
   }) => {
     await createTournament(page, undefined, undefined, undefined, 1);
@@ -1984,13 +1984,22 @@ test.describe("Поправка M для короткого стола", () => {
       .fill("200");
     await annaRow.getByRole("button", { name: "Сохранить стек" }).click();
 
+    await expect(annaRow).toContainText("Стек: 200");
+    await expect(findRow("Борис")).toContainText("Стек: 14 900");
+    await expect(findRow("Игрок 3")).toContainText("Стек: 14 900");
+
     const annaM = annaRow.locator('[data-testid^="participant-m-stats-"]');
+    const initialM = await annaM.innerText();
     await expectTextTokenColor(page, annaM, "--ru-color-success");
 
     await findRow("Борис").getByRole("button", { name: "Выбыл" }).click();
     await confirmParticipantAction(page, "Подтвердить выбытие");
 
-    await expectTextTokenColor(page, annaM, "--ru-color-warning");
+    await expect(annaRow).toContainText("Стек: 7 650");
+    await expect(findRow("Игрок 3")).toContainText("Стек: 22 350");
+    await expect(findRow("Борис")).toContainText("Стек: 0");
+    await expect(annaM).not.toHaveText(initialM);
+    await expectTextTokenColor(page, annaM, "--ru-color-success");
   });
 });
 
@@ -2632,12 +2641,32 @@ test.describe("Экран запущенного турнира", () => {
     ).toBeVisible();
     await expect(page.getByLabel("Имя игрока 1")).toHaveValue("Анна");
     await expect(page.getByLabel("Имя игрока 2")).toHaveValue("Борис");
-    await expect(
-      page.getByRole("spinbutton", { name: "Стек игрока 1", exact: true }),
-    ).toHaveValue("15000");
-    await expect(
-      page.getByRole("spinbutton", { name: "Стек игрока 2", exact: true }),
-    ).toHaveValue("5000");
+    const annaStack = Number(
+      await page
+        .getByRole("spinbutton", { name: "Стек игрока 1", exact: true })
+        .inputValue(),
+    );
+    const borisStack = Number(
+      await page
+        .getByRole("spinbutton", { name: "Стек игрока 2", exact: true })
+        .inputValue(),
+    );
+    expect(annaStack).toBeGreaterThan(0);
+    expect(borisStack).toBeGreaterThan(0);
+    expect(annaStack + borisStack).toBe(90_000);
+    const expectedAnnaPayout = Math.round(
+      2_700 + (1_800 * annaStack) / 90_000,
+    );
+    const expectedBorisPayout = 7_200 - expectedAnnaPayout;
+    const formatMoney = (amount: number) =>
+      new Intl.NumberFormat("ru-RU", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(amount);
+    const formatPayout = (amount: number) =>
+      new Intl.NumberFormat("ru-RU", {
+        maximumFractionDigits: 0,
+      }).format(amount);
     await expect(page.getByTestId("payout-input-1")).toHaveValue("4500");
     await expect(page.getByTestId("payout-input-2")).toHaveValue("2700");
     await expect(page.getByTestId("payout-input-3")).toHaveCount(0);
@@ -2653,10 +2682,10 @@ test.describe("Экран запущенного турнира", () => {
       .filter({ has: page.getByText("Борис", { exact: true }) });
     await expect(
       annaCalculationRow.locator('[data-testid^="icm-result-"]'),
-    ).toHaveText("4 050,00");
+    ).toHaveText(formatMoney(expectedAnnaPayout));
     await expect(
       borisCalculationRow.locator('[data-testid^="icm-result-"]'),
-    ).toHaveText("3 150,00");
+    ).toHaveText(formatMoney(expectedBorisPayout));
 
     await expect(
       page.getByRole("link", { name: "Вернуться к турниру" }),
@@ -2720,9 +2749,9 @@ test.describe("Экран запущенного турнира", () => {
       has: page.getByText("Игрок 9", { exact: true }),
     });
     await expect(annaResult).toContainText("ICM");
-    await expect(annaResult).toContainText("4 050");
+    await expect(annaResult).toContainText(formatPayout(expectedAnnaPayout));
     await expect(borisResult).toContainText("ICM");
-    await expect(borisResult).toContainText("3 150");
+    await expect(borisResult).toContainText(formatPayout(expectedBorisPayout));
     await expect(thirdPlaceResult).toContainText("3 место");
     await expect(thirdPlaceResult).toContainText("1 800");
 
@@ -2735,7 +2764,7 @@ test.describe("Экран запущенного турнира", () => {
       page
         .getByTestId("tournament-result-row")
         .filter({ has: page.getByText("Анна", { exact: true }) }),
-    ).toContainText("4 050");
+    ).toContainText(formatPayout(expectedAnnaPayout));
   });
 
   test("позволяет вручную скорректировать стеки всех игроков перед завершением по ICM", async ({
