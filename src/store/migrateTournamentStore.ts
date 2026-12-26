@@ -561,6 +561,32 @@ function normalizeEvent(
   }
 
   if (
+    value.type === "participant-registration-undone" &&
+    typeof value.participantId === "string" &&
+    typeof value.participantName === "string" &&
+    value.participantName.trim().length > 0 &&
+    typeof value.entryId === "string" &&
+    value.entryId.trim().length > 0 &&
+    isFiniteNumber(value.amount) &&
+    value.amount >= 0 &&
+    isIntegerInRange(value.chips, 1) &&
+    typeof value.undoesEventId === "string" &&
+    value.undoesEventId.trim().length > 0
+  ) {
+    return {
+      id: value.id,
+      type: "participant-registration-undone",
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      participantName: value.participantName.trim().slice(0, 80),
+      entryId: value.entryId,
+      amount: value.amount,
+      chips: value.chips,
+      undoesEventId: value.undoesEventId,
+    };
+  }
+
+  if (
     value.type === "participant-removed" &&
     typeof value.participantId === "string" &&
     typeof value.participantName === "string" &&
