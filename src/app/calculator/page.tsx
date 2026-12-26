@@ -424,7 +424,7 @@ export default function CalculatorPage() {
               : reserveForWinner !== 0
                 ? "Для завершения турнира установите резерв победителю равным нулю."
                 : !canCalculate
-                  ? finalError ?? "Проверьте стеки и призовые выплаты."
+                  ? (finalError ?? "Проверьте стеки и призовые выплаты.")
                   : null
     : null;
 
@@ -543,16 +543,16 @@ export default function CalculatorPage() {
                   {players.length} из {MAX_ICM_PLAYERS} игроков · всего фишек:{" "}
                   {formatNumber(totalStack)}
                 </p>
-              {importedTournamentId && importedSession ? (
-                <p
-                  className="mt-1 text-xs leading-5 text-[var(--ru-color-text-muted)]"
-                  data-testid="icm-imported-stacks-hint"
-                >
-                  Стек каждого игрока можно изменить вручную. Результаты ICM
-                  пересчитываются автоматически; общая сумма фишек должна
-                  сохраняться ({formatNumber(importedTotalStack)}).
-                </p>
-              ) : null}
+                {importedTournamentId && importedSession ? (
+                  <p
+                    className="mt-1 text-xs leading-5 text-[var(--ru-color-text-muted)]"
+                    data-testid="icm-imported-stacks-hint"
+                  >
+                    Стек каждого игрока можно изменить вручную. Результаты ICM
+                    пересчитываются автоматически; общая сумма фишек должна
+                    сохраняться ({formatNumber(importedTotalStack)}).
+                  </p>
+                ) : null}
               </div>
               {importedTournamentId && importedSession ? (
                 <button
@@ -614,7 +614,9 @@ export default function CalculatorPage() {
                     type="button"
                     className="col-start-2 row-start-1 row-span-2 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--ru-color-border)] text-lg font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-danger)] hover:text-[var(--ru-color-danger)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-subtle)] disabled:border-[var(--ru-color-border)] disabled:opacity-100 sm:col-start-3 sm:row-start-1 sm:row-span-1"
                     aria-label={`Удалить игрока ${String(index + 1)}`}
-                    disabled={Boolean(importedTournamentId) || players.length <= 2}
+                    disabled={
+                      Boolean(importedTournamentId) || players.length <= 2
+                    }
                     onClick={() => removePlayer(player.id)}
                   >
                     ×
@@ -639,7 +641,8 @@ export default function CalculatorPage() {
                 className={secondaryButtonClass}
                 onClick={addPayout}
                 disabled={
-                  Boolean(importedTournamentId) || payouts.length >= players.length
+                  Boolean(importedTournamentId) ||
+                  payouts.length >= players.length
                 }
               >
                 + Добавить место
@@ -676,7 +679,9 @@ export default function CalculatorPage() {
                     type="button"
                     className="col-start-2 row-start-1 row-span-2 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--ru-color-border)] text-lg font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-danger)] hover:text-[var(--ru-color-danger)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-subtle)] disabled:border-[var(--ru-color-border)] disabled:opacity-100 sm:col-start-3 sm:row-start-1 sm:row-span-1"
                     aria-label={`Удалить призовое место ${String(index + 1)}`}
-                    disabled={Boolean(importedTournamentId) || payouts.length <= 1}
+                    disabled={
+                      Boolean(importedTournamentId) || payouts.length <= 1
+                    }
                     onClick={() => removePayout(index)}
                   >
                     ×
