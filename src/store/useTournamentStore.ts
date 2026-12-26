@@ -1,11 +1,11 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { allocateChipsEvenly } from "@/lib/tournamentChipDistribution";
 import {
   canRestoreDraftParticipantRemoval,
   canUndoTournamentEvent,
 } from "@/lib/tournamentEventPresentation";
 import { getTournamentIcmSettlementPreview } from "@/lib/tournamentIcmSettlement";
-import { allocateChipsEvenly } from "@/lib/tournamentChipDistribution";
 import {
   calculateTournamentPrizePool,
   canParticipantPurchaseAddon,
@@ -344,7 +344,9 @@ function buildManualStackChanges(
 
   for (const share of allocation) {
     if (share.chips === 0) continue;
-    const recipient = recipients.find((item) => item.id === share.participantId);
+    const recipient = recipients.find(
+      (item) => item.id === share.participantId,
+    );
     if (!recipient || recipient.currentStack === undefined) {
       return {
         ok: false,
@@ -389,7 +391,9 @@ function buildEliminationStackChanges(
   const activeParticipants = session.participants.filter(
     (item) => item.status === "active",
   );
-  const participant = activeParticipants.find((item) => item.id === participantId);
+  const participant = activeParticipants.find(
+    (item) => item.id === participantId,
+  );
   if (
     !participant ||
     activeParticipants.length <= 1 ||
@@ -399,7 +403,9 @@ function buildEliminationStackChanges(
     return null;
   }
 
-  const recipients = activeParticipants.filter((item) => item.id !== participantId);
+  const recipients = activeParticipants.filter(
+    (item) => item.id !== participantId,
+  );
   if (
     recipients.some(
       (item) =>
@@ -431,7 +437,9 @@ function buildEliminationStackChanges(
 
   for (const share of allocation) {
     if (share.chips === 0) continue;
-    const recipient = recipients.find((item) => item.id === share.participantId);
+    const recipient = recipients.find(
+      (item) => item.id === share.participantId,
+    );
     if (!recipient || recipient.currentStack === undefined) return null;
     const nextStack = recipient.currentStack + share.chips;
     if (!Number.isSafeInteger(nextStack)) return null;
@@ -1709,9 +1717,8 @@ export const useTournamentStore = create<TournamentStore>()(
             );
             if (!participant) return state;
 
-            const stackChanges =
-              targetEvent.stackChanges ?? [
-                {
+            const stackChanges = targetEvent.stackChanges ?? [
+              {
                   participantId: participant.id,
                   participantName: participant.name,
                   previousStack: restoredStack,
@@ -2006,7 +2013,10 @@ export const useTournamentStore = create<TournamentStore>()(
         );
         if (!participant || activeParticipants.length <= 1) return false;
 
-        const stackChanges = buildEliminationStackChanges(session, participantId);
+        const stackChanges = buildEliminationStackChanges(
+          session,
+          participantId,
+        );
         if (!stackChanges) return false;
 
         const levelNumber =

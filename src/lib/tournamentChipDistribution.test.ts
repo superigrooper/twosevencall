@@ -29,7 +29,9 @@ describe("allocateChipsEvenly", () => {
   it("rejects invalid amounts, offsets and duplicate recipients", () => {
     expect(allocateChipsEvenly(-1, ["anna"])).toBeNull();
     expect(allocateChipsEvenly(1.5, ["anna"])).toBeNull();
-    expect(allocateChipsEvenly(Number.MAX_SAFE_INTEGER + 1, ["anna"])).toBeNull();
+    expect(
+      allocateChipsEvenly(Number.MAX_SAFE_INTEGER + 1, ["anna"]),
+    ).toBeNull();
     expect(allocateChipsEvenly(1, ["anna"], -1)).toBeNull();
     expect(allocateChipsEvenly(1, ["anna", "anna"])).toBeNull();
     expect(allocateChipsEvenly(1, [])).toBeNull();

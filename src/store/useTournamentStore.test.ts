@@ -635,9 +635,7 @@ describe("useTournamentStore — running tournament", () => {
 
     const session = useTournamentStore.getState().sessions[0];
     expect(session.participants.map((item) => item.currentStack)).toEqual([
-      9_699,
-      10_151,
-      10_150,
+      9_699, 10_151, 10_150,
     ]);
     expect(
       session.participants.reduce(
@@ -672,9 +670,7 @@ describe("useTournamentStore — running tournament", () => {
     ).toBe(true);
     let session = useTournamentStore.getState().sessions[0];
     expect(session.participants.map((item) => item.currentStack)).toEqual([
-      10_201,
-      9_899,
-      9_900,
+      10_201, 9_899, 9_900,
     ]);
     expect(
       session.participants.reduce(
@@ -692,8 +688,9 @@ describe("useTournamentStore — running tournament", () => {
     const beforeRejectedIncrease = session.participants.map(
       (item) => item.currentStack,
     );
-    const annaCurrentStack =
-      session.participants.find((item) => item.id === anna.id)?.currentStack;
+    const annaCurrentStack = session.participants.find(
+      (item) => item.id === anna.id,
+    )?.currentStack;
     if (annaCurrentStack === undefined) {
       throw new Error("Стек Анны не найден.");
     }
@@ -737,9 +734,7 @@ describe("useTournamentStore — running tournament", () => {
     ).toBe(true);
     const restored = useTournamentStore.getState().sessions[0];
     expect(restored.participants.map((item) => item.currentStack)).toEqual([
-      10_000,
-      10_000,
-      10_000,
+      10_000, 10_000, 10_000,
     ]);
     expect(restored.events.at(-1)).toMatchObject({
       type: "participant-stack-updated",
@@ -753,7 +748,8 @@ describe("useTournamentStore — running tournament", () => {
   it("does not undo a stack redistribution after a later operation affects another recipient", () => {
     const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера"]);
     useTournamentStore.getState().startTournament(sessionId, NOW);
-    const [anna, boris] = useTournamentStore.getState().sessions[0].participants;
+    const [anna, boris] =
+      useTournamentStore.getState().sessions[0].participants;
     if (!anna || !boris) throw new Error("Участники для теста не найдены.");
 
     useTournamentStore
@@ -767,7 +763,9 @@ describe("useTournamentStore — running tournament", () => {
     useTournamentStore
       .getState()
       .setParticipantStack(sessionId, boris.id, 10_100, NOW + 2);
-    const eventsBeforeUndo = [...useTournamentStore.getState().sessions[0].events];
+    const eventsBeforeUndo = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
 
     expect(
       useTournamentStore
@@ -794,9 +792,7 @@ describe("useTournamentStore — running tournament", () => {
 
     let session = useTournamentStore.getState().sessions[0];
     expect(session.participants.map((item) => item.currentStack)).toEqual([
-      15_000,
-      15_000,
-      0,
+      15_000, 15_000, 0,
     ]);
     expect(
       session.participants.reduce(
@@ -818,9 +814,7 @@ describe("useTournamentStore — running tournament", () => {
 
     session = useTournamentStore.getState().sessions[0];
     expect(session.participants.map((item) => item.currentStack)).toEqual([
-      10_000,
-      10_000,
-      10_000,
+      10_000, 10_000, 10_000,
     ]);
     expect(session.events.at(-1)).toMatchObject({
       type: "participant-elimination-undone",
@@ -875,19 +869,23 @@ describe("useTournamentStore — running tournament", () => {
     const anna = useTournamentStore.getState().sessions[0].participants[0];
     if (!anna) throw new Error("Участник для теста не найден.");
 
-    const result = useTournamentStore.getState().applyRemoteCommand(
-      sessionId,
-      "remote-stack-redistribution-001",
-      { type: "participant.set-stack", participantId: anna.id, stack: 10_200 },
-      NOW + 1,
-    );
+    const result = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-stack-redistribution-001",
+        {
+          type: "participant.set-stack",
+          participantId: anna.id,
+          stack: 10_200,
+        },
+        NOW + 1,
+      );
 
     const session = useTournamentStore.getState().sessions[0];
     expect(result.status).toBe("applied");
     expect(session.participants.map((item) => item.currentStack)).toEqual([
-      10_200,
-      9_900,
-      9_900,
+      10_200, 9_900, 9_900,
     ]);
     expect(
       session.participants.reduce(

@@ -1230,7 +1230,8 @@ export default function TournamentSessionPage({
                                     )
                                   ) {
                                     setMessage(
-                                      typeof previousStack === "number" && previousStack !== stack
+                                      typeof previousStack === "number" &&
+                                        previousStack !== stack
                                         ? `Стек игрока «${player.name}» обновлён; разница распределена между активными игроками.`
                                         : typeof previousStack === "number"
                                           ? `Стек игрока «${player.name}» не изменился.`
@@ -1278,7 +1279,9 @@ export default function TournamentSessionPage({
                                   Отмена
                                 </button>
                                 <p className="basis-full text-[10px] leading-relaxed text-[var(--ru-color-text-muted)]">
-                                  При уменьшении разница перейдёт остальным активным игрокам, при увеличении она будет списана с них поровну.
+                                  При уменьшении разница перейдёт остальным
+                                  активным игрокам, при увеличении она будет
+                                  списана с них поровну.
                                 </p>
                               </form>
                             ) : (
