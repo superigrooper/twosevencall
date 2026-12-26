@@ -189,6 +189,70 @@ describe("migrateTournamentStore", () => {
     });
   });
 
+  it("preserves operator and device attribution when restoring event history", () => {
+    const session = createSession();
+    const appActor = {
+      source: "app" as const,
+      actorName: "Организатор",
+      deviceId: "desktop-device-001",
+      deviceLabel: "Mac · Chrome",
+    };
+    const remoteActor = {
+      source: "remote" as const,
+      actorName: "Оператор пульта",
+      deviceId: "phone-device-001",
+      deviceLabel: "iPhone · Safari",
+    };
+    const sessionWithAttribution = {
+      ...session,
+      events: [
+        { ...session.events[0], actor: appActor },
+        { ...session.events[1], actor: remoteActor },
+        {
+          id: "event-3",
+          type: "timer-paused" as const,
+          occurredAt: 300,
+          rowIndex: 1,
+          secondsRemaining: 120,
+          source: "remote" as const,
+          actor: remoteActor,
+        },
+        {
+          id: "event-4",
+          type: "timer-resumed" as const,
+          occurredAt: 310,
+          rowIndex: 1,
+          secondsRemaining: 120,
+          source: "remote" as const,
+          actor: {
+            source: "invalid",
+            actorName: "Повреждённая запись",
+          },
+        },
+      ],
+    };
+
+    const migrated = migrateTournamentStore(
+      {
+        templates: [],
+        sessions: [sessionWithAttribution],
+        activeSessionId: session.id,
+      },
+      4,
+    );
+
+    const events = migrated.sessions[0].events;
+    expect(events[0].actor).toEqual(appActor);
+    expect(events[1].actor).toEqual(remoteActor);
+    expect(events[2].actor).toEqual(remoteActor);
+    expect(events[3]).not.toHaveProperty("actor");
+    expect(events[3]).toMatchObject({
+      type: "timer-resumed",
+      source: "remote",
+      occurredAt: 310,
+    });
+  });
+
   it("preserves validated tournament completion snapshots when restoring event history", () => {
     const session = createSession();
     const [anna] = session.participants;
