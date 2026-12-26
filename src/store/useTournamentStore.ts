@@ -23,6 +23,7 @@ import type {
   TournamentEvent,
   TournamentParticipant,
   TournamentParticipantStackSnapshot,
+  TournamentIcmStackOverride,
   TournamentRemoteCommandApplicationResult,
   TournamentSession,
   TournamentSettings,
@@ -2403,19 +2404,50 @@ export const useTournamentStore = create<TournamentStore>()(
         return true;
       },
 
-      settleTournamentByIcm: (sessionId, now = Date.now()) => {
+      settleTournamentByIcm: (
+        sessionId,
+        now = Date.now(),
+        stackOverrides?: TournamentIcmStackOverride[],
+      ) => {
         const session = getSession(get().sessions, sessionId);
         if (!session || session.status !== "running") return false;
 
-        const preview = getTournamentIcmSettlementPreview(session);
+        const preview = getTournamentIcmSettlementPreview(
+          session,
+          stackOverrides,
+        );
         if (preview.error || preview.rows.length < 2) return false;
 
         const recovered = recoverSessionTimer(session, now);
-        const settledParticipantIds = new Set(
-          preview.rows.map((row) => row.participantId),
+        const stackChanges = preview.rows.flatMap((row) => {
+          const participant = session.participants.find(
+            (item) => item.id === row.participantId,
+          );
+          if (
+            !participant ||
+            typeof participant.currentStack !== "number" ||
+            participant.currentStack === row.stack
+          ) {
+            return [];
+          }
+          return [
+            {
+              participantId: participant.id,
+              participantName: participant.name,
+              previousStack: participant.currentStack,
+              stack: row.stack,
+            },
+          ];
+        });
+        const stackByParticipant = new Map(
+          preview.rows.map((row) => [row.participantId, row.stack]),
         );
         const event = createEvent(
-          { type: "tournament-completed", method: "icm" },
+          {
+            type: "tournament-completed",
+            method: "icm",
+            ...(stackChanges.length > 0 ? { stackChanges } : {}),
+          },
           now,
         );
 
@@ -2423,19 +2455,20 @@ export const useTournamentStore = create<TournamentStore>()(
           sessions: updateSession(state.sessions, sessionId, (current) => ({
             ...current,
             status: "completed",
-            participants: current.participants.map((participant) =>
-              settledParticipantIds.has(participant.id)
-                ? {
-                    ...participant,
-                    status: "eliminated",
-                    eliminatedAtLevel: getLevelNumberAtRow(
-                      current.settings,
-                      recovered.timer.currentRowIndex,
-                    ),
-                    finishPlace: null,
-                  }
-                : participant,
-            ),
+            participants: current.participants.map((participant) => {
+              const stack = stackByParticipant.get(participant.id);
+              if (stack === undefined) return participant;
+              return {
+                ...participant,
+                currentStack: stack,
+                status: "eliminated",
+                eliminatedAtLevel: getLevelNumberAtRow(
+                  current.settings,
+                  recovered.timer.currentRowIndex,
+                ),
+                finishPlace: null,
+              };
+            }),
             timer: { ...recovered.timer, isPaused: true, updatedAt: now },
             events: [...recovered.events, event],
             completedAt: now,
@@ -2447,6 +2480,10 @@ export const useTournamentStore = create<TournamentStore>()(
               payouts: preview.rows.map((row) => ({
                 participantId: row.participantId,
                 amount: row.payout,
+              })),
+              stacks: preview.rows.map((row) => ({
+                participantId: row.participantId,
+                stack: row.stack,
               })),
             },
           })),
