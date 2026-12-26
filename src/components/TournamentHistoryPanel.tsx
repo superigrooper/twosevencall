@@ -17,6 +17,8 @@ function getUndoAriaLabel(event: TournamentEvent): string {
       return `Отменить покупку аддона ${event.participantName ?? "игрока"}`;
     case "tournament-started":
       return "Отменить запуск турнира";
+    case "tournament-completed":
+      return "Отменить завершение турнира";
     case "tournament-renamed":
       return `Отменить переименование турнира ${event.name}`;
     case "participant-renamed":
@@ -50,6 +52,8 @@ function getUndoButtonLabel(event: TournamentEvent): string {
       return "Отменить аддон";
     case "tournament-started":
       return "Вернуть в черновик";
+    case "tournament-completed":
+      return "Отменить завершение";
     case "tournament-renamed":
     case "participant-renamed":
       return "Отменить переименование";
@@ -190,6 +194,7 @@ export default function TournamentHistoryPanel({
                       event.type === "rebuy-purchased" ||
                       event.type === "addon-purchased" ||
                       event.type === "tournament-started" ||
+                      event.type === "tournament-completed" ||
                       event.type === "tournament-renamed" ||
                       event.type === "participant-renamed" ||
                       event.type === "participant-stack-updated" ||
