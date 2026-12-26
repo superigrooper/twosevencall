@@ -2208,6 +2208,89 @@ describe("useTournamentStore — running tournament", () => {
     ).toBe(false);
   });
 
+  it("settles ICM using balanced manual stack corrections and records their snapshots", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const sessionBefore = useTournamentStore.getState().sessions[0];
+    const [anna, boris] = sessionBefore.participants;
+    if (
+      !anna ||
+      !boris ||
+      typeof anna.currentStack !== "number" ||
+      typeof boris.currentStack !== "number"
+    ) {
+      throw new Error("Исходные стеки участников не найдены.");
+    }
+
+    const stackOverrides = [
+      { participantId: anna.id, stack: anna.currentStack + 500 },
+      { participantId: boris.id, stack: boris.currentStack - 500 },
+    ];
+    expect(
+      stackOverrides.reduce((total, item) => total + item.stack, 0),
+    ).toBe(anna.currentStack + boris.currentStack);
+
+    expect(
+      useTournamentStore
+        .getState()
+        .settleTournamentByIcm(sessionId, NOW + 5_000, stackOverrides),
+    ).toBe(true);
+
+    const session = useTournamentStore.getState().sessions[0];
+    expect(session.status).toBe("completed");
+    expect(
+      session.participants.map((participant) => participant.currentStack),
+    ).toEqual([anna.currentStack + 500, boris.currentStack - 500]);
+    expect(session.icmSettlement?.stacks).toEqual(stackOverrides);
+    const completionEvent = session.events.at(-1);
+    expect(completionEvent).toMatchObject({
+      type: "tournament-completed",
+      method: "icm",
+      stackChanges: [
+        {
+          participantId: anna.id,
+          previousStack: anna.currentStack,
+          stack: anna.currentStack + 500,
+        },
+        {
+          participantId: boris.id,
+          previousStack: boris.currentStack,
+          stack: boris.currentStack - 500,
+        },
+      ],
+    });
+  });
+
+  it("rejects ICM settlement when manual stack overrides do not conserve chips", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const session = useTournamentStore.getState().sessions[0];
+    const [anna, boris] = session.participants;
+    if (
+      !anna ||
+      !boris ||
+      typeof anna.currentStack !== "number" ||
+      typeof boris.currentStack !== "number"
+    ) {
+      throw new Error("Исходные стеки участников не найдены.");
+    }
+
+    expect(
+      useTournamentStore.getState().settleTournamentByIcm(
+        sessionId,
+        NOW + 5_000,
+        [
+          { participantId: anna.id, stack: anna.currentStack + 500 },
+          { participantId: boris.id, stack: boris.currentStack },
+        ],
+      ),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].status).toBe("running");
+    expect(
+      useTournamentStore.getState().sessions[0].icmSettlement,
+    ).toBeUndefined();
+  });
+
   it("does not settle an ICM deal while a remaining player has no current stack", () => {
     const sessionId = createValidDraft();
     useTournamentStore.getState().startTournament(sessionId, NOW);
