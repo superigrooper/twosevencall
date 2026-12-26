@@ -515,19 +515,19 @@ test.describe("История операций", () => {
     await expect(rebuyEvent).toHaveCount(1);
     await expect(registrationEvent).toHaveCount(1);
     await expect(
-      rebuyEvent.getByRole("button", { name: "Отменить ребай" }),
+      rebuyEvent.getByRole("button", { name: /Отменить покупку ребая/ }),
     ).toBeVisible();
     await expect(
-      registrationEvent.getByRole("button", { name: "Отменить регистрацию" }),
+      registrationEvent.getByRole("button", { name: /Отменить позднюю регистрацию/ }),
     ).toBeVisible();
 
     await registrationEvent
-      .getByRole("button", { name: "Отменить регистрацию" })
+      .getByRole("button", { name: /Отменить позднюю регистрацию/ })
       .click();
     await expect(registrationEvent).toHaveAttribute("data-undone", "true");
     await expect(participantRows.filter({ hasText: "Вера" })).toHaveCount(0);
 
-    await rebuyEvent.getByRole("button", { name: "Отменить ребай" }).click();
+    await rebuyEvent.getByRole("button", { name: /Отменить покупку ребая/ }).click();
     await expect(rebuyEvent).toHaveAttribute("data-undone", "true");
     await expect(annaRow).toContainText("Стек: 10 000");
     await expectNoHorizontalOverflow(
@@ -1712,13 +1712,13 @@ test("предлагает отмену только для последней �
 
   await expect(registrationEvent).toBeVisible();
   await expect(
-    registrationEvent.getByRole("button", { name: "Отменить регистрацию" }),
+    registrationEvent.getByRole("button", { name: /Отменить позднюю регистрацию/ }),
   ).toBeVisible();
   await expect(rebuyEvent).toBeVisible();
   await expect(rebuyEvent.getByRole("button")).toHaveCount(0);
   await expect(addonEvent).toBeVisible();
   await expect(
-    addonEvent.getByRole("button", { name: "Отменить аддон" }),
+    addonEvent.getByRole("button", { name: /Отменить покупку аддона/ }),
   ).toBeVisible();
 
   await annaRow.getByRole("button", { name: "Выбыл", exact: true }).click();
