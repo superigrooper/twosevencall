@@ -1716,7 +1716,9 @@ test("предлагает отмену только для последней �
 
   await expect(registrationEvent).toBeVisible();
   await expect(
-    registrationEvent.getByRole("button", { name: /Отменить позднюю регистрацию/ }),
+    registrationEvent.getByRole("button", {
+      name: /Отменить позднюю регистрацию/,
+    }),
   ).toBeVisible();
   await expect(rebuyEvent).toBeVisible();
   await expect(rebuyEvent.getByRole("button")).toHaveCount(0);
