@@ -1610,6 +1610,53 @@ test("отменяет ручной возврат на предыдущий у�
   );
 });
 
+test("отменяет ручной переход на перерыв, сохраняя таймер на паузе", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await createTournament(page, 1, 1, 1);
+
+  const timerControls = page.getByTestId("timer-control-buttons");
+  await timerControls.getByRole("button", { name: "Пауза" }).click();
+  await timerControls
+    .getByRole("button", { name: "Следующий уровень" })
+    .click();
+  await expect(page.getByTestId("timer-level")).toContainText(
+    "СЕЙЧАС ПЕРЕРЫВ",
+  );
+
+  await page.getByTestId("tournament-history-toggle").click();
+  const history = page.getByTestId("tournament-event-history");
+  const breakEvent = history
+    .locator('[data-event-type="timer-level-changed"]')
+    .filter({ hasText: "Уровень 1 → перерыв" });
+
+  await expect(breakEvent).toHaveCount(1);
+  await expect(
+    breakEvent.getByRole("button", {
+      name: "Отменить переход уровня таймера",
+    }),
+  ).toBeVisible();
+
+  await breakEvent
+    .getByRole("button", { name: "Отменить переход уровня таймера" })
+    .click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("таймер на паузе");
+  await dialog.getByRole("button", { name: "Отменить переход" }).click();
+
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 1");
+  await expect(page.getByTestId("tournament-session-status")).toContainText(
+    "На паузе",
+  );
+  await expect(breakEvent).toHaveAttribute("data-undone", "true");
+  await expect(history).toContainText("Отмена перехода уровня таймера");
+  await expectNoHorizontalOverflow(
+    page,
+    "отмена перехода на перерыв / 320px",
+  );
+});
+
 test("не предлагает отмену финансовых операций и завершения турнира", async ({
   page,
 }) => {
