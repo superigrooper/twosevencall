@@ -425,6 +425,20 @@ describe("migrateTournamentStore", () => {
         type: "tournament-completed",
         occurredAt: 390,
         method: "icm",
+        stackChanges: [
+          {
+            participantId: "player-1",
+            participantName: "Анна",
+            previousStack: 12_000,
+            stack: 11_000,
+          },
+          {
+            participantId: "player-2",
+            participantName: "Борис",
+            previousStack: 8_000,
+            stack: 9_000,
+          },
+        ],
       },
       {
         id: "event-13",
@@ -465,6 +479,20 @@ describe("migrateTournamentStore", () => {
         participantName: "Борис",
         levelNumber: 3,
         finishPlace: 4,
+        stackChanges: [
+          {
+            participantId: "player-2",
+            participantName: "Борис",
+            previousStack: 8_000,
+            stack: 0,
+          },
+          {
+            participantId: "player-1",
+            participantName: "Анна Иванова",
+            previousStack: 12_000,
+            stack: 20_000,
+          },
+        ],
       },
       {
         id: "event-17",
@@ -474,6 +502,20 @@ describe("migrateTournamentStore", () => {
         participantName: "Борис",
         levelNumber: 3,
         finishPlace: 4,
+        stackChanges: [
+          {
+            participantId: "player-2",
+            participantName: "Борис",
+            previousStack: 0,
+            stack: 8_000,
+          },
+          {
+            participantId: "player-1",
+            participantName: "Анна Иванова",
+            previousStack: 20_000,
+            stack: 12_000,
+          },
+        ],
         undoesEventId: "event-16",
       },
       {
@@ -575,6 +617,13 @@ describe("migrateTournamentStore", () => {
         type: "tournament-start-undone",
         occurredAt: 530,
         undoesEventId: "event-26",
+      },
+      {
+        id: "event-28",
+        type: "tournament-completion-undone",
+        occurredAt: 540,
+        method: "last-player",
+        undoesEventId: "event-12",
       },
     ];
     const migrated = migrateTournamentStore(

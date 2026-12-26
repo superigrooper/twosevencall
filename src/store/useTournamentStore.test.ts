@@ -2640,7 +2640,160 @@ describe("useTournamentStore — running tournament", () => {
     expect(useTournamentStore.getState().activeSessionId).toBeNull();
   });
 
-  it("undoes manual and ICM completion from snapshots but not automatic or legacy completion", () => {
+  it("undoes automatic last-player completion and restores the final elimination", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+
+    const beforeElimination = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === sessionId);
+    if (!beforeElimination) {
+      throw new Error("Исходная сессия автоматического завершения не найдена.");
+    }
+    const eliminatedParticipant = beforeElimination.participants[0];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .eliminateParticipant(sessionId, eliminatedParticipant.id, NOW + 1),
+    ).toBe(true);
+
+    const completed = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === sessionId);
+    if (!completed) {
+      throw new Error("Автоматически завершённая сессия не найдена.");
+    }
+
+    const eliminationEvent = completed.events.at(-2);
+    const completionEvent = completed.events.at(-1);
+    if (
+      eliminationEvent?.type !== "participant-eliminated" ||
+      completionEvent?.type !== "tournament-completed" ||
+      completionEvent.method !== "last-player"
+    ) {
+      throw new Error("События последнего выбытия не найдены.");
+    }
+
+    expect(completionEvent.completionSnapshot?.participants).toEqual(
+      beforeElimination.participants,
+    );
+    expect(completionEvent.completionSnapshot?.timer).toMatchObject({
+      currentRowIndex: beforeElimination.timer.currentRowIndex,
+      secondsRemaining: beforeElimination.timer.secondsRemaining,
+      isPaused: false,
+      updatedAt: NOW,
+    });
+
+    const originalEvents = [...completed.events];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, completionEvent.id, NOW + 2),
+    ).toBe(true);
+
+    const restored = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === sessionId);
+    expect(restored).toMatchObject({
+      status: "running",
+      completedAt: null,
+      timer: {
+        currentRowIndex: beforeElimination.timer.currentRowIndex,
+        secondsRemaining: beforeElimination.timer.secondsRemaining,
+        isPaused: false,
+        updatedAt: NOW + 2,
+      },
+      participants: beforeElimination.participants,
+    });
+    expect(restored?.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+    expect(restored?.events.at(-2)).toMatchObject({
+      type: "tournament-completion-undone",
+      method: "last-player",
+      undoesEventId: completionEvent.id,
+    });
+    expect(restored?.events.at(-1)).toMatchObject({
+      type: "participant-elimination-undone",
+      participantId: eliminatedParticipant.id,
+      undoesEventId: eliminationEvent.id,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, completionEvent.id, NOW + 3),
+    ).toBe(false);
+  });
+
+  it("captures mobile-pult attribution and snapshots for automatic final elimination", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+
+    const beforeElimination = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === sessionId);
+    if (!beforeElimination) {
+      throw new Error("Сессия мобильного выбытия не найдена.");
+    }
+    const eliminatedParticipant = beforeElimination.participants[0];
+    const actor = {
+      actorName: "Оператор мобильного пульта",
+      deviceId: "phone-device-final-001",
+      deviceLabel: "iPhone · Safari",
+    };
+
+    const result = useTournamentStore.getState().applyRemoteCommand(
+      sessionId,
+      "remote-command-final-elimination-001",
+      {
+        type: "participant.eliminate",
+        participantId: eliminatedParticipant.id,
+      },
+      NOW + 1,
+      actor,
+    );
+    expect(result.status).toBe("applied");
+
+    const completed = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === sessionId);
+    if (!completed) {
+      throw new Error("Автоматически завершённая удалённо сессия не найдена.");
+    }
+    const completionEvent = completed.events.at(-1);
+    if (
+      completionEvent?.type !== "tournament-completed" ||
+      completionEvent.method !== "last-player"
+    ) {
+      throw new Error("Удалённое автоматическое завершение не записано.");
+    }
+
+    expect(completionEvent.actor).toMatchObject({
+      source: "remote",
+      actorName: actor.actorName,
+      deviceId: actor.deviceId,
+      deviceLabel: actor.deviceLabel,
+    });
+    expect(completionEvent.completionSnapshot?.participants).toEqual(
+      beforeElimination.participants,
+    );
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, completionEvent.id, NOW + 2),
+    ).toBe(true);
+    expect(
+      useTournamentStore
+        .getState()
+        .sessions.find((item) => item.id === sessionId),
+    ).toMatchObject({
+      status: "running",
+      participants: beforeElimination.participants,
+    });
+  });
+
+  it("undoes manual and ICM completion from snapshots but not legacy completion events", () => {
     const manualSessionId = createValidDraft(NOW, ["Анна", "Борис"]);
     useTournamentStore.getState().startTournament(manualSessionId, NOW);
     useTournamentStore.setState((state) => ({
@@ -2926,7 +3079,28 @@ describe("useTournamentStore — running tournament", () => {
     ) {
       throw new Error("Событие автоматического завершения не найдено.");
     }
-    const automaticEventsBeforeAttempt = [...automaticCompleted.events];
+    useTournamentStore.setState((state) => ({
+      sessions: state.sessions.map((session) =>
+        session.id === automaticSessionId
+          ? {
+              ...session,
+              events: session.events.map((event) =>
+                event.id === automaticCompletionEvent.id &&
+                event.type === "tournament-completed"
+                  ? { ...event, completionSnapshot: undefined }
+                  : event,
+              ),
+            }
+          : session,
+      ),
+    }));
+    const legacyAutomaticSession = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === automaticSessionId);
+    if (!legacyAutomaticSession) {
+      throw new Error("Старая автоматическая сессия не найдена.");
+    }
+    const automaticEventsBeforeAttempt = [...legacyAutomaticSession.events];
     expect(
       useTournamentStore
         .getState()

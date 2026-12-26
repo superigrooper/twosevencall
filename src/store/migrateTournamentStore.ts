@@ -12,6 +12,7 @@ import type {
   TournamentEvent,
   TournamentParticipant,
   TournamentParticipantPlacementSnapshot,
+  TournamentParticipantStackSnapshot,
   TournamentSession,
   TournamentSettings,
   TournamentStore,
@@ -124,6 +125,46 @@ function normalizePlacementSnapshots(
     snapshots.push({
       participantId: item.participantId,
       finishPlace: item.finishPlace,
+    });
+  }
+
+  return snapshots;
+}
+
+function normalizeStackSnapshots(
+  value: unknown,
+): TournamentParticipantStackSnapshot[] | null {
+  if (
+    !Array.isArray(value) ||
+    value.length === 0 ||
+    value.length > MAX_PARTICIPANTS
+  ) {
+    return null;
+  }
+
+  const seenParticipantIds = new Set<string>();
+  const snapshots: TournamentParticipantStackSnapshot[] = [];
+
+  for (const item of value) {
+    if (
+      !isRecord(item) ||
+      typeof item.participantId !== "string" ||
+      item.participantId.trim().length === 0 ||
+      typeof item.participantName !== "string" ||
+      item.participantName.trim().length === 0 ||
+      !isIntegerInRange(item.previousStack, 0) ||
+      !isIntegerInRange(item.stack, 0) ||
+      seenParticipantIds.has(item.participantId)
+    ) {
+      return null;
+    }
+
+    seenParticipantIds.add(item.participantId);
+    snapshots.push({
+      participantId: item.participantId,
+      participantName: item.participantName.trim().slice(0, 80),
+      previousStack: item.previousStack,
+      stack: item.stack,
     });
   }
 
@@ -463,6 +504,23 @@ function normalizeEvent(
     };
   }
 
+  if (
+    value.type === "tournament-completion-undone" &&
+    (value.method === "manual" ||
+      value.method === "icm" ||
+      value.method === "last-player") &&
+    typeof value.undoesEventId === "string" &&
+    value.undoesEventId.trim().length > 0
+  ) {
+    return {
+      id: value.id,
+      type: "tournament-completion-undone",
+      occurredAt: value.occurredAt,
+      method: value.method,
+      undoesEventId: value.undoesEventId,
+    };
+  }
+
   if (value.type === "tournament-completed") {
     let method: "manual" | "last-player" | "icm" | undefined;
     if (value.method === "manual") {
@@ -477,12 +535,14 @@ function normalizeEvent(
       value.completionSnapshot,
       settings,
     );
+    const stackChanges = normalizeStackSnapshots(value.stackChanges);
 
     return {
       id: value.id,
       type: value.type,
       occurredAt: value.occurredAt,
       ...(method ? { method } : {}),
+      ...(stackChanges ? { stackChanges } : {}),
       ...(completionSnapshot ? { completionSnapshot } : {}),
     };
   }
@@ -609,6 +669,7 @@ function normalizeEvent(
     isIntegerInRange(value.levelNumber, 1) &&
     isNullablePositiveInteger(value.finishPlace)
   ) {
+    const stackChanges = normalizeStackSnapshots(value.stackChanges);
     return {
       id: value.id,
       type: value.type,
@@ -617,6 +678,7 @@ function normalizeEvent(
       levelNumber: value.levelNumber,
       finishPlace: value.finishPlace,
       ...participantName,
+      ...(stackChanges ? { stackChanges } : {}),
     };
   }
 
@@ -630,6 +692,7 @@ function normalizeEvent(
     typeof value.undoesEventId === "string" &&
     value.undoesEventId.length > 0
   ) {
+    const stackChanges = normalizeStackSnapshots(value.stackChanges);
     return {
       id: value.id,
       type: "participant-elimination-undone",
@@ -638,6 +701,7 @@ function normalizeEvent(
       participantName: value.participantName,
       levelNumber: value.levelNumber,
       finishPlace: value.finishPlace,
+      ...(stackChanges ? { stackChanges } : {}),
       undoesEventId: value.undoesEventId,
     };
   }
@@ -723,6 +787,7 @@ function normalizeEvent(
       isIntegerInRange(value.previousStack, 0)) &&
     isIntegerInRange(value.stack, 0)
   ) {
+    const stackChanges = normalizeStackSnapshots(value.stackChanges);
     return {
       id: value.id,
       type: value.type,
@@ -731,6 +796,7 @@ function normalizeEvent(
       participantName: value.participantName,
       previousStack: value.previousStack,
       stack: value.stack,
+      ...(stackChanges ? { stackChanges } : {}),
       ...(typeof value.undoesEventId === "string" &&
       value.undoesEventId.length > 0
         ? { undoesEventId: value.undoesEventId }
