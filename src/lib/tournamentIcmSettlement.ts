@@ -98,7 +98,9 @@ export function getTournamentIcmSettlementPreview(
     0,
   );
   if (!Number.isSafeInteger(currentStackTotal) || currentStackTotal <= 0) {
-    return errorPreview("Общее количество фишек не помещается в безопасный диапазон чисел.");
+    return errorPreview(
+      "Общее количество фишек не помещается в безопасный диапазон чисел.",
+    );
   }
 
   let stackByParticipant = new Map<string, number>();
@@ -190,7 +192,8 @@ export function getTournamentIcmSettlementPreview(
     id: participant.id,
     name: participant.name,
     stack:
-      stackByParticipant.get(participant.id) ?? (participant.currentStack as number),
+      stackByParticipant.get(participant.id) ??
+      (participant.currentStack as number),
   }));
 
   try {
