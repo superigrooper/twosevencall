@@ -901,7 +901,14 @@ function applyRemoteCommandToSession(
         : undefined;
       const completedEvent = isFinalElimination
         ? createEvent(
-            { type: "tournament-completed", method: "last-player" },
+            {
+              type: "tournament-completed",
+              method: "last-player",
+              completionSnapshot: createTournamentCompletionSnapshot(
+                session,
+                session.timer,
+              ),
+            },
             now,
           )
         : null;
@@ -1711,12 +1718,14 @@ export const useTournamentStore = create<TournamentStore>()(
             const snapshot = targetEvent.completionSnapshot;
             if (
               !snapshot ||
-              (targetEvent.method !== "manual" && targetEvent.method !== "icm")
+              (targetEvent.method !== "manual" &&
+                targetEvent.method !== "icm" &&
+                targetEvent.method !== "last-player")
             ) {
               return state;
             }
 
-            const compensationEvent = createEvent(
+            const completionCompensationEvent = createEvent(
               {
                 type: "tournament-completion-undone",
                 method: targetEvent.method,
@@ -1724,6 +1733,50 @@ export const useTournamentStore = create<TournamentStore>()(
               },
               now,
             );
+            const compensationEvents: TournamentEvent[] = [
+              completionCompensationEvent,
+            ];
+
+            if (targetEvent.method === "last-player") {
+              const eliminationEvent = session.events.at(-2);
+              if (
+                eliminationEvent?.type !== "participant-eliminated" ||
+                eliminationEvent.finishPlace === null
+              ) {
+                return state;
+              }
+
+              const snapshotParticipant = snapshot.participants.find(
+                (participant) => participant.id === eliminationEvent.participantId,
+              );
+              if (!snapshotParticipant) return state;
+
+              const reversedStackChanges = eliminationEvent.stackChanges?.map(
+                (change) => ({
+                  ...change,
+                  previousStack: change.stack,
+                  stack: change.previousStack,
+                }),
+              );
+              compensationEvents.push(
+                createEvent(
+                  {
+                    type: "participant-elimination-undone",
+                    participantId: eliminationEvent.participantId,
+                    participantName:
+                      eliminationEvent.participantName ?? snapshotParticipant.name,
+                    levelNumber: eliminationEvent.levelNumber,
+                    finishPlace: eliminationEvent.finishPlace,
+                    ...(reversedStackChanges
+                      ? { stackChanges: reversedStackChanges }
+                      : {}),
+                    undoesEventId: eliminationEvent.id,
+                  },
+                  now,
+                ),
+              );
+            }
+
             undone = true;
 
             return {
@@ -1736,7 +1789,7 @@ export const useTournamentStore = create<TournamentStore>()(
                     entries: participant.entries.map((entry) => ({ ...entry })),
                   })),
                   timer: { ...snapshot.timer, updatedAt: now },
-                  events: [...current.events, compensationEvent],
+                  events: [...current.events, ...compensationEvents],
                   completedAt: null,
                   updatedAt: now,
                 };
@@ -2282,7 +2335,14 @@ export const useTournamentStore = create<TournamentStore>()(
           : undefined;
         const completedEvent = isFinalElimination
           ? createEvent(
-              { type: "tournament-completed", method: "last-player" },
+              {
+                type: "tournament-completed",
+                method: "last-player",
+                completionSnapshot: createTournamentCompletionSnapshot(
+                  session,
+                  session.timer,
+                ),
+              },
               now,
             )
           : null;
