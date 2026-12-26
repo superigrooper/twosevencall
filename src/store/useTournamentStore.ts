@@ -2,7 +2,6 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { allocateChipsEvenly } from "@/lib/tournamentChipDistribution";
 import { getTournamentEventActor } from "@/lib/tournamentEventActor";
-import type { TournamentEventActor } from "@/types/tournamentEventActor";
 import {
   canRestoreDraftParticipantRemoval,
   canUndoTournamentEvent,
@@ -33,6 +32,7 @@ import type {
   TournamentTemplate,
   UpdateTournamentDraftInput,
 } from "@/types/tournament";
+import type { TournamentEventActor } from "@/types/tournamentEventActor";
 import createSafeJSONStorage from "@/utils/createSafeJSONStorage";
 import { cloneStructureSpec } from "@/utils/structureSpec";
 
