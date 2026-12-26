@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { allocateChipsEvenly } from "@/lib/tournamentChipDistribution";
 import { getTournamentEventActor } from "@/lib/tournamentEventActor";
+import type { TournamentEventActor } from "@/types/tournamentEventActor";
 import {
   canRestoreDraftParticipantRemoval,
   canUndoTournamentEvent,
@@ -22,7 +23,6 @@ import type {
   ProcessedTournamentRemoteCommand,
   TournamentEntry,
   TournamentEvent,
-  TournamentEventActor,
   TournamentIcmStackOverride,
   TournamentParticipant,
   TournamentParticipantStackSnapshot,
