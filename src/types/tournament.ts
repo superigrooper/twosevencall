@@ -5,6 +5,7 @@ import type {
   TournamentConfig,
   TournamentRow,
 } from "@/types/poker";
+import type { TournamentEventActor } from "@/types/tournamentEventActor";
 
 export type PayoutProfileId =
   "home" | "standard" | "flat" | "top-heavy" | "custom";
@@ -40,6 +41,14 @@ export interface TournamentParticipant {
   registeredAt: number;
   eliminatedAtLevel: number | null;
   finishPlace: number | null;
+}
+
+/** Immutable before/after snapshot for one player's part in a chip transfer. */
+export interface TournamentParticipantStackSnapshot {
+  participantId: string;
+  participantName: string;
+  previousStack: number;
+  stack: number;
 }
 
 export interface TournamentBuyInRules {
@@ -110,11 +119,23 @@ export interface TournamentIcmPayout {
   amount: number;
 }
 
+export interface TournamentIcmStackOverride {
+  participantId: string;
+  stack: number;
+}
+
 export interface TournamentIcmSettlement {
   type: "icm";
   settledAt: number;
   totalPayout: number;
   payouts: TournamentIcmPayout[];
+  /** Exact stacks used for the deal; absent on legacy settlements. */
+  stacks?: TournamentIcmStackOverride[];
+}
+
+export interface TournamentParticipantPlacementSnapshot {
+  participantId: string;
+  finishPlace: number;
 }
 
 export type TournamentEvent =
@@ -122,34 +143,206 @@ export type TournamentEvent =
       id: string;
       type: "participant-registered";
       occurredAt: number;
+      actor?: TournamentEventActor;
       participantId: string;
+      /** Name snapshot keeps the event readable if the participant is later removed. */
+      participantName?: string;
+    }
+  | {
+      id: string;
+      type: "participant-removed";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      participantId: string;
+      participantName: string;
+      /** Full draft-only snapshot; absent on legacy removal events. */
+      participantSnapshot?: TournamentParticipant;
+      /** Position in the draft roster before the removal. */
+      participantIndex?: number;
+    }
+  | {
+      id: string;
+      type: "participant-removal-undone";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      participantId: string;
+      participantName: string;
+      undoesEventId: string;
+    }
+  | {
+      id: string;
+      type: "participant-renamed";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      participantId: string;
+      previousName: string;
+      name: string;
+    }
+  | {
+      id: string;
+      type: "participant-rename-undone";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      participantId: string;
+      previousName: string;
+      name: string;
+      undoesEventId: string;
     }
   | {
       id: string;
       type: "rebuy-purchased" | "addon-purchased";
       occurredAt: number;
+      actor?: TournamentEventActor;
       participantId: string;
       entryId: string;
       levelNumber: number | null;
+      /** Immutable financial snapshot; optional on legacy records. */
+      amount?: number;
+      chips?: number;
+      participantName?: string;
     }
   | {
       id: string;
       type: "participant-eliminated";
       occurredAt: number;
+      actor?: TournamentEventActor;
       participantId: string;
       levelNumber: number;
       finishPlace: number | null;
+      participantName?: string;
+      /** Full chip-balance snapshot for the elimination and its redistribution. */
+      stackChanges?: TournamentParticipantStackSnapshot[];
+    }
+  | {
+      id: string;
+      type: "participant-elimination-undone";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      participantId: string;
+      participantName: string;
+      levelNumber: number;
+      finishPlace: number;
+      undoesEventId: string;
+      /** Reverses the stack redistribution recorded by the elimination. */
+      stackChanges?: TournamentParticipantStackSnapshot[];
     }
   | {
       id: string;
       type: "participant-reinstated";
       occurredAt: number;
+      actor?: TournamentEventActor;
       participantId: string;
+      participantName?: string;
+      previousEliminatedAtLevel?: number | null;
+      previousFinishPlace?: number | null;
+      shiftedPlacements?: TournamentParticipantPlacementSnapshot[];
     }
   | {
       id: string;
-      type: "tournament-started" | "tournament-completed";
+      type: "participant-reinstatement-undone";
       occurredAt: number;
+      actor?: TournamentEventActor;
+      participantId: string;
+      participantName: string;
+      previousEliminatedAtLevel: number | null;
+      previousFinishPlace: number | null;
+      shiftedPlacements: TournamentParticipantPlacementSnapshot[];
+      undoesEventId: string;
+    }
+  | {
+      id: string;
+      type: "participant-stack-updated";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      participantId: string;
+      previousStack: number | null;
+      stack: number;
+      participantName: string;
+      /** Full before/after snapshots for every player affected by redistribution. */
+      stackChanges?: TournamentParticipantStackSnapshot[];
+      /** Links a compensating stack correction to the original immutable event. */
+      undoesEventId?: string;
+    }
+  | {
+      id: string;
+      type: "timer-paused" | "timer-resumed";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      rowIndex: number;
+      secondsRemaining: number;
+      /** Legacy entries omit source and are intentionally not undoable. */
+      source?: "manual" | "remote";
+      undoesEventId?: string;
+    }
+  | {
+      id: string;
+      type: "timer-level-changed";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      previousRowIndex: number;
+      rowIndex: number;
+      previousSecondsRemaining: number;
+      secondsRemaining: number;
+      source: "automatic" | "manual" | "next" | "previous" | "remote";
+      /** Links a manual timer rollback to the original immutable event. */
+      undoesEventId?: string;
+    }
+  | {
+      id: string;
+      type: "timer-adjusted";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      rowIndex: number;
+      previousSecondsRemaining: number;
+      secondsRemaining: number;
+      /** Links a manual timer rollback to the original immutable event. */
+      undoesEventId?: string;
+    }
+  | {
+      id: string;
+      type: "timer-finished";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      rowIndex: number;
+    }
+  | {
+      id: string;
+      type: "tournament-renamed";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      previousName: string;
+      name: string;
+    }
+  | {
+      id: string;
+      type: "tournament-rename-undone";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      previousName: string;
+      name: string;
+      undoesEventId: string;
+    }
+  | {
+      id: string;
+      type: "tournament-started";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+    }
+  | {
+      id: string;
+      type: "tournament-start-undone";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      undoesEventId: string;
+    }
+  | {
+      id: string;
+      type: "tournament-completed";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      method?: "manual" | "last-player" | "icm";
+      /** Before/after stack snapshots when values were corrected for an ICM deal. */
+      stackChanges?: TournamentParticipantStackSnapshot[];
     };
 
 /** Reusable setup. It deliberately contains no live player or timer state. */
@@ -248,6 +441,11 @@ export interface TournamentStore {
     name: string,
   ) => void;
   removeDraftParticipant: (sessionId: string, participantId: string) => void;
+  restoreDraftParticipantRemoval: (
+    sessionId: string,
+    eventId: string,
+    now?: number,
+  ) => boolean;
   saveTemplate: (
     sessionId: string,
     name?: string,
@@ -264,6 +462,7 @@ export interface TournamentStore {
     commandId: string,
     command: TournamentTvRemoteCommand,
     now?: number,
+    actor?: import("@/types/tournamentEventActor").TournamentEventActorIdentity,
   ) => TournamentRemoteCommandApplicationResult;
   registerLateParticipant: (
     sessionId: string,
@@ -286,11 +485,16 @@ export interface TournamentStore {
     stack: number,
     now?: number,
   ) => boolean;
+  undoTournamentEvent: (
+    sessionId: string,
+    eventId: string,
+    now?: number,
+  ) => boolean;
   eliminateParticipant: (
     sessionId: string,
     participantId: string,
     now?: number,
-  ) => void;
+  ) => boolean;
   reinstateParticipant: (
     sessionId: string,
     participantId: string,
@@ -308,7 +512,11 @@ export interface TournamentStore {
   advanceTournamentRow: (sessionId: string, now?: number) => void;
   previousTournamentRow: (sessionId: string, now?: number) => void;
   completeTournament: (sessionId: string, now?: number) => boolean;
-  settleTournamentByIcm: (sessionId: string, now?: number) => boolean;
+  settleTournamentByIcm: (
+    sessionId: string,
+    now?: number,
+    stackOverrides?: TournamentIcmStackOverride[],
+  ) => boolean;
 
   restoreRunningSessions: (now?: number) => void;
   setHasHydrated: (hydrated: boolean) => void;

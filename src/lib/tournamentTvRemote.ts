@@ -6,6 +6,14 @@ export const TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS = 30_000;
 export const tournamentTvRemoteCommandIdSchema = z
   .string()
   .regex(/^[A-Za-z0-9_-]{16,64}$/);
+
+export const tournamentTvRemoteActorIdentitySchema = z
+  .object({
+    actorName: z.string().trim().min(1).max(80),
+    deviceId: z.string().trim().min(1).max(128).optional(),
+    deviceLabel: z.string().trim().min(1).max(100).optional(),
+  })
+  .strict();
 const participantIdSchema = z.string().trim().min(1).max(128);
 
 export const tournamentTvRemoteCommandSchema = z.discriminatedUnion("type", [
@@ -61,6 +69,7 @@ export const tournamentTvRemoteCommandEnvelopeSchema = z
     commandId: tournamentTvRemoteCommandIdSchema,
     createdAt: z.number().int().positive(),
     command: tournamentTvRemoteCommandSchema,
+    actor: tournamentTvRemoteActorIdentitySchema.optional(),
   })
   .strict();
 
@@ -69,6 +78,7 @@ export const tournamentTvRemoteCommandSubmissionSchema = z
     commandId: tournamentTvRemoteCommandIdSchema,
     command: tournamentTvRemoteCommandSchema,
     createdAt: z.number().int().positive(),
+    actor: tournamentTvRemoteActorIdentitySchema.optional(),
   })
   .strict();
 
@@ -89,6 +99,9 @@ export const tournamentTvRemoteCommandStatusSchema = z
   })
   .strict();
 
+export type TournamentTvRemoteActorIdentity = z.infer<
+  typeof tournamentTvRemoteActorIdentitySchema
+>;
 export type TournamentTvRemoteCommand = z.infer<
   typeof tournamentTvRemoteCommandSchema
 >;

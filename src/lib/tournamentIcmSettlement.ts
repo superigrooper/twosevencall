@@ -5,7 +5,10 @@ import {
 } from "@/lib/icmCalculator";
 import { calculateTournamentPrizePool } from "@/lib/tournamentModel";
 import { calculatePayoutAmounts } from "@/lib/tournamentPayouts";
-import type { TournamentSession } from "@/types/tournament";
+import type {
+  TournamentIcmStackOverride,
+  TournamentSession,
+} from "@/types/tournament";
 
 export interface TournamentIcmSettlementRow {
   participantId: string;
@@ -60,6 +63,7 @@ function errorPreview(error: string): TournamentIcmSettlementPreview {
  */
 export function getTournamentIcmSettlementPreview(
   session: TournamentSession,
+  stackOverrides?: TournamentIcmStackOverride[],
 ): TournamentIcmSettlementPreview {
   const activeParticipants = session.participants.filter(
     (participant) => participant.status === "active",
@@ -87,6 +91,58 @@ export function getTournamentIcmSettlementPreview(
     return errorPreview(
       `Не указан положительный стек игрока «${missingStack.name}». Укажите его в списке игроков и повторите расчёт.`,
     );
+  }
+
+  const currentStackTotal = activeParticipants.reduce(
+    (total, participant) => total + (participant.currentStack ?? 0),
+    0,
+  );
+  if (!Number.isSafeInteger(currentStackTotal) || currentStackTotal <= 0) {
+    return errorPreview(
+      "Общее количество фишек не помещается в безопасный диапазон чисел.",
+    );
+  }
+
+  let stackByParticipant = new Map<string, number>();
+  if (stackOverrides) {
+    if (
+      stackOverrides.length !== activeParticipants.length ||
+      new Set(stackOverrides.map((item) => item.participantId)).size !==
+        stackOverrides.length
+    ) {
+      return errorPreview(
+        "Для ICM нужно указать скорректированный стек каждого активного игрока.",
+      );
+    }
+
+    const activeParticipantIds = new Set(
+      activeParticipants.map((participant) => participant.id),
+    );
+    for (const override of stackOverrides) {
+      if (
+        !activeParticipantIds.has(override.participantId) ||
+        !Number.isSafeInteger(override.stack) ||
+        override.stack <= 0
+      ) {
+        return errorPreview(
+          "Скорректированный стек каждого игрока должен быть положительным целым числом.",
+        );
+      }
+      stackByParticipant.set(override.participantId, override.stack);
+    }
+
+    const adjustedStackTotal = stackOverrides.reduce(
+      (total, item) => total + item.stack,
+      0,
+    );
+    if (
+      !Number.isSafeInteger(adjustedStackTotal) ||
+      adjustedStackTotal !== currentStackTotal
+    ) {
+      return errorPreview(
+        `Сумма скорректированных стеков должна оставаться равной ${currentStackTotal} фишкам.`,
+      );
+    }
   }
 
   const prizePool = calculateTournamentPrizePool(session.participants);
@@ -135,7 +191,9 @@ export function getTournamentIcmSettlementPreview(
   const players: IcmPlayer[] = activeParticipants.map((participant) => ({
     id: participant.id,
     name: participant.name,
-    stack: participant.currentStack as number,
+    stack:
+      stackByParticipant.get(participant.id) ??
+      (participant.currentStack as number),
   }));
 
   try {

@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import AppDialog from "@/components/AppDialog";
 import BackToListLink from "@/components/BackToListLink";
 import Footer from "@/components/Footer";
 import NumberStepper from "@/components/NumberStepper";
+import TournamentHistoryPanel from "@/components/TournamentHistoryPanel";
+import TournamentOperatorIdentityField from "@/components/TournamentOperatorIdentityField";
 import TournamentTvPublisher from "@/components/TournamentTvPublisher";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import type { TournamentMZone } from "@/lib/tournamentModel";
@@ -103,6 +106,9 @@ export default function TournamentSessionPage({
   const setParticipantStack = useTournamentStore(
     (state) => state.setParticipantStack,
   );
+  const undoTournamentEvent = useTournamentStore(
+    (state) => state.undoTournamentEvent,
+  );
   const eliminateParticipant = useTournamentStore(
     (state) => state.eliminateParticipant,
   );
@@ -119,6 +125,9 @@ export default function TournamentSessionPage({
   const [finishDialog, setFinishDialog] = useState(false);
   const [participantActionConfirmation, setParticipantActionConfirmation] =
     useState<ParticipantActionConfirmation | null>(null);
+  const [undoEventConfirmation, setUndoEventConfirmation] = useState<
+    string | null
+  >(null);
   const [isTvMode, setIsTvMode] = useState(false);
   const timerPageRef = useRef<HTMLDivElement>(null);
 
@@ -355,6 +364,9 @@ export default function TournamentSessionPage({
   const hasUnassignedResults =
     !session.icmSettlement &&
     resultParticipants.some((participant) => participant.finishPlace === null);
+  const pendingUndoEvent = undoEventConfirmation
+    ? session.events.find((event) => event.id === undoEventConfirmation)
+    : undefined;
   const availability =
     session.status === "running"
       ? getTournamentActionAvailability(
@@ -472,8 +484,15 @@ export default function TournamentSessionPage({
           setMessage("Игрок уже не находится в игре.");
           break;
         }
-        eliminateParticipant(session.id, participant.id);
-        setMessage(`Выбытие: ${participant.name}.`);
+        if (eliminateParticipant(session.id, participant.id)) {
+          setMessage(
+            `Выбытие: ${participant.name}. Остаток стека распределён между активными игроками.`,
+          );
+        } else {
+          setMessage(
+            "Выбытие не выполнено. Укажите текущие стеки всех активных игроков, чтобы можно было распределить фишки.",
+          );
+        }
         break;
       case "reinstate":
         if (participant.status !== "eliminated") {
@@ -582,9 +601,22 @@ export default function TournamentSessionPage({
                     : "Турнир завершён"}
                 </span>
               </div>
+              <div className="mt-3">
+                <TournamentOperatorIdentityField defaultName="Организатор" />
+              </div>
             </div>
             <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
               <BackToListLink href="/tournaments" label="К списку турниров" />
+              <Link
+                href={{
+                  pathname: "/tournaments/report",
+                  query: { id: session.id },
+                }}
+                data-testid="tournament-report-link"
+                className="inline-flex min-h-11 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2.5 text-xs font-semibold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] sm:px-4 sm:text-sm"
+              >
+                Отчёт турнира
+              </Link>
               <button
                 type="button"
                 aria-label="Режим для телевизора"
@@ -1204,6 +1236,7 @@ export default function TournamentSessionPage({
                                     );
                                     return;
                                   }
+                                  const previousStack = player.currentStack;
                                   if (
                                     setParticipantStack(
                                       session.id,
@@ -1212,13 +1245,18 @@ export default function TournamentSessionPage({
                                     )
                                   ) {
                                     setMessage(
-                                      `Стек игрока «${player.name}» обновлён.`,
+                                      typeof previousStack === "number" &&
+                                        previousStack !== stack
+                                        ? `Стек игрока «${player.name}» обновлён; разница распределена между активными игроками.`
+                                        : typeof previousStack === "number"
+                                          ? `Стек игрока «${player.name}» не изменился.`
+                                          : `Первый известный стек игрока «${player.name}» сохранён.`,
                                     );
                                     setEditingStackParticipantId(null);
                                     setStackDraft("");
                                   } else {
                                     setMessage(
-                                      "Не удалось обновить стек игрока.",
+                                      "Не удалось обновить стек. Проверьте, что стеки остальных активных игроков известны и при увеличении у них достаточно фишек.",
                                     );
                                   }
                                 }}
@@ -1255,6 +1293,11 @@ export default function TournamentSessionPage({
                                 >
                                   Отмена
                                 </button>
+                                <p className="basis-full text-[10px] leading-relaxed text-[var(--ru-color-text-muted)]">
+                                  При уменьшении разница перейдёт остальным
+                                  активным игрокам, при увеличении она будет
+                                  списана с них поровну.
+                                </p>
                               </form>
                             ) : (
                               <button
@@ -1371,6 +1414,13 @@ export default function TournamentSessionPage({
             )}
           </aside>
         </div>
+
+        {!isTvMode && (
+          <TournamentHistoryPanel
+            session={session}
+            onUndo={setUndoEventConfirmation}
+          />
+        )}
 
         {session.status === "completed" && (
           <section
@@ -1493,6 +1543,122 @@ export default function TournamentSessionPage({
           </section>
         )}
 
+        {(pendingUndoEvent?.type === "tournament-started" ||
+          pendingUndoEvent?.type === "tournament-renamed" ||
+          pendingUndoEvent?.type === "participant-renamed" ||
+          pendingUndoEvent?.type === "participant-stack-updated" ||
+          pendingUndoEvent?.type === "participant-reinstated" ||
+          pendingUndoEvent?.type === "participant-eliminated" ||
+          pendingUndoEvent?.type === "timer-paused" ||
+          pendingUndoEvent?.type === "timer-resumed" ||
+          pendingUndoEvent?.type === "timer-level-changed" ||
+          pendingUndoEvent?.type === "timer-adjusted") && (
+          <AppDialog
+            dialogRole="alertdialog"
+            title={
+              pendingUndoEvent.type === "tournament-started"
+                ? "Отменить запуск турнира?"
+                : pendingUndoEvent.type === "tournament-renamed"
+                  ? "Отменить переименование турнира?"
+                  : pendingUndoEvent.type === "participant-renamed"
+                    ? "Отменить переименование игрока?"
+                    : pendingUndoEvent.type === "participant-stack-updated"
+                      ? "Отменить изменение стека?"
+                      : pendingUndoEvent.type === "participant-reinstated"
+                        ? "Отменить возвращение игрока?"
+                        : pendingUndoEvent.type === "participant-eliminated"
+                          ? "Отменить выбытие игрока?"
+                          : pendingUndoEvent.type === "timer-paused"
+                            ? "Отменить паузу таймера?"
+                            : pendingUndoEvent.type === "timer-resumed"
+                              ? "Отменить возобновление таймера?"
+                              : pendingUndoEvent.type === "timer-level-changed"
+                                ? "Отменить переход уровня?"
+                                : "Отменить корректировку времени?"
+            }
+            description={
+              pendingUndoEvent.type === "tournament-started"
+                ? `Вернуть турнир «${session.name}» в черновик? Таймер будет остановлен и сброшен к первой ступени. Состав, настройки и записи бай-инов сохранятся. Это доступно, пока не истекло время первого уровня и после запуска не было других операций. В истории появится компенсирующая запись.`
+                : pendingUndoEvent.type === "tournament-renamed"
+                  ? `Вернуть турниру название «${pendingUndoEvent.previousName}» вместо «${pendingUndoEvent.name}»? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
+                  : pendingUndoEvent.type === "participant-renamed"
+                    ? `Вернуть игроку «${pendingUndoEvent.name}» прежнее имя «${pendingUndoEvent.previousName}»? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
+                    : pendingUndoEvent.type === "participant-stack-updated"
+                      ? `Вернуть стек игрока «${pendingUndoEvent.participantName}» к предыдущему значению? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
+                      : pendingUndoEvent.type === "participant-reinstated"
+                        ? `Снова отметить игрока «${pendingUndoEvent.participantName ?? "Игрок"}» выбывшим и восстановить места участников, изменённые при его возвращении? В истории появится компенсирующая запись, исходные события останутся без изменений.`
+                        : pendingUndoEvent.type === "participant-eliminated"
+                          ? `Вернуть игрока «${pendingUndoEvent.participantName ?? "Игрок"}» в игру? Это последнее выбытие, после которого места участников не менялись. В историю добавится компенсирующая запись.`
+                          : pendingUndoEvent.type === "timer-paused"
+                            ? "Возобновить таймер на том же уровне с тем же оставшимся временем? В журнал добавится компенсирующая запись."
+                            : pendingUndoEvent.type === "timer-resumed"
+                              ? "Приостановить таймер сейчас с актуальным остатком. Время, прошедшее после возобновления, не будет возвращено."
+                              : pendingUndoEvent.type === "timer-level-changed"
+                                ? `Вернуть таймер к предыдущему уровню и прежнему оставшемуся времени? Это возможно, только пока таймер на паузе и после изменения не было других операций таймера. В историю добавится компенсирующая запись.`
+                                : `Вернуть оставшееся время к прежнему значению? Таймер должен оставаться на паузе, а после корректировки не должно быть других операций таймера.`
+            }
+            confirmLabel={
+              pendingUndoEvent.type === "tournament-started"
+                ? "Вернуть в черновик"
+                : pendingUndoEvent.type === "tournament-renamed"
+                  ? "Отменить переименование"
+                  : pendingUndoEvent.type === "participant-renamed"
+                    ? "Отменить переименование"
+                    : pendingUndoEvent.type === "participant-stack-updated"
+                      ? "Отменить изменение"
+                      : pendingUndoEvent.type === "participant-reinstated"
+                        ? "Отменить возвращение"
+                        : pendingUndoEvent.type === "participant-eliminated"
+                          ? "Отменить выбытие"
+                          : pendingUndoEvent.type === "timer-paused"
+                            ? "Отменить паузу"
+                            : pendingUndoEvent.type === "timer-resumed"
+                              ? "Отменить возобновление"
+                              : pendingUndoEvent.type === "timer-level-changed"
+                                ? "Отменить переход"
+                                : "Отменить корректировку"
+            }
+            cancelLabel="Оставить как есть"
+            onCancel={() => setUndoEventConfirmation(null)}
+            onConfirm={() => {
+              const didUndo = undoTournamentEvent(
+                session.id,
+                pendingUndoEvent.id,
+              );
+              if (didUndo && pendingUndoEvent.type === "tournament-started") {
+                setUndoEventConfirmation(null);
+                router.push(
+                  `/tournaments/new?draft=${encodeURIComponent(session.id)}`,
+                );
+                return;
+              }
+              setMessage(
+                didUndo
+                  ? pendingUndoEvent.type === "tournament-renamed"
+                    ? "Переименование турнира отменено. Обе записи сохранены в истории."
+                    : pendingUndoEvent.type === "participant-renamed"
+                      ? "Переименование игрока отменено. Обе записи сохранены в истории."
+                      : pendingUndoEvent.type === "participant-stack-updated"
+                        ? "Изменение стека отменено. Обе записи сохранены в истории."
+                        : pendingUndoEvent.type === "participant-reinstated"
+                          ? "Возвращение игрока отменено. Места восстановлены, обе записи сохранены в истории."
+                          : pendingUndoEvent.type === "participant-eliminated"
+                            ? "Выбытие отменено. Игрок возвращён в игру, обе записи сохранены в истории."
+                            : pendingUndoEvent.type === "timer-paused"
+                              ? "Пауза отменена. Таймер возобновлён, обе записи сохранены в истории."
+                              : pendingUndoEvent.type === "timer-resumed"
+                                ? "Возобновление отменено. Таймер остановлен с актуальным остатком, обе записи сохранены в истории."
+                                : pendingUndoEvent.type ===
+                                    "timer-level-changed"
+                                  ? "Переход уровня отменён. Обе записи сохранены в истории."
+                                  : "Корректировка времени отменена. Обе записи сохранены в истории."
+                  : "Это действие уже нельзя отменить в текущем состоянии турнира.",
+              );
+              setUndoEventConfirmation(null);
+            }}
+          />
+        )}
+
         {finishDialog && (
           <AppDialog
             title="Завершить турнир?"
@@ -1536,7 +1702,7 @@ export default function TournamentSessionPage({
             }
             description={
               participantActionConfirmation.type === "eliminate"
-                ? `Игрок «${participantActionConfirmation.participantName}» будет отмечен как выбывший, а место попадёт в результаты. Если это последнее выбытие из двух оставшихся игроков, турнир завершится автоматически.`
+                ? `Игрок «${participantActionConfirmation.participantName}» будет отмечен как выбывший, а его оставшийся стек поровну распределится между остальными активными игроками. Если это последнее выбытие из двух оставшихся игроков, весь стек перейдёт победителю, а турнир завершится автоматически. Для операции должны быть известны стеки всех активных игроков.`
                 : participantActionConfirmation.type === "reinstate"
                   ? `Игрок «${participantActionConfirmation.participantName}» вернётся в игру. Места уже выбывших участников будут пересчитаны.`
                   : participantActionConfirmation.type === "rebuy"

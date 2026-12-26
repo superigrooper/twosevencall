@@ -138,12 +138,12 @@ function resetStore() {
   storageMock.removeItem.mockClear();
 }
 
-function createValidDraft(now = NOW): string {
+function createValidDraft(now = NOW, players = ["Анна", "Борис"]): string {
   return useTournamentStore.getState().createDraft(
     {
       name: "Домашний турнир",
       settings: createSettings(),
-      players: ["Анна", "Борис"],
+      players,
     },
     now,
   );
@@ -239,6 +239,105 @@ describe("useTournamentStore — drafts and templates", () => {
     expect(useTournamentStore.getState().sessions[0].participants).toHaveLength(
       1,
     );
+  });
+
+  it("restores draft participant removals in reverse order without changing their buy-ins", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера"]);
+    const initialSession = useTournamentStore.getState().sessions[0];
+    const [anna, boris, vera] = initialSession.participants;
+    const originalEvents = [...initialSession.events];
+
+    useTournamentStore.getState().removeDraftParticipant(sessionId, anna.id);
+    useTournamentStore.getState().removeDraftParticipant(sessionId, boris.id);
+
+    const afterRemoval = useTournamentStore.getState().sessions[0];
+    const annaRemoval = afterRemoval.events.at(-2);
+    const borisRemoval = afterRemoval.events.at(-1);
+    if (
+      annaRemoval?.type !== "participant-removed" ||
+      borisRemoval?.type !== "participant-removed"
+    ) {
+      throw new Error("События удаления участников не найдены.");
+    }
+
+    expect(annaRemoval.participantSnapshot).toEqual(anna);
+    expect(annaRemoval.participantIndex).toBe(0);
+    expect(borisRemoval.participantSnapshot).toEqual(boris);
+    expect(borisRemoval.participantIndex).toBe(0);
+    expect(calculateTournamentPrizePool(afterRemoval.participants)).toBe(20);
+
+    expect(
+      useTournamentStore
+        .getState()
+        .restoreDraftParticipantRemoval(sessionId, annaRemoval.id, NOW + 1),
+    ).toBe(false);
+    expect(
+      useTournamentStore
+        .getState()
+        .restoreDraftParticipantRemoval(sessionId, borisRemoval.id, NOW + 2),
+    ).toBe(true);
+
+    const withBorisRestored = useTournamentStore.getState().sessions[0];
+    expect(withBorisRestored.participants).toEqual([boris, vera]);
+    expect(calculateTournamentPrizePool(withBorisRestored.participants)).toBe(
+      40,
+    );
+    expect(
+      withBorisRestored.events.slice(0, afterRemoval.events.length),
+    ).toEqual(afterRemoval.events);
+    expect(withBorisRestored.events.at(-1)).toMatchObject({
+      type: "participant-removal-undone",
+      participantId: boris.id,
+      participantName: boris.name,
+      undoesEventId: borisRemoval.id,
+    });
+
+    expect(
+      useTournamentStore
+        .getState()
+        .restoreDraftParticipantRemoval(sessionId, borisRemoval.id, NOW + 3),
+    ).toBe(false);
+    expect(
+      useTournamentStore
+        .getState()
+        .restoreDraftParticipantRemoval(sessionId, annaRemoval.id, NOW + 4),
+    ).toBe(true);
+
+    const restoredSession = useTournamentStore.getState().sessions[0];
+    expect(restoredSession.participants).toEqual([anna, boris, vera]);
+    expect(calculateTournamentPrizePool(restoredSession.participants)).toBe(60);
+    expect(restoredSession.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+  });
+
+  it("does not restore a removed participant after the draft has started", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера"]);
+    const removedParticipant =
+      useTournamentStore.getState().sessions[0].participants[0];
+    useTournamentStore
+      .getState()
+      .removeDraftParticipant(sessionId, removedParticipant.id);
+    const removalEvent = useTournamentStore
+      .getState()
+      .sessions[0].events.at(-1);
+    if (removalEvent?.type !== "participant-removed") {
+      throw new Error("Событие удаления участника не найдено.");
+    }
+
+    useTournamentStore.getState().startTournament(sessionId, NOW + 1);
+    expect(
+      useTournamentStore
+        .getState()
+        .restoreDraftParticipantRemoval(sessionId, removalEvent.id, NOW + 2),
+    ).toBe(false);
+    expect(
+      useTournamentStore
+        .getState()
+        .sessions[0].participants.some(
+          (item) => item.id === removedParticipant.id,
+        ),
+    ).toBe(false);
   });
 
   it("saves a settings-only template and creates new empty drafts from it", () => {
@@ -388,6 +487,87 @@ describe("useTournamentStore — running tournament", () => {
     ).toBeNull();
   });
 
+  it("keeps late registration, rebuy, and add-on events non-undoable", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const participantId =
+      useTournamentStore.getState().sessions[0].participants[0].id;
+
+    expect(
+      useTournamentStore
+        .getState()
+        .purchaseRebuy(sessionId, participantId, NOW + 1),
+    ).toBeTruthy();
+    let session = useTournamentStore.getState().sessions[0];
+    const rebuyEvent = session.events.at(-1);
+    if (rebuyEvent?.type !== "rebuy-purchased") {
+      throw new Error("Событие ребая не найдено.");
+    }
+    let eventsBeforeAttempt = [...session.events];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, rebuyEvent.id, NOW + 2),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+
+    const lateParticipantId = useTournamentStore
+      .getState()
+      .registerLateParticipant(sessionId, "Вера", NOW + 3);
+    expect(lateParticipantId).toBeTruthy();
+    session = useTournamentStore.getState().sessions[0];
+    const registrationEvent = session.events.at(-1);
+    if (registrationEvent?.type !== "participant-registered") {
+      throw new Error("Событие поздней регистрации не найдено.");
+    }
+    eventsBeforeAttempt = [...session.events];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, registrationEvent.id, NOW + 4),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+    expect(
+      useTournamentStore
+        .getState()
+        .sessions[0].participants.some(
+          (participant) => participant.id === lateParticipantId,
+        ),
+    ).toBe(true);
+
+    useTournamentStore
+      .getState()
+      .setTournamentTimer(sessionId, { currentRowIndex: 2 }, NOW + 5);
+    expect(
+      useTournamentStore
+        .getState()
+        .purchaseAddon(sessionId, participantId, NOW + 6),
+    ).toBeTruthy();
+    session = useTournamentStore.getState().sessions[0];
+    const addonEvent = session.events.at(-1);
+    if (addonEvent?.type !== "addon-purchased") {
+      throw new Error("Событие аддона не найдено.");
+    }
+    eventsBeforeAttempt = [...session.events];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, addonEvent.id, NOW + 7),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+    expect(
+      calculateTournamentPrizePool(
+        useTournamentStore.getState().sessions[0].participants,
+      ),
+    ).toBe(100);
+  });
+
   it("stores only valid live stacks for active participants", () => {
     const sessionId = createValidDraft();
     useTournamentStore.getState().startTournament(sessionId, NOW);
@@ -403,6 +583,24 @@ describe("useTournamentStore — running tournament", () => {
       useTournamentStore.getState().sessions[0].participants[0].currentStack,
     ).toBe(12_500);
     expect(
+      useTournamentStore.getState().sessions[0].events.at(-1),
+    ).toMatchObject({
+      type: "participant-stack-updated",
+      participantId: playerId,
+      participantName: "Анна",
+      previousStack: 10_000,
+      stack: 12_500,
+    });
+    const eventCount = useTournamentStore.getState().sessions[0].events.length;
+    expect(
+      useTournamentStore
+        .getState()
+        .setParticipantStack(sessionId, playerId, 12_500, NOW + 2),
+    ).toBe(true);
+    expect(useTournamentStore.getState().sessions[0].events).toHaveLength(
+      eventCount,
+    );
+    expect(
       useTournamentStore
         .getState()
         .setParticipantStack(sessionId, playerId, -1, NOW + 2),
@@ -417,6 +615,1015 @@ describe("useTournamentStore — running tournament", () => {
         .getState()
         .setParticipantStack(sessionId, "missing", 100, NOW + 4),
     ).toBe(false);
+  });
+
+  it("redistributes a manual stack reduction and preserves every chip", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера"]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const [anna, boris, vera] =
+      useTournamentStore.getState().sessions[0].participants;
+
+    if (!anna || !boris || !vera) {
+      throw new Error("Участники для теста не найдены.");
+    }
+
+    expect(
+      useTournamentStore
+        .getState()
+        .setParticipantStack(sessionId, anna.id, 9_699, NOW + 1),
+    ).toBe(true);
+
+    const session = useTournamentStore.getState().sessions[0];
+    expect(session.participants.map((item) => item.currentStack)).toEqual([
+      9_699, 10_151, 10_150,
+    ]);
+    expect(
+      session.participants.reduce(
+        (total, item) => total + (item.currentStack ?? 0),
+        0,
+      ),
+    ).toBe(30_000);
+    expect(session.events.at(-1)).toMatchObject({
+      type: "participant-stack-updated",
+      stackChanges: [
+        { participantId: anna.id, previousStack: 10_000, stack: 9_699 },
+        { participantId: boris.id, previousStack: 10_000, stack: 10_151 },
+        { participantId: vera.id, previousStack: 10_000, stack: 10_150 },
+      ],
+    });
+  });
+
+  it("deducts a manual stack increase equally and rejects negative donor stacks", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера"]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const [anna, boris] =
+      useTournamentStore.getState().sessions[0].participants;
+
+    if (!anna || !boris) {
+      throw new Error("Участники для теста не найдены.");
+    }
+
+    expect(
+      useTournamentStore
+        .getState()
+        .setParticipantStack(sessionId, anna.id, 10_201, NOW + 1),
+    ).toBe(true);
+    let session = useTournamentStore.getState().sessions[0];
+    expect(session.participants.map((item) => item.currentStack)).toEqual([
+      10_201, 9_899, 9_900,
+    ]);
+    expect(
+      session.participants.reduce(
+        (total, item) => total + (item.currentStack ?? 0),
+        0,
+      ),
+    ).toBe(30_000);
+
+    expect(
+      useTournamentStore
+        .getState()
+        .setParticipantStack(sessionId, boris.id, 50, NOW + 2),
+    ).toBe(true);
+    session = useTournamentStore.getState().sessions[0];
+    const beforeRejectedIncrease = session.participants.map(
+      (item) => item.currentStack,
+    );
+    const annaCurrentStack = session.participants.find(
+      (item) => item.id === anna.id,
+    )?.currentStack;
+    if (annaCurrentStack === undefined) {
+      throw new Error("Стек Анны не найден.");
+    }
+
+    expect(
+      useTournamentStore
+        .getState()
+        .setParticipantStack(
+          sessionId,
+          anna.id,
+          annaCurrentStack + 103,
+          NOW + 3,
+        ),
+    ).toBe(false);
+    expect(
+      useTournamentStore
+        .getState()
+        .sessions[0].participants.map((item) => item.currentStack),
+    ).toEqual(beforeRejectedIncrease);
+  });
+
+  it("restores every participant stack when a redistributed correction is undone", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера"]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const [anna] = useTournamentStore.getState().sessions[0].participants;
+    if (!anna) throw new Error("Участник для теста не найден.");
+
+    useTournamentStore
+      .getState()
+      .setParticipantStack(sessionId, anna.id, 9_699, NOW + 1);
+    const session = useTournamentStore.getState().sessions[0];
+    const event = session.events.at(-1);
+    if (event?.type !== "participant-stack-updated") {
+      throw new Error("Событие изменения стека не найдено.");
+    }
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, event.id, NOW + 2),
+    ).toBe(true);
+    const restored = useTournamentStore.getState().sessions[0];
+    expect(restored.participants.map((item) => item.currentStack)).toEqual([
+      10_000, 10_000, 10_000,
+    ]);
+    expect(restored.events.at(-1)).toMatchObject({
+      type: "participant-stack-updated",
+      undoesEventId: event.id,
+      stackChanges: [
+        {
+          participantId: anna.id,
+          participantName: "Анна",
+          previousStack: 9_699,
+          stack: 10_000,
+        },
+        {
+          participantId: restored.participants[1]?.id,
+          participantName: "Борис",
+          previousStack: 10_151,
+          stack: 10_000,
+        },
+        {
+          participantId: restored.participants[2]?.id,
+          participantName: "Вера",
+          previousStack: 10_150,
+          stack: 10_000,
+        },
+      ],
+    });
+  });
+
+  it("does not undo a stack redistribution after a later operation affects another recipient", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера"]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const [anna, boris] =
+      useTournamentStore.getState().sessions[0].participants;
+    if (!anna || !boris) throw new Error("Участники для теста не найдены.");
+
+    useTournamentStore
+      .getState()
+      .setParticipantStack(sessionId, anna.id, 9_699, NOW + 1);
+    const event = useTournamentStore.getState().sessions[0].events.at(-1);
+    if (event?.type !== "participant-stack-updated") {
+      throw new Error("Событие изменения стека не найдено.");
+    }
+
+    useTournamentStore
+      .getState()
+      .setParticipantStack(sessionId, boris.id, 10_100, NOW + 2);
+    const eventsBeforeUndo = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, event.id, NOW + 3),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeUndo,
+    );
+  });
+
+  it("redistributes an eliminated player's stack and restores the entire transfer on undo", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера"]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const participants = useTournamentStore.getState().sessions[0].participants;
+    const vera = participants.find((item) => item.name === "Вера");
+    if (!vera) throw new Error("Участник для теста не найден.");
+
+    expect(
+      useTournamentStore
+        .getState()
+        .eliminateParticipant(sessionId, vera.id, NOW + 1),
+    ).toBe(true);
+
+    let session = useTournamentStore.getState().sessions[0];
+    expect(session.participants.map((item) => item.currentStack)).toEqual([
+      15_000, 15_000, 0,
+    ]);
+    expect(
+      session.participants.reduce(
+        (total, item) => total + (item.currentStack ?? 0),
+        0,
+      ),
+    ).toBe(30_000);
+    const eliminationEvent = session.events.at(-1);
+    if (eliminationEvent?.type !== "participant-eliminated") {
+      throw new Error("Событие выбытия игрока не найдено.");
+    }
+    expect(eliminationEvent.stackChanges).toHaveLength(3);
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, eliminationEvent.id, NOW + 2),
+    ).toBe(true);
+
+    session = useTournamentStore.getState().sessions[0];
+    expect(session.participants.map((item) => item.currentStack)).toEqual([
+      10_000, 10_000, 10_000,
+    ]);
+    expect(session.events.at(-1)).toMatchObject({
+      type: "participant-elimination-undone",
+      undoesEventId: eliminationEvent.id,
+      stackChanges: [
+        {
+          participantId: vera.id,
+          participantName: "Вера",
+          previousStack: 0,
+          stack: 10_000,
+        },
+        {
+          participantId: participants[0]?.id,
+          participantName: "Анна",
+          previousStack: 15_000,
+          stack: 10_000,
+        },
+        {
+          participantId: participants[1]?.id,
+          participantName: "Борис",
+          previousStack: 15_000,
+          stack: 10_000,
+        },
+      ],
+    });
+  });
+
+  it("does not redistribute when legacy active stacks are unknown", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера"]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const session = useTournamentStore.getState().sessions[0];
+    const [anna, boris] = session.participants;
+    if (!anna || !boris) throw new Error("Участники для теста не найдены.");
+
+    useTournamentStore.setState((state) => ({
+      sessions: state.sessions.map((item) =>
+        item.id === sessionId
+          ? {
+              ...item,
+              participants: item.participants.map((participant) =>
+                participant.id === anna.id
+                  ? { ...participant, currentStack: undefined }
+                  : participant,
+              ),
+            }
+          : item,
+      ),
+    }));
+    const eventsBefore = [...session.events];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .setParticipantStack(sessionId, boris.id, 10_100, NOW + 1),
+    ).toBe(false);
+    expect(
+      useTournamentStore
+        .getState()
+        .eliminateParticipant(sessionId, boris.id, NOW + 2),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBefore,
+    );
+  });
+
+  it("applies balanced stack changes to mobile remote commands", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера"]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const anna = useTournamentStore.getState().sessions[0].participants[0];
+    if (!anna) throw new Error("Участник для теста не найден.");
+
+    const result = useTournamentStore.getState().applyRemoteCommand(
+      sessionId,
+      "remote-stack-redistribution-001",
+      {
+        type: "participant.set-stack",
+        participantId: anna.id,
+        stack: 10_200,
+      },
+      NOW + 1,
+    );
+
+    const session = useTournamentStore.getState().sessions[0];
+    expect(result.status).toBe("applied");
+    expect(session.participants.map((item) => item.currentStack)).toEqual([
+      10_200, 9_900, 9_900,
+    ]);
+    expect(
+      session.participants.reduce(
+        (total, item) => total + (item.currentStack ?? 0),
+        0,
+      ),
+    ).toBe(30_000);
+  });
+
+  it("records the remote operator and originating device on new events", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const actor = {
+      actorName: "Оператор мобильного пульта",
+      deviceId: "phone-device-001",
+      deviceLabel: "iPhone · Safari",
+    };
+
+    const result = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-attribution-001",
+        { type: "timer.pause" },
+        NOW + 1,
+        actor,
+      );
+
+    const event = useTournamentStore.getState().sessions[0].events.at(-1);
+    expect(result.status).toBe("applied");
+    expect(event).toMatchObject({
+      type: "timer-paused",
+      actor: {
+        source: "remote",
+        actorName: "Оператор мобильного пульта",
+        deviceId: "phone-device-001",
+        deviceLabel: "iPhone · Safari",
+      },
+    });
+  });
+
+  it("returns an immediately started tournament to its original draft", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    const draft = useTournamentStore.getState().sessions[0];
+    const firstRowSeconds = draft.settings.blindStructure.rows[0].duration * 60;
+
+    useTournamentStore.getState().startTournament(sessionId, NOW + 1);
+    const started = useTournamentStore.getState().sessions[0];
+    const startEvent = started.events.at(-1);
+    if (startEvent?.type !== "tournament-started") {
+      throw new Error("Событие запуска турнира не найдено.");
+    }
+    const originalEvents = [...started.events];
+    const originalParticipants = [...started.participants];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, startEvent.id, NOW + 2),
+    ).toBe(true);
+
+    const restored = useTournamentStore.getState().sessions[0];
+    expect(restored.status).toBe("draft");
+    expect(restored.startedAt).toBeNull();
+    expect(restored.completedAt).toBeNull();
+    expect(restored.timer).toEqual({
+      currentRowIndex: 0,
+      secondsRemaining: firstRowSeconds,
+      isPaused: true,
+      updatedAt: NOW + 2,
+    });
+    expect(restored.participants).toEqual(originalParticipants);
+    expect(restored.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+    expect(restored.events.at(-1)).toMatchObject({
+      type: "tournament-start-undone",
+      undoesEventId: startEvent.id,
+    });
+    expect(useTournamentStore.getState().activeSessionId).toBe(sessionId);
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, startEvent.id, NOW + 3),
+    ).toBe(false);
+  });
+
+  it("does not undo a tournament start after a later participant operation", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    const participantId =
+      useTournamentStore.getState().sessions[0].participants[0].id;
+
+    useTournamentStore.getState().startTournament(sessionId, NOW + 1);
+    const startEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    if (startEvent?.type !== "tournament-started") {
+      throw new Error("Событие запуска турнира не найдено.");
+    }
+    expect(
+      useTournamentStore
+        .getState()
+        .setParticipantStack(sessionId, participantId, 12_500, NOW + 2),
+    ).toBe(true);
+
+    const eventsBeforeAttempt = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, startEvent.id, NOW + 3),
+    ).toBe(false);
+    const unchanged = useTournamentStore.getState().sessions[0];
+    expect(unchanged.status).toBe("running");
+    expect(unchanged.events).toEqual(eventsBeforeAttempt);
+    expect(
+      unchanged.participants.find((item) => item.id === participantId)
+        ?.currentStack,
+    ).toBe(12_500);
+  });
+
+  it("does not undo a tournament start after the first level expires", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    const firstRow =
+      useTournamentStore.getState().sessions[0].settings.blindStructure.rows[0];
+    if (!firstRow) throw new Error("У турнира отсутствует первый уровень.");
+
+    useTournamentStore.getState().startTournament(sessionId, NOW + 1);
+    const startEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    if (startEvent?.type !== "tournament-started") {
+      throw new Error("Событие запуска турнира не найдено.");
+    }
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(
+          sessionId,
+          startEvent.id,
+          startEvent.occurredAt + firstRow.duration * 60_000 + 1_000,
+        ),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].status).toBe("running");
+  });
+
+  it("undoes the latest tournament rename after the tournament starts", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    const initialName = useTournamentStore.getState().sessions[0].name;
+
+    useTournamentStore
+      .getState()
+      .updateDraft(sessionId, { name: "Friday Poker Open" });
+    const beforeStart = useTournamentStore.getState().sessions[0];
+    const renameEvent = beforeStart.events.at(-1);
+    if (renameEvent?.type !== "tournament-renamed") {
+      throw new Error("Событие переименования турнира не найдено.");
+    }
+    const originalEvents = [...beforeStart.events];
+
+    useTournamentStore.getState().startTournament(sessionId, NOW + 1);
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, renameEvent.id, NOW + 2),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(afterUndo.name).toBe(initialName);
+    expect(afterUndo.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "tournament-rename-undone",
+      previousName: "Friday Poker Open",
+      name: initialName,
+      undoesEventId: renameEvent.id,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, renameEvent.id, NOW + 3),
+    ).toBe(false);
+  });
+
+  it("does not undo an earlier tournament rename after a later rename", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore
+      .getState()
+      .updateDraft(sessionId, { name: "Friday Poker A" });
+    const firstRename = useTournamentStore.getState().sessions[0].events.at(-1);
+    if (firstRename?.type !== "tournament-renamed") {
+      throw new Error("Первое событие переименования турнира не найдено.");
+    }
+    useTournamentStore
+      .getState()
+      .updateDraft(sessionId, { name: "Friday Poker B" });
+
+    useTournamentStore.getState().startTournament(sessionId, NOW + 1);
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, firstRename.id, NOW + 2),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].name).toBe(
+      "Friday Poker B",
+    );
+  });
+
+  it("undoes a draft participant rename after the tournament starts", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    const participantId =
+      useTournamentStore.getState().sessions[0].participants[0].id;
+
+    useTournamentStore
+      .getState()
+      .updateDraftParticipant(sessionId, participantId, "Анна Иванова");
+
+    const beforeStart = useTournamentStore.getState().sessions[0];
+    const renameEvent = beforeStart.events.at(-1);
+    if (renameEvent?.type !== "participant-renamed") {
+      throw new Error("Событие переименования участника не найдено.");
+    }
+    const originalEvents = [...beforeStart.events];
+
+    useTournamentStore.getState().startTournament(sessionId, NOW + 1);
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, renameEvent.id, NOW + 2),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(
+      afterUndo.participants.find((item) => item.id === participantId)?.name,
+    ).toBe("Анна");
+    expect(afterUndo.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "participant-rename-undone",
+      participantId,
+      previousName: "Анна Иванова",
+      name: "Анна",
+      undoesEventId: renameEvent.id,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, renameEvent.id, NOW + 3),
+    ).toBe(false);
+  });
+
+  it("does not undo a participant rename after a later operation on that player", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    const participantId =
+      useTournamentStore.getState().sessions[0].participants[0].id;
+
+    useTournamentStore
+      .getState()
+      .updateDraftParticipant(sessionId, participantId, "Анна Иванова");
+    const renameEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    if (renameEvent?.type !== "participant-renamed") {
+      throw new Error("Событие переименования участника не найдено.");
+    }
+
+    useTournamentStore.getState().startTournament(sessionId, NOW + 1);
+    expect(
+      useTournamentStore
+        .getState()
+        .setParticipantStack(sessionId, participantId, 12_000, NOW + 2),
+    ).toBe(true);
+
+    const eventsBeforeAttempt = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, renameEvent.id, NOW + 3),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+    expect(
+      useTournamentStore
+        .getState()
+        .sessions[0].participants.find((item) => item.id === participantId)
+        ?.name,
+    ).toBe("Анна Иванова");
+  });
+
+  it("undoes the latest stack correction by appending a compensating event", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const participantId =
+      useTournamentStore.getState().sessions[0].participants[0].id;
+
+    expect(
+      useTournamentStore
+        .getState()
+        .setParticipantStack(sessionId, participantId, 12_500, NOW + 1),
+    ).toBe(true);
+
+    const beforeUndo = useTournamentStore.getState().sessions[0];
+    const originalEvent = beforeUndo.events.at(-1);
+    if (!originalEvent || originalEvent.type !== "participant-stack-updated") {
+      throw new Error("Событие изменения стека не найдено.");
+    }
+    const originalEvents = [...beforeUndo.events];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, originalEvent.id, NOW + 2),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(
+      afterUndo.participants.find((item) => item.id === participantId)
+        ?.currentStack,
+    ).toBe(10_000);
+    expect(afterUndo.events).toHaveLength(originalEvents.length + 1);
+    expect(afterUndo.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "participant-stack-updated",
+      participantId,
+      previousStack: 12_500,
+      stack: 10_000,
+      undoesEventId: originalEvent.id,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, originalEvent.id, NOW + 3),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toHaveLength(
+      originalEvents.length + 1,
+    );
+  });
+
+  it("undoes the latest non-final elimination and restores the player to the active roster", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера"]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const vera = useTournamentStore
+      .getState()
+      .sessions[0].participants.find((item) => item.name === "Вера");
+    if (!vera) throw new Error("Участник для теста не найден.");
+
+    useTournamentStore
+      .getState()
+      .eliminateParticipant(sessionId, vera.id, NOW + 1);
+
+    const beforeUndo = useTournamentStore.getState().sessions[0];
+    const eliminationEvent = beforeUndo.events.at(-1);
+    if (eliminationEvent?.type !== "participant-eliminated") {
+      throw new Error("Событие выбытия игрока не найдено.");
+    }
+    const originalEvents = [...beforeUndo.events];
+
+    expect(eliminationEvent).toMatchObject({
+      participantId: vera.id,
+      levelNumber: 1,
+      finishPlace: 3,
+    });
+    expect(
+      beforeUndo.participants.find((item) => item.id === vera.id),
+    ).toMatchObject({
+      status: "eliminated",
+      eliminatedAtLevel: 1,
+      finishPlace: 3,
+    });
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, eliminationEvent.id, NOW + 2),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(
+      afterUndo.participants.find((item) => item.id === vera.id),
+    ).toMatchObject({
+      status: "active",
+      eliminatedAtLevel: null,
+      finishPlace: null,
+    });
+    expect(afterUndo.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "participant-elimination-undone",
+      participantId: vera.id,
+      participantName: "Вера",
+      levelNumber: 1,
+      finishPlace: 3,
+      undoesEventId: eliminationEvent.id,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, eliminationEvent.id, NOW + 3),
+    ).toBe(false);
+  });
+
+  it("does not undo an elimination after a later elimination changes the placement sequence", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера", "Игорь"]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const participants = useTournamentStore.getState().sessions[0].participants;
+    const vera = participants.find((item) => item.name === "Вера");
+    const igor = participants.find((item) => item.name === "Игорь");
+    if (!vera || !igor) throw new Error("Участники для теста не найдены.");
+
+    useTournamentStore
+      .getState()
+      .eliminateParticipant(sessionId, igor.id, NOW + 1);
+    const eliminationEvent = useTournamentStore
+      .getState()
+      .sessions[0].events.at(-1);
+    if (eliminationEvent?.type !== "participant-eliminated") {
+      throw new Error("Событие выбытия игрока не найдено.");
+    }
+
+    useTournamentStore
+      .getState()
+      .eliminateParticipant(sessionId, vera.id, NOW + 2);
+    const eventsBeforeAttempt = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, eliminationEvent.id, NOW + 3),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+    expect(
+      useTournamentStore
+        .getState()
+        .sessions[0].participants.find((item) => item.id === igor.id),
+    ).toMatchObject({
+      status: "eliminated",
+      finishPlace: 4,
+    });
+  });
+
+  it("does not undo an elimination after a later late registration", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера"]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const vera = useTournamentStore
+      .getState()
+      .sessions[0].participants.find((item) => item.name === "Вера");
+    if (!vera) throw new Error("Участник для теста не найден.");
+
+    useTournamentStore
+      .getState()
+      .eliminateParticipant(sessionId, vera.id, NOW + 1);
+    const eliminationEvent = useTournamentStore
+      .getState()
+      .sessions[0].events.at(-1);
+    if (eliminationEvent?.type !== "participant-eliminated") {
+      throw new Error("Событие выбытия игрока не найдено.");
+    }
+
+    expect(
+      useTournamentStore
+        .getState()
+        .registerLateParticipant(sessionId, "Григорий", NOW + 2),
+    ).toBeTruthy();
+    const eventsBeforeAttempt = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, eliminationEvent.id, NOW + 3),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+    expect(
+      useTournamentStore
+        .getState()
+        .sessions[0].participants.find((item) => item.id === vera.id),
+    ).toMatchObject({
+      status: "eliminated",
+      finishPlace: 3,
+    });
+  });
+
+  it("undoes a reinstatement and restores the exact previous finish places", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера", "Игорь"]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const participants = useTournamentStore.getState().sessions[0].participants;
+    const vera = participants.find((item) => item.name === "Вера");
+    const igor = participants.find((item) => item.name === "Игорь");
+    if (!vera || !igor) throw new Error("Участники для теста не найдены.");
+
+    useTournamentStore
+      .getState()
+      .eliminateParticipant(sessionId, igor.id, NOW + 1);
+    useTournamentStore
+      .getState()
+      .eliminateParticipant(sessionId, vera.id, NOW + 2);
+
+    expect(
+      useTournamentStore
+        .getState()
+        .sessions[0].participants.find((item) => item.id === vera.id)
+        ?.finishPlace,
+    ).toBe(3);
+
+    useTournamentStore
+      .getState()
+      .reinstateParticipant(sessionId, igor.id, NOW + 3);
+
+    const beforeUndo = useTournamentStore.getState().sessions[0];
+    const reinstatementEvent = beforeUndo.events.at(-1);
+    if (
+      !reinstatementEvent ||
+      reinstatementEvent.type !== "participant-reinstated"
+    ) {
+      throw new Error("Событие возвращения игрока не найдено.");
+    }
+    const originalEvents = [...beforeUndo.events];
+
+    expect(reinstatementEvent).toMatchObject({
+      previousEliminatedAtLevel: 1,
+      previousFinishPlace: 4,
+      shiftedPlacements: [{ participantId: vera.id, finishPlace: 3 }],
+    });
+    expect(
+      beforeUndo.participants.find((item) => item.id === vera.id)?.finishPlace,
+    ).toBe(4);
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, reinstatementEvent.id, NOW + 4),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(afterUndo.participants).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: igor.id,
+          status: "eliminated",
+          eliminatedAtLevel: 1,
+          finishPlace: 4,
+        }),
+        expect.objectContaining({
+          id: vera.id,
+          status: "eliminated",
+          finishPlace: 3,
+        }),
+      ]),
+    );
+    expect(afterUndo.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "participant-reinstatement-undone",
+      participantId: igor.id,
+      previousEliminatedAtLevel: 1,
+      previousFinishPlace: 4,
+      shiftedPlacements: [{ participantId: vera.id, finishPlace: 3 }],
+      undoesEventId: reinstatementEvent.id,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, reinstatementEvent.id, NOW + 5),
+    ).toBe(false);
+  });
+
+  it("does not undo a reinstatement after a later operation for an affected participant", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис", "Вера", "Игорь"]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const participants = useTournamentStore.getState().sessions[0].participants;
+    const vera = participants.find((item) => item.name === "Вера");
+    const igor = participants.find((item) => item.name === "Игорь");
+    if (!vera || !igor) throw new Error("Участники для теста не найдены.");
+
+    useTournamentStore
+      .getState()
+      .eliminateParticipant(sessionId, igor.id, NOW + 1);
+    useTournamentStore
+      .getState()
+      .eliminateParticipant(sessionId, vera.id, NOW + 2);
+    useTournamentStore
+      .getState()
+      .reinstateParticipant(sessionId, igor.id, NOW + 3);
+
+    const reinstatementEvent = useTournamentStore
+      .getState()
+      .sessions[0].events.at(-1);
+    if (
+      !reinstatementEvent ||
+      reinstatementEvent.type !== "participant-reinstated"
+    ) {
+      throw new Error("Событие возвращения игрока не найдено.");
+    }
+
+    expect(
+      useTournamentStore
+        .getState()
+        .setParticipantStack(sessionId, igor.id, 9_000, NOW + 4),
+    ).toBe(true);
+    const eventsBeforeAttempt = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, reinstatementEvent.id, NOW + 5),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+    expect(
+      useTournamentStore
+        .getState()
+        .sessions[0].participants.find((item) => item.id === igor.id),
+    ).toMatchObject({
+      status: "active",
+      currentStack: 9_000,
+      finishPlace: null,
+    });
+  });
+
+  it("does not undo a stack correction after a later operation for that participant", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const participantId =
+      useTournamentStore.getState().sessions[0].participants[0].id;
+
+    useTournamentStore
+      .getState()
+      .setParticipantStack(sessionId, participantId, 12_500, NOW + 1);
+    const targetEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    if (!targetEvent || targetEvent.type !== "participant-stack-updated") {
+      throw new Error("Событие изменения стека не найдено.");
+    }
+
+    expect(
+      useTournamentStore
+        .getState()
+        .purchaseRebuy(sessionId, participantId, NOW + 2),
+    ).toBeTruthy();
+    const eventsBeforeAttempt = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, targetEvent.id, NOW + 3),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+    expect(
+      useTournamentStore.getState().sessions[0].participants[0].currentStack,
+    ).toBe(22_500);
+  });
+
+  it("keeps draft history when participants are renamed or removed", () => {
+    const sessionId = createValidDraft();
+    const [anna, boris] =
+      useTournamentStore.getState().sessions[0].participants;
+    const initialEventCount =
+      useTournamentStore.getState().sessions[0].events.length;
+
+    useTournamentStore
+      .getState()
+      .updateDraftParticipant(sessionId, anna.id, "Анна Иванова");
+    useTournamentStore.getState().removeDraftParticipant(sessionId, boris.id);
+
+    const session = useTournamentStore.getState().sessions[0];
+    expect(session.participants.map((participant) => participant.name)).toEqual(
+      ["Анна Иванова"],
+    );
+    expect(session.events).toHaveLength(initialEventCount + 2);
+    expect(session.events.slice(-2)).toMatchObject([
+      {
+        type: "participant-renamed",
+        participantId: anna.id,
+        previousName: "Анна",
+        name: "Анна Иванова",
+      },
+      {
+        type: "participant-removed",
+        participantId: boris.id,
+        participantName: "Борис",
+      },
+    ]);
+    expect(session.events[1]).toMatchObject({
+      type: "participant-registered",
+      participantId: boris.id,
+      participantName: "Борис",
+    });
   });
 
   it("allows late registration through the break after the configured level", () => {
@@ -535,6 +1742,270 @@ describe("useTournamentStore — running tournament", () => {
     expect(session.processedRemoteCommands?.[0].status).toBe("rejected");
   });
 
+  it("undoes a manual next-level transition while the timer is paused", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    useTournamentStore.getState().pauseTournament(sessionId, NOW + 1);
+
+    expect(useTournamentStore.getState().sessions[0].timer).toMatchObject({
+      currentRowIndex: 0,
+      secondsRemaining: 900,
+      isPaused: true,
+    });
+
+    useTournamentStore.getState().advanceTournamentRow(sessionId, NOW + 2);
+    const beforeUndo = useTournamentStore.getState().sessions[0];
+    const transitionEvent = beforeUndo.events.at(-1);
+    if (transitionEvent?.type !== "timer-level-changed") {
+      throw new Error("Событие перехода уровня не найдено.");
+    }
+    const originalEvents = [...beforeUndo.events];
+
+    expect(transitionEvent).toMatchObject({
+      previousRowIndex: 0,
+      rowIndex: 1,
+      previousSecondsRemaining: 900,
+      secondsRemaining: 900,
+      source: "next",
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, transitionEvent.id, NOW + 3),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(afterUndo.timer).toEqual({
+      currentRowIndex: 0,
+      secondsRemaining: 900,
+      isPaused: true,
+      updatedAt: NOW + 3,
+    });
+    expect(afterUndo.events.slice(0, originalEvents.length)).toEqual(
+      originalEvents,
+    );
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "timer-level-changed",
+      previousRowIndex: 1,
+      rowIndex: 0,
+      previousSecondsRemaining: 900,
+      secondsRemaining: 900,
+      source: "manual",
+      undoesEventId: transitionEvent.id,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, transitionEvent.id, NOW + 4),
+    ).toBe(false);
+  });
+
+  it("undoes a manual timer adjustment while paused", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    useTournamentStore.getState().pauseTournament(sessionId, NOW + 1);
+    useTournamentStore
+      .getState()
+      .setTournamentTimer(sessionId, { secondsRemaining: 300 }, NOW + 2);
+
+    const beforeUndo = useTournamentStore.getState().sessions[0];
+    const adjustmentEvent = beforeUndo.events.at(-1);
+    if (adjustmentEvent?.type !== "timer-adjusted") {
+      throw new Error("Событие корректировки времени не найдено.");
+    }
+
+    expect(adjustmentEvent).toMatchObject({
+      rowIndex: 0,
+      previousSecondsRemaining: 900,
+      secondsRemaining: 300,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, adjustmentEvent.id, NOW + 3),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(afterUndo.timer).toEqual({
+      currentRowIndex: 0,
+      secondsRemaining: 900,
+      isPaused: true,
+      updatedAt: NOW + 3,
+    });
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "timer-adjusted",
+      rowIndex: 0,
+      previousSecondsRemaining: 300,
+      secondsRemaining: 900,
+      undoesEventId: adjustmentEvent.id,
+    });
+  });
+
+  it("undoes a manual timer pause by resuming at the saved level and time", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    useTournamentStore.getState().pauseTournament(sessionId, NOW + 5_000);
+    const pauseEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    if (pauseEvent?.type !== "timer-paused") {
+      throw new Error("Событие паузы таймера не найдено.");
+    }
+    expect(pauseEvent).toMatchObject({
+      source: "manual",
+      actor: { source: "app", actorName: "Организатор" },
+      rowIndex: 0,
+      secondsRemaining: 895,
+    });
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, pauseEvent.id, NOW + 6_000),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(afterUndo.timer).toEqual({
+      currentRowIndex: 0,
+      secondsRemaining: 895,
+      isPaused: false,
+      updatedAt: NOW + 6_000,
+    });
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "timer-resumed",
+      source: "manual",
+      rowIndex: 0,
+      secondsRemaining: 895,
+      undoesEventId: pauseEvent.id,
+    });
+  });
+
+  it("undoes a manual timer resume by pausing with the current remaining time", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    useTournamentStore.getState().pauseTournament(sessionId, NOW + 5_000);
+    useTournamentStore.getState().resumeTournament(sessionId, NOW + 10_000);
+    const resumeEvent = useTournamentStore.getState().sessions[0].events.at(-1);
+    if (resumeEvent?.type !== "timer-resumed") {
+      throw new Error("Событие возобновления таймера не найдено.");
+    }
+    expect(resumeEvent).toMatchObject({
+      source: "manual",
+      rowIndex: 0,
+      secondsRemaining: 895,
+    });
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, resumeEvent.id, NOW + 13_000),
+    ).toBe(true);
+
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(afterUndo.timer).toEqual({
+      currentRowIndex: 0,
+      secondsRemaining: 892,
+      isPaused: true,
+      updatedAt: NOW + 13_000,
+    });
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "timer-paused",
+      source: "manual",
+      rowIndex: 0,
+      secondsRemaining: 892,
+      undoesEventId: resumeEvent.id,
+    });
+  });
+
+  it("does not undo remote timer pause commands", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const result = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-timer-pause-undo-001",
+        { type: "timer.pause" },
+        NOW + 5_000,
+      );
+    expect(result.status).toBe("applied");
+    const remotePauseEvent = useTournamentStore
+      .getState()
+      .sessions[0].events.at(-1);
+    if (remotePauseEvent?.type !== "timer-paused") {
+      throw new Error("Удалённое событие паузы таймера не найдено.");
+    }
+    expect(remotePauseEvent.source).toBe("remote");
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, remotePauseEvent.id, NOW + 6_000),
+    ).toBe(false);
+  });
+
+  it("does not undo a paused timer transition after a later timer operation", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    useTournamentStore.getState().pauseTournament(sessionId, NOW + 1);
+    useTournamentStore.getState().advanceTournamentRow(sessionId, NOW + 2);
+    const transitionEvent = useTournamentStore
+      .getState()
+      .sessions[0].events.at(-1);
+    if (transitionEvent?.type !== "timer-level-changed") {
+      throw new Error("Событие перехода уровня не найдено.");
+    }
+
+    useTournamentStore.getState().resumeTournament(sessionId, NOW + 3);
+    useTournamentStore.getState().pauseTournament(sessionId, NOW + 4);
+    const eventsBeforeAttempt = [
+      ...useTournamentStore.getState().sessions[0].events,
+    ];
+
+    expect(useTournamentStore.getState().sessions[0].timer.isPaused).toBe(true);
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, transitionEvent.id, NOW + 5),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+    expect(
+      useTournamentStore.getState().sessions[0].timer.currentRowIndex,
+    ).toBe(1);
+  });
+
+  it("does not undo a remote timer level transition", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    useTournamentStore.getState().pauseTournament(sessionId, NOW + 1);
+    const result = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-timer-level-undo-001",
+        { type: "timer.set-level", rowIndex: 2 },
+        NOW + 2,
+      );
+    expect(result.status).toBe("applied");
+
+    const session = useTournamentStore.getState().sessions[0];
+    const remoteEvent = session.events.at(-1);
+    if (remoteEvent?.type !== "timer-level-changed") {
+      throw new Error("Событие удалённой смены уровня не найдено.");
+    }
+    expect(remoteEvent.source).toBe("remote");
+    expect(session.timer.isPaused).toBe(true);
+    const eventsBeforeAttempt = [...session.events];
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, remoteEvent.id, NOW + 3),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].events).toEqual(
+      eventsBeforeAttempt,
+    );
+  });
+
   it("applies remote timer commands using absolute blind-row indices", () => {
     const sessionId = createValidDraft();
     useTournamentStore.getState().startTournament(sessionId, NOW);
@@ -578,6 +2049,37 @@ describe("useTournamentStore — running tournament", () => {
     expect(useTournamentStore.getState().sessions[0].timer.isPaused).toBe(
       false,
     );
+  });
+
+  it("records a remote timer operation only once when a command is redelivered", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const command: TournamentTvRemoteCommand = { type: "timer.pause" };
+
+    const first = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-pause-001",
+        command,
+        NOW + 1_000,
+      );
+    const duplicate = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-pause-001",
+        command,
+        NOW + 2_000,
+      );
+
+    expect(first.status).toBe("applied");
+    expect(duplicate.duplicate).toBe(true);
+    expect(
+      useTournamentStore
+        .getState()
+        .sessions[0].events.filter((event) => event.type === "timer-paused"),
+    ).toHaveLength(1);
   });
 
   it("completes the tournament on a remote final elimination and deduplicates it", () => {
@@ -739,6 +2241,87 @@ describe("useTournamentStore — running tournament", () => {
     ).toBe(false);
   });
 
+  it("settles ICM using balanced manual stack corrections and records their snapshots", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const sessionBefore = useTournamentStore.getState().sessions[0];
+    const [anna, boris] = sessionBefore.participants;
+    if (
+      !anna ||
+      !boris ||
+      typeof anna.currentStack !== "number" ||
+      typeof boris.currentStack !== "number"
+    ) {
+      throw new Error("Исходные стеки участников не найдены.");
+    }
+
+    const stackOverrides = [
+      { participantId: anna.id, stack: anna.currentStack + 500 },
+      { participantId: boris.id, stack: boris.currentStack - 500 },
+    ];
+    expect(stackOverrides.reduce((total, item) => total + item.stack, 0)).toBe(
+      anna.currentStack + boris.currentStack,
+    );
+
+    expect(
+      useTournamentStore
+        .getState()
+        .settleTournamentByIcm(sessionId, NOW + 5_000, stackOverrides),
+    ).toBe(true);
+
+    const session = useTournamentStore.getState().sessions[0];
+    expect(session.status).toBe("completed");
+    expect(
+      session.participants.map((participant) => participant.currentStack),
+    ).toEqual([anna.currentStack + 500, boris.currentStack - 500]);
+    expect(session.icmSettlement?.stacks).toEqual(stackOverrides);
+    const completionEvent = session.events.at(-1);
+    expect(completionEvent).toMatchObject({
+      type: "tournament-completed",
+      method: "icm",
+      stackChanges: [
+        {
+          participantId: anna.id,
+          previousStack: anna.currentStack,
+          stack: anna.currentStack + 500,
+        },
+        {
+          participantId: boris.id,
+          previousStack: boris.currentStack,
+          stack: boris.currentStack - 500,
+        },
+      ],
+    });
+  });
+
+  it("rejects ICM settlement when manual stack overrides do not conserve chips", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+    const session = useTournamentStore.getState().sessions[0];
+    const [anna, boris] = session.participants;
+    if (
+      !anna ||
+      !boris ||
+      typeof anna.currentStack !== "number" ||
+      typeof boris.currentStack !== "number"
+    ) {
+      throw new Error("Исходные стеки участников не найдены.");
+    }
+
+    expect(
+      useTournamentStore
+        .getState()
+        .settleTournamentByIcm(sessionId, NOW + 5_000, [
+          { participantId: anna.id, stack: anna.currentStack + 500 },
+          { participantId: boris.id, stack: boris.currentStack },
+        ]),
+    ).toBe(false);
+    expect(useTournamentStore.getState().sessions[0].status).toBe("running");
+    expect(
+      useTournamentStore.getState().sessions[0].icmSettlement,
+    ).toBeUndefined();
+  });
+
   it("does not settle an ICM deal while a remaining player has no current stack", () => {
     const sessionId = createValidDraft();
     useTournamentStore.getState().startTournament(sessionId, NOW);
@@ -796,6 +2379,14 @@ describe("useTournamentStore — running tournament", () => {
     timer = useTournamentStore.getState().sessions[0].timer;
     expect(timer.isPaused).toBe(false);
     expect(timer.updatedAt).toBe(NOW + 9_000);
+
+    const eventTypes = useTournamentStore
+      .getState()
+      .sessions[0].events.map((event) => event.type);
+    expect(eventTypes).toContain("timer-adjusted");
+    expect(eventTypes).toContain("timer-level-changed");
+    expect(eventTypes).toContain("timer-paused");
+    expect(eventTypes).toContain("timer-resumed");
   });
 
   it("catches up across multiple levels and a break after a long suspension", () => {
@@ -822,6 +2413,16 @@ describe("useTournamentStore — running tournament", () => {
       isPaused: false,
       updatedAt: NOW + 2_000,
     });
+    expect(
+      useTournamentStore
+        .getState()
+        .sessions[0].events.filter(
+          (event) => event.type === "timer-level-changed",
+        ),
+    ).toMatchObject([
+      { previousRowIndex: 0, rowIndex: 1, source: "next" },
+      { previousRowIndex: 1, rowIndex: 0, source: "previous" },
+    ]);
   });
 
   it("does not complete a tournament while any participant place is undefined", () => {
@@ -842,5 +2443,116 @@ describe("useTournamentStore — running tournament", () => {
     useTournamentStore.getState().deleteSession(sessionId);
     expect(useTournamentStore.getState().sessions).toEqual([]);
     expect(useTournamentStore.getState().activeSessionId).toBeNull();
+  });
+
+  it("keeps manual, automatic, and ICM completion events non-undoable", () => {
+    const manualSessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    useTournamentStore.getState().startTournament(manualSessionId, NOW);
+    useTournamentStore.setState((state) => ({
+      sessions: state.sessions.map((session) =>
+        session.id === manualSessionId
+          ? {
+              ...session,
+              participants: session.participants.map((participant, index) => ({
+                ...participant,
+                finishPlace: index + 1,
+              })),
+            }
+          : session,
+      ),
+    }));
+    expect(
+      useTournamentStore
+        .getState()
+        .completeTournament(manualSessionId, NOW + 1),
+    ).toBe(true);
+    let session = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === manualSessionId);
+    if (!session) throw new Error("Сессия ручного завершения не найдена.");
+    let completionEvent = session.events.at(-1);
+    if (
+      completionEvent?.type !== "tournament-completed" ||
+      completionEvent.method !== "manual"
+    ) {
+      throw new Error("Событие ручного завершения не найдено.");
+    }
+    let eventsBeforeAttempt = [...session.events];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(manualSessionId, completionEvent.id, NOW + 2),
+    ).toBe(false);
+    expect(
+      useTournamentStore
+        .getState()
+        .sessions.find((item) => item.id === manualSessionId)?.events,
+    ).toEqual(eventsBeforeAttempt);
+
+    const icmSessionId = createValidDraft(NOW + 10, ["Анна", "Борис"]);
+    useTournamentStore.getState().startTournament(icmSessionId, NOW + 10);
+    expect(
+      useTournamentStore
+        .getState()
+        .settleTournamentByIcm(icmSessionId, NOW + 11),
+    ).toBe(true);
+    session = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === icmSessionId);
+    if (!session) throw new Error("Сессия ICM не найдена.");
+    completionEvent = session.events.at(-1);
+    if (
+      completionEvent?.type !== "tournament-completed" ||
+      completionEvent.method !== "icm"
+    ) {
+      throw new Error("Событие завершения ICM не найдено.");
+    }
+    eventsBeforeAttempt = [...session.events];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(icmSessionId, completionEvent.id, NOW + 12),
+    ).toBe(false);
+    const icmAfterAttempt = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === icmSessionId);
+    expect(icmAfterAttempt?.events).toEqual(eventsBeforeAttempt);
+    expect(icmAfterAttempt?.icmSettlement).toBeDefined();
+
+    const automaticSessionId = createValidDraft(NOW + 20, ["Анна", "Борис"]);
+    useTournamentStore.getState().startTournament(automaticSessionId, NOW + 20);
+    const [first] =
+      useTournamentStore
+        .getState()
+        .sessions.find((item) => item.id === automaticSessionId)
+        ?.participants ?? [];
+    if (!first)
+      throw new Error("Участник автоматического завершения не найден.");
+    useTournamentStore
+      .getState()
+      .eliminateParticipant(automaticSessionId, first.id, NOW + 21);
+    session = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === automaticSessionId);
+    if (!session)
+      throw new Error("Сессия автоматического завершения не найдена.");
+    completionEvent = session.events.at(-1);
+    if (
+      completionEvent?.type !== "tournament-completed" ||
+      completionEvent.method !== "last-player"
+    ) {
+      throw new Error("Событие автоматического завершения не найдено.");
+    }
+    eventsBeforeAttempt = [...session.events];
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(automaticSessionId, completionEvent.id, NOW + 22),
+    ).toBe(false);
+    expect(
+      useTournamentStore
+        .getState()
+        .sessions.find((item) => item.id === automaticSessionId)?.events,
+    ).toEqual(eventsBeforeAttempt);
   });
 });

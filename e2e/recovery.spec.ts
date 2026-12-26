@@ -730,10 +730,18 @@ test.describe("Восстановление после закрытия брау
           expect.objectContaining({
             name: "Анна",
             status: "active",
-            currentStack: 15_500,
+            currentStack: 19_125,
           }),
-          expect.objectContaining({ name: "Борис", status: "eliminated" }),
-          expect.objectContaining({ name: "Вера", status: "active" }),
+          expect.objectContaining({
+            name: "Борис",
+            status: "eliminated",
+            currentStack: 0,
+          }),
+          expect.objectContaining({
+            name: "Вера",
+            status: "active",
+            currentStack: 10_875,
+          }),
         ]),
       );
       expect(sessionBeforeClose.eventTypes).toContain("tournament-started");
@@ -776,6 +784,14 @@ test.describe("Восстановление после закрытия брау
     }
 
     if (expectedSecondsRemaining <= 0) expectedSecondsRemaining = 0;
+    const expectedEventTypes = [...sessionBeforeClose.eventTypes];
+    if (expectedCurrentRowIndex !== sessionBeforeClose.timer.currentRowIndex) {
+      expectedEventTypes.push("timer-level-changed");
+    }
+    if (expectedSecondsRemaining === 0) {
+      expectedEventTypes.push("timer-finished");
+    }
+
     const reopenedContext = await browser.newContext({ storageState });
     try {
       const reopenedPage = await reopenedContext.newPage();
@@ -802,7 +818,7 @@ test.describe("Восстановление после закрытия брау
         name: sessionBeforeClose.name,
         status: "running",
         participants: sessionBeforeClose.participants,
-        eventTypes: sessionBeforeClose.eventTypes,
+        eventTypes: expectedEventTypes,
         timer: {
           currentRowIndex: expectedCurrentRowIndex,
           secondsRemaining: expectedSecondsRemaining,

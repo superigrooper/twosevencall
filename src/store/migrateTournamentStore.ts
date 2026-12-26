@@ -10,6 +10,7 @@ import type {
   TournamentEntry,
   TournamentEvent,
   TournamentParticipant,
+  TournamentParticipantPlacementSnapshot,
   TournamentSession,
   TournamentSettings,
   TournamentStore,
@@ -63,6 +64,35 @@ function isNullablePositiveInteger(value: unknown): value is number | null {
 
 function isNullableTimestamp(value: unknown): value is number | null {
   return value === null || (isFiniteNumber(value) && value >= 0);
+}
+
+function normalizePlacementSnapshots(
+  value: unknown,
+): TournamentParticipantPlacementSnapshot[] | null {
+  if (!Array.isArray(value) || value.length > MAX_PARTICIPANTS) return null;
+
+  const seenParticipantIds = new Set<string>();
+  const snapshots: TournamentParticipantPlacementSnapshot[] = [];
+
+  for (const item of value) {
+    if (
+      !isRecord(item) ||
+      typeof item.participantId !== "string" ||
+      item.participantId.trim().length === 0 ||
+      !isIntegerInRange(item.finishPlace, 1) ||
+      seenParticipantIds.has(item.participantId)
+    ) {
+      return null;
+    }
+
+    seenParticipantIds.add(item.participantId);
+    snapshots.push({
+      participantId: item.participantId,
+      finishPlace: item.finishPlace,
+    });
+  }
+
+  return snapshots;
 }
 
 function isPayoutProfile(value: unknown): value is PayoutProfileId {
@@ -373,11 +403,44 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
     return null;
   }
 
-  if (
-    value.type === "tournament-started" ||
-    value.type === "tournament-completed"
-  ) {
+  const participantName =
+    typeof value.participantName === "string"
+      ? { participantName: value.participantName }
+      : {};
+
+  if (value.type === "tournament-started") {
     return { id: value.id, type: value.type, occurredAt: value.occurredAt };
+  }
+
+  if (
+    value.type === "tournament-start-undone" &&
+    typeof value.undoesEventId === "string" &&
+    value.undoesEventId.length > 0
+  ) {
+    return {
+      id: value.id,
+      type: "tournament-start-undone",
+      occurredAt: value.occurredAt,
+      undoesEventId: value.undoesEventId,
+    };
+  }
+
+  if (value.type === "tournament-completed") {
+    let method: "manual" | "last-player" | "icm" | undefined;
+    if (value.method === "manual") {
+      method = "manual";
+    } else if (value.method === "last-player") {
+      method = "last-player";
+    } else if (value.method === "icm") {
+      method = "icm";
+    }
+
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      ...(method ? { method } : {}),
+    };
   }
 
   if (
@@ -389,14 +452,99 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
       type: value.type,
       occurredAt: value.occurredAt,
       participantId: value.participantId,
+      ...participantName,
     };
   }
 
   if (
+    value.type === "participant-removed" &&
+    typeof value.participantId === "string" &&
+    typeof value.participantName === "string" &&
+    value.participantName.trim().length > 0
+  ) {
+    const participantSnapshot = normalizeParticipant(value.participantSnapshot);
+    const participantIndex = isIntegerInRange(value.participantIndex, 0)
+      ? value.participantIndex
+      : undefined;
+    const hasUndoSnapshot =
+      participantSnapshot?.id === value.participantId &&
+      participantSnapshot.name === value.participantName &&
+      participantIndex !== undefined;
+
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      participantName: value.participantName,
+      ...(hasUndoSnapshot ? { participantSnapshot, participantIndex } : {}),
+    };
+  }
+
+  if (
+    value.type === "participant-removal-undone" &&
+    typeof value.participantId === "string" &&
+    typeof value.participantName === "string" &&
+    value.participantName.trim().length > 0 &&
+    typeof value.undoesEventId === "string" &&
+    value.undoesEventId.length > 0
+  ) {
+    return {
+      id: value.id,
+      type: "participant-removal-undone",
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      participantName: value.participantName,
+      undoesEventId: value.undoesEventId,
+    };
+  }
+
+  if (
+    value.type === "participant-renamed" &&
+    typeof value.participantId === "string" &&
+    typeof value.previousName === "string" &&
+    value.previousName.trim().length > 0 &&
+    typeof value.name === "string" &&
+    value.name.trim().length > 0
+  ) {
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      previousName: value.previousName,
+      name: value.name,
+    };
+  }
+
+  if (
+    value.type === "participant-rename-undone" &&
+    typeof value.participantId === "string" &&
+    typeof value.previousName === "string" &&
+    value.previousName.trim().length > 0 &&
+    typeof value.name === "string" &&
+    value.name.trim().length > 0 &&
+    typeof value.undoesEventId === "string" &&
+    value.undoesEventId.length > 0
+  ) {
+    return {
+      id: value.id,
+      type: "participant-rename-undone",
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      previousName: value.previousName,
+      name: value.name,
+      undoesEventId: value.undoesEventId,
+    };
+  }
+  if (
     (value.type === "rebuy-purchased" || value.type === "addon-purchased") &&
     typeof value.participantId === "string" &&
     typeof value.entryId === "string" &&
-    isNullablePositiveInteger(value.levelNumber)
+    isNullablePositiveInteger(value.levelNumber) &&
+    (value.amount === undefined ||
+      (isFiniteNumber(value.amount) && value.amount >= 0)) &&
+    (value.chips === undefined || isIntegerInRange(value.chips, 1))
   ) {
     return {
       id: value.id,
@@ -405,6 +553,9 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
       participantId: value.participantId,
       entryId: value.entryId,
       levelNumber: value.levelNumber,
+      ...(value.amount !== undefined ? { amount: value.amount } : {}),
+      ...(value.chips !== undefined ? { chips: value.chips } : {}),
+      ...participantName,
     };
   }
 
@@ -421,6 +572,29 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
       participantId: value.participantId,
       levelNumber: value.levelNumber,
       finishPlace: value.finishPlace,
+      ...participantName,
+    };
+  }
+
+  if (
+    value.type === "participant-elimination-undone" &&
+    typeof value.participantId === "string" &&
+    typeof value.participantName === "string" &&
+    value.participantName.trim().length > 0 &&
+    isIntegerInRange(value.levelNumber, 1) &&
+    isIntegerInRange(value.finishPlace, 1) &&
+    typeof value.undoesEventId === "string" &&
+    value.undoesEventId.length > 0
+  ) {
+    return {
+      id: value.id,
+      type: "participant-elimination-undone",
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      participantName: value.participantName,
+      levelNumber: value.levelNumber,
+      finishPlace: value.finishPlace,
+      undoesEventId: value.undoesEventId,
     };
   }
 
@@ -428,17 +602,210 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
     value.type === "participant-reinstated" &&
     typeof value.participantId === "string"
   ) {
+    const shiftedPlacements = normalizePlacementSnapshots(
+      value.shiftedPlacements,
+    );
+    const previousEliminatedAtLevel =
+      value.previousEliminatedAtLevel === null
+        ? null
+        : isIntegerInRange(value.previousEliminatedAtLevel, 1)
+          ? value.previousEliminatedAtLevel
+          : undefined;
+    const previousFinishPlace = isNullablePositiveInteger(
+      value.previousFinishPlace,
+    )
+      ? value.previousFinishPlace
+      : undefined;
+    const hasUndoSnapshot =
+      previousEliminatedAtLevel !== undefined &&
+      previousFinishPlace !== undefined &&
+      shiftedPlacements !== null;
+
+    const reinstatedEvent: Extract<
+      TournamentEvent,
+      { type: "participant-reinstated" }
+    > = {
+      id: value.id,
+      type: "participant-reinstated",
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      ...participantName,
+      ...(hasUndoSnapshot
+        ? {
+            previousEliminatedAtLevel,
+            previousFinishPlace,
+            shiftedPlacements,
+          }
+        : {}),
+    };
+    return reinstatedEvent;
+  }
+
+  if (
+    value.type === "participant-reinstatement-undone" &&
+    typeof value.participantId === "string" &&
+    typeof value.participantName === "string" &&
+    value.participantName.trim().length > 0 &&
+    typeof value.undoesEventId === "string" &&
+    value.undoesEventId.length > 0 &&
+    (value.previousEliminatedAtLevel === null ||
+      isIntegerInRange(value.previousEliminatedAtLevel, 1)) &&
+    isNullablePositiveInteger(value.previousFinishPlace)
+  ) {
+    const shiftedPlacements = normalizePlacementSnapshots(
+      value.shiftedPlacements,
+    );
+    if (!shiftedPlacements) return null;
+
     return {
       id: value.id,
       type: value.type,
       occurredAt: value.occurredAt,
       participantId: value.participantId,
+      participantName: value.participantName,
+      previousEliminatedAtLevel: value.previousEliminatedAtLevel,
+      previousFinishPlace: value.previousFinishPlace,
+      shiftedPlacements,
+      undoesEventId: value.undoesEventId,
+    };
+  }
+
+  if (
+    value.type === "participant-stack-updated" &&
+    typeof value.participantId === "string" &&
+    typeof value.participantName === "string" &&
+    value.participantName.trim().length > 0 &&
+    (value.previousStack === null ||
+      isIntegerInRange(value.previousStack, 0)) &&
+    isIntegerInRange(value.stack, 0)
+  ) {
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      participantName: value.participantName,
+      previousStack: value.previousStack,
+      stack: value.stack,
+      ...(typeof value.undoesEventId === "string" &&
+      value.undoesEventId.length > 0
+        ? { undoesEventId: value.undoesEventId }
+        : {}),
+    };
+  }
+
+  if (
+    (value.type === "timer-paused" || value.type === "timer-resumed") &&
+    isIntegerInRange(value.rowIndex, 0) &&
+    isIntegerInRange(value.secondsRemaining, 0)
+  ) {
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      rowIndex: value.rowIndex,
+      secondsRemaining: value.secondsRemaining,
+      ...(value.source === "manual" || value.source === "remote"
+        ? { source: value.source }
+        : {}),
+      ...(typeof value.undoesEventId === "string" &&
+      value.undoesEventId.length > 0
+        ? { undoesEventId: value.undoesEventId }
+        : {}),
+    };
+  }
+
+  if (
+    value.type === "timer-level-changed" &&
+    isIntegerInRange(value.previousRowIndex, 0) &&
+    isIntegerInRange(value.rowIndex, 0) &&
+    isIntegerInRange(value.previousSecondsRemaining, 0) &&
+    isIntegerInRange(value.secondsRemaining, 0) &&
+    (value.source === "automatic" ||
+      value.source === "manual" ||
+      value.source === "next" ||
+      value.source === "previous" ||
+      value.source === "remote")
+  ) {
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      previousRowIndex: value.previousRowIndex,
+      rowIndex: value.rowIndex,
+      previousSecondsRemaining: value.previousSecondsRemaining,
+      secondsRemaining: value.secondsRemaining,
+      source: value.source,
+      ...(typeof value.undoesEventId === "string" &&
+      value.undoesEventId.length > 0
+        ? { undoesEventId: value.undoesEventId }
+        : {}),
+    };
+  }
+
+  if (
+    value.type === "timer-adjusted" &&
+    isIntegerInRange(value.rowIndex, 0) &&
+    isIntegerInRange(value.previousSecondsRemaining, 0) &&
+    isIntegerInRange(value.secondsRemaining, 0)
+  ) {
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      rowIndex: value.rowIndex,
+      previousSecondsRemaining: value.previousSecondsRemaining,
+      secondsRemaining: value.secondsRemaining,
+      ...(typeof value.undoesEventId === "string" &&
+      value.undoesEventId.length > 0
+        ? { undoesEventId: value.undoesEventId }
+        : {}),
+    };
+  }
+
+  if (value.type === "timer-finished" && isIntegerInRange(value.rowIndex, 0)) {
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      rowIndex: value.rowIndex,
+    };
+  }
+
+  if (
+    value.type === "tournament-rename-undone" &&
+    typeof value.previousName === "string" &&
+    typeof value.name === "string" &&
+    typeof value.undoesEventId === "string" &&
+    value.undoesEventId.length > 0
+  ) {
+    return {
+      id: value.id,
+      type: "tournament-rename-undone",
+      occurredAt: value.occurredAt,
+      previousName: value.previousName,
+      name: value.name,
+      undoesEventId: value.undoesEventId,
+    };
+  }
+  if (
+    value.type === "tournament-renamed" &&
+    typeof value.previousName === "string" &&
+    value.previousName.trim().length > 0 &&
+    typeof value.name === "string" &&
+    value.name.trim().length > 0
+  ) {
+    return {
+      id: value.id,
+      type: value.type,
+      occurredAt: value.occurredAt,
+      previousName: value.previousName,
+      name: value.name,
     };
   }
 
   return null;
 }
-
 function normalizeTimer(
   value: unknown,
   settings: TournamentSettings,

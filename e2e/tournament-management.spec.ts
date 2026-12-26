@@ -28,6 +28,8 @@ async function createTournament(
   rebuyLevel?: number,
   lateRegistrationThroughLevel?: number,
   additionalPlayers = 0,
+  renameFirstParticipant?: string,
+  renameTournamentName?: string,
 ) {
   await page.goto("/tournaments/new");
 
@@ -41,6 +43,16 @@ async function createTournament(
     await addPlayer.click();
   }
 
+  if (renameFirstParticipant) {
+    const firstParticipantInput = page.getByLabel("Имя игрока 1");
+    await firstParticipantInput.fill(renameFirstParticipant);
+    await firstParticipantInput.blur();
+  }
+  if (renameTournamentName) {
+    const tournamentNameInput = page.getByLabel("Название турнира");
+    await tournamentNameInput.fill(renameTournamentName);
+    await tournamentNameInput.blur();
+  }
   await page.getByRole("button", { name: /Далее: Блайнды/ }).click();
   await page.getByRole("button", { name: /Далее: Ребаи и аддоны/ }).click();
 
@@ -113,6 +125,58 @@ async function expectInsideViewport(locator: Locator, viewportWidth: number) {
   expect(bounds.x).toBeGreaterThanOrEqual(0);
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewportWidth + 1);
 }
+
+test.describe("Восстановление участника в черновике", () => {
+  test("восстанавливает последнего удалённого игрока с исходным бай-ином", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto("/tournaments/new");
+
+    const addPlayer = page.getByRole("button", { name: /Добавить игрока/ });
+    await page.getByLabel("Имя нового игрока").fill("Анна");
+    await addPlayer.click();
+    await page.getByLabel("Имя нового игрока").fill("Борис");
+    await addPlayer.click();
+
+    await page.getByRole("button", { name: "Удалить игрока Борис" }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("стартовый бай-ин");
+    await dialog.getByRole("button", { name: "Удалить игрока" }).click();
+
+    const restorePanel = page.getByTestId("draft-removed-participant");
+    await expect(restorePanel).toContainText(
+      "Последний удалённый игрок: Борис",
+    );
+    await restorePanel
+      .getByRole("button", { name: "Восстановить игрока Борис" })
+      .click();
+
+    await expect(page.getByLabel("Имя игрока 1")).toHaveValue("Анна");
+    await expect(page.getByLabel("Имя игрока 2")).toHaveValue("Борис");
+    await expect(restorePanel).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Светло: светлая тема" }).click();
+    await expect(page.locator("html")).toHaveClass(/light/);
+    for (const width of [320, 375, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectNoHorizontalOverflow(
+        page,
+        `восстановление участника / светлая тема / ${width}px`,
+      );
+    }
+
+    await page.getByRole("button", { name: "Темно: темная тема" }).click();
+    await expect(page.locator("html")).toHaveClass(/navy/);
+    for (const width of [320, 375, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectNoHorizontalOverflow(
+        page,
+        `восстановление участника / тёмная тема / ${width}px`,
+      );
+    }
+  });
+});
 
 test.describe("Редактирование названия турнира", () => {
   test("позволяет менять первую букву слова и полностью очищать название", async ({
@@ -422,6 +486,1439 @@ test.describe("Статистика турнира и учёт стеков", ()
   });
 });
 
+test.describe("История операций", () => {
+  test("не предлагает отмену для ребая и поздней регистрации", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page, undefined, 2, 2);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const annaRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Анна" });
+    await annaRow.getByRole("button", { name: "+ Ребай" }).click();
+    await confirmParticipantAction(page, "Записать ребай");
+
+    const lateRegistrationInput = page.getByLabel("Имя нового игрока");
+    await lateRegistrationInput.fill("Вера");
+    await lateRegistrationInput.press("Enter");
+    await expect(participants).toContainText("Вера");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const rebuyEvent = history.locator('[data-event-type="rebuy-purchased"]');
+    const registrationEvent = history.locator(
+      '[data-event-type="participant-registered"]',
+    );
+    await expect(rebuyEvent).toHaveCount(1);
+    await expect(registrationEvent).toHaveCount(3);
+    await expect(rebuyEvent.getByRole("button")).toHaveCount(0);
+    await expect(registrationEvent.getByRole("button")).toHaveCount(0);
+    await expectNoHorizontalOverflow(
+      page,
+      "неотменяемые события истории / 320px",
+    );
+  });
+
+  test("сохраняет отмену после перезагрузки и остаётся адаптивной в обеих темах", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const annaRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Анна" });
+    await annaRow.getByRole("button", { name: "Изменить стек Анна" }).click();
+    await page
+      .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
+      .fill("12500");
+    await annaRow.getByRole("button", { name: "Сохранить стек" }).click();
+    await expect(annaRow).toContainText("Стек: 12 500");
+
+    const historyToggle = page.getByTestId("tournament-history-toggle");
+    await expect(historyToggle).toContainText("История операций");
+    await historyToggle.click();
+
+    const history = page.getByTestId("tournament-event-history");
+    await expect(history).toContainText("Изменён стек игрока");
+    await expect(history).toContainText("10 000 → 12 500");
+
+    await history
+      .getByRole("button", { name: "Отменить изменение стека Анна" })
+      .click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("исходная останется без изменений");
+    await dialog.getByRole("button", { name: "Отменить изменение" }).click();
+
+    await expect(annaRow).toContainText("Стек: 10 000");
+    await expect(history).toContainText("Отмена изменения стека");
+    await expect(history.locator('[data-undone="true"]')).toHaveCount(1);
+    await expect(
+      history.getByRole("button", {
+        name: "Отменить изменение стека Анна",
+      }),
+    ).toHaveCount(0);
+
+    const historyPanel = page.getByTestId("tournament-history-panel");
+    await page.getByRole("button", { name: "Светло: светлая тема" }).click();
+    await expect(page.locator("html")).toHaveClass(/light/);
+    await expect(historyPanel).toHaveCSS(
+      "background-color",
+      "rgb(255, 255, 255)",
+    );
+
+    for (const width of [320, 375, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectNoHorizontalOverflow(
+        page,
+        `история операций / светлая тема / ${width}px`,
+      );
+    }
+
+    await page.getByRole("button", { name: "Темно: темная тема" }).click();
+    await expect(page.locator("html")).toHaveClass(/navy/);
+    await expect(historyPanel).toHaveCSS("background-color", "rgb(31, 41, 55)");
+
+    for (const width of [320, 375, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectNoHorizontalOverflow(
+        page,
+        `история операций / тёмная тема / ${width}px`,
+      );
+    }
+
+    await page.reload();
+    await expect(page.locator("html")).toHaveClass(/navy/);
+
+    const restoredParticipants = page.getByTestId(
+      "tournament-participants-panel",
+    );
+    const restoredAnnaRow = restoredParticipants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Анна" });
+    await expect(restoredAnnaRow).toContainText("Стек: 10 000");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const restoredHistory = page.getByTestId("tournament-event-history");
+    await expect(restoredHistory).toContainText("Отмена изменения стека");
+    await expect(restoredHistory.locator('[data-undone="true"]')).toHaveCount(
+      1,
+    );
+    await expect(
+      restoredHistory.getByRole("button", {
+        name: "Отменить изменение стека Анна",
+      }),
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(page, "история операций после reload");
+  });
+
+  test("скрывает отмену изменения стека после операции с тем же игроком", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page, undefined, 2);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const annaRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Анна" });
+    await annaRow.getByRole("button", { name: "Изменить стек Анна" }).click();
+    await page
+      .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
+      .fill("12500");
+    await annaRow.getByRole("button", { name: "Сохранить стек" }).click();
+    await expect(annaRow).toContainText("Стек: 12 500");
+
+    const historyToggle = page.getByTestId("tournament-history-toggle");
+    await historyToggle.click();
+    const history = page.getByTestId("tournament-event-history");
+    const stackEvent = history.locator(
+      '[data-event-type="participant-stack-updated"]',
+    );
+    const undoButton = { name: "Отменить изменение стека Анна" };
+    await expect(stackEvent).toHaveCount(1);
+    await expect(stackEvent.getByRole("button", undoButton)).toBeVisible();
+
+    await historyToggle.click();
+    await annaRow.getByRole("button", { name: "+ Ребай" }).click();
+    await confirmParticipantAction(page, "Записать ребай");
+    await expect(annaRow).toContainText("Ребаи: 1 · Аддон: нет");
+
+    await historyToggle.click();
+    await expect(stackEvent).toHaveCount(1);
+    await expect(stackEvent.getByRole("button", undoButton)).toHaveCount(0);
+    await expectNoHorizontalOverflow(
+      page,
+      "история после ребая того же игрока / 320px",
+    );
+  });
+
+  test("скрывает отмену возобновления после повторной паузы таймера", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date("2026-12-15T10:00:00.000Z") });
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    const pauseButton = page.getByRole("button", {
+      name: "Пауза",
+      exact: true,
+    });
+    const resumeButton = page.getByRole("button", {
+      name: "Старт",
+      exact: true,
+    });
+
+    await pauseButton.click();
+    await expect(resumeButton).toBeVisible();
+    await resumeButton.click();
+    await expect(pauseButton).toBeVisible();
+    await pauseButton.click();
+    await expect(resumeButton).toBeVisible();
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const pauseEvents = history.locator('[data-event-type="timer-paused"]');
+    const resumeEvent = history.locator('[data-event-type="timer-resumed"]');
+    await expect(pauseEvents).toHaveCount(2);
+    await expect(resumeEvent).toHaveCount(1);
+    await expect(
+      pauseEvents.last().getByRole("button", {
+        name: "Отменить паузу таймера",
+      }),
+    ).toHaveCount(0);
+    await expect(
+      resumeEvent.getByRole("button", {
+        name: "Отменить возобновление таймера",
+      }),
+    ).toHaveCount(0);
+    await expect(
+      pauseEvents.first().getByRole("button", {
+        name: "Отменить паузу таймера",
+      }),
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(
+      page,
+      "история после повторной паузы таймера / 320px",
+    );
+  });
+
+  test("оставляет отмену только у последнего события нескольких циклов таймера", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date("2026-12-15T10:00:00.000Z") });
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    const pauseButton = page.getByRole("button", {
+      name: "Пауза",
+      exact: true,
+    });
+    const resumeButton = page.getByRole("button", {
+      name: "Старт",
+      exact: true,
+    });
+
+    await pauseButton.click();
+    await resumeButton.click();
+    await pauseButton.click();
+    await resumeButton.click();
+    await expect(pauseButton).toBeVisible();
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const pauseEvents = history.locator('[data-event-type="timer-paused"]');
+    const resumeEvents = history.locator('[data-event-type="timer-resumed"]');
+    await expect(pauseEvents).toHaveCount(2);
+    await expect(resumeEvents).toHaveCount(2);
+
+    const pauseUndoName = { name: "Отменить паузу таймера" };
+    const resumeUndoName = { name: "Отменить возобновление таймера" };
+    await expect(
+      pauseEvents.first().getByRole("button", pauseUndoName),
+    ).toHaveCount(0);
+    await expect(
+      pauseEvents.last().getByRole("button", pauseUndoName),
+    ).toHaveCount(0);
+    await expect(
+      resumeEvents.last().getByRole("button", resumeUndoName),
+    ).toHaveCount(0);
+    await expect(
+      resumeEvents.first().getByRole("button", resumeUndoName),
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(
+      page,
+      "история после нескольких циклов таймера / 320px",
+    );
+  });
+
+  test("скрывает отмену паузы после последующего возобновления таймера", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    await page.getByRole("button", { name: "Пауза", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Старт", exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Старт", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Пауза", exact: true }),
+    ).toBeVisible();
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const pauseEvent = history.locator('[data-event-type="timer-paused"]');
+    const resumeEvent = history.locator('[data-event-type="timer-resumed"]');
+    await expect(pauseEvent).toHaveCount(1);
+    await expect(resumeEvent).toHaveCount(1);
+    await expect(
+      pauseEvent.getByRole("button", { name: "Отменить паузу таймера" }),
+    ).toHaveCount(0);
+    await expect(
+      resumeEvent.getByRole("button", {
+        name: "Отменить возобновление таймера",
+      }),
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(
+      page,
+      "история после возобновления таймера / 320px",
+    );
+  });
+
+  test("сохраняет отмену паузы таймера после перезагрузки", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date("2026-12-15T10:00:00.000Z") });
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    await page.getByRole("button", { name: "Пауза", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Старт", exact: true }),
+    ).toBeVisible();
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const pauseEvent = history.locator('[data-event-type="timer-paused"]');
+    await expect(pauseEvent).toHaveCount(1);
+    await pauseEvent
+      .getByRole("button", { name: "Отменить паузу таймера" })
+      .click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("Возобновить таймер");
+    await dialog.getByRole("button", { name: "Отменить паузу" }).click();
+    await expect(
+      page.getByRole("button", { name: "Пауза", exact: true }),
+    ).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Пауза", exact: true }),
+    ).toBeVisible();
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const restoredHistory = page.getByTestId("tournament-event-history");
+    const restoredPauseEvent = restoredHistory.locator(
+      '[data-event-type="timer-paused"]',
+    );
+    await expect(restoredPauseEvent).toHaveCount(1);
+    await expect(restoredPauseEvent).toHaveAttribute("data-undone", "true");
+    await expect(restoredHistory).toContainText("Отмена паузы таймера");
+    await expect(
+      restoredPauseEvent.getByRole("button", {
+        name: "Отменить паузу таймера",
+      }),
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(
+      page,
+      "история после перезагрузки и отмены паузы / 320px",
+    );
+  });
+
+  test("отменяет ручную паузу и возобновление без возврата прошедшего времени", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    await page.getByRole("button", { name: "Пауза", exact: true }).click();
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const pauseEvent = history
+      .locator('[data-event-type="timer-paused"]')
+      .last();
+    await expect(pauseEvent).toContainText("Таймер приостановлен");
+    await pauseEvent
+      .getByRole("button", { name: "Отменить паузу таймера" })
+      .click();
+    const pauseDialog = page.getByRole("alertdialog");
+    await expect(pauseDialog).toContainText("Возобновить таймер");
+    await pauseDialog.getByRole("button", { name: "Отменить паузу" }).click();
+    await expect(
+      page.getByRole("button", { name: "Пауза", exact: true }),
+    ).toBeVisible();
+    await expect(history).toContainText("Отмена паузы таймера");
+
+    await page.getByRole("button", { name: "Пауза", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Старт", exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Старт", exact: true }).click();
+    const resumeEvent = history
+      .locator('[data-event-type="timer-resumed"]')
+      .first();
+    await expect(resumeEvent).toHaveAttribute("data-undone", "false");
+    await expect(resumeEvent).toContainText("Таймер возобновлён");
+    await resumeEvent
+      .getByRole("button", { name: "Отменить возобновление таймера" })
+      .click();
+    const resumeDialog = page.getByRole("alertdialog");
+    await expect(resumeDialog).toContainText("не будет возвращено");
+    await resumeDialog
+      .getByRole("button", { name: "Отменить возобновление" })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Старт", exact: true }),
+    ).toBeVisible();
+    await expect(history).toContainText("Отмена возобновления таймера");
+    await expectNoHorizontalOverflow(
+      page,
+      "отмена паузы и возобновления / 320px",
+    );
+  });
+  test("возвращает случайно запущенный турнир в сохранённый черновик", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    const sessionId = new URL(page.url()).searchParams.get("id");
+    if (!sessionId) {
+      throw new Error("ID запущенного турнира не найден в адресе страницы.");
+    }
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const startEvent = history.locator(
+      '[data-event-type="tournament-started"]',
+    );
+    await expect(startEvent).toHaveCount(1);
+    await expect(startEvent.first()).toContainText("Турнир запущен");
+    await startEvent
+      .getByRole("button", { name: "Отменить запуск турнира" })
+      .click();
+
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("Вернуть турнир");
+    await dialog.getByRole("button", { name: "Вернуть в черновик" }).click();
+
+    const expectDraftRoute = async () => {
+      await expect
+        .poll(() => new URL(page.url()).searchParams.get("draft"))
+        .toBe(sessionId);
+    };
+    await expectDraftRoute();
+    const tournamentName = page.getByLabel("Название турнира");
+    await expect(tournamentName).toHaveValue("Новый турнир");
+    await expect(page.getByLabel("Имя игрока 1")).toHaveValue("Анна");
+    await expect(page.getByLabel("Имя игрока 2")).toHaveValue("Борис");
+
+    await page.reload();
+    await expectDraftRoute();
+    await expect(page.getByLabel("Имя игрока 1")).toHaveValue("Анна");
+    await expect(page.getByLabel("Имя игрока 2")).toHaveValue("Борис");
+    await expectNoHorizontalOverflow(page, "возврат к черновику / 320px");
+
+    await page.getByRole("button", { name: /Далее: Блайнды/ }).click();
+    await page.getByRole("button", { name: /Далее: Ребаи и аддоны/ }).click();
+    await page.getByRole("button", { name: /Далее: Выплаты/ }).click();
+    await page.getByRole("button", { name: /Далее: Проверка/ }).click();
+    await page.getByRole("button", { name: "Начать турнир" }).click();
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const restoredHistory = page.getByTestId("tournament-event-history");
+    await expect(restoredHistory).toContainText("Отмена запуска турнира");
+    const startEvents = restoredHistory.locator(
+      '[data-event-type="tournament-started"]',
+    );
+    await expect(startEvents).toHaveCount(2);
+    await expect(startEvents.last()).toHaveAttribute("data-undone", "true");
+  });
+
+  test("скрывает отмену запуска после последующей операции с участником", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    const historyToggle = page.getByTestId("tournament-history-toggle");
+    await historyToggle.click();
+    const history = page.getByTestId("tournament-event-history");
+    const startEvent = history.locator(
+      '[data-event-type="tournament-started"]',
+    );
+    const undoButton = { name: "Отменить запуск турнира" };
+    await expect(startEvent).toHaveCount(1);
+    await expect(startEvent).toContainText("Турнир запущен");
+    await expect(startEvent.getByRole("button", undoButton)).toBeVisible();
+
+    await historyToggle.click();
+    const participants = page.getByTestId("tournament-participants-panel");
+    const annaRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Анна" });
+    await annaRow.getByRole("button", { name: "Изменить стек Анна" }).click();
+    await page
+      .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
+      .fill("12500");
+    await annaRow.getByRole("button", { name: "Сохранить стек" }).click();
+    await expect(annaRow).toContainText("Стек: 12 500");
+
+    await historyToggle.click();
+    await expect(startEvent).toHaveCount(1);
+    const stackEvent = history.locator(
+      '[data-event-type="participant-stack-updated"]',
+    );
+    await expect(stackEvent).toHaveCount(1);
+    await expect(startEvent.getByRole("button", undoButton)).toHaveCount(0);
+    await expectNoHorizontalOverflow(
+      page,
+      "история после изменения стека / 320px",
+    );
+  });
+
+  test("скрывает отмену запуска после истечения первого уровня", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: new Date("2026-12-15T10:00:00.000Z") });
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page);
+
+    const historyToggle = page.getByTestId("tournament-history-toggle");
+    await historyToggle.click();
+    const history = page.getByTestId("tournament-event-history");
+    const startEvent = history.locator(
+      '[data-event-type="tournament-started"]',
+    );
+    const undoButton = { name: "Отменить запуск турнира" };
+    await expect(startEvent).toHaveCount(1);
+    await expect(startEvent.getByRole("button", undoButton)).toBeVisible();
+
+    await historyToggle.click();
+    const firstLevelDuration = await page.evaluate(() => {
+      const serialized = localStorage.getItem("raise-up-tournaments");
+      if (!serialized) throw new Error("Хранилище турниров не найдено.");
+      const persisted = JSON.parse(serialized) as {
+        state?: {
+          sessions?: Array<{
+            status: string;
+            settings: {
+              blindStructure: { rows: Array<{ duration: number }> };
+            };
+          }>;
+        };
+      };
+      const session = persisted.state?.sessions?.find(
+        (item) => item.status === "running",
+      );
+      const firstRow = session?.settings.blindStructure.rows[0];
+      if (!firstRow || !Number.isSafeInteger(firstRow.duration)) {
+        throw new Error("Длительность первого уровня не найдена.");
+      }
+      return firstRow.duration * 60_000;
+    });
+
+    await page.clock.fastForward(firstLevelDuration + 1_000);
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("focus"));
+    });
+    await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+
+    await historyToggle.click();
+    await expect(startEvent).toHaveCount(1);
+    await expect(startEvent.getByRole("button", undoButton)).toHaveCount(0);
+
+    const automaticTransitionEvent = history
+      .locator('[data-event-type="timer-level-changed"]')
+      .filter({ hasText: "автоматически" });
+    await expect(automaticTransitionEvent).toHaveCount(1);
+    await expect(
+      automaticTransitionEvent.getByRole("button", {
+        name: "Отменить переход уровня таймера",
+      }),
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(
+      page,
+      "история после автоматического перехода уровня / 320px",
+    );
+  });
+
+  test("отменяет переименование участника, сохраняя исходную запись в истории", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(
+      page,
+      undefined,
+      undefined,
+      undefined,
+      0,
+      "Анна Иванова",
+    );
+
+    const historyToggle = page.getByTestId("tournament-history-toggle");
+    await historyToggle.click();
+    const history = page.getByTestId("tournament-event-history");
+    const renameEvents = history.locator(
+      '[data-event-type="participant-renamed"]',
+    );
+    await expect(renameEvents).toHaveCount(1);
+    await expect(renameEvents.first()).toContainText("Анна → Анна Иванова");
+
+    await history
+      .getByRole("button", {
+        name: "Отменить переименование игрока Анна Иванова",
+      })
+      .click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("прежнее имя «Анна»");
+    await dialog
+      .getByRole("button", { name: "Отменить переименование" })
+      .click();
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    await expect(participants).toContainText("Анна");
+    await expect(participants).not.toContainText("Анна Иванова");
+    await expect(history).toContainText("Отмена переименования участника");
+    await expect(renameEvents.first()).toHaveAttribute("data-undone", "true");
+    await expect(
+      history.getByRole("button", {
+        name: "Отменить переименование игрока Анна Иванова",
+      }),
+    ).toHaveCount(0);
+
+    await page.reload();
+    await expect(
+      page.getByTestId("tournament-participants-panel"),
+    ).toContainText("Анна");
+    await page.getByTestId("tournament-history-toggle").click();
+    const restoredHistory = page.getByTestId("tournament-event-history");
+    await expect(restoredHistory).toContainText(
+      "Отмена переименования участника",
+    );
+    await expect(
+      restoredHistory
+        .locator('[data-event-type="participant-renamed"]')
+        .first(),
+    ).toHaveAttribute("data-undone", "true");
+    await expectNoHorizontalOverflow(page, "отмена переименования / 320px");
+  });
+  test("скрывает отмену переименования игрока после изменения его стека", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(
+      page,
+      undefined,
+      undefined,
+      undefined,
+      0,
+      "Анна Иванова",
+    );
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const annaRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Анна Иванова" });
+
+    await annaRow
+      .getByRole("button", { name: "Изменить стек Анна Иванова" })
+      .click();
+    await page
+      .getByRole("spinbutton", {
+        name: "Стек игрока Анна Иванова",
+        exact: true,
+      })
+      .fill("12000");
+    await annaRow.getByRole("button", { name: "Сохранить стек" }).click();
+    await expect(annaRow).toContainText("Стек: 12 000");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const renameEvent = history.locator(
+      '[data-event-type="participant-renamed"]',
+    );
+    await expect(renameEvent).toHaveCount(1);
+    await expect(renameEvent).toContainText("Анна → Анна Иванова");
+    await expect(
+      renameEvent.getByRole("button", {
+        name: "Отменить переименование игрока Анна Иванова",
+      }),
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(
+      page,
+      "история после изменения стека переименованного игрока / 320px",
+    );
+  });
+
+  test("отменяет переименование турнира и сохраняет исходную запись", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(
+      page,
+      undefined,
+      undefined,
+      undefined,
+      0,
+      undefined,
+      "Friday Poker Open",
+    );
+
+    const title = page.getByRole("heading", { level: 1 });
+    await expect(title).toContainText("Friday Poker Open");
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const renameEvents = history.locator(
+      '[data-event-type="tournament-renamed"]',
+    );
+    await expect(renameEvents).toHaveCount(1);
+    await expect(renameEvents.first()).toContainText("Friday Poker Open");
+    await history
+      .getByRole("button", {
+        name: "Отменить переименование турнира Friday Poker Open",
+      })
+      .click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("вместо «Friday Poker Open»");
+    await dialog
+      .getByRole("button", { name: "Отменить переименование" })
+      .click();
+
+    await expect(title).not.toContainText("Friday Poker Open");
+    await expect(history).toContainText("Отмена переименования турнира");
+    await expect(renameEvents.first()).toHaveAttribute("data-undone", "true");
+
+    await page.reload();
+    const restoredTitle = page.getByRole("heading", { level: 1 });
+    await expect(restoredTitle).not.toContainText("Friday Poker Open");
+    await page.getByTestId("tournament-history-toggle").click();
+    const restoredHistory = page.getByTestId("tournament-event-history");
+    await expect(restoredHistory).toContainText(
+      "Отмена переименования турнира",
+    );
+    await expectNoHorizontalOverflow(
+      page,
+      "отмена переименования турнира / 320px",
+    );
+  });
+  test("скрывает отмену прежнего названия турнира после повторного переименования", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto("/tournaments/new");
+
+    const addPlayer = page.getByRole("button", { name: /Добавить игрока/ });
+    await page.getByLabel("Имя нового игрока").fill("Анна");
+    await addPlayer.click();
+    await page.getByLabel("Имя нового игрока").fill("Борис");
+    await addPlayer.click();
+
+    const nameInput = page.getByLabel("Название турнира");
+    await nameInput.fill("Friday Poker A");
+    await nameInput.blur();
+
+    await page.getByRole("button", { name: /Далее: Блайнды/ }).click();
+    const stepNavigation = page.getByRole("navigation", {
+      name: "Этапы создания турнира",
+    });
+    await stepNavigation.getByRole("button").nth(0).click();
+
+    await nameInput.fill("Friday Poker B");
+    await nameInput.blur();
+
+    await page.getByRole("button", { name: /Далее: Блайнды/ }).click();
+    await page.getByRole("button", { name: /Далее: Ребаи и аддоны/ }).click();
+    await page.getByRole("button", { name: /Далее: Выплаты/ }).click();
+    await page.getByRole("button", { name: /Далее: Проверка/ }).click();
+    await page.getByRole("button", { name: "Начать турнир" }).click();
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const renameEvents = history.locator(
+      '[data-event-type="tournament-renamed"]',
+    );
+    await expect(renameEvents).toHaveCount(2);
+    await expect(renameEvents.first()).toContainText(
+      "Friday Poker A → Friday Poker B",
+    );
+    await expect(renameEvents.last()).toContainText(
+      "Новый турнир → Friday Poker A",
+    );
+    await expect(
+      renameEvents.last().getByRole("button", {
+        name: "Отменить переименование турнира Friday Poker A",
+      }),
+    ).toHaveCount(0);
+    await expect(
+      renameEvents.first().getByRole("button", {
+        name: "Отменить переименование турнира Friday Poker B",
+      }),
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(
+      page,
+      "история после повторного переименования турнира / 320px",
+    );
+  });
+
+  test("отменяет возвращение игрока и восстанавливает прежние места", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page, undefined, undefined, undefined, 2);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const findRow = (name: string) =>
+      participants
+        .getByTestId("tournament-participant-row")
+        .filter({ hasText: name });
+
+    const fourthPlaceRow = findRow("Игрок 4");
+    const thirdPlaceRow = findRow("Игрок 3");
+
+    await fourthPlaceRow.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
+    await expect(fourthPlaceRow).toContainText("Выбыл · 4 место");
+
+    await thirdPlaceRow.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
+    await expect(thirdPlaceRow).toContainText("Выбыл · 3 место");
+
+    await fourthPlaceRow.getByRole("button", { name: "Вернуть" }).click();
+    await confirmParticipantAction(page, "Вернуть в игру");
+    await expect(fourthPlaceRow).toContainText("В игре");
+    await expect(thirdPlaceRow).toContainText("Выбыл · 4 место");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    await expect(history).toContainText("Возвращение игрока в игру");
+
+    await history
+      .getByRole("button", {
+        name: "Отменить возвращение игрока Игрок 4",
+      })
+      .click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("восстановить места участников");
+    await dialog.getByRole("button", { name: "Отменить возвращение" }).click();
+
+    await expect(fourthPlaceRow).toContainText("Выбыл · 4 место");
+    await expect(thirdPlaceRow).toContainText("Выбыл · 3 место");
+    await expect(history).toContainText("Отмена возвращения игрока");
+    await expect(history.locator('[data-undone="true"]')).toHaveCount(1);
+    await expect(
+      history.getByRole("button", {
+        name: "Отменить возвращение игрока Игрок 4",
+      }),
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(page, "отмена возвращения игрока / 320px");
+  });
+
+  test("скрывает отмену возвращения после изменения стека игрока", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page, undefined, undefined, undefined, 2);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const fourthPlaceRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Игрок 4" });
+    const thirdPlaceRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Игрок 3" });
+
+    await fourthPlaceRow.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
+    await thirdPlaceRow.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
+
+    await fourthPlaceRow.getByRole("button", { name: "Вернуть" }).click();
+    await confirmParticipantAction(page, "Вернуть в игру");
+    await expect(fourthPlaceRow).toContainText("В игре");
+    await expect(thirdPlaceRow).toContainText("Выбыл · 4 место");
+
+    await fourthPlaceRow
+      .getByRole("button", { name: "Изменить стек Игрок 4" })
+      .click();
+    await page
+      .getByRole("spinbutton", { name: "Стек игрока Игрок 4", exact: true })
+      .fill("9000");
+    await fourthPlaceRow
+      .getByRole("button", { name: "Сохранить стек" })
+      .click();
+    await expect(fourthPlaceRow).toContainText("Стек: 9 000");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const reinstatementEvent = history.locator(
+      '[data-event-type="participant-reinstated"]',
+    );
+    await expect(reinstatementEvent).toHaveCount(1);
+    await expect(
+      reinstatementEvent.getByRole("button", {
+        name: "Отменить возвращение игрока Игрок 4",
+      }),
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(
+      page,
+      "история после изменения стека возвращённого игрока / 320px",
+    );
+  });
+
+  test("отменяет последнее выбытие игрока через историю операций", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page, undefined, undefined, undefined, 1);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const playerRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Игрок 3" });
+    const annaRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ has: page.getByText("Анна", { exact: true }) });
+    const borisRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ has: page.getByText("Борис", { exact: true }) });
+
+    await playerRow.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
+    await expect(playerRow).toContainText("Выбыл · 3 место");
+    await expect(playerRow).toContainText("Стек: 0");
+    await expect(annaRow).toContainText("Стек: 15 000");
+    await expect(borisRow).toContainText("Стек: 15 000");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    await expect(history).toContainText("Выбытие игрока");
+
+    await history
+      .getByRole("button", {
+        name: "Отменить выбытие игрока Игрок 3",
+      })
+      .click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("последнее выбытие");
+    await dialog.getByRole("button", { name: "Отменить выбытие" }).click();
+
+    await expect(playerRow).toContainText("В игре");
+    await expect(playerRow).toContainText("Стек: 10 000");
+    await expect(annaRow).toContainText("Стек: 10 000");
+    await expect(borisRow).toContainText("Стек: 10 000");
+    await expect(history).toContainText("Отмена выбытия игрока");
+    await expect(history.locator('[data-undone="true"]')).toHaveCount(1);
+    await expect(
+      history.getByRole("button", {
+        name: "Отменить выбытие игрока Игрок 3",
+      }),
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(page, "отмена последнего выбытия / 320px");
+  });
+
+  test("скрывает отмену прежнего выбытия после следующего выбытия", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page, undefined, undefined, undefined, 2);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const findParticipant = (name: string) =>
+      participants
+        .getByTestId("tournament-participant-row")
+        .filter({ hasText: name });
+    const fourthPlayer = findParticipant("Игрок 4");
+    const thirdPlayer = findParticipant("Игрок 3");
+
+    await fourthPlayer.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
+    await expect(fourthPlayer).toContainText("Выбыл · 4 место");
+
+    await thirdPlayer.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
+    await expect(thirdPlayer).toContainText("Выбыл · 3 место");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const fourthPlaceEvent = history.locator(
+      '[data-event-type="participant-eliminated"][data-event-target-name="Игрок 4"]',
+    );
+    const thirdPlaceEvent = history.locator(
+      '[data-event-type="participant-eliminated"][data-event-target-name="Игрок 3"]',
+    );
+
+    await expect(fourthPlaceEvent).toHaveCount(1);
+    await expect(thirdPlaceEvent).toHaveCount(1);
+    await expect(
+      fourthPlaceEvent.getByRole("button", {
+        name: "Отменить выбытие игрока Игрок 4",
+      }),
+    ).toHaveCount(0);
+    await expect(
+      thirdPlaceEvent.getByRole("button", {
+        name: "Отменить выбытие игрока Игрок 3",
+      }),
+    ).toBeVisible();
+    await expectNoHorizontalOverflow(
+      page,
+      "история после следующего выбытия / 320px",
+    );
+  });
+
+  test("скрывает отмену выбытия после поздней регистрации", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page, undefined, undefined, 2, 1);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const thirdPlayer = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Игрок 3" });
+
+    await thirdPlayer.getByRole("button", { name: "Выбыл" }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
+    await expect(thirdPlayer).toContainText("Выбыл · 3 место");
+
+    const lateRegistrationInput = page.getByLabel("Имя нового игрока");
+    await lateRegistrationInput.fill("Вера");
+    await lateRegistrationInput.press("Enter");
+    await expect(participants).toContainText("Вера");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const eliminationEvent = history
+      .locator('[data-event-type="participant-eliminated"]')
+      .filter({ hasText: "Игрок 3" });
+
+    await expect(eliminationEvent).toHaveCount(1);
+    await expect(
+      eliminationEvent.getByRole("button", {
+        name: "Отменить выбытие игрока Игрок 3",
+      }),
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(
+      page,
+      "история после поздней регистрации / 320px",
+    );
+  });
+});
+
+test("отменяет ручной переход уровня, выполненный на паузе", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await createTournament(page);
+
+  const timerControls = page.getByTestId("timer-control-buttons");
+  await timerControls.getByRole("button", { name: "Пауза" }).click();
+  await expect(page.getByTestId("tournament-session-status")).toContainText(
+    "На паузе",
+  );
+
+  await timerControls
+    .getByRole("button", { name: "Следующий уровень" })
+    .click();
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+
+  await page.getByTestId("tournament-history-toggle").click();
+  const history = page.getByTestId("tournament-event-history");
+  await expect(history).toContainText("Смена уровня таймера");
+  await history
+    .getByRole("button", { name: "Отменить переход уровня таймера" })
+    .click();
+
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("таймер на паузе");
+  await dialog.getByRole("button", { name: "Отменить переход" }).click();
+
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 1");
+  await expect(page.getByTestId("tournament-session-status")).toContainText(
+    "На паузе",
+  );
+  await expect(history).toContainText("Отмена перехода уровня таймера");
+  await expect(history.locator('[data-undone="true"]')).toHaveCount(1);
+  await expect(
+    history.getByRole("button", {
+      name: "Отменить переход уровня таймера",
+    }),
+  ).toHaveCount(0);
+  await expectNoHorizontalOverflow(page, "отмена перехода таймера / 320px");
+});
+
+test("отменяет ручной возврат на предыдущий уровень на паузе", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await createTournament(page);
+
+  const timerControls = page.getByTestId("timer-control-buttons");
+  await timerControls.getByRole("button", { name: "Пауза" }).click();
+  await timerControls
+    .getByRole("button", { name: "Следующий уровень" })
+    .click();
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+
+  await timerControls
+    .getByRole("button", { name: "Предыдущий уровень" })
+    .click();
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 1");
+
+  await page.getByTestId("tournament-history-toggle").click();
+  const history = page.getByTestId("tournament-event-history");
+  const levelEvents = history.locator(
+    '[data-event-type="timer-level-changed"]',
+  );
+  const undoButton = { name: "Отменить переход уровня таймера" };
+  await expect(levelEvents).toHaveCount(2);
+  const previousLevelEvent = levelEvents.filter({
+    hasText: "Уровень 2 → Уровень 1",
+  });
+  await expect(previousLevelEvent).toHaveCount(1);
+  await expect(
+    previousLevelEvent.getByRole("button", undoButton),
+  ).toBeVisible();
+  await expect(levelEvents.last().getByRole("button", undoButton)).toHaveCount(
+    0,
+  );
+
+  await previousLevelEvent.getByRole("button", undoButton).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("таймер на паузе");
+  await dialog.getByRole("button", { name: "Отменить переход" }).click();
+
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+  await expect(page.getByTestId("tournament-session-status")).toContainText(
+    "На паузе",
+  );
+  await expect(history).toContainText("Отмена перехода уровня таймера");
+  await expect(previousLevelEvent).toHaveAttribute("data-undone", "true");
+  await expect(
+    history.getByRole("button", { name: "Отменить переход уровня таймера" }),
+  ).toHaveCount(0);
+  await expectNoHorizontalOverflow(
+    page,
+    "отмена возврата на предыдущий уровень / 320px",
+  );
+});
+
+test("отменяет ручной переход на перерыв, сохраняя таймер на паузе", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await createTournament(page, 1, 1, 1);
+
+  const timerControls = page.getByTestId("timer-control-buttons");
+  await timerControls.getByRole("button", { name: "Пауза" }).click();
+  await timerControls
+    .getByRole("button", { name: "Следующий уровень" })
+    .click();
+  await expect(page.getByTestId("timer-level")).toContainText("СЕЙЧАС ПЕРЕРЫВ");
+
+  await page.getByTestId("tournament-history-toggle").click();
+  const history = page.getByTestId("tournament-event-history");
+  const breakEvent = history
+    .locator('[data-event-type="timer-level-changed"]')
+    .filter({ hasText: "Уровень 1 → перерыв" });
+
+  await expect(breakEvent).toHaveCount(1);
+  await expect(
+    breakEvent.getByRole("button", {
+      name: "Отменить переход уровня таймера",
+    }),
+  ).toBeVisible();
+
+  await breakEvent
+    .getByRole("button", { name: "Отменить переход уровня таймера" })
+    .click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("таймер на паузе");
+  await dialog.getByRole("button", { name: "Отменить переход" }).click();
+
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 1");
+  await expect(page.getByTestId("tournament-session-status")).toContainText(
+    "На паузе",
+  );
+  await expect(breakEvent).toHaveAttribute("data-undone", "true");
+  await expect(history).toContainText("Отмена перехода уровня таймера");
+  await expectNoHorizontalOverflow(page, "отмена перехода на перерыв / 320px");
+});
+
+test("не предлагает отмену финансовых операций и завершения турнира", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await createTournament(page, 1, 1, 1);
+
+  const participants = page.getByTestId("tournament-participants-panel");
+  const rows = participants.locator("div.divide-y > div");
+  const annaRow = rows.filter({ hasText: "Анна" }).first();
+
+  await page.getByLabel("Имя нового игрока").fill("Вера");
+  await page.getByLabel("Имя нового игрока").press("Enter");
+  await expect(participants).toContainText("3 зарегистрировано");
+  const veraRow = rows.filter({ hasText: "Вера" }).first();
+
+  await annaRow.getByRole("button", { name: "+ Ребай" }).click();
+  await confirmParticipantAction(page, "Записать ребай");
+
+  await page.getByRole("button", { name: "Следующий уровень" }).click();
+  await expect(page.getByTestId("timer-level")).toContainText("СЕЙЧАС ПЕРЕРЫВ");
+  await annaRow.getByRole("button", { name: "+ Аддон" }).click();
+  await confirmParticipantAction(page, "Записать аддон");
+
+  await page.getByTestId("tournament-history-toggle").click();
+  const history = page.getByTestId("tournament-event-history");
+  const financialEventTypes = [
+    "participant-registered",
+    "rebuy-purchased",
+    "addon-purchased",
+  ];
+
+  for (const eventType of financialEventTypes) {
+    const events = history.locator(`[data-event-type="${eventType}"]`);
+    await expect(events.first()).toBeVisible();
+    await expect(events.getByRole("button")).toHaveCount(0);
+  }
+
+  await annaRow.getByRole("button", { name: "Выбыл", exact: true }).click();
+  await confirmParticipantAction(page, "Подтвердить выбытие");
+  await veraRow.getByRole("button", { name: "Выбыл", exact: true }).click();
+  await confirmParticipantAction(page, "Подтвердить выбытие");
+  await expect(page.getByTestId("tournament-page-header")).toContainText(
+    "Турнир завершён",
+  );
+
+  const completionEvent = history.locator(
+    '[data-event-type="tournament-completed"]',
+  );
+  await expect(completionEvent).toBeVisible();
+  await expect(completionEvent.getByRole("button")).toHaveCount(0);
+  await expectNoHorizontalOverflow(
+    page,
+    "история без отмены финансовых операций / 320px",
+  );
+});
+
+test("скрывает отмену прежнего перехода после следующей операции таймера", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await createTournament(page);
+
+  await page.getByRole("button", { name: "Пауза", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Старт", exact: true }),
+  ).toBeVisible();
+
+  const nextLevelButton = page.getByRole("button", {
+    name: "Следующий уровень",
+  });
+  await nextLevelButton.click();
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+
+  await page.getByTestId("tournament-history-toggle").click();
+  const history = page.getByTestId("tournament-event-history");
+  const levelEvents = history.locator(
+    '[data-event-type="timer-level-changed"]',
+  );
+  const undoButton = { name: "Отменить переход уровня таймера" };
+
+  await expect(levelEvents).toHaveCount(1);
+  await expect(
+    levelEvents.first().getByRole("button", undoButton),
+  ).toBeVisible();
+
+  await nextLevelButton.click();
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 3");
+  await expect(levelEvents).toHaveCount(2);
+
+  await expect(
+    levelEvents.first().getByRole("button", undoButton),
+  ).toBeVisible();
+  await expect(levelEvents.last().getByRole("button")).toHaveCount(0);
+  await expectNoHorizontalOverflow(
+    page,
+    "история после повторного перехода уровня / 320px",
+  );
+});
+
+test("не предлагает отмену ручного перехода уровня при работающем таймере", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await createTournament(page);
+
+  await expect(
+    page.getByRole("button", { name: "Пауза", exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Следующий уровень" }).click();
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+
+  await page.getByTestId("tournament-history-toggle").click();
+
+  const history = page.getByTestId("tournament-event-history");
+  const levelEvent = history
+    .locator('[data-event-type="timer-level-changed"]')
+    .filter({ hasText: "Уровень 1 → Уровень 2" });
+
+  await expect(levelEvent).toHaveCount(1);
+  await expect(
+    levelEvent.getByRole("button", {
+      name: "Отменить переход уровня таймера",
+    }),
+  ).toHaveCount(0);
+
+  await expect(
+    page.getByRole("button", { name: "Пауза", exact: true }),
+  ).toBeVisible();
+
+  await expectNoHorizontalOverflow(
+    page,
+    "история перехода работающего таймера / 320px",
+  );
+});
+
+test("оставляет отмену перехода таймера доступной после изменения стека участника", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await createTournament(page);
+
+  const timerControls = page.getByTestId("timer-control-buttons");
+  await timerControls.getByRole("button", { name: "Пауза" }).click();
+  await timerControls
+    .getByRole("button", { name: "Следующий уровень" })
+    .click();
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+
+  const participants = page.getByTestId("tournament-participants-panel");
+  const annaRow = participants
+    .getByTestId("tournament-participant-row")
+    .filter({ hasText: "Анна" });
+  await annaRow.getByRole("button", { name: "Изменить стек Анна" }).click();
+  await page
+    .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
+    .fill("12500");
+  await annaRow.getByRole("button", { name: "Сохранить стек" }).click();
+  await expect(annaRow).toContainText("Стек: 12 500");
+
+  await page.getByTestId("tournament-history-toggle").click();
+  const history = page.getByTestId("tournament-event-history");
+  const levelEvent = history
+    .locator('[data-event-type="timer-level-changed"]')
+    .filter({ hasText: "Уровень 1 → Уровень 2" });
+  await expect(levelEvent).toHaveCount(1);
+  await expect(
+    levelEvent.getByRole("button", {
+      name: "Отменить переход уровня таймера",
+    }),
+  ).toBeVisible();
+
+  await levelEvent
+    .getByRole("button", { name: "Отменить переход уровня таймера" })
+    .click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("таймер на паузе");
+  await dialog.getByRole("button", { name: "Отменить переход" }).click();
+
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 1");
+  await expect(page.getByTestId("tournament-session-status")).toContainText(
+    "На паузе",
+  );
+  await expect(annaRow).toContainText("Стек: 12 500");
+  await expect(levelEvent).toHaveAttribute("data-undone", "true");
+  await expect(history).toContainText("Отмена перехода уровня таймера");
+  await expectNoHorizontalOverflow(
+    page,
+    "отмена перехода после изменения стека / 320px",
+  );
+});
+
+test("не предлагает отмену автоматического перехода уровня после истечения времени", async ({
+  page,
+}) => {
+  const startedAt = new Date("2026-12-25T10:00:00.000Z");
+  await page.clock.setFixedTime(startedAt);
+  await page.setViewportSize({ width: 320, height: 900 });
+  await createTournament(page);
+
+  await page.clock.setFixedTime(new Date(startedAt.getTime() + 16 * 60 * 1000));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+  await expect(
+    page.getByRole("button", { name: "Пауза", exact: true }),
+  ).toBeVisible();
+
+  await page.getByTestId("tournament-history-toggle").click();
+  const history = page.getByTestId("tournament-event-history");
+  const levelEvent = history
+    .locator('[data-event-type="timer-level-changed"]')
+    .filter({ hasText: "Уровень 1 → Уровень 2" });
+
+  await expect(levelEvent).toHaveCount(1);
+  await expect(levelEvent).toContainText("автоматически");
+  await expect(levelEvent.getByRole("button")).toHaveCount(0);
+  await expectNoHorizontalOverflow(
+    page,
+    "история автоматического перехода уровня / 320px",
+  );
+});
+
+test("не предлагает отмену после завершения структуры блайндов", async ({
+  page,
+}) => {
+  const startedAt = new Date("2026-12-25T10:00:00.000Z");
+  await page.clock.setFixedTime(startedAt);
+  await page.setViewportSize({ width: 320, height: 900 });
+  await createTournament(page);
+
+  const fullStructureElapsedTime = new Date(
+    startedAt.getTime() + 24 * 60 * 60 * 1000,
+  );
+  await page.clock.setFixedTime(fullStructureElapsedTime);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+
+  await expect(page.getByTestId("timer-clock")).toHaveText("00:00");
+  await expect(page.getByTestId("tournament-session-status")).toContainText(
+    "На паузе",
+  );
+
+  await page.getByTestId("tournament-history-toggle").click();
+  const history = page.getByTestId("tournament-event-history");
+  const finishedEvent = history.locator('[data-event-type="timer-finished"]');
+
+  await expect(finishedEvent).toHaveCount(1);
+  await expect(finishedEvent).toContainText("Структура блайндов завершена");
+  await expect(finishedEvent.getByRole("button")).toHaveCount(0);
+  await expectNoHorizontalOverflow(
+    page,
+    "история завершения структуры блайндов / 320px",
+  );
+});
+
 test.describe("Сортировка списка участников", () => {
   test("сортирует действующих игроков по стеку, а выбывших переносит вниз", async ({
     page,
@@ -445,10 +1942,13 @@ test.describe("Сортировка списка участников", () => {
     };
 
     await setStack("Анна", "5000");
-    await setStack("Борис", "15000");
-    await setStack("Игрок 3", "25000");
+    await setStack("Борис", "11000");
+    await setStack("Игрок 3", "15000");
 
     await expect(rows).toHaveCount(3);
+    await expect(findRow("Анна")).toContainText("Стек: 4 875");
+    await expect(findRow("Борис")).toContainText("Стек: 10 125");
+    await expect(findRow("Игрок 3")).toContainText("Стек: 15 000");
     await expect(rows.nth(0)).toHaveAttribute("data-player-name", "Игрок 3");
     await expect(rows.nth(1)).toHaveAttribute("data-player-name", "Борис");
     await expect(rows.nth(2)).toHaveAttribute("data-player-name", "Анна");
@@ -456,6 +1956,9 @@ test.describe("Сортировка списка участников", () => {
     await findRow("Борис").getByRole("button", { name: "Выбыл" }).click();
     await confirmParticipantAction(page, "Подтвердить выбытие");
 
+    await expect(findRow("Анна")).toContainText("Стек: 9 937");
+    await expect(findRow("Игрок 3")).toContainText("Стек: 20 063");
+    await expect(findRow("Борис")).toContainText("Стек: 0");
     await expect(rows.nth(0)).toHaveAttribute("data-player-name", "Игрок 3");
     await expect(rows.nth(1)).toHaveAttribute("data-player-name", "Анна");
     await expect(rows.nth(2)).toHaveAttribute("data-player-name", "Борис");
@@ -463,7 +1966,7 @@ test.describe("Сортировка списка участников", () => {
 });
 
 test.describe("Поправка M для короткого стола", () => {
-  test("меняет цвет M игрока при сокращении числа участников за столом", async ({
+  test("пересчитывает M после перераспределения стека при выбытии игрока", async ({
     page,
   }) => {
     await createTournament(page, undefined, undefined, undefined, 1);
@@ -481,13 +1984,22 @@ test.describe("Поправка M для короткого стола", () => {
       .fill("200");
     await annaRow.getByRole("button", { name: "Сохранить стек" }).click();
 
+    await expect(annaRow).toContainText("Стек: 200");
+    await expect(findRow("Борис")).toContainText("Стек: 14 900");
+    await expect(findRow("Игрок 3")).toContainText("Стек: 14 900");
+
     const annaM = annaRow.locator('[data-testid^="participant-m-stats-"]');
+    const initialM = await annaM.innerText();
     await expectTextTokenColor(page, annaM, "--ru-color-success");
 
     await findRow("Борис").getByRole("button", { name: "Выбыл" }).click();
     await confirmParticipantAction(page, "Подтвердить выбытие");
 
-    await expectTextTokenColor(page, annaM, "--ru-color-warning");
+    await expect(annaRow).toContainText("Стек: 7 650");
+    await expect(findRow("Игрок 3")).toContainText("Стек: 22 350");
+    await expect(findRow("Борис")).toContainText("Стек: 0");
+    await expect(annaM).not.toHaveText(initialM);
+    await expectTextTokenColor(page, annaM, "--ru-color-success");
   });
 });
 
@@ -1129,12 +2641,30 @@ test.describe("Экран запущенного турнира", () => {
     ).toBeVisible();
     await expect(page.getByLabel("Имя игрока 1")).toHaveValue("Анна");
     await expect(page.getByLabel("Имя игрока 2")).toHaveValue("Борис");
-    await expect(
-      page.getByRole("spinbutton", { name: "Стек игрока 1", exact: true }),
-    ).toHaveValue("15000");
-    await expect(
-      page.getByRole("spinbutton", { name: "Стек игрока 2", exact: true }),
-    ).toHaveValue("5000");
+    const annaStack = Number(
+      await page
+        .getByRole("spinbutton", { name: "Стек игрока 1", exact: true })
+        .inputValue(),
+    );
+    const borisStack = Number(
+      await page
+        .getByRole("spinbutton", { name: "Стек игрока 2", exact: true })
+        .inputValue(),
+    );
+    expect(annaStack).toBeGreaterThan(0);
+    expect(borisStack).toBeGreaterThan(0);
+    expect(annaStack + borisStack).toBe(90_000);
+    const expectedAnnaPayout = 2_700 + (1_800 * annaStack) / 90_000;
+    const expectedBorisPayout = 7_200 - expectedAnnaPayout;
+    const formatMoney = (amount: number) =>
+      new Intl.NumberFormat("ru-RU", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }).format(amount);
+    const formatPayout = (amount: number) =>
+      new Intl.NumberFormat("ru-RU", {
+        maximumFractionDigits: 0,
+      }).format(amount);
     await expect(page.getByTestId("payout-input-1")).toHaveValue("4500");
     await expect(page.getByTestId("payout-input-2")).toHaveValue("2700");
     await expect(page.getByTestId("payout-input-3")).toHaveCount(0);
@@ -1150,10 +2680,10 @@ test.describe("Экран запущенного турнира", () => {
       .filter({ has: page.getByText("Борис", { exact: true }) });
     await expect(
       annaCalculationRow.locator('[data-testid^="icm-result-"]'),
-    ).toHaveText("4 050,00");
+    ).toHaveText(formatMoney(expectedAnnaPayout));
     await expect(
       borisCalculationRow.locator('[data-testid^="icm-result-"]'),
-    ).toHaveText("3 150,00");
+    ).toHaveText(formatMoney(expectedBorisPayout));
 
     await expect(
       page.getByRole("link", { name: "Вернуться к турниру" }),
@@ -1189,12 +2719,13 @@ test.describe("Экран запущенного турнира", () => {
     const reserve = page.getByRole("spinbutton", {
       name: "Резерв победителю",
     });
+    const settleTournamentButton = page.getByTestId("icm-settle-tournament");
     await reserve.fill("100");
     await reserve.blur();
-    await expect(page.getByTestId("icm-settle-tournament")).toHaveCount(0);
+    await expect(settleTournamentButton).toBeDisabled();
     await reserve.fill("0");
     await reserve.blur();
-    await expect(page.getByTestId("icm-settle-tournament")).toBeVisible();
+    await expect(settleTournamentButton).toBeEnabled();
 
     await page.getByTestId("icm-settle-tournament").click();
     await expect(page).toHaveURL(/\/tournaments\/session\?id=/);
@@ -1217,9 +2748,9 @@ test.describe("Экран запущенного турнира", () => {
       has: page.getByText("Игрок 9", { exact: true }),
     });
     await expect(annaResult).toContainText("ICM");
-    await expect(annaResult).toContainText("4 050");
+    await expect(annaResult).toContainText(formatPayout(expectedAnnaPayout));
     await expect(borisResult).toContainText("ICM");
-    await expect(borisResult).toContainText("3 150");
+    await expect(borisResult).toContainText(formatPayout(expectedBorisPayout));
     await expect(thirdPlaceResult).toContainText("3 место");
     await expect(thirdPlaceResult).toContainText("1 800");
 
@@ -1232,7 +2763,136 @@ test.describe("Экран запущенного турнира", () => {
       page
         .getByTestId("tournament-result-row")
         .filter({ has: page.getByText("Анна", { exact: true }) }),
-    ).toContainText("4 050");
+    ).toContainText(formatPayout(expectedAnnaPayout));
+  });
+
+  test("позволяет вручную скорректировать стеки всех игроков перед завершением по ICM", async ({
+    page,
+  }) => {
+    await createTournament(page);
+
+    const sessionId = new URL(page.url()).searchParams.get("id");
+    if (!sessionId) throw new Error("ID турнира не найден.");
+
+    await page
+      .getByRole("button", { name: "Завершить турнир", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Рассчитать выигрыш по ICM" })
+      .click();
+
+    await expect(page).toHaveURL(/\/calculator\?tournamentId=/);
+    await expect(page.getByLabel("Имя игрока 1")).toHaveValue("Анна");
+    await expect(page.getByLabel("Имя игрока 2")).toHaveValue("Борис");
+
+    const firstStack = page.getByRole("spinbutton", {
+      name: "Стек игрока 1",
+      exact: true,
+    });
+    const secondStack = page.getByRole("spinbutton", {
+      name: "Стек игрока 2",
+      exact: true,
+    });
+    const initialFirstStack = Number(await firstStack.inputValue());
+    const initialSecondStack = Number(await secondStack.inputValue());
+    expect(initialFirstStack).toBeGreaterThan(500);
+    expect(initialSecondStack).toBeGreaterThan(500);
+
+    const firstIcmResult = page
+      .locator('tbody [data-testid^="icm-result-"]')
+      .first();
+    const initialIcmResult = await firstIcmResult.innerText();
+
+    await firstStack.fill(String(initialFirstStack + 500));
+    await firstStack.blur();
+    await secondStack.fill(String(initialSecondStack - 500));
+    await secondStack.blur();
+
+    await expect(firstStack).toHaveValue(String(initialFirstStack + 500));
+    await expect(secondStack).toHaveValue(String(initialSecondStack - 500));
+    await expect(firstIcmResult).not.toHaveText(initialIcmResult);
+    await expect(page.getByTestId("icm-restore-imported-stacks")).toBeVisible();
+
+    await page.getByTestId("icm-restore-imported-stacks").click();
+    await expect(firstStack).toHaveValue(String(initialFirstStack));
+    await expect(secondStack).toHaveValue(String(initialSecondStack));
+
+    await firstStack.fill(String(initialFirstStack + 500));
+    await firstStack.blur();
+    await secondStack.fill(String(initialSecondStack - 500));
+    await secondStack.blur();
+
+    await expect(page.getByTestId("icm-settlement-block-reason")).toHaveCount(
+      0,
+    );
+    const settleButton = page.getByTestId("icm-settle-tournament");
+    await expect(settleButton).toBeEnabled();
+    await settleButton.click();
+
+    await expect(page).toHaveURL(/\/tournaments\/session\?id=/);
+    await expect(page.getByTestId("tournament-results-panel")).toBeVisible();
+
+    const settlementSnapshot = await page.evaluate((id) => {
+      const serialized = localStorage.getItem("raise-up-tournaments");
+      if (!serialized) throw new Error("Хранилище турниров не найдено.");
+      const persisted = JSON.parse(serialized) as {
+        state?: {
+          sessions?: Array<{
+            id: string;
+            status: string;
+            participants: Array<{
+              id: string;
+              currentStack?: number;
+            }>;
+            icmSettlement?: {
+              stacks?: Array<{ participantId: string; stack: number }>;
+            };
+            events: Array<{
+              type: string;
+              stackChanges?: Array<{
+                participantId: string;
+                previousStack: number;
+                stack: number;
+              }>;
+            }>;
+          }>;
+        };
+      };
+      const session = persisted.state?.sessions?.find((item) => item.id === id);
+      if (!session) throw new Error("Сохранённый турнир не найден.");
+      const completionEvent = session.events.at(-1);
+      return {
+        status: session.status,
+        participants: session.participants.map((participant) => ({
+          id: participant.id,
+          stack: participant.currentStack,
+        })),
+        stacks: session.icmSettlement?.stacks,
+        completionEvent,
+      };
+    }, sessionId);
+
+    expect(settlementSnapshot.status).toBe("completed");
+    expect(
+      settlementSnapshot.participants.map((participant) => participant.stack),
+    ).toEqual([initialFirstStack + 500, initialSecondStack - 500]);
+    expect(settlementSnapshot.stacks?.map((item) => item.stack)).toEqual([
+      initialFirstStack + 500,
+      initialSecondStack - 500,
+    ]);
+    expect(settlementSnapshot.completionEvent).toMatchObject({
+      type: "tournament-completed",
+      stackChanges: [
+        {
+          previousStack: initialFirstStack,
+          stack: initialFirstStack + 500,
+        },
+        {
+          previousStack: initialSecondStack,
+          stack: initialSecondStack - 500,
+        },
+      ],
+    });
   });
 
   test("проходит полный сценарий турнира от регистрации до завершения", async ({
@@ -1370,7 +3030,7 @@ test.describe("Экран запущенного турнира", () => {
       .click();
     const finalEliminationDialog = page.getByRole("alertdialog");
     await expect(finalEliminationDialog).toContainText(
-      "Если это последнее выбытие из двух оставшихся игроков, турнир завершится автоматически.",
+      "Если это последнее выбытие из двух оставшихся игроков, весь стек перейдёт победителю, а турнир завершится автоматически.",
     );
     await finalEliminationDialog
       .getByRole("button", { name: "Подтвердить выбытие" })
@@ -1425,7 +3085,7 @@ test.describe("Экран запущенного турнира", () => {
     await annaRow.getByRole("button", { name: "Выбыл", exact: true }).click();
     const finalEliminationDialog = page.getByRole("alertdialog");
     await expect(finalEliminationDialog).toContainText(
-      "Если это последнее выбытие из двух оставшихся игроков, турнир завершится автоматически.",
+      "Если это последнее выбытие из двух оставшихся игроков, весь стек перейдёт победителю, а турнир завершится автоматически.",
     );
     await finalEliminationDialog
       .getByRole("button", { name: "Подтвердить выбытие" })

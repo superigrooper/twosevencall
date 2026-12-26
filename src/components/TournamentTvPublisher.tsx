@@ -468,6 +468,7 @@ export default function TournamentTvPublisher({
                 parsed.data.commandId,
                 parsed.data.command,
                 processedAt,
+                parsed.data.actor,
               )
             : { status: "rejected" as const, message: staleMessage };
 

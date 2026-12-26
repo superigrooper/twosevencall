@@ -16,6 +16,7 @@ import {
   type SavedPlayerList,
 } from "@/lib/savedPlayerLists";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
+import { canRestoreDraftParticipantRemoval } from "@/lib/tournamentEventPresentation";
 import {
   ensureBreakAfterLevel,
   validateTournamentForStart,
@@ -127,6 +128,9 @@ export default function NewTournamentPage() {
   const removeDraftParticipant = useTournamentStore(
     (state) => state.removeDraftParticipant,
   );
+  const restoreDraftParticipantRemoval = useTournamentStore(
+    (state) => state.restoreDraftParticipantRemoval,
+  );
   const saveTemplate = useTournamentStore((state) => state.saveTemplate);
   const startTournament = useTournamentStore((state) => state.startTournament);
   const draftInitializedRef = useRef(false);
@@ -134,6 +138,12 @@ export default function NewTournamentPage() {
   const [activeStep, setActiveStep] = useState(0);
   const [selectedBlindPresetId, setSelectedBlindPresetId] = useState("");
   const [newPlayerName, setNewPlayerName] = useState("");
+  const [draftParticipantNameEdits, setDraftParticipantNameEdits] = useState<
+    Record<string, string>
+  >({});
+  const [draftTournamentNameEdit, setDraftTournamentNameEdit] = useState<
+    string | null
+  >(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [feedback, setFeedback] = useState("");
   const [isStructureEditorOpen, setIsStructureEditorOpen] = useState(false);
@@ -170,6 +180,18 @@ export default function NewTournamentPage() {
   );
   const settings = session?.settings;
   const players = session?.participants ?? [];
+  const restorableDraftRemoval = useMemo(() => {
+    if (!session) return null;
+    for (const event of [...session.events].reverse()) {
+      if (
+        event.type === "participant-removed" &&
+        canRestoreDraftParticipantRemoval(session, event)
+      ) {
+        return event;
+      }
+    }
+    return null;
+  }, [session]);
 
   useEffect(() => {
     if (!hasHydrated || draftInitializedRef.current) return;
@@ -777,12 +799,15 @@ export default function NewTournamentPage() {
                 <span className={labelClass}>Название турнира</span>
                 <input
                   className={fieldClass}
-                  value={session.name}
+                  value={draftTournamentNameEdit ?? session.name}
                   maxLength={80}
-                  onChange={(event) => updateName(event.target.value)}
-                  onBlur={(event) =>
-                    updateName(event.currentTarget.value.trim())
+                  onChange={(event) =>
+                    setDraftTournamentNameEdit(event.target.value)
                   }
+                  onBlur={(event) => {
+                    updateName(event.currentTarget.value.trim());
+                    setDraftTournamentNameEdit(null);
+                  }}
                   placeholder="Например, Friday Poker"
                 />
               </label>
@@ -876,15 +901,28 @@ export default function NewTournamentPage() {
                       </span>
                       <input
                         className={`${fieldClass} flex-1`}
-                        value={player.name}
+                        value={
+                          draftParticipantNameEdits[player.id] ?? player.name
+                        }
                         aria-label={`Имя игрока ${index + 1}`}
                         onChange={(event) =>
+                          setDraftParticipantNameEdits((current) => ({
+                            ...current,
+                            [player.id]: event.target.value,
+                          }))
+                        }
+                        onBlur={(event) => {
                           updateDraftParticipant(
                             session.id,
                             player.id,
-                            event.target.value,
-                          )
-                        }
+                            event.currentTarget.value.trim(),
+                          );
+                          setDraftParticipantNameEdits((current) => {
+                            const next = { ...current };
+                            delete next[player.id];
+                            return next;
+                          });
+                        }}
                       />
                       <span className="hidden shrink-0 text-xs text-[var(--ru-color-text-subtle)] sm:inline">
                         {formatMoney(settings.buyIn.price)}
@@ -912,6 +950,37 @@ export default function NewTournamentPage() {
                 </p>
               )}
             </div>
+            {restorableDraftRemoval && (
+              <div
+                data-testid="draft-removed-participant"
+                className="mt-4 flex min-w-0 flex-col gap-3 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[var(--ru-color-text)]">
+                    Последний удалённый игрок:{" "}
+                    {restorableDraftRemoval.participantName}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
+                    Можно вернуть исходную регистрацию и стартовый бай-ин, пока
+                    турнир не запущен.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Восстановить игрока ${restorableDraftRemoval.participantName}`}
+                  onClick={() => {
+                    if (!session) return;
+                    restoreDraftParticipantRemoval(
+                      session.id,
+                      restorableDraftRemoval.id,
+                    );
+                  }}
+                  className="min-h-10 w-full shrink-0 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] sm:w-auto"
+                >
+                  Восстановить игрока
+                </button>
+              </div>
+            )}
             <section
               aria-label="Сохранённые списки игроков"
               data-testid="saved-player-lists"
@@ -2187,7 +2256,7 @@ export default function NewTournamentPage() {
         <AppDialog
           dialogRole="alertdialog"
           title={`Удалить игрока «${draftParticipantToRemove.name}» из турнира?`}
-          description="Участник будет удалён из текущего черновика турнира. Его можно будет добавить повторно."
+          description="Участник будет удалён из текущего черновика. До запуска турнира можно восстановить его исходную регистрацию и стартовый бай-ин."
           confirmLabel="Удалить игрока"
           danger
           onCancel={() => setDraftParticipantToRemove(null)}
