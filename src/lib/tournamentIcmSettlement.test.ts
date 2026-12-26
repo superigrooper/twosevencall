@@ -142,11 +142,7 @@ describe("getTournamentIcmSettlementPreview", () => {
     ]);
 
     expect(preview.error).toBeNull();
-    expect(preview.rows.map((row) => row.stack)).toEqual([
-      7_000,
-      6_000,
-      3_000,
-    ]);
+    expect(preview.rows.map((row) => row.stack)).toEqual([7_000, 6_000, 3_000]);
     expect(preview.rows.reduce((total, row) => total + row.stack, 0)).toBe(
       16_000,
     );
