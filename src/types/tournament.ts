@@ -118,11 +118,18 @@ export interface TournamentIcmPayout {
   amount: number;
 }
 
+export interface TournamentIcmStackOverride {
+  participantId: string;
+  stack: number;
+}
+
 export interface TournamentIcmSettlement {
   type: "icm";
   settledAt: number;
   totalPayout: number;
   payouts: TournamentIcmPayout[];
+  /** Exact stacks used for the deal; absent on legacy settlements. */
+  stacks?: TournamentIcmStackOverride[];
 }
 
 export interface TournamentParticipantPlacementSnapshot {
@@ -313,6 +320,8 @@ export type TournamentEvent =
       type: "tournament-completed";
       occurredAt: number;
       method?: "manual" | "last-player" | "icm";
+      /** Before/after stack snapshots when values were corrected for an ICM deal. */
+      stackChanges?: TournamentParticipantStackSnapshot[];
     };
 
 /** Reusable setup. It deliberately contains no live player or timer state. */
@@ -481,7 +490,11 @@ export interface TournamentStore {
   advanceTournamentRow: (sessionId: string, now?: number) => void;
   previousTournamentRow: (sessionId: string, now?: number) => void;
   completeTournament: (sessionId: string, now?: number) => boolean;
-  settleTournamentByIcm: (sessionId: string, now?: number) => boolean;
+  settleTournamentByIcm: (
+    sessionId: string,
+    now?: number,
+    stackOverrides?: TournamentIcmStackOverride[],
+  ) => boolean;
 
   restoreRunningSessions: (now?: number) => void;
   setHasHydrated: (hydrated: boolean) => void;
