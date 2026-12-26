@@ -712,9 +712,7 @@ describe("useTournamentStore — running tournament", () => {
     expect(
       useTournamentStore
         .getState()
-        .sessions[0].participants.some(
-          (item) => item.id === lateParticipantId,
-        ),
+        .sessions[0].participants.some((item) => item.id === lateParticipantId),
     ).toBe(true);
   });
 
@@ -1799,12 +1797,14 @@ describe("useTournamentStore — running tournament", () => {
     const sessionId = createValidDraft();
     useTournamentStore.getState().startTournament(sessionId, NOW);
 
-    const result = useTournamentStore.getState().applyRemoteCommand(
-      sessionId,
-      "remote-command-register-late-001",
-      { type: "participant.register-late", name: "Вера" },
-      NOW + 1,
-    );
+    const result = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-register-late-001",
+        { type: "participant.register-late", name: "Вера" },
+        NOW + 1,
+      );
     expect(result).toEqual({
       status: "applied",
       message: null,
