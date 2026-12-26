@@ -506,6 +506,9 @@ test.describe("История операций", () => {
     await lateRegistrationInput.press("Enter");
     await expect(participants).toContainText("Вера");
 
+    await page.reload();
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+
     await page.getByTestId("tournament-history-toggle").click();
     const history = page.getByTestId("tournament-event-history");
     const rebuyEvent = history.locator('[data-event-type="rebuy-purchased"]');
