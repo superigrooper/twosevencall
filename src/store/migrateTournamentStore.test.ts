@@ -669,7 +669,9 @@ describe("migrateTournamentStore", () => {
     const migrated = migrateTournamentStore(
       {
         templates: [],
-        sessions: [{ ...session, events: [...session.events, ...registrationEvents] }],
+        sessions: [
+          { ...session, events: [...session.events, ...registrationEvents] },
+        ],
         activeSessionId: session.id,
       },
       4,
