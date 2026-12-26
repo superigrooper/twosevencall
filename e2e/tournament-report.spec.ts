@@ -33,6 +33,67 @@ test("формирует полный печатный отчёт турнира
     .fill("11000");
   await annaRow.getByRole("button", { name: "Сохранить стек" }).click();
 
+  // Record an app action, then a matching remote-device action in the same
+  // persisted event history, just as a pause on the manager is followed by a
+  // resume from the mobile remote.
+  await page.getByRole("button", { name: "Пауза" }).click();
+  const sessionId = new URL(page.url()).searchParams.get("id");
+  expect(sessionId).toBeTruthy();
+
+  await page.evaluate((id) => {
+    const storageKey = "raise-up-tournaments";
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) throw new Error("Сохранённое состояние турнира не найдено.");
+
+    const persisted = JSON.parse(raw) as {
+      state?: {
+        sessions?: Array<{
+          id: string;
+          events: Array<{ occurredAt: number }>;
+          timer: {
+            currentRowIndex: number;
+            secondsRemaining: number;
+            isPaused: boolean;
+            updatedAt: number;
+          };
+        }>;
+      };
+    };
+    const session = persisted.state?.sessions?.find(
+      (item) => item.id === id,
+    );
+    if (!session) throw new Error("Сессия для отчёта не найдена.");
+
+    const occurredAt =
+      Math.max(
+        Date.now(),
+        ...session.events.map((event) => event.occurredAt),
+      ) + 1;
+    session.events.push({
+      id: "e2e-remote-resume-report",
+      type: "timer-resumed",
+      occurredAt,
+      source: "remote",
+      rowIndex: session.timer.currentRowIndex,
+      secondsRemaining: session.timer.secondsRemaining,
+      actor: {
+        source: "remote",
+        actorName: "Оператор мобильного пульта",
+        deviceId: "remote-iphone-device-001",
+        deviceLabel: "iPhone · Safari",
+      },
+    } as (typeof session.events)[number]);
+    session.timer = {
+      ...session.timer,
+      isPaused: false,
+      updatedAt: occurredAt,
+    };
+
+    window.localStorage.setItem(storageKey, JSON.stringify(persisted));
+  }, sessionId);
+
+  await page.reload();
+
   await page.getByTestId("tournament-report-link").click();
   await expect(page).toHaveURL(/\/tournaments\/report\?id=/);
   await expect(
@@ -47,11 +108,21 @@ test("формирует полный печатный отчёт турнира
   const history = page.getByTestId("tournament-report-operation-history");
   await expect(history).toContainText("Турнир запущен");
   await expect(history).toContainText("Изменён стек игрока");
-  await expect(history).toContainText("Тестовый организатор");
-  await expect(history).toContainText("Источник: Приложение");
-  await expect(
-    history.getByTestId("tournament-report-event-attribution").first(),
-  ).toContainText("Устройство:");
+  const appPauseEvent = history.locator(
+    '[data-event-type="timer-paused"]',
+  );
+  await expect(appPauseEvent).toContainText("Тестовый организатор");
+  await expect(appPauseEvent).toContainText("Источник: Приложение");
+
+  const remoteResumeEvent = history.locator(
+    '[data-event-type="timer-resumed"]',
+  );
+  await expect(remoteResumeEvent).toContainText("Оператор мобильного пульта");
+  await expect(remoteResumeEvent).toContainText(
+    "Источник: Мобильный пульт",
+  );
+  await expect(remoteResumeEvent).toContainText("iPhone · Safari");
+  await expect(remoteResumeEvent).toContainText("ID: remote-iphone");
   await expect(history).toContainText("Борис");
   await expect(history).toContainText(/10\s?000 → 9\s?000/);
   await expect(page.getByTestId("tournament-report-print")).toBeVisible();
