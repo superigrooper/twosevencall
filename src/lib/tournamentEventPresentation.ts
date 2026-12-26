@@ -241,11 +241,24 @@ export function getTournamentEventPresentation(
         "last-player": "после выбытия предпоследнего игрока",
         icm: "по соглашению ICM",
       };
+      const stackChanges = event.stackChanges?.length
+        ? `Стеки перед ICM: ${event.stackChanges
+            .map(
+              (change) =>
+                `${change.participantName} ${formatNumber(change.previousStack)} → ${formatNumber(change.stack)}`,
+            )
+            .join("; ")}`
+        : null;
       return {
         title: "Турнир завершён",
-        details: event.method
-          ? methodLabels[event.method]
-          : "способ завершения не указан",
+        details: [
+          event.method
+            ? methodLabels[event.method]
+            : "способ завершения не указан",
+          stackChanges,
+        ]
+          .filter((item): item is string => item !== null)
+          .join(" · "),
       };
     }
     default: {
