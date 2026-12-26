@@ -119,7 +119,7 @@ test("формирует полный печатный отчёт турнира
   await expect(remoteResumeEvent).toContainText("Оператор мобильного пульта");
   await expect(remoteResumeEvent).toContainText("Источник: Мобильный пульт");
   await expect(remoteResumeEvent).toContainText("iPhone · Safari");
-  await expect(remoteResumeEvent).toContainText("ID: remote-ipho");
+  await expect(remoteResumeEvent).toContainText("ID: remote-iphon");
   await expect(history).toContainText("Борис");
   await expect(history).toContainText(/10\s?000 → 9\s?000/);
   await expect(page.getByTestId("tournament-report-print")).toBeVisible();
