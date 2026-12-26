@@ -730,10 +730,18 @@ test.describe("Восстановление после закрытия брау
           expect.objectContaining({
             name: "Анна",
             status: "active",
-            currentStack: 15_500,
+            currentStack: 19_125,
           }),
-          expect.objectContaining({ name: "Борис", status: "eliminated" }),
-          expect.objectContaining({ name: "Вера", status: "active" }),
+          expect.objectContaining({
+            name: "Борис",
+            status: "eliminated",
+            currentStack: 0,
+          }),
+          expect.objectContaining({
+            name: "Вера",
+            status: "active",
+            currentStack: 10_875,
+          }),
         ]),
       );
       expect(sessionBeforeClose.eventTypes).toContain("tournament-started");
