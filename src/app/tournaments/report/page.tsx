@@ -339,13 +339,13 @@ function ReportContent() {
             ))}
           </div>
           {currentStackTotal !== null && currentStackTotal !== chipsIssued && (
-              <p className="report-muted mt-3 text-xs">
-                Внимание: сумма записанных стеков отличается от количества фишек
-                по журналу взносов. Это может быть следствием неполных данных
-                старой сессии; отчёт показывает сохранённые значения без
-                исправления истории.
-              </p>
-            )}
+            <p className="report-muted mt-3 text-xs">
+              Внимание: сумма записанных стеков отличается от количества фишек
+              по журналу взносов. Это может быть следствием неполных данных
+              старой сессии; отчёт показывает сохранённые значения без
+              исправления истории.
+            </p>
+          )}
         </section>
 
         <section
@@ -539,8 +539,9 @@ function ReportContent() {
           <section className="report-section report-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
             <h2 className="text-lg font-black">Сделка по ICM</h2>
             <p className="report-muted mt-1 text-xs">
-              Сохранена {formatDate(session.icmSettlement.settledAt)} · {" "}
-              распределено {formatMoney(session.icmSettlement.totalPayout)}
+              Сохранена {formatDate(session.icmSettlement.settledAt)}
+              {" · распределено "}
+              {formatMoney(session.icmSettlement.totalPayout)}
             </p>
             <div className="mt-4 overflow-x-auto">
               <table className="min-w-[420px] text-left text-xs">
@@ -586,7 +587,8 @@ function ReportContent() {
             <div>
               <h2 className="text-lg font-black">История операций</h2>
               <p className="report-muted mt-1 text-xs">
-                Полная хронология без ограничения количества записей · {" "}
+                Полная хронология без ограничения количества записей
+                {" · "}
                 {eventRows.length} событий
               </p>
             </div>
