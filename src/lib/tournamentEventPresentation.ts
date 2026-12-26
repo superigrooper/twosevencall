@@ -961,7 +961,9 @@ function canUndoTournamentCompletion(
 ): boolean {
   const snapshot = event.completionSnapshot;
   if (
-    (event.method !== "manual" && event.method !== "icm") ||
+    (event.method !== "manual" &&
+      event.method !== "icm" &&
+      event.method !== "last-player") ||
     session.status !== "completed" ||
     session.completedAt !== event.occurredAt ||
     session.events.at(-1)?.id !== event.id ||
@@ -1003,6 +1005,54 @@ function canUndoTournamentCompletion(
       session.icmSettlement?.type === "icm" &&
       session.icmSettlement.settledAt === event.occurredAt
     );
+  }
+
+  if (event.method === "last-player") {
+    const eventIndex = session.events.findIndex((item) => item.id === event.id);
+    const eliminationEvent = session.events[eventIndex - 1];
+    if (
+      eliminationEvent?.type !== "participant-eliminated" ||
+      eliminationEvent.occurredAt !== event.occurredAt ||
+      eliminationEvent.finishPlace !== 2 ||
+      !canUndoElimination(session, eliminationEvent)
+    ) {
+      return false;
+    }
+
+    const activeSnapshotParticipants = snapshot.participants.filter(
+      (participant) => participant.status === "active",
+    );
+    const eliminatedSnapshot = snapshot.participants.find(
+      (participant) => participant.id === eliminationEvent.participantId,
+    );
+    if (
+      activeSnapshotParticipants.length !== 2 ||
+      !eliminatedSnapshot ||
+      eliminatedSnapshot.status !== "active" ||
+      activeSnapshotParticipants.some(
+        (participant) => participant.finishPlace !== null,
+      )
+    ) {
+      return false;
+    }
+
+    if (eliminationEvent.stackChanges) {
+      const snapshotStacks = new Map(
+        snapshot.participants.map((participant) => [
+          participant.id,
+          participant.currentStack,
+        ]),
+      );
+      if (
+        eliminationEvent.stackChanges.some(
+          (change) => snapshotStacks.get(change.participantId) !== change.previousStack,
+        )
+      ) {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   return true;
