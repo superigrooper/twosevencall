@@ -2726,6 +2726,75 @@ describe("useTournamentStore — running tournament", () => {
     ).toBe(false);
   });
 
+  it("captures mobile-pult attribution and snapshots for automatic final elimination", () => {
+    const sessionId = createValidDraft(NOW, ["Анна", "Борис"]);
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+
+    const beforeElimination = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === sessionId);
+    if (!beforeElimination) {
+      throw new Error("Сессия мобильного выбытия не найдена.");
+    }
+    const eliminatedParticipant = beforeElimination.participants[0];
+    const actor = {
+      actorName: "Оператор мобильного пульта",
+      deviceId: "phone-device-final-001",
+      deviceLabel: "iPhone · Safari",
+    };
+
+    const result = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-final-elimination-001",
+        {
+          type: "participant.eliminate",
+          participantId: eliminatedParticipant.id,
+        },
+        NOW + 1,
+        actor,
+      );
+    expect(result.status).toBe("applied");
+
+    const completed = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === sessionId);
+    if (!completed) {
+      throw new Error("Автоматически завершённая удалённо сессия не найдена.");
+    }
+    const completionEvent = completed.events.at(-1);
+    if (
+      completionEvent?.type !== "tournament-completed" ||
+      completionEvent.method !== "last-player"
+    ) {
+      throw new Error("Удалённое автоматическое завершение не записано.");
+    }
+
+    expect(completionEvent.actor).toMatchObject({
+      source: "remote",
+      actorName: actor.actorName,
+      deviceId: actor.deviceId,
+      deviceLabel: actor.deviceLabel,
+    });
+    expect(completionEvent.completionSnapshot?.participants).toEqual(
+      beforeElimination.participants,
+    );
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, completionEvent.id, NOW + 2),
+    ).toBe(true);
+    expect(
+      useTournamentStore
+        .getState()
+        .sessions.find((item) => item.id === sessionId),
+    ).toMatchObject({
+      status: "running",
+      participants: beforeElimination.participants,
+    });
+  });
+
   it("undoes manual and ICM completion from snapshots but not legacy completion events", () => {
     const manualSessionId = createValidDraft(NOW, ["Анна", "Борис"]);
     useTournamentStore.getState().startTournament(manualSessionId, NOW);
