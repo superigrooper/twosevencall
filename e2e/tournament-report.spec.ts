@@ -636,7 +636,9 @@ test("включает полные финансовые результаты и
   const originalStackEvent = eventRows.nth(6);
   await expect(originalStackEvent).toContainText("25 000");
   await expect(originalStackEvent).toContainText("23 000");
-  await expect(originalStackEvent).toContainText("Отменено компенсирующей записью");
+  await expect(originalStackEvent).toContainText(
+    "Отменено компенсирующей записью",
+  );
   const undoStackEvent = eventRows.nth(7);
   await expect(undoStackEvent).toContainText("Отмена изменения стека");
   await expect(undoStackEvent).toContainText("Компенсирующая запись");
@@ -656,7 +658,9 @@ test("включает полные финансовые результаты и
 
   await page.emulateMedia({ media: "print" });
   await expect(page.getByTestId("tournament-report-print")).toBeHidden();
-  await expect(report.getByTestId("tournament-report-participants")).toBeVisible();
+  await expect(
+    report.getByTestId("tournament-report-participants"),
+  ).toBeVisible();
   await expect(ledger).toBeVisible();
   await expect(structure).toBeVisible();
   await expect(icm).toBeVisible();
