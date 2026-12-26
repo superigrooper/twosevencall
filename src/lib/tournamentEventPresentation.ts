@@ -298,6 +298,14 @@ export function getTournamentEventPresentation(
           .join(" · "),
       };
     }
+    case "tournament-completion-undone":
+      return {
+        title: "Отмена завершения турнира",
+        details:
+          event.method === "icm"
+            ? "Сделка по ICM отменена; состав, стеки и таймер восстановлены"
+            : "Турнир возвращён к состоянию до ручного завершения",
+      };
     default: {
       const exhaustiveEvent: never = event;
       return exhaustiveEvent;
@@ -947,11 +955,66 @@ function canUndoTimerOperation(
     .some((item) => timerEventTypes.has(item.type));
 }
 
+function canUndoTournamentCompletion(
+  session: TournamentSession,
+  event: Extract<TournamentEvent, { type: "tournament-completed" }>,
+): boolean {
+  const snapshot = event.completionSnapshot;
+  if (
+    (event.method !== "manual" && event.method !== "icm") ||
+    session.status !== "completed" ||
+    session.completedAt !== event.occurredAt ||
+    session.events.at(-1)?.id !== event.id ||
+    !snapshot?.timer ||
+    !Array.isArray(snapshot.participants) ||
+    snapshot.participants.length === 0 ||
+    snapshot.participants.length !== session.participants.length ||
+    !Number.isSafeInteger(snapshot.timer.currentRowIndex) ||
+    snapshot.timer.currentRowIndex < 0 ||
+    snapshot.timer.currentRowIndex >= session.settings.blindStructure.rows.length ||
+    !Number.isSafeInteger(snapshot.timer.secondsRemaining) ||
+    snapshot.timer.secondsRemaining < 0 ||
+    typeof snapshot.timer.isPaused !== "boolean" ||
+    !Number.isSafeInteger(snapshot.timer.updatedAt) ||
+    hasExistingCompensation(session, event.id)
+  ) {
+    return false;
+  }
+
+  const snapshotParticipantIds = snapshot.participants.map(
+    (participant) => participant.id,
+  );
+  if (
+    snapshotParticipantIds.some((id) => !id) ||
+    new Set(snapshotParticipantIds).size !== snapshotParticipantIds.length ||
+    !session.participants.every((participant) =>
+      snapshotParticipantIds.includes(participant.id),
+    ) ||
+    snapshot.participants.some(
+      (participant) => !Array.isArray(participant.entries),
+    )
+  ) {
+    return false;
+  }
+
+  if (event.method === "icm") {
+    return (
+      session.icmSettlement?.type === "icm" &&
+      session.icmSettlement.settledAt === event.occurredAt
+    );
+  }
+
+  return true;
+}
+
 export function canUndoTournamentEvent(
   session: TournamentSession,
   event: TournamentEvent,
   now = Date.now(),
 ): boolean {
+  if (event.type === "tournament-completed") {
+    return canUndoTournamentCompletion(session, event);
+  }
   if (session.status !== "running") return false;
   if (event.type === "tournament-started") {
     return canUndoTournamentStart(session, event, now);
