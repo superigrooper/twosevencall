@@ -1749,9 +1749,11 @@ export const useTournamentStore = create<TournamentStore>()(
                     })),
                     ...(snapshot.icmSettlement.stacks
                       ? {
-                          stacks: snapshot.icmSettlement.stacks.map((stack) => ({
-                            ...stack,
-                          })),
+                          stacks: snapshot.icmSettlement.stacks.map(
+                            (stack) => ({
+                              ...stack,
+                            }),
+                          ),
                         }
                       : {}),
                   };
