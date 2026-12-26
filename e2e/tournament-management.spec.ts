@@ -1621,9 +1621,7 @@ test("отменяет ручной переход на перерыв, сохр
   await timerControls
     .getByRole("button", { name: "Следующий уровень" })
     .click();
-  await expect(page.getByTestId("timer-level")).toContainText(
-    "СЕЙЧАС ПЕРЕРЫВ",
-  );
+  await expect(page.getByTestId("timer-level")).toContainText("СЕЙЧАС ПЕРЕРЫВ");
 
   await page.getByTestId("tournament-history-toggle").click();
   const history = page.getByTestId("tournament-event-history");
@@ -1651,10 +1649,7 @@ test("отменяет ручной переход на перерыв, сохр
   );
   await expect(breakEvent).toHaveAttribute("data-undone", "true");
   await expect(history).toContainText("Отмена перехода уровня таймера");
-  await expectNoHorizontalOverflow(
-    page,
-    "отмена перехода на перерыв / 320px",
-  );
+  await expectNoHorizontalOverflow(page, "отмена перехода на перерыв / 320px");
 });
 
 test("не предлагает отмену финансовых операций и завершения турнира", async ({
