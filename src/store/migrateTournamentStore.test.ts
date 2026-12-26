@@ -639,7 +639,7 @@ describe("migrateTournamentStore", () => {
     expect(migrated.sessions[0].events.slice(2)).toEqual(addedEvents);
   });
 
-  it("preserves late registration compensation history when restoring sessions", () => {
+  it("preserves late registration snapshots and compensation when restoring sessions", () => {
     const session = createSession();
     const registrationEvents: TournamentEvent[] = [
       {
