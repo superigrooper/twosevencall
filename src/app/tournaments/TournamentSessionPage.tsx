@@ -12,7 +12,6 @@ import TournamentOperatorIdentityField from "@/components/TournamentOperatorIden
 import TournamentTvPublisher from "@/components/TournamentTvPublisher";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import type { TournamentMZone } from "@/lib/tournamentModel";
-import type { TournamentEvent } from "@/types/tournament";
 import {
   calculateEffectiveTournamentMRatio,
   calculateTournamentAverageMRatio,
@@ -37,6 +36,7 @@ import {
 import { getTournamentRemainingSeconds } from "@/lib/tournamentTimer";
 import { usePokerStore } from "@/store/usePokerStore";
 import { useTournamentStore } from "@/store/useTournamentStore";
+import type { TournamentEvent } from "@/types/tournament";
 import downloadBlob from "@/utils/downloadBlob";
 import getThemeClass from "@/utils/getThemeClass";
 
@@ -1706,7 +1706,10 @@ export default function TournamentSessionPage({
           <AppDialog
             dialogRole="alertdialog"
             title={getUndoConfirmationTitle(pendingUndoEvent)}
-            description={getUndoConfirmationDescription(pendingUndoEvent, session.name)}
+            description={getUndoConfirmationDescription(
+              pendingUndoEvent,
+              session.name,
+            )}
             confirmLabel={getUndoConfirmationLabel(pendingUndoEvent)}
             cancelLabel="Оставить как есть"
             onCancel={() => setUndoEventConfirmation(null)}
