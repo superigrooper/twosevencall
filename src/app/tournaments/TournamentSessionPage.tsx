@@ -482,8 +482,15 @@ export default function TournamentSessionPage({
           setMessage("Игрок уже не находится в игре.");
           break;
         }
-        eliminateParticipant(session.id, participant.id);
-        setMessage(`Выбытие: ${participant.name}.`);
+        if (eliminateParticipant(session.id, participant.id)) {
+          setMessage(
+            `Выбытие: ${participant.name}. Остаток стека распределён между активными игроками.`,
+          );
+        } else {
+          setMessage(
+            "Выбытие не выполнено. Укажите текущие стеки всех активных игроков, чтобы можно было распределить фишки.",
+          );
+        }
         break;
       case "reinstate":
         if (participant.status !== "eliminated") {
@@ -1214,6 +1221,7 @@ export default function TournamentSessionPage({
                                     );
                                     return;
                                   }
+                                  const previousStack = player.currentStack;
                                   if (
                                     setParticipantStack(
                                       session.id,
@@ -1222,13 +1230,17 @@ export default function TournamentSessionPage({
                                     )
                                   ) {
                                     setMessage(
-                                      `Стек игрока «${player.name}» обновлён.`,
+                                      typeof previousStack === "number" && previousStack !== stack
+                                        ? `Стек игрока «${player.name}» обновлён; разница распределена между активными игроками.`
+                                        : typeof previousStack === "number"
+                                          ? `Стек игрока «${player.name}» не изменился.`
+                                          : `Первый известный стек игрока «${player.name}» сохранён.`,
                                     );
                                     setEditingStackParticipantId(null);
                                     setStackDraft("");
                                   } else {
                                     setMessage(
-                                      "Не удалось обновить стек игрока.",
+                                      "Не удалось обновить стек. Проверьте, что стеки остальных активных игроков известны и при увеличении у них достаточно фишек.",
                                     );
                                   }
                                 }}
@@ -1265,6 +1277,9 @@ export default function TournamentSessionPage({
                                 >
                                   Отмена
                                 </button>
+                                <p className="basis-full text-[10px] leading-relaxed text-[var(--ru-color-text-muted)]">
+                                  При уменьшении разница перейдёт остальным активным игрокам, при увеличении она будет списана с них поровну.
+                                </p>
                               </form>
                             ) : (
                               <button
@@ -1669,7 +1684,7 @@ export default function TournamentSessionPage({
             }
             description={
               participantActionConfirmation.type === "eliminate"
-                ? `Игрок «${participantActionConfirmation.participantName}» будет отмечен как выбывший, а место попадёт в результаты. Если это последнее выбытие из двух оставшихся игроков, турнир завершится автоматически.`
+                ? `Игрок «${participantActionConfirmation.participantName}» будет отмечен как выбывший, а его оставшийся стек поровну распределится между остальными активными игроками. Если это последнее выбытие из двух оставшихся игроков, весь стек перейдёт победителю, а турнир завершится автоматически. Для операции должны быть известны стеки всех активных игроков.`
                 : participantActionConfirmation.type === "reinstate"
                   ? `Игрок «${participantActionConfirmation.participantName}» вернётся в игру. Места уже выбывших участников будут пересчитаны.`
                   : participantActionConfirmation.type === "rebuy"

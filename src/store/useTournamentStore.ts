@@ -5,6 +5,7 @@ import {
   canUndoTournamentEvent,
 } from "@/lib/tournamentEventPresentation";
 import { getTournamentIcmSettlementPreview } from "@/lib/tournamentIcmSettlement";
+import { allocateChipsEvenly } from "@/lib/tournamentChipDistribution";
 import {
   calculateTournamentPrizePool,
   canParticipantPurchaseAddon,
@@ -21,6 +22,7 @@ import type {
   TournamentEntry,
   TournamentEvent,
   TournamentParticipant,
+  TournamentParticipantStackSnapshot,
   TournamentRemoteCommandApplicationResult,
   TournamentSession,
   TournamentSettings,
@@ -219,6 +221,229 @@ function updateSession(
   return sessions.map((session) =>
     session.id === sessionId ? updater(session) : session,
   );
+}
+
+type StackMutationResult =
+  | {
+      ok: true;
+      previousStack: number | null;
+      stackChanges: TournamentParticipantStackSnapshot[] | null;
+    }
+  | { ok: false; message: string };
+
+function getStackDistributionRotation(
+  session: TournamentSession,
+  recipientCount: number,
+): number {
+  if (recipientCount <= 0) return 0;
+  const priorDistributions = session.events.filter(
+    (event) => "stackChanges" in event && Array.isArray(event.stackChanges),
+  ).length;
+  return priorDistributions % recipientCount;
+}
+
+function applyParticipantStackChanges(
+  participants: TournamentParticipant[],
+  stackChanges: TournamentParticipantStackSnapshot[] | null,
+  fallbackParticipantId?: string,
+  fallbackStack?: number,
+): TournamentParticipant[] {
+  if (!stackChanges) {
+    if (!fallbackParticipantId || fallbackStack === undefined) {
+      return participants;
+    }
+    return participants.map((participant) =>
+      participant.id === fallbackParticipantId
+        ? { ...participant, currentStack: fallbackStack }
+        : participant,
+    );
+  }
+
+  const stacksByParticipant = new Map(
+    stackChanges.map((change) => [change.participantId, change.stack]),
+  );
+  return participants.map((participant) => {
+    const stack = stacksByParticipant.get(participant.id);
+    return stack === undefined
+      ? participant
+      : { ...participant, currentStack: stack };
+  });
+}
+
+function buildManualStackChanges(
+  session: TournamentSession,
+  participantId: string,
+  nextStack: number,
+): StackMutationResult {
+  const participant = session.participants.find(
+    (item) => item.id === participantId,
+  );
+  if (!participant || participant.status !== "active") {
+    return { ok: false, message: "Активный игрок не найден." };
+  }
+
+  const previousStack = participant.currentStack ?? null;
+  if (previousStack === null) {
+    return { ok: true, previousStack, stackChanges: null };
+  }
+  if (!Number.isSafeInteger(previousStack) || previousStack < 0) {
+    return {
+      ok: false,
+      message: "Сначала исправьте некорректное исходное значение стека.",
+    };
+  }
+
+  const difference = nextStack - previousStack;
+  if (difference === 0) {
+    return { ok: true, previousStack, stackChanges: [] };
+  }
+
+  const recipients = session.participants.filter(
+    (item) => item.status === "active" && item.id !== participantId,
+  );
+  if (recipients.length === 0) {
+    return {
+      ok: false,
+      message: "Нет других активных игроков для перераспределения фишек.",
+    };
+  }
+  if (
+    recipients.some(
+      (item) =>
+        !Number.isSafeInteger(item.currentStack) ||
+        (item.currentStack ?? -1) < 0,
+    )
+  ) {
+    return {
+      ok: false,
+      message:
+        "Укажите текущие стеки всех активных игроков до перераспределения фишек.",
+    };
+  }
+
+  const allocation = allocateChipsEvenly(
+    Math.abs(difference),
+    recipients.map((item) => item.id),
+    getStackDistributionRotation(session, recipients.length),
+  );
+  if (!allocation) {
+    return {
+      ok: false,
+      message: "Не удалось рассчитать равное распределение фишек.",
+    };
+  }
+
+  const stackChanges: TournamentParticipantStackSnapshot[] = [
+    {
+      participantId: participant.id,
+      participantName: participant.name,
+      previousStack,
+      stack: nextStack,
+    },
+  ];
+
+  for (const share of allocation) {
+    if (share.chips === 0) continue;
+    const recipient = recipients.find((item) => item.id === share.participantId);
+    if (!recipient || recipient.currentStack === undefined) {
+      return {
+        ok: false,
+        message: "Не удалось определить стек одного из активных игроков.",
+      };
+    }
+
+    const recipientPreviousStack = recipient.currentStack;
+    const recipientNextStack =
+      difference > 0
+        ? recipientPreviousStack - share.chips
+        : recipientPreviousStack + share.chips;
+    if (recipientNextStack < 0) {
+      return {
+        ok: false,
+        message:
+          "У остальных игроков недостаточно фишек для такого увеличения стека.",
+      };
+    }
+    if (!Number.isSafeInteger(recipientNextStack)) {
+      return {
+        ok: false,
+        message: "Распределение приводит к недопустимому размеру стека.",
+      };
+    }
+
+    stackChanges.push({
+      participantId: recipient.id,
+      participantName: recipient.name,
+      previousStack: recipientPreviousStack,
+      stack: recipientNextStack,
+    });
+  }
+
+  return { ok: true, previousStack, stackChanges };
+}
+
+function buildEliminationStackChanges(
+  session: TournamentSession,
+  participantId: string,
+): TournamentParticipantStackSnapshot[] | null {
+  const activeParticipants = session.participants.filter(
+    (item) => item.status === "active",
+  );
+  const participant = activeParticipants.find((item) => item.id === participantId);
+  if (
+    !participant ||
+    activeParticipants.length <= 1 ||
+    !Number.isSafeInteger(participant.currentStack) ||
+    (participant.currentStack ?? -1) < 0
+  ) {
+    return null;
+  }
+
+  const recipients = activeParticipants.filter((item) => item.id !== participantId);
+  if (
+    recipients.some(
+      (item) =>
+        !Number.isSafeInteger(item.currentStack) ||
+        (item.currentStack ?? -1) < 0,
+    )
+  ) {
+    return null;
+  }
+
+  const eliminatedStack = participant.currentStack;
+  if (eliminatedStack === undefined) return null;
+
+  const allocation = allocateChipsEvenly(
+    eliminatedStack,
+    recipients.map((item) => item.id),
+    getStackDistributionRotation(session, recipients.length),
+  );
+  if (!allocation) return null;
+
+  const stackChanges: TournamentParticipantStackSnapshot[] = [
+    {
+      participantId: participant.id,
+      participantName: participant.name,
+      previousStack: eliminatedStack,
+      stack: 0,
+    },
+  ];
+
+  for (const share of allocation) {
+    if (share.chips === 0) continue;
+    const recipient = recipients.find((item) => item.id === share.participantId);
+    if (!recipient || recipient.currentStack === undefined) return null;
+    const nextStack = recipient.currentStack + share.chips;
+    if (!Number.isSafeInteger(nextStack)) return null;
+    stackChanges.push({
+      participantId: recipient.id,
+      participantName: recipient.name,
+      previousStack: recipient.currentStack,
+      stack: nextStack,
+    });
+  }
+
+  return stackChanges;
 }
 
 function applyRemoteCommandToSession(
@@ -527,27 +752,39 @@ function applyRemoteCommandToSession(
         };
       }
 
-      const previousStack = participant.currentStack ?? null;
-      if (previousStack === command.stack) {
+      const mutation = buildManualStackChanges(
+        session,
+        participant.id,
+        command.stack,
+      );
+      if (!mutation.ok) {
+        return { session, status: "rejected", message: mutation.message };
+      }
+      if (mutation.previousStack === command.stack) {
         return { session, status: "applied", message: null };
       }
+
       const event = createEvent(
         {
           type: "participant-stack-updated",
           participantId: participant.id,
           participantName: participant.name,
-          previousStack,
+          previousStack: mutation.previousStack,
           stack: command.stack,
+          ...(mutation.stackChanges?.length
+            ? { stackChanges: mutation.stackChanges }
+            : {}),
         },
         now,
       );
       return {
         session: {
           ...session,
-          participants: session.participants.map((item) =>
-            item.id === participant.id
-              ? { ...item, currentStack: command.stack }
-              : item,
+          participants: applyParticipantStackChanges(
+            session.participants,
+            mutation.stackChanges,
+            participant.id,
+            command.stack,
           ),
           events: [...session.events, event],
           updatedAt: now,
@@ -559,7 +796,7 @@ function applyRemoteCommandToSession(
 
     case "participant.eliminate": {
       const activeParticipants = session.participants.filter(
-        (participant) => participant.status === "active",
+        (item) => item.status === "active",
       );
       const participant = activeParticipants.find(
         (item) => item.id === command.participantId,
@@ -569,6 +806,19 @@ function applyRemoteCommandToSession(
           session,
           status: "rejected",
           message: "Игрока нельзя выбыть в текущем состоянии турнира.",
+        };
+      }
+
+      const stackChanges = buildEliminationStackChanges(
+        session,
+        participant.id,
+      );
+      if (!stackChanges) {
+        return {
+          session,
+          status: "rejected",
+          message:
+            "Укажите текущие стеки всех активных игроков: выбытие требует перераспределения фишек.",
         };
       }
 
@@ -583,6 +833,7 @@ function applyRemoteCommandToSession(
           participantName: participant.name,
           levelNumber,
           finishPlace,
+          stackChanges,
         },
         now,
       );
@@ -596,24 +847,30 @@ function applyRemoteCommandToSession(
             now,
           )
         : null;
+      const stackByParticipant = new Map(
+        stackChanges.map((change) => [change.participantId, change.stack]),
+      );
 
       return {
         session: {
           ...session,
           status: isFinalElimination ? "completed" : session.status,
           participants: session.participants.map((item) => {
+            const stack = stackByParticipant.get(item.id);
+            const updated =
+              stack === undefined ? item : { ...item, currentStack: stack };
             if (item.id === participant.id) {
               return {
-                ...item,
+                ...updated,
                 status: "eliminated",
                 eliminatedAtLevel: levelNumber,
                 finishPlace,
               };
             }
             if (winner && item.id === winner.id) {
-              return { ...item, finishPlace: 1 };
+              return { ...updated, finishPlace: 1 };
             }
-            return item;
+            return updated;
           }),
           timer: isFinalElimination
             ? { ...session.timer, isPaused: true, updatedAt: now }
@@ -1308,15 +1565,20 @@ export const useTournamentStore = create<TournamentStore>()(
         );
         if (!participant || participant.status !== "active") return false;
 
-        const previousStack = participant.currentStack ?? null;
-        if (previousStack === stack) return true;
+        const mutation = buildManualStackChanges(session, participantId, stack);
+        if (!mutation.ok) return false;
+        if (mutation.previousStack === stack) return true;
+
         const event = createEvent(
           {
             type: "participant-stack-updated",
             participantId,
             participantName: participant.name,
-            previousStack,
+            previousStack: mutation.previousStack,
             stack,
+            ...(mutation.stackChanges?.length
+              ? { stackChanges: mutation.stackChanges }
+              : {}),
           },
           now,
         );
@@ -1324,10 +1586,11 @@ export const useTournamentStore = create<TournamentStore>()(
         set((state) => ({
           sessions: updateSession(state.sessions, sessionId, (current) => ({
             ...current,
-            participants: current.participants.map((item) =>
-              item.id === participantId
-                ? { ...item, currentStack: stack }
-                : item,
+            participants: applyParticipantStackChanges(
+              current.participants,
+              mutation.stackChanges,
+              participantId,
+              stack,
             ),
             events: [...current.events, event],
             updatedAt: now,
@@ -1446,6 +1709,20 @@ export const useTournamentStore = create<TournamentStore>()(
             );
             if (!participant) return state;
 
+            const stackChanges =
+              targetEvent.stackChanges ?? [
+                {
+                  participantId: participant.id,
+                  participantName: participant.name,
+                  previousStack: restoredStack,
+                  stack: targetEvent.stack,
+                },
+              ];
+            const reversedStackChanges = stackChanges.map((change) => ({
+              ...change,
+              previousStack: change.stack,
+              stack: change.previousStack,
+            }));
             const compensationEvent = createEvent(
               {
                 type: "participant-stack-updated",
@@ -1453,6 +1730,7 @@ export const useTournamentStore = create<TournamentStore>()(
                 participantName: participant.name,
                 previousStack: targetEvent.stack,
                 stack: restoredStack,
+                stackChanges: reversedStackChanges,
                 undoesEventId: targetEvent.id,
               },
               now,
@@ -1462,10 +1740,11 @@ export const useTournamentStore = create<TournamentStore>()(
             return {
               sessions: updateSession(state.sessions, sessionId, (current) => ({
                 ...current,
-                participants: current.participants.map((item) =>
-                  item.id === participant.id
-                    ? { ...item, currentStack: restoredStack }
-                    : item,
+                participants: applyParticipantStackChanges(
+                  current.participants,
+                  reversedStackChanges,
+                  participant.id,
+                  restoredStack,
                 ),
                 events: [...current.events, compensationEvent],
                 updatedAt: now,
@@ -1540,6 +1819,13 @@ export const useTournamentStore = create<TournamentStore>()(
               return state;
             }
 
+            const reversedStackChanges = targetEvent.stackChanges?.map(
+              (change) => ({
+                ...change,
+                previousStack: change.stack,
+                stack: change.previousStack,
+              }),
+            );
             const compensationEvent = createEvent(
               {
                 type: "participant-elimination-undone",
@@ -1547,6 +1833,9 @@ export const useTournamentStore = create<TournamentStore>()(
                 participantName: participant.name,
                 levelNumber: targetEvent.levelNumber,
                 finishPlace: targetEvent.finishPlace,
+                ...(reversedStackChanges
+                  ? { stackChanges: reversedStackChanges }
+                  : {}),
                 undoesEventId: targetEvent.id,
               },
               now,
@@ -1556,16 +1845,23 @@ export const useTournamentStore = create<TournamentStore>()(
             return {
               sessions: updateSession(state.sessions, sessionId, (current) => ({
                 ...current,
-                participants: current.participants.map((item) =>
-                  item.id === participant.id
+                participants: current.participants.map((item) => {
+                  const stackChange = reversedStackChanges?.find(
+                    (change) => change.participantId === item.id,
+                  );
+                  const updated =
+                    stackChange === undefined
+                      ? item
+                      : { ...item, currentStack: stackChange.stack };
+                  return item.id === participant.id
                     ? {
-                        ...item,
+                        ...updated,
                         status: "active",
                         eliminatedAtLevel: null,
                         finishPlace: null,
                       }
-                    : item,
-                ),
+                    : updated;
+                }),
                 events: [...current.events, compensationEvent],
                 updatedAt: now,
               })),
@@ -1700,7 +1996,7 @@ export const useTournamentStore = create<TournamentStore>()(
 
       eliminateParticipant: (sessionId, participantId, now = Date.now()) => {
         const session = getSession(get().sessions, sessionId);
-        if (!session || session.status !== "running") return;
+        if (!session || session.status !== "running") return false;
 
         const activeParticipants = session.participants.filter(
           (participant) => participant.status === "active",
@@ -1708,7 +2004,10 @@ export const useTournamentStore = create<TournamentStore>()(
         const participant = activeParticipants.find(
           (item) => item.id === participantId,
         );
-        if (!participant || activeParticipants.length <= 1) return;
+        if (!participant || activeParticipants.length <= 1) return false;
+
+        const stackChanges = buildEliminationStackChanges(session, participantId);
+        if (!stackChanges) return false;
 
         const levelNumber =
           getLevelNumberAtRow(
@@ -1723,6 +2022,7 @@ export const useTournamentStore = create<TournamentStore>()(
             participantName: participant.name,
             levelNumber,
             finishPlace,
+            stackChanges,
           },
           now,
         );
@@ -1737,24 +2037,30 @@ export const useTournamentStore = create<TournamentStore>()(
               now,
             )
           : null;
+        const stackByParticipant = new Map(
+          stackChanges.map((change) => [change.participantId, change.stack]),
+        );
 
         set((state) => ({
           sessions: updateSession(state.sessions, sessionId, (current) => ({
             ...current,
             status: isFinalElimination ? "completed" : current.status,
             participants: current.participants.map((item) => {
+              const stack = stackByParticipant.get(item.id);
+              const updated =
+                stack === undefined ? item : { ...item, currentStack: stack };
               if (item.id === participantId) {
                 return {
-                  ...item,
+                  ...updated,
                   status: "eliminated",
                   eliminatedAtLevel: levelNumber,
                   finishPlace,
                 };
               }
               if (winner && item.id === winner.id) {
-                return { ...item, finishPlace: 1 };
+                return { ...updated, finishPlace: 1 };
               }
-              return item;
+              return updated;
             }),
             timer: isFinalElimination
               ? { ...current.timer, isPaused: true, updatedAt: now }
@@ -1766,6 +2072,7 @@ export const useTournamentStore = create<TournamentStore>()(
             updatedAt: now,
           })),
         }));
+        return true;
       },
 
       reinstateParticipant: (sessionId, participantId, now = Date.now()) => {

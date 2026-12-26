@@ -42,6 +42,14 @@ export interface TournamentParticipant {
   finishPlace: number | null;
 }
 
+/** Immutable before/after snapshot for one player's part in a chip transfer. */
+export interface TournamentParticipantStackSnapshot {
+  participantId: string;
+  participantName: string;
+  previousStack: number;
+  stack: number;
+}
+
 export interface TournamentBuyInRules {
   price: number;
   startingStack: number;
@@ -187,6 +195,8 @@ export type TournamentEvent =
       levelNumber: number;
       finishPlace: number | null;
       participantName?: string;
+      /** Full chip-balance snapshot for the elimination and its redistribution. */
+      stackChanges?: TournamentParticipantStackSnapshot[];
     }
   | {
       id: string;
@@ -197,6 +207,8 @@ export type TournamentEvent =
       levelNumber: number;
       finishPlace: number;
       undoesEventId: string;
+      /** Reverses the stack redistribution recorded by the elimination. */
+      stackChanges?: TournamentParticipantStackSnapshot[];
     }
   | {
       id: string;
@@ -227,6 +239,8 @@ export type TournamentEvent =
       previousStack: number | null;
       stack: number;
       participantName: string;
+      /** Full before/after snapshots for every player affected by redistribution. */
+      stackChanges?: TournamentParticipantStackSnapshot[];
       /** Links a compensating stack correction to the original immutable event. */
       undoesEventId?: string;
     }
@@ -449,7 +463,7 @@ export interface TournamentStore {
     sessionId: string,
     participantId: string,
     now?: number,
-  ) => void;
+  ) => boolean;
   reinstateParticipant: (
     sessionId: string,
     participantId: string,

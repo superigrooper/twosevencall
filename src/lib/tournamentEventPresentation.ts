@@ -110,7 +110,12 @@ export function getTournamentEventPresentation(
           event.finishPlace === null
             ? "место не определено"
             : `${formatNumber(event.finishPlace)} место`,
-        ].join(" · "),
+          event.stackChanges?.length
+            ? `распределение стеков: ${formatStackChanges(event.stackChanges)}`
+            : null,
+        ]
+          .filter((item): item is string => item !== null)
+          .join(" · "),
       };
     case "participant-elimination-undone":
       return {
@@ -119,7 +124,12 @@ export function getTournamentEventPresentation(
           event.participantName,
           `восстановлено ${formatNumber(event.finishPlace)} место`,
           `уровень ${event.levelNumber}`,
-        ].join(" · "),
+          event.stackChanges?.length
+            ? `восстановление стеков: ${formatStackChanges(event.stackChanges)}`
+            : null,
+        ]
+          .filter((item): item is string => item !== null)
+          .join(" · "),
       };
     case "participant-reinstated":
       return {
@@ -159,7 +169,9 @@ export function getTournamentEventPresentation(
         title: event.undoesEventId
           ? "Отмена изменения стека"
           : "Изменён стек игрока",
-        details: `${event.participantName}: ${event.previousStack === null ? "не указан" : formatNumber(event.previousStack)} → ${formatNumber(event.stack)} фишек`,
+        details: event.stackChanges?.length
+          ? formatStackChanges(event.stackChanges)
+          : `${event.participantName}: ${event.previousStack === null ? "не указан" : formatNumber(event.previousStack)} → ${formatNumber(event.stack)} фишек`,
       };
     case "timer-paused":
       return {
@@ -366,6 +378,48 @@ function canUndoParticipantRename(
         "participantId" in item && item.participantId === event.participantId,
     );
 }
+function formatStackChanges(
+  changes: Array<{
+    participantName: string;
+    previousStack: number;
+    stack: number;
+  }>,
+): string {
+  return changes
+    .map(
+      (change) =>
+        `${change.participantName}: ${formatNumber(change.previousStack)} → ${formatNumber(change.stack)}`,
+    )
+    .join(" · ");
+}
+
+function eventTouchesParticipants(
+  event: TournamentEvent,
+  participantIds: Set<string>,
+): boolean {
+  if ("participantId" in event && participantIds.has(event.participantId)) {
+    return true;
+  }
+  return (
+    "stackChanges" in event &&
+    Boolean(
+      event.stackChanges?.some((change) =>
+        participantIds.has(change.participantId),
+      ),
+    )
+  );
+}
+
+function hasLaterOperationOnParticipants(
+  session: TournamentSession,
+  eventIndex: number,
+  participantIds: Set<string>,
+): boolean {
+  return session.events
+    .slice(eventIndex + 1)
+    .some((item) => eventTouchesParticipants(item, participantIds));
+}
+
 function canUndoStackCorrection(
   session: TournamentSession,
   event: Extract<TournamentEvent, { type: "participant-stack-updated" }>,
@@ -374,7 +428,9 @@ function canUndoStackCorrection(
     event.undoesEventId ||
     event.previousStack === null ||
     !Number.isSafeInteger(event.previousStack) ||
-    event.previousStack < 0
+    event.previousStack < 0 ||
+    !Number.isSafeInteger(event.stack) ||
+    event.stack < 0
   ) {
     return false;
   }
@@ -384,23 +440,62 @@ function canUndoStackCorrection(
     return false;
   }
 
-  const participant = session.participants.find(
-    (item) => item.id === event.participantId,
-  );
-  if (
-    !participant ||
-    participant.status !== "active" ||
-    participant.currentStack !== event.stack
-  ) {
-    return false;
+  const affectedParticipantIds = new Set([event.participantId]);
+  if (event.stackChanges) {
+    if (event.stackChanges.length === 0) return false;
+    const snapshots = new Set<string>();
+    const targetSnapshot = event.stackChanges.find(
+      (change) => change.participantId === event.participantId,
+    );
+    if (
+      !targetSnapshot ||
+      targetSnapshot.previousStack !== event.previousStack ||
+      targetSnapshot.stack !== event.stack
+    ) {
+      return false;
+    }
+
+    for (const change of event.stackChanges) {
+      if (
+        snapshots.has(change.participantId) ||
+        !Number.isSafeInteger(change.previousStack) ||
+        change.previousStack < 0 ||
+        !Number.isSafeInteger(change.stack) ||
+        change.stack < 0
+      ) {
+        return false;
+      }
+      snapshots.add(change.participantId);
+      affectedParticipantIds.add(change.participantId);
+      const participant = session.participants.find(
+        (item) => item.id === change.participantId,
+      );
+      if (
+        !participant ||
+        participant.status !== "active" ||
+        participant.currentStack !== change.stack
+      ) {
+        return false;
+      }
+    }
+  } else {
+    const participant = session.participants.find(
+      (item) => item.id === event.participantId,
+    );
+    if (
+      !participant ||
+      participant.status !== "active" ||
+      participant.currentStack !== event.stack
+    ) {
+      return false;
+    }
   }
 
-  return !session.events
-    .slice(eventIndex + 1)
-    .some(
-      (item) =>
-        "participantId" in item && item.participantId === event.participantId,
-    );
+  return !hasLaterOperationOnParticipants(
+    session,
+    eventIndex,
+    affectedParticipantIds,
+  );
 }
 
 function canUndoReinstatement(
@@ -534,12 +629,49 @@ function canUndoElimination(
       item.type === "participant-reinstatement-undone" ||
       item.type === "participant-elimination-undone",
   );
-  const hasLaterParticipantOperation = laterEvents.some(
-    (item) =>
-      "participantId" in item && item.participantId === event.participantId,
+  const affectedParticipantIds = new Set([event.participantId]);
+  if (event.stackChanges) {
+    if (event.stackChanges.length === 0) return false;
+    const snapshots = new Set<string>();
+    const targetSnapshot = event.stackChanges.find(
+      (change) => change.participantId === event.participantId,
+    );
+    if (!targetSnapshot || targetSnapshot.stack !== 0) return false;
+
+    for (const change of event.stackChanges) {
+      if (
+        snapshots.has(change.participantId) ||
+        !Number.isSafeInteger(change.previousStack) ||
+        change.previousStack < 0 ||
+        !Number.isSafeInteger(change.stack) ||
+        change.stack < 0
+      ) {
+        return false;
+      }
+      snapshots.add(change.participantId);
+      affectedParticipantIds.add(change.participantId);
+      const changedParticipant = session.participants.find(
+        (item) => item.id === change.participantId,
+      );
+      if (
+        !changedParticipant ||
+        changedParticipant.currentStack !== change.stack ||
+        (change.participantId === event.participantId
+          ? changedParticipant.status !== "eliminated"
+          : changedParticipant.status !== "active")
+      ) {
+        return false;
+      }
+    }
+  }
+
+  const hasLaterStackOrParticipantOperation = hasLaterOperationOnParticipants(
+    session,
+    eventIndex,
+    affectedParticipantIds,
   );
 
-  return !hasLaterPlacementOperation && !hasLaterParticipantOperation;
+  return !hasLaterPlacementOperation && !hasLaterStackOrParticipantOperation;
 }
 
 function canUndoTimerToggle(
