@@ -1719,12 +1719,12 @@ export const useTournamentStore = create<TournamentStore>()(
 
             const stackChanges = targetEvent.stackChanges ?? [
               {
-                  participantId: participant.id,
-                  participantName: participant.name,
-                  previousStack: restoredStack,
-                  stack: targetEvent.stack,
-                },
-              ];
+                participantId: participant.id,
+                participantName: participant.name,
+                previousStack: restoredStack,
+                stack: targetEvent.stack,
+              },
+            ];
             const reversedStackChanges = stackChanges.map((change) => ({
               ...change,
               previousStack: change.stack,

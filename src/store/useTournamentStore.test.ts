@@ -869,18 +869,16 @@ describe("useTournamentStore — running tournament", () => {
     const anna = useTournamentStore.getState().sessions[0].participants[0];
     if (!anna) throw new Error("Участник для теста не найден.");
 
-    const result = useTournamentStore
-      .getState()
-      .applyRemoteCommand(
-        sessionId,
-        "remote-stack-redistribution-001",
-        {
-          type: "participant.set-stack",
-          participantId: anna.id,
-          stack: 10_200,
-        },
-        NOW + 1,
-      );
+    const result = useTournamentStore.getState().applyRemoteCommand(
+      sessionId,
+      "remote-stack-redistribution-001",
+      {
+        type: "participant.set-stack",
+        participantId: anna.id,
+        stack: 10_200,
+      },
+      NOW + 1,
+    );
 
     const session = useTournamentStore.getState().sessions[0];
     expect(result.status).toBe("applied");
