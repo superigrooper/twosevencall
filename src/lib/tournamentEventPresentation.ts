@@ -1047,7 +1047,8 @@ function canUndoTournamentCompletion(
       );
       if (
         eliminationEvent.stackChanges.some(
-          (change) => snapshotStacks.get(change.participantId) !== change.previousStack,
+          (change) =>
+            snapshotStacks.get(change.participantId) !== change.previousStack,
         )
       ) {
         return false;
