@@ -1053,7 +1053,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         command: {
           type: "participant.set-stack",
           participantId,
-          stack: 23_400,
+          stack: 12_000,
         },
       });
       apiState.failRemoteAckOnce = true;
@@ -1066,7 +1066,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
             )?.stack,
           { timeout: 10_000 },
         )
-        .toBe(23_400);
+        .toBe(12_000);
 
       await expect
         .poll(() => apiState.remoteCommandAckAttempts[commandId] ?? 0, {
@@ -1083,7 +1083,11 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       const annaRow = page
         .getByTestId("tournament-participant-row")
         .filter({ hasText: "Анна" });
-      await expect(annaRow).toContainText(/23\s?400/);
+      await expect(annaRow).toContainText(/12\s?000/);
+      const borisRow = page
+        .getByTestId("tournament-participant-row")
+        .filter({ hasText: "Борис" });
+      await expect(borisRow).toContainText(/8\s?000/);
     } finally {
       await context.close();
     }
