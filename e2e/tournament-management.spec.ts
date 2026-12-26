@@ -2654,9 +2654,7 @@ test.describe("Экран запущенного турнира", () => {
     expect(annaStack).toBeGreaterThan(0);
     expect(borisStack).toBeGreaterThan(0);
     expect(annaStack + borisStack).toBe(90_000);
-    const expectedAnnaPayout = Math.round(
-      2_700 + (1_800 * annaStack) / 90_000,
-    );
+    const expectedAnnaPayout = Math.round(2_700 + (1_800 * annaStack) / 90_000);
     const expectedBorisPayout = 7_200 - expectedAnnaPayout;
     const formatMoney = (amount: number) =>
       new Intl.NumberFormat("ru-RU", {

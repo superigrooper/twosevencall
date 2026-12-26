@@ -1,0 +1,57 @@
+import { expect, test } from "@playwright/test";
+
+test("формирует полный печатный отчёт турнира с журналами и историей операций", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.print = () => {
+      document.documentElement.dataset.printRequested = "true";
+    };
+  });
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/tournaments/new");
+
+  const addPlayer = page.getByRole("button", { name: /Добавить игрока/ });
+  await page.getByLabel("Имя нового игрока").fill("Анна");
+  await addPlayer.click();
+  await page.getByLabel("Имя нового игрока").fill("Борис");
+  await addPlayer.click();
+
+  await page.getByRole("button", { name: /Далее: Блайнды/ }).click();
+  await page.getByRole("button", { name: /Далее: Ребаи и аддоны/ }).click();
+  await page.getByRole("button", { name: /Далее: Выплаты/ }).click();
+  await page.getByRole("button", { name: /Далее: Проверка/ }).click();
+  await page.getByRole("button", { name: "Начать турнир" }).click();
+
+  const annaRow = page
+    .getByTestId("tournament-participant-row")
+    .filter({ hasText: "Анна" });
+  await annaRow.getByRole("button", { name: "Изменить стек Анна" }).click();
+  await page
+    .getByRole("spinbutton", { name: "Стек игрока Анна", exact: true })
+    .fill("11000");
+  await annaRow.getByRole("button", { name: "Сохранить стек" }).click();
+
+  await page.getByTestId("tournament-report-link").click();
+  await expect(page).toHaveURL(/\/tournaments\/report\?id=/);
+  await expect(
+    page.getByRole("heading", { name: "Отчёт турнира", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId("tournament-report-participants")).toContainText(
+    "Анна",
+  );
+  await expect(
+    page.getByTestId("tournament-report-financial-ledger"),
+  ).toContainText("Бай-ин");
+  const history = page.getByTestId("tournament-report-operation-history");
+  await expect(history).toContainText("Турнир запущен");
+  await expect(history).toContainText("Изменён стек игрока");
+  await expect(history).toContainText("распределение");
+  await expect(page.getByTestId("tournament-report-print")).toBeVisible();
+
+  await page.getByTestId("tournament-report-print").click();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-print-requested",
+    "true",
+  );
+});

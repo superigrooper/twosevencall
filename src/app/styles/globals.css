@@ -1319,3 +1319,87 @@ html.light #main-content > div {
     padding: 10px 12px;
   }
 }
+
+
+/* Tournament report — optimized for browser print and PDF export. */
+@page {
+  size: A4;
+  margin: 14mm 12mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #111827 !important;
+  }
+
+  body:has(.tournament-report-page) [data-testid="app-top-bar"] {
+    display: none !important;
+  }
+
+  body:has(.tournament-report-page) #main-content {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .tournament-report-page {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #111827 !important;
+  }
+
+  .tournament-report-page .report-card {
+    border-color: #d1d5db !important;
+    background: #fff !important;
+    color: #111827 !important;
+    box-shadow: none !important;
+  }
+
+  .tournament-report-page .report-muted {
+    color: #4b5563 !important;
+  }
+
+  .tournament-report-screen-only {
+    display: none !important;
+  }
+
+  .tournament-report-page table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .tournament-report-page th,
+  .tournament-report-page td {
+    border-bottom: 1px solid #d1d5db !important;
+    padding: 6px 7px !important;
+    color: #111827 !important;
+    vertical-align: top;
+  }
+
+  .tournament-report-page th {
+    background: #f3f4f6 !important;
+    font-weight: 700;
+  }
+
+  .tournament-report-page .report-section {
+    break-inside: avoid-page;
+  }
+
+  .tournament-report-page .report-history-item,
+  .tournament-report-page tr {
+    break-inside: avoid;
+  }
+
+  .tournament-report-page .report-page-break {
+    break-before: page;
+  }
+
+  .tournament-report-page a {
+    color: #111827 !important;
+    text-decoration: none !important;
+  }
+}
