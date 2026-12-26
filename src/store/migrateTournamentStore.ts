@@ -556,7 +556,46 @@ function normalizeEvent(
       type: value.type,
       occurredAt: value.occurredAt,
       participantId: value.participantId,
-      ...participantName,
+      ...(typeof value.participantName === "string"
+        ? { participantName: value.participantName.trim().slice(0, 80) }
+        : {}),
+      ...(typeof value.entryId === "string" && value.entryId.trim().length > 0
+        ? { entryId: value.entryId }
+        : {}),
+      ...(value.registrationSource === "draft" ||
+      value.registrationSource === "late"
+        ? { registrationSource: value.registrationSource }
+        : {}),
+      ...(isFiniteNumber(value.amount) && value.amount >= 0
+        ? { amount: value.amount }
+        : {}),
+      ...(isIntegerInRange(value.chips, 1) ? { chips: value.chips } : {}),
+    };
+  }
+
+  if (
+    value.type === "participant-registration-undone" &&
+    typeof value.participantId === "string" &&
+    typeof value.participantName === "string" &&
+    value.participantName.trim().length > 0 &&
+    typeof value.entryId === "string" &&
+    value.entryId.trim().length > 0 &&
+    isFiniteNumber(value.amount) &&
+    value.amount >= 0 &&
+    isIntegerInRange(value.chips, 1) &&
+    typeof value.undoesEventId === "string" &&
+    value.undoesEventId.trim().length > 0
+  ) {
+    return {
+      id: value.id,
+      type: "participant-registration-undone",
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      participantName: value.participantName.trim().slice(0, 80),
+      entryId: value.entryId,
+      amount: value.amount,
+      chips: value.chips,
+      undoesEventId: value.undoesEventId,
     };
   }
 

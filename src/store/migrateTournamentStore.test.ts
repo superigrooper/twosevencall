@@ -3,6 +3,7 @@ import migrateTournamentStore from "@/store/migrateTournamentStore";
 import type { TournamentRow } from "@/types/poker";
 import { DEFAULT_BLIND_GENERATION_RULE } from "@/types/poker";
 import type {
+  TournamentEvent,
   TournamentSession,
   TournamentSettings,
   TournamentTemplate,
@@ -636,6 +637,49 @@ describe("migrateTournamentStore", () => {
     );
 
     expect(migrated.sessions[0].events.slice(2)).toEqual(addedEvents);
+  });
+
+  it("preserves late registration snapshots and compensation when restoring sessions", () => {
+    const session = createSession();
+    const registrationEvents: TournamentEvent[] = [
+      {
+        id: "event-late-registration",
+        type: "participant-registered",
+        occurredAt: 300,
+        participantId: "player-2",
+        participantName: "Вера",
+        entryId: "entry-late-vera",
+        registrationSource: "late",
+        amount: 10,
+        chips: 5_000,
+      },
+      {
+        id: "event-late-registration-undo",
+        type: "participant-registration-undone",
+        occurredAt: 310,
+        participantId: "player-2",
+        participantName: "Вера",
+        entryId: "entry-late-vera",
+        amount: 10,
+        chips: 5_000,
+        undoesEventId: "event-late-registration",
+      },
+    ];
+
+    const migrated = migrateTournamentStore(
+      {
+        templates: [],
+        sessions: [
+          { ...session, events: [...session.events, ...registrationEvents] },
+        ],
+        activeSessionId: session.id,
+      },
+      4,
+    );
+
+    expect(migrated.sessions).toHaveLength(1);
+    expect(migrated.sessions[0].events.slice(-2)).toEqual(registrationEvents);
+    expect(migrated.sessions[0].participants).toHaveLength(1);
   });
 
   it("preserves compensated rebuy and add-on purchase history when restoring sessions", () => {

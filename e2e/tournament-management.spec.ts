@@ -506,6 +506,9 @@ test.describe("История операций", () => {
     await lateRegistrationInput.press("Enter");
     await expect(participants).toContainText("Вера");
 
+    await page.reload();
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+
     await page.getByTestId("tournament-history-toggle").click();
     const history = page.getByTestId("tournament-event-history");
     const rebuyEvent = history.locator('[data-event-type="rebuy-purchased"]');
@@ -533,6 +536,26 @@ test.describe("История операций", () => {
       .click();
     await expect(registrationEvent).toHaveAttribute("data-undone", "true");
     await expect(participantRows.filter({ hasText: "Вера" })).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+    await expect(participants).not.toContainText("Вера");
+    await page.getByTestId("tournament-history-toggle").click();
+
+    const restoredRegistrationEvent = page
+      .getByTestId("tournament-event-history")
+      .locator(
+        '[data-event-type="participant-registered"][data-event-target-name="Вера"]',
+      );
+    await expect(restoredRegistrationEvent).toHaveAttribute(
+      "data-undone",
+      "true",
+    );
+    await expect(
+      page
+        .getByTestId("tournament-event-history")
+        .locator('[data-event-type="participant-registration-undone"]'),
+    ).toBeVisible();
 
     await rebuyEvent
       .getByRole("button", { name: /Отменить покупку ребая/ })
