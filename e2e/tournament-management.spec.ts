@@ -529,7 +529,9 @@ test.describe("История операций", () => {
     await expect(registrationEvent).toHaveAttribute("data-undone", "true");
     await expect(participantRows.filter({ hasText: "Вера" })).toHaveCount(0);
 
-    await rebuyEvent.getByRole("button", { name: /Отменить покупку ребая/ }).click();
+    await rebuyEvent
+      .getByRole("button", { name: /Отменить покупку ребая/ })
+      .click();
     await expect(rebuyEvent).toHaveAttribute("data-undone", "true");
     await expect(annaRow).toContainText("Стек: 10 000");
     await expectNoHorizontalOverflow(
