@@ -283,23 +283,53 @@ export default function CalculatorPage() {
 
   const canCalculate =
     calculation.error === null && reserveIsValid && totalPrizePool > 0;
-  const importedDataIsUnchanged = Boolean(
+  const importedTotalStack = importedPreview.players.reduce(
+    (total, player) => total + player.stack,
+    0,
+  );
+  const importedRosterIsUnchanged = Boolean(
     importedSession &&
       importedPreview.error === null &&
-      JSON.stringify(players) === JSON.stringify(importedPreview.players) &&
+      players.length === importedPreview.players.length &&
+      players.every(
+        (player, index) =>
+          player.id === importedPreview.players[index]?.id &&
+          player.name === importedPreview.players[index]?.name,
+      ),
+  );
+  const importedPayoutsAreUnchanged = Boolean(
+    importedSession &&
+      importedPreview.error === null &&
       JSON.stringify(payouts) === JSON.stringify(importedPreview.payouts),
+  );
+  const importedStacksAreBalanced = Boolean(
+    importedSession &&
+      importedPreview.error === null &&
+      Number.isSafeInteger(importedTotalStack) &&
+      totalStack === importedTotalStack,
   );
   const canSettleImportedTournament = Boolean(
     importedSession &&
       importedSession.status === "running" &&
       importedSession.timer.isPaused &&
-      importedDataIsUnchanged &&
+      importedRosterIsUnchanged &&
+      importedPayoutsAreUnchanged &&
+      importedStacksAreBalanced &&
       reserveForWinner === 0 &&
       canCalculate,
   );
   const confirmImportedTournamentSettlement = () => {
     if (!importedTournamentId || !canSettleImportedTournament) return;
-    if (!settleTournamentByIcm(importedTournamentId, Date.now())) {
+    if (
+      !settleTournamentByIcm(
+        importedTournamentId,
+        Date.now(),
+        players.map((player) => ({
+          participantId: player.id,
+          stack: player.stack,
+        })),
+      )
+    ) {
       setEntryImportError(
         "Не удалось сохранить ICM-сделку. Проверьте стеки и призовые выплаты турнира.",
       );
@@ -308,6 +338,11 @@ export default function CalculatorPage() {
     router.push(
       `/tournaments/session?id=${encodeURIComponent(importedTournamentId)}`,
     );
+  };
+
+  const restoreImportedStacks = () => {
+    if (importedPreview.error) return;
+    setPlayers(importedPreview.players.map((player) => ({ ...player })));
   };
 
   const importTournament = () => {
@@ -375,6 +410,23 @@ export default function CalculatorPage() {
     : !reserveIsValid
       ? "Резерв для победителя не может превышать общий призовой фонд."
       : null;
+  const importedSettlementBlockReason = importedSession
+    ? importedSession.status !== "running"
+      ? "Этот турнир уже завершён."
+      : !importedSession.timer.isPaused
+        ? "Поставьте таймер на паузу перед завершением турнира по ICM."
+        : !importedRosterIsUnchanged
+          ? "В сделке ICM можно корректировать стеки, но состав и имена игроков должны совпадать с турниром."
+          : !importedPayoutsAreUnchanged
+            ? "Для завершения турнира используйте исходную сетку призовых выплат."
+            : !importedStacksAreBalanced
+              ? `Сумма стеков должна оставаться равной ${formatNumber(importedTotalStack)}. Сейчас: ${formatNumber(totalStack)}.`
+              : reserveForWinner !== 0
+                ? "Для завершения турнира установите резерв победителю равным нулю."
+                : !canCalculate
+                  ? finalError ?? "Проверьте стеки и призовые выплаты."
+                  : null
+    : null;
 
   return (
     <div
@@ -491,12 +543,35 @@ export default function CalculatorPage() {
                   {players.length} из {MAX_ICM_PLAYERS} игроков · всего фишек:{" "}
                   {formatNumber(totalStack)}
                 </p>
+              {importedTournamentId && importedSession ? (
+                <p
+                  className="mt-1 text-xs leading-5 text-[var(--ru-color-text-muted)]"
+                  data-testid="icm-imported-stacks-hint"
+                >
+                  Стек каждого игрока можно изменить вручную. Результаты ICM
+                  пересчитываются автоматически; общая сумма фишек должна
+                  сохраняться ({formatNumber(importedTotalStack)}).
+                </p>
+              ) : null}
               </div>
+              {importedTournamentId && importedSession ? (
+                <button
+                  type="button"
+                  className={secondaryButtonClass}
+                  onClick={restoreImportedStacks}
+                  data-testid="icm-restore-imported-stacks"
+                >
+                  Восстановить стеки из турнира
+                </button>
+              ) : null}
               <button
                 type="button"
                 className={secondaryButtonClass}
                 onClick={addPlayer}
-                disabled={players.length >= MAX_ICM_PLAYERS}
+                disabled={
+                  Boolean(importedTournamentId) ||
+                  players.length >= MAX_ICM_PLAYERS
+                }
               >
                 + Добавить игрока
               </button>
@@ -517,6 +592,7 @@ export default function CalculatorPage() {
                     aria-label={`Имя игрока ${String(index + 1)}`}
                     className={`${inputClass} col-start-1 row-start-1 min-w-0 sm:col-auto sm:row-auto`}
                     value={player.name}
+                    disabled={Boolean(importedTournamentId)}
                     onChange={(event) =>
                       updatePlayer(player.id, { name: event.target.value })
                     }
@@ -538,7 +614,7 @@ export default function CalculatorPage() {
                     type="button"
                     className="col-start-2 row-start-1 row-span-2 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--ru-color-border)] text-lg font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-danger)] hover:text-[var(--ru-color-danger)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-subtle)] disabled:border-[var(--ru-color-border)] disabled:opacity-100 sm:col-start-3 sm:row-start-1 sm:row-span-1"
                     aria-label={`Удалить игрока ${String(index + 1)}`}
-                    disabled={players.length <= 2}
+                    disabled={Boolean(importedTournamentId) || players.length <= 2}
                     onClick={() => removePlayer(player.id)}
                   >
                     ×
@@ -562,7 +638,9 @@ export default function CalculatorPage() {
                 type="button"
                 className={secondaryButtonClass}
                 onClick={addPayout}
-                disabled={payouts.length >= players.length}
+                disabled={
+                  Boolean(importedTournamentId) || payouts.length >= players.length
+                }
               >
                 + Добавить место
               </button>
@@ -591,13 +669,14 @@ export default function CalculatorPage() {
                     allowDecimal
                     displayEmptyWhenZero
                     onChange={(value) => updatePayout(index, value)}
+                    disabled={Boolean(importedTournamentId)}
                     wrapperClassName="col-start-1 row-start-2 w-full sm:col-start-2 sm:row-start-1 sm:w-56"
                   />
                   <button
                     type="button"
                     className="col-start-2 row-start-1 row-span-2 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--ru-color-border)] text-lg font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-danger)] hover:text-[var(--ru-color-danger)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-subtle)] disabled:border-[var(--ru-color-border)] disabled:opacity-100 sm:col-start-3 sm:row-start-1 sm:row-span-1"
                     aria-label={`Удалить призовое место ${String(index + 1)}`}
-                    disabled={payouts.length <= 1}
+                    disabled={Boolean(importedTournamentId) || payouts.length <= 1}
                     onClick={() => removePayout(index)}
                   >
                     ×
@@ -801,24 +880,28 @@ export default function CalculatorPage() {
             </h2>
             <p className="mt-1 text-sm leading-6 text-[var(--ru-color-text-muted)]">
               После подтверждения турнир будет завершён, а рассчитанные выплаты
-              появятся в его итогах. Сохранить сделку можно только с исходными
-              стеками и выплатами турнира, без резерва победителю.
+              и использованные стеки появятся в его итогах. Перед завершением
+              можно вручную скорректировать стек каждого игрока: расчёт ICM
+              обновляется автоматически. Общая сумма фишек должна сохраняться.
+              Кнопка восстановления вернёт исходные стеки турнира.
             </p>
-            {canSettleImportedTournament ? (
-              <button
-                type="button"
-                data-testid="icm-settle-tournament"
-                onClick={confirmImportedTournamentSettlement}
-                className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg border border-transparent bg-[var(--ru-color-danger)] px-4 py-2.5 text-sm font-semibold text-[var(--ru-color-on-danger)] transition-colors hover:brightness-95"
+            <button
+              type="button"
+              data-testid="icm-settle-tournament"
+              onClick={confirmImportedTournamentSettlement}
+              disabled={!canSettleImportedTournament}
+              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg border border-transparent bg-[var(--ru-color-danger)] px-4 py-2.5 text-sm font-semibold text-[var(--ru-color-on-danger)] transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Завершить турнир и сохранить ICM-выплаты
+            </button>
+            {importedSettlementBlockReason ? (
+              <p
+                className="mt-3 rounded-xl bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs leading-5 text-[var(--ru-color-warning)]"
+                data-testid="icm-settlement-block-reason"
               >
-                Завершить турнир и сохранить ICM-выплаты
-              </button>
-            ) : (
-              <p className="mt-3 rounded-xl bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs leading-5 text-[var(--ru-color-warning)]">
-                Чтобы сохранить сделку, восстановите исходные стеки и призовые
-                выплаты турнира и установите резерв победителю равным нулю.
+                {importedSettlementBlockReason}
               </p>
-            )}
+            ) : null}
           </section>
         )}
       </main>
