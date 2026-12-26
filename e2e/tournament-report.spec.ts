@@ -154,6 +154,7 @@ test("включает полные финансовые результаты и
   await page.getByRole("button", { name: /Далее: Выплаты/ }).click();
   await page.getByRole("button", { name: /Далее: Проверка/ }).click();
   await page.getByRole("button", { name: "Начать турнир" }).click();
+  await expect(page.getByTestId("timer-card")).toBeVisible();
 
   const sessionId = new URL(page.url()).searchParams.get("id");
   expect(sessionId).toBeTruthy();
