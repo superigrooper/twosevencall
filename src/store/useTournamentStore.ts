@@ -1747,7 +1747,8 @@ export const useTournamentStore = create<TournamentStore>()(
               }
 
               const snapshotParticipant = snapshot.participants.find(
-                (participant) => participant.id === eliminationEvent.participantId,
+                (participant) =>
+                  participant.id === eliminationEvent.participantId,
               );
               if (!snapshotParticipant) return state;
 
@@ -1764,7 +1765,8 @@ export const useTournamentStore = create<TournamentStore>()(
                     type: "participant-elimination-undone",
                     participantId: eliminationEvent.participantId,
                     participantName:
-                      eliminationEvent.participantName ?? snapshotParticipant.name,
+                      eliminationEvent.participantName ??
+                      snapshotParticipant.name,
                     levelNumber: eliminationEvent.levelNumber,
                     finishPlace: eliminationEvent.finishPlace,
                     ...(reversedStackChanges
