@@ -579,9 +579,7 @@ test.describe("История операций", () => {
 
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toContainText("Отменить покупку аддона?");
-    await expect(dialog).toContainText(
-      "Взнос будет вычтен из призового фонда",
-    );
+    await expect(dialog).toContainText("Взнос будет вычтен из призового фонда");
     await dialog.getByRole("button", { name: "Отменить аддон" }).click();
 
     await expect(addonEvent).toHaveAttribute("data-undone", "true");
@@ -604,10 +602,7 @@ test.describe("История операций", () => {
     await expect(page.getByTestId("tournament-event-history")).toContainText(
       "Отмена покупки аддона",
     );
-    await expectNoHorizontalOverflow(
-      page,
-      "отмена покупки аддона / 320px",
-    );
+    await expectNoHorizontalOverflow(page, "отмена покупки аддона / 320px");
   });
 
   test("сохраняет отмену после перезагрузки и остаётся адаптивной в обеих темах", async ({
