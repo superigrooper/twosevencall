@@ -138,6 +138,14 @@ export interface TournamentParticipantPlacementSnapshot {
   finishPlace: number;
 }
 
+/** Full state required to safely reverse a manual or ICM completion. */
+export interface TournamentCompletionSnapshot {
+  timer: TournamentTimerState;
+  participants: TournamentParticipant[];
+  /** Previous settlement, or null when the tournament had no ICM deal. */
+  icmSettlement: TournamentIcmSettlement | null;
+}
+
 export type TournamentEvent =
   | {
       id: string;
@@ -373,6 +381,16 @@ export type TournamentEvent =
       method?: "manual" | "last-player" | "icm";
       /** Before/after stack snapshots when values were corrected for an ICM deal. */
       stackChanges?: TournamentParticipantStackSnapshot[];
+      /** Absent on legacy events and automatic last-player completion. */
+      completionSnapshot?: TournamentCompletionSnapshot;
+    }
+  | {
+      id: string;
+      type: "tournament-completion-undone";
+      occurredAt: number;
+      actor?: TournamentEventActor;
+      method: "manual" | "icm";
+      undoesEventId: string;
     };
 
 /** Reusable setup. It deliberately contains no live player or timer state. */
