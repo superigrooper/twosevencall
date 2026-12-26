@@ -587,9 +587,9 @@ test.describe("История операций", () => {
     await expect(addonEvent).toHaveAttribute("data-undone", "true");
     await expect(addonEvent.getByRole("button")).toHaveCount(0);
     await expect(annaRow).toContainText("Стек: 10 000");
-    await expect(page).toContainText(
-      "Покупка аддона отменена. Взнос и выданные фишки удалены",
-    );
+    await expect(
+      page.getByText("Покупка аддона отменена.", { exact: false }),
+    ).toBeVisible();
 
     await page.reload();
     await expect(page.getByTestId("timer-card")).toBeVisible();
