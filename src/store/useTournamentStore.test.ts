@@ -3027,11 +3027,13 @@ describe("useTournamentStore — running tournament", () => {
           : session,
       ),
     }));
-    const automaticEventsBeforeAttempt = [
-      ...useTournamentStore.getState().sessions.find(
-        (item) => item.id === automaticSessionId,
-      )!.events,
-    ];
+    const legacyAutomaticSession = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === automaticSessionId);
+    if (!legacyAutomaticSession) {
+      throw new Error("Старая автоматическая сессия не найдена.");
+    }
+    const automaticEventsBeforeAttempt = [...legacyAutomaticSession.events];
     expect(
       useTournamentStore
         .getState()
