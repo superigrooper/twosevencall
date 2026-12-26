@@ -546,9 +546,9 @@ test("включает полные финансовые результаты и
   await expect(report).toContainText("Завершён");
   await expect(report).toContainText("ID турнира");
 
-  const summary = report.getByRole("heading", { name: "Сводка турнира" }).locator(
-    "xpath=ancestor::section[1]",
-  );
+  const summary = report
+    .getByRole("heading", { name: "Сводка турнира" })
+    .locator("xpath=ancestor::section[1]");
   await expect(summary).toContainText("3");
   await expect(summary).toContainText("400,00");
   await expect(summary).toContainText("45 000");
