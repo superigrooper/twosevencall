@@ -221,7 +221,7 @@ test("включает полные финансовые результаты и
       };
     };
     const session = persisted.state?.sessions?.find((item) => item.id === id);
-    if (!session || session.participants.length !== 3) {
+    if (session?.participants.length !== 3) {
       throw new Error("Турнир с тремя участниками не найден.");
     }
 
@@ -530,7 +530,10 @@ test("включает полные финансовые результаты и
 
   await page.reload();
   await page.getByTestId("tournament-report-link").click();
-  await expect(page).toHaveURL(/\\/tournaments\\/report\\?id=/);
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === "/tournaments/report" && url.searchParams.has("id"),
+  );
 
   const report = page.getByTestId("tournament-report-page");
   await expect(report.getByRole("heading", { name: "Отчёт турнира" })).toBeVisible();
