@@ -382,7 +382,9 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   });
   expect(
     initialPauseActors.every(
-      (item) => JSON.stringify(item.actor) === JSON.stringify(initialPauseActors[0].actor),
+      (item) =>
+        JSON.stringify(item.actor) ===
+        JSON.stringify(initialPauseActors[0].actor),
     ),
   ).toBe(true);
 
