@@ -189,7 +189,6 @@ describe("migrateTournamentStore", () => {
     });
   });
 
-
   it("preserves validated tournament completion snapshots when restoring event history", () => {
     const session = createSession();
     const [anna] = session.participants;
@@ -279,13 +278,13 @@ describe("migrateTournamentStore", () => {
 
     expect(migrated.sessions).toHaveLength(1);
     const migratedSession = migrated.sessions[0];
-    expect(migratedSession.events.at(-2)).toEqual(manualCompletionEvent);
+    const restoredManualEvent = migratedSession.events.at(-2);
+    expect(restoredManualEvent).toEqual(manualCompletionEvent);
+    expect(restoredManualEvent).toMatchObject({
+      type: "tournament-completed",
+      completionSnapshot: { icmSettlement: null },
+    });
     expect(migratedSession.events.at(-1)).toEqual(icmCompletionEvent);
-    expect(
-      migratedSession.events.at(-2)?.type === "tournament-completed"
-        ? migratedSession.events.at(-2)?.completionSnapshot?.icmSettlement
-        : undefined,
-    ).toBeNull();
     expect(migratedSession.icmSettlement).toEqual(currentSettlement);
   });
 

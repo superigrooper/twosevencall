@@ -915,7 +915,10 @@ function normalizeIcmSettlement(
 
   let stacks: Array<{ participantId: string; stack: number }> | undefined;
   if (value.stacks !== undefined) {
-    if (!Array.isArray(value.stacks) || value.stacks.length > participants.length) {
+    if (
+      !Array.isArray(value.stacks) ||
+      value.stacks.length > participants.length
+    ) {
       return undefined;
     }
 
