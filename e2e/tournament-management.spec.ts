@@ -2719,9 +2719,7 @@ test.describe("Экран запущенного турнира", () => {
     const reserve = page.getByRole("spinbutton", {
       name: "Резерв победителю",
     });
-    const settleTournamentButton = page.getByTestId(
-      "icm-settle-tournament",
-    );
+    const settleTournamentButton = page.getByTestId("icm-settle-tournament");
     await reserve.fill("100");
     await reserve.blur();
     await expect(settleTournamentButton).toBeDisabled();
