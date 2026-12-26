@@ -2800,6 +2800,33 @@ test.describe("Экран запущенного турнира", () => {
         .getByTestId("tournament-result-row")
         .filter({ has: page.getByText("Анна", { exact: true }) }),
     ).toContainText(formatPayout(expectedAnnaPayout));
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const completionEvent = history.locator(
+      '[data-event-type="tournament-completed"]',
+    );
+    const undoCompletionButton = completionEvent.getByRole("button", {
+      name: "Отменить завершение турнира",
+    });
+    await expect(undoCompletionButton).toBeVisible();
+    await undoCompletionButton.click();
+
+    const undoDialog = page.getByRole("alertdialog");
+    await expect(undoDialog).toContainText("Отменить сделку по ICM");
+    await undoDialog
+      .getByRole("button", { name: "Отменить завершение" })
+      .click();
+
+    await expect(completionEvent).toHaveAttribute("data-undone", "true");
+    await expect(
+      page.getByTestId("tournament-icm-settlement-summary"),
+    ).toHaveCount(0);
+    await expect(findRow("Анна")).toContainText("В игре");
+    await expect(findRow("Борис")).toContainText("В игре");
+    await expect(page.getByTestId("tournament-session-status")).toContainText(
+      "На паузе",
+    );
   });
 
   test("позволяет вручную скорректировать стеки всех игроков перед завершением по ICM", async ({

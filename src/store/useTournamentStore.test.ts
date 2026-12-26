@@ -2640,7 +2640,7 @@ describe("useTournamentStore — running tournament", () => {
     expect(useTournamentStore.getState().activeSessionId).toBeNull();
   });
 
-  it("keeps manual, automatic, and ICM completion events non-undoable", () => {
+  it("undoes manual and ICM completion from snapshots but not automatic or legacy completion", () => {
     const manualSessionId = createValidDraft(NOW, ["Анна", "Борис"]);
     useTournamentStore.getState().startTournament(manualSessionId, NOW);
     useTournamentStore.setState((state) => ({
@@ -2656,66 +2656,253 @@ describe("useTournamentStore — running tournament", () => {
           : session,
       ),
     }));
+    const manualBeforeCompletion = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === manualSessionId);
+    if (!manualBeforeCompletion) {
+      throw new Error("Сессия ручного завершения не найдена.");
+    }
     expect(
       useTournamentStore
         .getState()
         .completeTournament(manualSessionId, NOW + 1),
     ).toBe(true);
-    let session = useTournamentStore
+    let manualCompleted = useTournamentStore
       .getState()
       .sessions.find((item) => item.id === manualSessionId);
-    if (!session) throw new Error("Сессия ручного завершения не найдена.");
-    let completionEvent = session.events.at(-1);
+    if (!manualCompleted) {
+      throw new Error("Завершённая сессия ручного завершения не найдена.");
+    }
+    const manualCompletionEvent = manualCompleted.events.at(-1);
     if (
-      completionEvent?.type !== "tournament-completed" ||
-      completionEvent.method !== "manual"
+      manualCompletionEvent?.type !== "tournament-completed" ||
+      manualCompletionEvent.method !== "manual"
     ) {
       throw new Error("Событие ручного завершения не найдено.");
     }
-    let eventsBeforeAttempt = [...session.events];
+    expect(manualCompletionEvent.completionSnapshot?.participants).toEqual(
+      manualBeforeCompletion.participants,
+    );
+    expect(manualCompletionEvent.completionSnapshot?.timer).toMatchObject({
+      currentRowIndex: manualBeforeCompletion.timer.currentRowIndex,
+      secondsRemaining: manualBeforeCompletion.timer.secondsRemaining,
+      isPaused: false,
+      updatedAt: NOW + 1,
+    });
     expect(
       useTournamentStore
         .getState()
-        .undoTournamentEvent(manualSessionId, completionEvent.id, NOW + 2),
+        .undoTournamentEvent(
+          manualSessionId,
+          manualCompletionEvent.id,
+          NOW + 2,
+        ),
+    ).toBe(true);
+
+    const manualAfterUndo = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === manualSessionId);
+    expect(manualAfterUndo).toMatchObject({
+      status: "running",
+      completedAt: null,
+      timer: {
+        currentRowIndex: manualBeforeCompletion.timer.currentRowIndex,
+        secondsRemaining: manualBeforeCompletion.timer.secondsRemaining,
+        isPaused: false,
+        updatedAt: NOW + 2,
+      },
+      participants: manualBeforeCompletion.participants,
+    });
+    expect(manualAfterUndo?.events.at(-1)).toMatchObject({
+      type: "tournament-completion-undone",
+      method: "manual",
+      undoesEventId: manualCompletionEvent.id,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(
+          manualSessionId,
+          manualCompletionEvent.id,
+          NOW + 3,
+        ),
     ).toBe(false);
-    expect(
-      useTournamentStore
-        .getState()
-        .sessions.find((item) => item.id === manualSessionId)?.events,
-    ).toEqual(eventsBeforeAttempt);
 
     const icmSessionId = createValidDraft(NOW + 10, ["Анна", "Борис"]);
     useTournamentStore.getState().startTournament(icmSessionId, NOW + 10);
+    const icmBeforeCompletion = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === icmSessionId);
+    if (!icmBeforeCompletion) throw new Error("Сессия ICM не найдена.");
     expect(
       useTournamentStore
         .getState()
         .settleTournamentByIcm(icmSessionId, NOW + 11),
     ).toBe(true);
-    session = useTournamentStore
+    let icmCompleted = useTournamentStore
       .getState()
       .sessions.find((item) => item.id === icmSessionId);
-    if (!session) throw new Error("Сессия ICM не найдена.");
-    completionEvent = session.events.at(-1);
+    if (!icmCompleted) throw new Error("Завершённая сессия ICM не найдена.");
+    const icmCompletionEvent = icmCompleted.events.at(-1);
     if (
-      completionEvent?.type !== "tournament-completed" ||
-      completionEvent.method !== "icm"
+      icmCompletionEvent?.type !== "tournament-completed" ||
+      icmCompletionEvent.method !== "icm"
     ) {
       throw new Error("Событие завершения ICM не найдено.");
     }
-    eventsBeforeAttempt = [...session.events];
+    expect(icmCompletionEvent.completionSnapshot?.participants).toEqual(
+      icmBeforeCompletion.participants,
+    );
+    expect(icmCompletionEvent.completionSnapshot?.icmSettlement).toBeNull();
+    expect(icmCompleted.icmSettlement?.settledAt).toBe(NOW + 11);
     expect(
       useTournamentStore
         .getState()
-        .undoTournamentEvent(icmSessionId, completionEvent.id, NOW + 12),
-    ).toBe(false);
-    const icmAfterAttempt = useTournamentStore
+        .undoTournamentEvent(icmSessionId, icmCompletionEvent.id, NOW + 12),
+    ).toBe(true);
+
+    const icmAfterUndo = useTournamentStore
       .getState()
       .sessions.find((item) => item.id === icmSessionId);
-    expect(icmAfterAttempt?.events).toEqual(eventsBeforeAttempt);
-    expect(icmAfterAttempt?.icmSettlement).toBeDefined();
+    expect(icmAfterUndo).toMatchObject({
+      status: "running",
+      completedAt: null,
+      timer: {
+        currentRowIndex: icmBeforeCompletion.timer.currentRowIndex,
+        secondsRemaining: icmBeforeCompletion.timer.secondsRemaining,
+        isPaused: false,
+        updatedAt: NOW + 12,
+      },
+      participants: icmBeforeCompletion.participants,
+    });
+    expect(icmAfterUndo?.icmSettlement).toBeUndefined();
+    expect(icmAfterUndo?.events.at(-1)).toMatchObject({
+      type: "tournament-completion-undone",
+      method: "icm",
+      undoesEventId: icmCompletionEvent.id,
+    });
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(icmSessionId, icmCompletionEvent.id, NOW + 13),
+    ).toBe(false);
 
-    const automaticSessionId = createValidDraft(NOW + 20, ["Анна", "Борис"]);
-    useTournamentStore.getState().startTournament(automaticSessionId, NOW + 20);
+    const legacySessionId = createValidDraft(NOW + 20, ["Анна", "Борис"]);
+    useTournamentStore.getState().startTournament(legacySessionId, NOW + 20);
+    useTournamentStore.setState((state) => ({
+      sessions: state.sessions.map((session) =>
+        session.id === legacySessionId
+          ? {
+              ...session,
+              participants: session.participants.map((participant, index) => ({
+                ...participant,
+                finishPlace: index + 1,
+              })),
+            }
+          : session,
+      ),
+    }));
+    expect(
+      useTournamentStore
+        .getState()
+        .completeTournament(legacySessionId, NOW + 21),
+    ).toBe(true);
+    const legacyCompletionEvent = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === legacySessionId)
+      ?.events.at(-1);
+    if (
+      legacyCompletionEvent?.type !== "tournament-completed" ||
+      legacyCompletionEvent.method !== "manual"
+    ) {
+      throw new Error(
+        "Событие ручного завершения для legacy-теста не найдено.",
+      );
+    }
+    useTournamentStore.setState((state) => ({
+      sessions: state.sessions.map((session) =>
+        session.id === legacySessionId
+          ? {
+              ...session,
+              events: session.events.map((event) =>
+                event.id === legacyCompletionEvent.id &&
+                event.type === "tournament-completed"
+                  ? { ...event, completionSnapshot: undefined }
+                  : event,
+              ),
+            }
+          : session,
+      ),
+    }));
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(
+          legacySessionId,
+          legacyCompletionEvent.id,
+          NOW + 22,
+        ),
+    ).toBe(false);
+
+    const laterEventSessionId = createValidDraft(NOW + 30, ["Анна", "Борис"]);
+    useTournamentStore
+      .getState()
+      .startTournament(laterEventSessionId, NOW + 30);
+    useTournamentStore.setState((state) => ({
+      sessions: state.sessions.map((session) =>
+        session.id === laterEventSessionId
+          ? {
+              ...session,
+              participants: session.participants.map((participant, index) => ({
+                ...participant,
+                finishPlace: index + 1,
+              })),
+            }
+          : session,
+      ),
+    }));
+    expect(
+      useTournamentStore
+        .getState()
+        .completeTournament(laterEventSessionId, NOW + 31),
+    ).toBe(true);
+    const laterCompletionEvent = useTournamentStore
+      .getState()
+      .sessions.find((item) => item.id === laterEventSessionId)
+      ?.events.at(-1);
+    if (laterCompletionEvent?.type !== "tournament-completed") {
+      throw new Error("Событие завершения для проверки истории не найдено.");
+    }
+    useTournamentStore.setState((state) => ({
+      sessions: state.sessions.map((session) =>
+        session.id === laterEventSessionId
+          ? {
+              ...session,
+              events: [
+                ...session.events,
+                {
+                  id: "event-after-tournament-completion",
+                  type: "timer-finished",
+                  occurredAt: NOW + 32,
+                  rowIndex: 0,
+                },
+              ],
+            }
+          : session,
+      ),
+    }));
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(
+          laterEventSessionId,
+          laterCompletionEvent.id,
+          NOW + 33,
+        ),
+    ).toBe(false);
+
+    const automaticSessionId = createValidDraft(NOW + 40, ["Анна", "Борис"]);
+    useTournamentStore.getState().startTournament(automaticSessionId, NOW + 40);
     const [first] =
       useTournamentStore
         .getState()
@@ -2725,29 +2912,34 @@ describe("useTournamentStore — running tournament", () => {
       throw new Error("Участник автоматического завершения не найден.");
     useTournamentStore
       .getState()
-      .eliminateParticipant(automaticSessionId, first.id, NOW + 21);
-    session = useTournamentStore
+      .eliminateParticipant(automaticSessionId, first.id, NOW + 41);
+    const automaticCompleted = useTournamentStore
       .getState()
       .sessions.find((item) => item.id === automaticSessionId);
-    if (!session)
+    if (!automaticCompleted) {
       throw new Error("Сессия автоматического завершения не найдена.");
-    completionEvent = session.events.at(-1);
+    }
+    const automaticCompletionEvent = automaticCompleted.events.at(-1);
     if (
-      completionEvent?.type !== "tournament-completed" ||
-      completionEvent.method !== "last-player"
+      automaticCompletionEvent?.type !== "tournament-completed" ||
+      automaticCompletionEvent.method !== "last-player"
     ) {
       throw new Error("Событие автоматического завершения не найдено.");
     }
-    eventsBeforeAttempt = [...session.events];
+    const automaticEventsBeforeAttempt = [...automaticCompleted.events];
     expect(
       useTournamentStore
         .getState()
-        .undoTournamentEvent(automaticSessionId, completionEvent.id, NOW + 22),
+        .undoTournamentEvent(
+          automaticSessionId,
+          automaticCompletionEvent.id,
+          NOW + 42,
+        ),
     ).toBe(false);
     expect(
       useTournamentStore
         .getState()
         .sessions.find((item) => item.id === automaticSessionId)?.events,
-    ).toEqual(eventsBeforeAttempt);
+    ).toEqual(automaticEventsBeforeAttempt);
   });
 });

@@ -189,6 +189,101 @@ describe("migrateTournamentStore", () => {
     });
   });
 
+  it("preserves validated tournament completion snapshots when restoring event history", () => {
+    const session = createSession();
+    const [anna] = session.participants;
+    const boris = {
+      ...anna,
+      id: "player-2",
+      name: "Борис",
+      entries: anna.entries.map((entry) => ({
+        ...entry,
+        id: "entry-2",
+      })),
+    };
+    const previousSettlement = {
+      type: "icm" as const,
+      settledAt: 250,
+      totalPayout: 20,
+      payouts: [
+        { participantId: anna.id, amount: 12 },
+        { participantId: boris.id, amount: 8 },
+      ],
+      stacks: [
+        { participantId: anna.id, stack: 3_000 },
+        { participantId: boris.id, stack: 2_000 },
+      ],
+    };
+    const manualCompletionEvent = {
+      id: "event-manual-completion",
+      type: "tournament-completed" as const,
+      occurredAt: 280,
+      method: "manual" as const,
+      completionSnapshot: {
+        timer: { ...session.timer, updatedAt: 280 },
+        participants: [anna, boris],
+        icmSettlement: null,
+      },
+    };
+    const icmCompletionEvent = {
+      id: "event-icm-completion",
+      type: "tournament-completed" as const,
+      occurredAt: 300,
+      method: "icm" as const,
+      completionSnapshot: {
+        timer: { ...session.timer, isPaused: true, updatedAt: 290 },
+        participants: [anna, boris],
+        icmSettlement: previousSettlement,
+      },
+    };
+    const currentSettlement = {
+      type: "icm" as const,
+      settledAt: 300,
+      totalPayout: 20,
+      payouts: [
+        { participantId: anna.id, amount: 11 },
+        { participantId: boris.id, amount: 9 },
+      ],
+      stacks: [
+        { participantId: anna.id, stack: 3_200 },
+        { participantId: boris.id, stack: 1_800 },
+      ],
+    };
+    const completedSession: TournamentSession = {
+      ...session,
+      status: "completed",
+      participants: [
+        { ...anna, status: "eliminated", currentStack: 3_200 },
+        { ...boris, status: "eliminated", currentStack: 1_800 },
+      ],
+      timer: { ...session.timer, isPaused: true, updatedAt: 300 },
+      events: [...session.events, manualCompletionEvent, icmCompletionEvent],
+      updatedAt: 300,
+      completedAt: 300,
+      icmSettlement: currentSettlement,
+    };
+
+    const migrated = migrateTournamentStore(
+      {
+        templates: [],
+        sessions: [completedSession],
+        activeSessionId: completedSession.id,
+      },
+      4,
+    );
+
+    expect(migrated.sessions).toHaveLength(1);
+    const migratedSession = migrated.sessions[0];
+    const restoredManualEvent = migratedSession.events.at(-2);
+    expect(restoredManualEvent).toEqual(manualCompletionEvent);
+    expect(restoredManualEvent).toMatchObject({
+      type: "tournament-completed",
+      completionSnapshot: { icmSettlement: null },
+    });
+    expect(migratedSession.events.at(-1)).toEqual(icmCompletionEvent);
+    expect(migratedSession.icmSettlement).toEqual(currentSettlement);
+  });
+
   it("preserves expanded operation history and legacy-compatible event metadata", () => {
     const session = createSession();
     const addedEvents: TournamentSession["events"] = [

@@ -20,6 +20,7 @@ import type {
   CreateTournamentDraftInput,
   NewTournamentEvent,
   ProcessedTournamentRemoteCommand,
+  TournamentCompletionSnapshot,
   TournamentEntry,
   TournamentEvent,
   TournamentIcmStackOverride,
@@ -30,6 +31,7 @@ import type {
   TournamentSettings,
   TournamentStore,
   TournamentTemplate,
+  TournamentTimerState,
   UpdateTournamentDraftInput,
 } from "@/types/tournament";
 import type { TournamentEventActor } from "@/types/tournamentEventActor";
@@ -230,6 +232,30 @@ function recoverSessionTimer(
     },
     ...(events.length > session.events.length ? { events } : {}),
     updatedAt: now,
+  };
+}
+
+function createTournamentCompletionSnapshot(
+  session: TournamentSession,
+  timer: TournamentTimerState,
+): TournamentCompletionSnapshot {
+  const icmSettlement = session.icmSettlement;
+
+  return {
+    timer: { ...timer },
+    participants: session.participants.map((participant) => ({
+      ...participant,
+      entries: participant.entries.map((entry) => ({ ...entry })),
+    })),
+    icmSettlement: icmSettlement
+      ? {
+          ...icmSettlement,
+          payouts: icmSettlement.payouts.map((payout) => ({ ...payout })),
+          ...(icmSettlement.stacks
+            ? { stacks: icmSettlement.stacks.map((stack) => ({ ...stack })) }
+            : {}),
+        }
+      : null,
   };
 }
 
@@ -1681,6 +1707,66 @@ export const useTournamentStore = create<TournamentStore>()(
             return state;
           }
 
+          if (targetEvent.type === "tournament-completed") {
+            const snapshot = targetEvent.completionSnapshot;
+            if (
+              !snapshot ||
+              (targetEvent.method !== "manual" && targetEvent.method !== "icm")
+            ) {
+              return state;
+            }
+
+            const compensationEvent = createEvent(
+              {
+                type: "tournament-completion-undone",
+                method: targetEvent.method,
+                undoesEventId: targetEvent.id,
+              },
+              now,
+            );
+            undone = true;
+
+            return {
+              sessions: updateSession(state.sessions, sessionId, (current) => {
+                const restoredSession: TournamentSession = {
+                  ...current,
+                  status: "running",
+                  participants: snapshot.participants.map((participant) => ({
+                    ...participant,
+                    entries: participant.entries.map((entry) => ({ ...entry })),
+                  })),
+                  timer: { ...snapshot.timer, updatedAt: now },
+                  events: [...current.events, compensationEvent],
+                  completedAt: null,
+                  updatedAt: now,
+                };
+
+                if (snapshot.icmSettlement) {
+                  restoredSession.icmSettlement = {
+                    ...snapshot.icmSettlement,
+                    payouts: snapshot.icmSettlement.payouts.map((payout) => ({
+                      ...payout,
+                    })),
+                    ...(snapshot.icmSettlement.stacks
+                      ? {
+                          stacks: snapshot.icmSettlement.stacks.map(
+                            (stack) => ({
+                              ...stack,
+                            }),
+                          ),
+                        }
+                      : {}),
+                  };
+                } else {
+                  delete restoredSession.icmSettlement;
+                }
+
+                return restoredSession;
+              }),
+              activeSessionId: sessionId,
+            };
+          }
+
           if (targetEvent.type === "tournament-started") {
             const firstRow = session.settings.blindStructure.rows[0];
             if (!firstRow) return state;
@@ -2539,16 +2625,24 @@ export const useTournamentStore = create<TournamentStore>()(
           return false;
         }
 
+        const recovered = recoverSessionTimer(session, now);
         const event = createEvent(
-          { type: "tournament-completed", method: "manual" },
+          {
+            type: "tournament-completed",
+            method: "manual",
+            completionSnapshot: createTournamentCompletionSnapshot(
+              session,
+              recovered.timer,
+            ),
+          },
           now,
         );
         set((state) => ({
           sessions: updateSession(state.sessions, sessionId, (current) => ({
             ...current,
             status: "completed",
-            timer: { ...current.timer, isPaused: true, updatedAt: now },
-            events: [...current.events, event],
+            timer: { ...recovered.timer, isPaused: true, updatedAt: now },
+            events: [...recovered.events, event],
             completedAt: now,
             updatedAt: now,
           })),
@@ -2599,6 +2693,10 @@ export const useTournamentStore = create<TournamentStore>()(
             type: "tournament-completed",
             method: "icm",
             ...(stackChanges.length > 0 ? { stackChanges } : {}),
+            completionSnapshot: createTournamentCompletionSnapshot(
+              session,
+              recovered.timer,
+            ),
           },
           now,
         );

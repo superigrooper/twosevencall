@@ -61,6 +61,7 @@ type UndoableTournamentEvent = Extract<
       | "rebuy-purchased"
       | "addon-purchased"
       | "tournament-started"
+      | "tournament-completed"
       | "tournament-renamed"
       | "participant-renamed"
       | "participant-stack-updated"
@@ -83,6 +84,8 @@ function getUndoConfirmationTitle(event: UndoableTournamentEvent): string {
       return "Отменить покупку аддона?";
     case "tournament-started":
       return "Отменить запуск турнира?";
+    case "tournament-completed":
+      return "Отменить завершение турнира?";
     case "tournament-renamed":
       return "Отменить переименование турнира?";
     case "participant-renamed":
@@ -117,6 +120,10 @@ function getUndoConfirmationDescription(
       return `Удалить покупку аддона игрока «${event.participantName ?? "Игрок"}»? Взнос будет вычтен из призового фонда, а выданные фишки — из текущего стека. В истории появится компенсирующая запись.`;
     case "tournament-started":
       return `Вернуть турнир «${tournamentName}» в черновик? Таймер будет остановлен и сброшен к первой ступени. Состав, настройки и записи бай-инов сохранятся. Это доступно, пока не истекло время первого уровня и после запуска не было других операций. В истории появится компенсирующая запись.`;
+    case "tournament-completed":
+      return event.method === "icm"
+        ? "Отменить сделку по ICM? Турнир снова станет активным. Состав участников, стеки и таймер будут восстановлены по снимку до сделки, а исходная запись останется в истории с отдельной компенсирующей записью."
+        : "Вернуть турнир в состояние до ручного завершения? Таймер и состав будут восстановлены, исходная запись останется в истории, а в журнал добавится компенсирующая запись.";
     case "tournament-renamed":
       return `Вернуть турниру название «${event.previousName}» вместо «${event.name}»? В истории появится новая компенсирующая запись, а исходная останется без изменений.`;
     case "participant-renamed":
@@ -148,6 +155,8 @@ function getUndoConfirmationLabel(event: UndoableTournamentEvent): string {
       return "Отменить аддон";
     case "tournament-started":
       return "Вернуть в черновик";
+    case "tournament-completed":
+      return "Отменить завершение";
     case "tournament-renamed":
     case "participant-renamed":
       return "Отменить переименование";
@@ -196,6 +205,8 @@ function getUndoSuccessMessage(event: UndoableTournamentEvent): string {
       return "Корректировка времени отменена. Обе записи сохранены в истории.";
     case "tournament-started":
       return "Запуск турнира отменён. Турнир возвращён в черновик.";
+    case "tournament-completed":
+      return "Завершение отменено. Турнир снова активен, а исходная запись сохранена в истории.";
   }
 }
 
@@ -1694,6 +1705,7 @@ export default function TournamentSessionPage({
           pendingUndoEvent?.type === "rebuy-purchased" ||
           pendingUndoEvent?.type === "addon-purchased" ||
           pendingUndoEvent?.type === "tournament-started" ||
+          pendingUndoEvent?.type === "tournament-completed" ||
           pendingUndoEvent?.type === "tournament-renamed" ||
           pendingUndoEvent?.type === "participant-renamed" ||
           pendingUndoEvent?.type === "participant-stack-updated" ||

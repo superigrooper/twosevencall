@@ -7,6 +7,7 @@ import { DEFAULT_BLIND_GENERATION_RULE } from "@/types/poker";
 import type {
   PayoutProfileId,
   ProcessedTournamentRemoteCommand,
+  TournamentCompletionSnapshot,
   TournamentEntry,
   TournamentEvent,
   TournamentParticipant,
@@ -391,7 +392,10 @@ function normalizeParticipant(value: unknown): TournamentParticipant | null {
   };
 }
 
-function normalizeEvent(value: unknown): TournamentEvent | null {
+function normalizeEvent(
+  value: unknown,
+  settings: TournamentSettings,
+): TournamentEvent | null {
   if (
     !isRecord(value) ||
     typeof value.id !== "string" ||
@@ -435,11 +439,17 @@ function normalizeEvent(value: unknown): TournamentEvent | null {
       method = "icm";
     }
 
+    const completionSnapshot = normalizeCompletionSnapshot(
+      value.completionSnapshot,
+      settings,
+    );
+
     return {
       id: value.id,
       type: value.type,
       occurredAt: value.occurredAt,
       ...(method ? { method } : {}),
+      ...(completionSnapshot ? { completionSnapshot } : {}),
     };
   }
 
@@ -903,12 +913,91 @@ function normalizeIcmSettlement(
     return undefined;
   }
 
+  let stacks: Array<{ participantId: string; stack: number }> | undefined;
+  if (value.stacks !== undefined) {
+    if (
+      !Array.isArray(value.stacks) ||
+      value.stacks.length > participants.length
+    ) {
+      return undefined;
+    }
+
+    const stackParticipantIds = new Set<string>();
+    const normalizedStacks = value.stacks.flatMap((item) => {
+      if (
+        !isRecord(item) ||
+        typeof item.participantId !== "string" ||
+        !participantIds.has(item.participantId) ||
+        stackParticipantIds.has(item.participantId) ||
+        !isIntegerInRange(item.stack, 0)
+      ) {
+        return [];
+      }
+
+      stackParticipantIds.add(item.participantId);
+      return [{ participantId: item.participantId, stack: item.stack }];
+    });
+
+    if (normalizedStacks.length !== value.stacks.length) return undefined;
+    stacks = normalizedStacks;
+  }
+
   return {
     type: "icm",
     settledAt: value.settledAt,
     totalPayout: value.totalPayout,
     payouts,
+    ...(stacks ? { stacks } : {}),
   };
+}
+
+function normalizeCompletionSnapshot(
+  value: unknown,
+  settings: TournamentSettings,
+): TournamentCompletionSnapshot | undefined {
+  if (
+    !isRecord(value) ||
+    !Array.isArray(value.participants) ||
+    value.participants.length === 0 ||
+    value.participants.length > MAX_PARTICIPANTS
+  ) {
+    return undefined;
+  }
+
+  const participants = value.participants.flatMap((participant) => {
+    const normalized = normalizeParticipant(participant);
+    return normalized ? [normalized] : [];
+  });
+  const participantIds = participants.map((participant) => participant.id);
+  if (
+    participants.length !== value.participants.length ||
+    new Set(participantIds).size !== participantIds.length ||
+    !isRecord(value.timer) ||
+    !isIntegerInRange(
+      value.timer.currentRowIndex,
+      0,
+      Math.max(0, settings.blindStructure.rows.length - 1),
+    )
+  ) {
+    return undefined;
+  }
+
+  const timer = normalizeTimer(value.timer, settings);
+  if (!timer) return undefined;
+
+  let icmSettlement: TournamentCompletionSnapshot["icmSettlement"];
+  if (value.icmSettlement === null) {
+    icmSettlement = null;
+  } else {
+    const normalizedSettlement = normalizeIcmSettlement(
+      value.icmSettlement,
+      participants,
+    );
+    if (!normalizedSettlement) return undefined;
+    icmSettlement = normalizedSettlement;
+  }
+
+  return { timer, participants, icmSettlement };
 }
 
 function normalizeProcessedRemoteCommands(
@@ -985,7 +1074,7 @@ function normalizeSession(value: unknown): TournamentSession | null {
     return normalized ? [normalized] : [];
   });
   const events = value.events.flatMap((event) => {
-    const normalized = normalizeEvent(event);
+    const normalized = normalizeEvent(event, settings);
     return normalized ? [normalized] : [];
   });
   const timer = normalizeTimer(value.timer, settings);
