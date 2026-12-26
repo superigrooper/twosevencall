@@ -205,9 +205,7 @@ function ReportContent() {
     return (
       <main className="min-h-[70vh] p-6">
         <section className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-6 text-slate-900">
-          <h1 className="text-xl font-bold">
-            Отчёт турнира недоступен
-          </h1>
+          <h1 className="text-xl font-bold">Отчёт турнира недоступен</h1>
           <p className="mt-2 text-sm text-slate-600">
             Не удалось найти сохранённую сессию в локальном хранилище этого
             браузера.
@@ -311,9 +309,7 @@ function ReportContent() {
           </div>
         </header>
 
-        <section
-          className="report-section report-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"
-        >
+        <section className="report-section report-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
           <h2 className="text-lg font-black">Сводка турнира</h2>
           <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
             {[
@@ -342,8 +338,7 @@ function ReportContent() {
               </div>
             ))}
           </div>
-          {currentStackTotal !== null &&
-            currentStackTotal !== chipsIssued && (
+          {currentStackTotal !== null && currentStackTotal !== chipsIssued && (
               <p className="report-muted mt-3 text-xs">
                 Внимание: сумма записанных стеков отличается от количества
                 фишек по журналу взносов. Это может быть следствием неполных
@@ -437,9 +432,7 @@ function ReportContent() {
             берутся из неизменяемого журнала взносов.
           </p>
           {entries.length === 0 ? (
-            <p className="report-muted mt-4 text-sm">
-              Финансовых записей нет.
-            </p>
+            <p className="report-muted mt-4 text-sm">Финансовых записей нет.</p>
           ) : (
             <div className="mt-4 overflow-x-auto">
               <table className="min-w-[620px] text-left text-xs">
@@ -483,9 +476,7 @@ function ReportContent() {
           )}
         </section>
 
-        <section
-          className="report-section report-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"
-        >
+        <section className="report-section report-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
           <h2 className="text-lg font-black">Структура турнира</h2>
           <div className="mt-4 overflow-x-auto">
             <table className="min-w-[520px] text-left text-xs">
@@ -504,7 +495,7 @@ function ReportContent() {
                     <td className="font-semibold">
                       {row.isBreak
                         ? row.labelText || "Перерыв"
-                        : "Уровень " + String(row.levelNum)}
+                        : `Уровень ${String(row.levelNum)}`}
                     </td>
                     <td>
                       {row.isBreak ? "—" : formatNumber(row.sb as number)}
@@ -545,13 +536,11 @@ function ReportContent() {
         </section>
 
         {session.icmSettlement && (
-          <section
-            className="report-section report-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"
-          >
+          <section className="report-section report-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
             <h2 className="text-lg font-black">Сделка по ICM</h2>
             <p className="report-muted mt-1 text-xs">
-              Сохранена {formatDate(session.icmSettlement.settledAt)} ·
-              {" "}распределено {formatMoney(session.icmSettlement.totalPayout)}
+              Сохранена {formatDate(session.icmSettlement.settledAt)} · {" "}
+              распределено {formatMoney(session.icmSettlement.totalPayout)}
             </p>
             <div className="mt-4 overflow-x-auto">
               <table className="min-w-[420px] text-left text-xs">
@@ -597,16 +586,14 @@ function ReportContent() {
             <div>
               <h2 className="text-lg font-black">История операций</h2>
               <p className="report-muted mt-1 text-xs">
-                Полная хронология без ограничения количества записей ·
-                {" "}{eventRows.length} событий
+                Полная хронология без ограничения количества записей · {" "}
+                {eventRows.length} событий
               </p>
             </div>
             <p className="report-muted text-xs">Сначала ранние события</p>
           </div>
           {eventRows.length === 0 ? (
-            <p className="report-muted mt-4 text-sm">
-              Записей в истории нет.
-            </p>
+            <p className="report-muted mt-4 text-sm">Записей в истории нет.</p>
           ) : (
             <ol className="mt-4 divide-y divide-slate-200">
               {eventRows.map(({ event, index }) => {

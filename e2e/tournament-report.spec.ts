@@ -47,7 +47,7 @@ test("формирует полный печатный отчёт турнира
   await expect(history).toContainText("Турнир запущен");
   await expect(history).toContainText("Изменён стек игрока");
   await expect(history).toContainText("Борис");
-  await expect(history).toContainText(/10\\s?000 → 9\\s?000/);
+  await expect(history).toContainText(/10\s?000 → 9\s?000/);
   await expect(page.getByTestId("tournament-report-print")).toBeVisible();
 
   await page.getByTestId("tournament-report-print").click();
