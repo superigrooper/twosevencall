@@ -17,6 +17,7 @@ import type {
   TournamentStore,
   TournamentTemplate,
 } from "@/types/tournament";
+import type { TournamentEventActor } from "@/types/tournamentEventActor";
 import reindexGrid from "@/utils/reindexGrid";
 import {
   createStructureSpecFromLegacy,
@@ -44,6 +45,39 @@ function isRecord(value: unknown): value is JsonRecord {
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
+}
+
+function normalizeTournamentEventActor(
+  value: unknown,
+): TournamentEventActor | undefined {
+  if (
+    !isRecord(value) ||
+    (value.source !== "app" &&
+      value.source !== "remote" &&
+      value.source !== "system") ||
+    typeof value.actorName !== "string"
+  ) {
+    return undefined;
+  }
+
+  const actorName = value.actorName.trim().slice(0, 80);
+  if (!actorName) return undefined;
+
+  const deviceId =
+    typeof value.deviceId === "string" && value.deviceId.trim()
+      ? value.deviceId.trim().slice(0, 128)
+      : undefined;
+  const deviceLabel =
+    typeof value.deviceLabel === "string" && value.deviceLabel.trim()
+      ? value.deviceLabel.trim().slice(0, 100)
+      : undefined;
+
+  return {
+    source: value.source,
+    actorName,
+    ...(deviceId ? { deviceId } : {}),
+    ...(deviceLabel ? { deviceLabel } : {}),
+  };
 }
 
 function isIntegerInRange(
@@ -1075,7 +1109,12 @@ function normalizeSession(value: unknown): TournamentSession | null {
   });
   const events = value.events.flatMap((event) => {
     const normalized = normalizeEvent(event, settings);
-    return normalized ? [normalized] : [];
+    if (!normalized) return [];
+
+    const actor = isRecord(event)
+      ? normalizeTournamentEventActor(event.actor)
+      : undefined;
+    return [actor ? { ...normalized, actor } : normalized];
   });
   const timer = normalizeTimer(value.timer, settings);
   if (
