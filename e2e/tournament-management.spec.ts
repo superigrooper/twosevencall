@@ -1395,10 +1395,19 @@ test.describe("История операций", () => {
     const playerRow = participants
       .getByTestId("tournament-participant-row")
       .filter({ hasText: "Игрок 3" });
+    const annaRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ has: page.getByText("Анна", { exact: true }) });
+    const borisRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ has: page.getByText("Борис", { exact: true }) });
 
     await playerRow.getByRole("button", { name: "Выбыл" }).click();
     await confirmParticipantAction(page, "Подтвердить выбытие");
     await expect(playerRow).toContainText("Выбыл · 3 место");
+    await expect(playerRow).toContainText("Стек: 0");
+    await expect(annaRow).toContainText("Стек: 15 000");
+    await expect(borisRow).toContainText("Стек: 15 000");
 
     await page.getByTestId("tournament-history-toggle").click();
     const history = page.getByTestId("tournament-event-history");
@@ -1414,6 +1423,9 @@ test.describe("История операций", () => {
     await dialog.getByRole("button", { name: "Отменить выбытие" }).click();
 
     await expect(playerRow).toContainText("В игре");
+    await expect(playerRow).toContainText("Стек: 10 000");
+    await expect(annaRow).toContainText("Стек: 10 000");
+    await expect(borisRow).toContainText("Стек: 10 000");
     await expect(history).toContainText("Отмена выбытия игрока");
     await expect(history.locator('[data-undone="true"]')).toHaveCount(1);
     await expect(
@@ -1930,10 +1942,13 @@ test.describe("Сортировка списка участников", () => {
     };
 
     await setStack("Анна", "5000");
-    await setStack("Борис", "15000");
-    await setStack("Игрок 3", "25000");
+    await setStack("Борис", "11000");
+    await setStack("Игрок 3", "15000");
 
     await expect(rows).toHaveCount(3);
+    await expect(findRow("Анна")).toContainText("Стек: 4 875");
+    await expect(findRow("Борис")).toContainText("Стек: 10 125");
+    await expect(findRow("Игрок 3")).toContainText("Стек: 15 000");
     await expect(rows.nth(0)).toHaveAttribute("data-player-name", "Игрок 3");
     await expect(rows.nth(1)).toHaveAttribute("data-player-name", "Борис");
     await expect(rows.nth(2)).toHaveAttribute("data-player-name", "Анна");
@@ -1941,6 +1956,9 @@ test.describe("Сортировка списка участников", () => {
     await findRow("Борис").getByRole("button", { name: "Выбыл" }).click();
     await confirmParticipantAction(page, "Подтвердить выбытие");
 
+    await expect(findRow("Анна")).toContainText("Стек: 9 937");
+    await expect(findRow("Игрок 3")).toContainText("Стек: 20 063");
+    await expect(findRow("Борис")).toContainText("Стек: 0");
     await expect(rows.nth(0)).toHaveAttribute("data-player-name", "Игрок 3");
     await expect(rows.nth(1)).toHaveAttribute("data-player-name", "Анна");
     await expect(rows.nth(2)).toHaveAttribute("data-player-name", "Борис");
@@ -2855,7 +2873,7 @@ test.describe("Экран запущенного турнира", () => {
       .click();
     const finalEliminationDialog = page.getByRole("alertdialog");
     await expect(finalEliminationDialog).toContainText(
-      "Если это последнее выбытие из двух оставшихся игроков, турнир завершится автоматически.",
+      "Если это последнее выбытие из двух оставшихся игроков, весь стек перейдёт победителю, а турнир завершится автоматически.",
     );
     await finalEliminationDialog
       .getByRole("button", { name: "Подтвердить выбытие" })
@@ -2910,7 +2928,7 @@ test.describe("Экран запущенного турнира", () => {
     await annaRow.getByRole("button", { name: "Выбыл", exact: true }).click();
     const finalEliminationDialog = page.getByRole("alertdialog");
     await expect(finalEliminationDialog).toContainText(
-      "Если это последнее выбытие из двух оставшихся игроков, турнир завершится автоматически.",
+      "Если это последнее выбытие из двух оставшихся игроков, весь стек перейдёт победителю, а турнир завершится автоматически.",
     );
     await finalEliminationDialog
       .getByRole("button", { name: "Подтвердить выбытие" })
