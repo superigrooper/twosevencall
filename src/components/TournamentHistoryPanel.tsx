@@ -9,6 +9,12 @@ import type { TournamentEvent, TournamentSession } from "@/types/tournament";
 
 function getUndoAriaLabel(event: TournamentEvent): string {
   switch (event.type) {
+    case "participant-registered":
+      return `Отменить позднюю регистрацию ${event.participantName ?? "игрока"}`;
+    case "rebuy-purchased":
+      return `Отменить покупку ребая ${event.participantName ?? "игрока"}`;
+    case "addon-purchased":
+      return `Отменить покупку аддона ${event.participantName ?? "игрока"}`;
     case "tournament-started":
       return "Отменить запуск турнира";
     case "tournament-renamed":
@@ -36,6 +42,12 @@ function getUndoAriaLabel(event: TournamentEvent): string {
 
 function getUndoButtonLabel(event: TournamentEvent): string {
   switch (event.type) {
+    case "participant-registered":
+      return "Отменить регистрацию";
+    case "rebuy-purchased":
+      return "Отменить ребай";
+    case "addon-purchased":
+      return "Отменить аддон";
     case "tournament-started":
       return "Вернуть в черновик";
     case "tournament-renamed":
@@ -174,7 +186,10 @@ export default function TournamentHistoryPanel({
                         )}
                       </div>
                     </div>
-                    {(event.type === "tournament-started" ||
+                    {(event.type === "participant-registered" ||
+                      event.type === "rebuy-purchased" ||
+                      event.type === "addon-purchased" ||
+                      event.type === "tournament-started" ||
                       event.type === "tournament-renamed" ||
                       event.type === "participant-renamed" ||
                       event.type === "participant-stack-updated" ||

@@ -487,16 +487,17 @@ test.describe("Статистика турнира и учёт стеков", ()
 });
 
 test.describe("История операций", () => {
-  test("не предлагает отмену для ребая и поздней регистрации", async ({
+  test("предлагает отмену последнего ребая и поздней регистрации", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 900 });
     await createTournament(page, undefined, 2, 2);
 
     const participants = page.getByTestId("tournament-participants-panel");
-    const annaRow = participants
-      .getByTestId("tournament-participant-row")
-      .filter({ hasText: "Анна" });
+    const participantRows = participants.getByTestId(
+      "tournament-participant-row",
+    );
+    const annaRow = participantRows.filter({ hasText: "Анна" });
     await annaRow.getByRole("button", { name: "+ Ребай" }).click();
     await confirmParticipantAction(page, "Записать ребай");
 
@@ -508,16 +509,30 @@ test.describe("История операций", () => {
     await page.getByTestId("tournament-history-toggle").click();
     const history = page.getByTestId("tournament-event-history");
     const rebuyEvent = history.locator('[data-event-type="rebuy-purchased"]');
-    const registrationEvent = history.locator(
-      '[data-event-type="participant-registered"]',
-    );
+    const registrationEvent = history
+      .locator('[data-event-type="participant-registered"]')
+      .filter({ has: page.getByText("Вера", { exact: true }) });
     await expect(rebuyEvent).toHaveCount(1);
-    await expect(registrationEvent).toHaveCount(3);
-    await expect(rebuyEvent.getByRole("button")).toHaveCount(0);
-    await expect(registrationEvent.getByRole("button")).toHaveCount(0);
+    await expect(registrationEvent).toHaveCount(1);
+    await expect(
+      rebuyEvent.getByRole("button", { name: "Отменить ребай" }),
+    ).toBeVisible();
+    await expect(
+      registrationEvent.getByRole("button", { name: "Отменить регистрацию" }),
+    ).toBeVisible();
+
+    await registrationEvent
+      .getByRole("button", { name: "Отменить регистрацию" })
+      .click();
+    await expect(registrationEvent).toHaveAttribute("data-undone", "true");
+    await expect(participantRows.filter({ hasText: "Вера" })).toHaveCount(0);
+
+    await rebuyEvent.getByRole("button", { name: "Отменить ребай" }).click();
+    await expect(rebuyEvent).toHaveAttribute("data-undone", "true");
+    await expect(annaRow).toContainText("Стек: 10 000");
     await expectNoHorizontalOverflow(
       page,
-      "неотменяемые события истории / 320px",
+      "компенсация финансовых операций / 320px",
     );
   });
 
