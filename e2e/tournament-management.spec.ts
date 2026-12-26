@@ -2801,7 +2801,6 @@ test.describe("Экран запущенного турнира", () => {
         .filter({ has: page.getByText("Анна", { exact: true }) }),
     ).toContainText(formatPayout(expectedAnnaPayout));
 
-
     await page.getByTestId("tournament-history-toggle").click();
     const history = page.getByTestId("tournament-event-history");
     const completionEvent = history.locator(
