@@ -2217,8 +2217,8 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await reopenedManagerPage
         .getByTestId("tournament-report-link")
         .click();
-      await expect(reopenedManagerPage).toHaveURL(
-        /\\/tournaments\\/report\\?id=/,
+      await expect(reopenedManagerPage).toHaveURL((url) =>
+        url.pathname === "/tournaments/report" && url.searchParams.has("id"),
       );
       const remotePauseEvent = reopenedManagerPage
         .getByTestId("tournament-report-operation-history")
