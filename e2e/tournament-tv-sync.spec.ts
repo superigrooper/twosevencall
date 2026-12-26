@@ -248,7 +248,9 @@ async function mockTournamentTvApi(
 
       const body = request.postDataJSON() as {
         commandId: string;
+        createdAt: number;
         command: Record<string, unknown>;
+        actor?: Record<string, unknown>;
       };
       const existing = state.pendingRemoteCommands.some(
         (item) =>
@@ -260,8 +262,9 @@ async function mockTournamentTvApi(
       if (!existing) {
         state.pendingRemoteCommands.push({
           commandId: body.commandId,
-          createdAt: Date.now(),
+          createdAt: body.createdAt,
           command: body.command,
+          ...(body.actor ? { actor: body.actor } : {}),
         });
       }
       await route.fulfill({
@@ -2120,6 +2123,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await expect(
         remotePage.getByRole("button", { name: "Поставить на паузу" }),
       ).toBeEnabled();
+      await remotePage
+        .getByLabel("Имя оператора")
+        .fill("Оператор тестового пульта");
 
       await remotePage
         .getByRole("button", { name: "Поставить на паузу" })
@@ -2133,8 +2139,18 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       const queuedCommand = apiState.pendingRemoteCommands[0] as {
         commandId: string;
         command: { type: string };
+        actor?: {
+          actorName?: string;
+          deviceId?: string;
+          deviceLabel?: string;
+        };
       };
       expect(queuedCommand.command.type).toBe("timer.pause");
+      expect(queuedCommand.actor).toMatchObject({
+        actorName: "Оператор тестового пульта",
+        deviceId: expect.stringMatching(/^device-/),
+        deviceLabel: expect.stringContaining("Chrome"),
+      });
       expect(
         apiState.remoteCommandAcks[queuedCommand.commandId],
       ).toBeUndefined();
@@ -2197,6 +2213,24 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       );
       expect(apiState.pendingRemoteCommands).toEqual([]);
       expect(apiState.remoteControlConnected).toBe(true);
+
+      await reopenedManagerPage
+        .getByTestId("tournament-report-link")
+        .click();
+      await expect(reopenedManagerPage).toHaveURL(
+        /\\/tournaments\\/report\\?id=/,
+      );
+      const remotePauseEvent = reopenedManagerPage
+        .getByTestId("tournament-report-operation-history")
+        .locator('[data-event-type="timer-paused"]');
+      await expect(remotePauseEvent).toContainText(
+        "Оператор тестового пульта",
+      );
+      await expect(remotePauseEvent).toContainText(
+        "Источник: Мобильный пульт",
+      );
+      await expect(remotePauseEvent).toContainText(/Устройство:.*Chrome/);
+      await expect(remotePauseEvent).toContainText(/ID: device-/);
     } finally {
       if (managerContext) await managerContext.close();
       await remoteContext.close();
