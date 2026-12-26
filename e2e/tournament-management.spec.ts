@@ -2765,9 +2765,9 @@ test.describe("Экран запущенного турнира", () => {
     const initialSecondStack = Number(await secondStack.inputValue());
     expect(initialSecondStack).toBeGreaterThan(500);
 
-    const firstIcmResult = page.locator(
-      'tbody [data-testid^="icm-result-"]',
-    ).first();
+    const firstIcmResult = page
+      .locator('tbody [data-testid^="icm-result-"]')
+      .first();
     const initialIcmResult = await firstIcmResult.innerText();
 
     await firstStack.fill(String(initialFirstStack + 500));
@@ -2789,7 +2789,9 @@ test.describe("Экран запущенного турнира", () => {
     await secondStack.fill(String(initialSecondStack - 500));
     await secondStack.blur();
 
-    await expect(page.getByTestId("icm-settlement-block-reason")).toHaveCount(0);
+    await expect(page.getByTestId("icm-settlement-block-reason")).toHaveCount(
+      0,
+    );
     const settleButton = page.getByTestId("icm-settle-tournament");
     await expect(settleButton).toBeEnabled();
     await settleButton.click();
