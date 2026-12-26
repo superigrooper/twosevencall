@@ -134,7 +134,11 @@ function normalizePlacementSnapshots(
 function normalizeStackSnapshots(
   value: unknown,
 ): TournamentParticipantStackSnapshot[] | null {
-  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_PARTICIPANTS) {
+  if (
+    !Array.isArray(value) ||
+    value.length === 0 ||
+    value.length > MAX_PARTICIPANTS
+  ) {
     return null;
   }
 
