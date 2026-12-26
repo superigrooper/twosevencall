@@ -2743,18 +2743,16 @@ describe("useTournamentStore — running tournament", () => {
       deviceLabel: "iPhone · Safari",
     };
 
-    const result = useTournamentStore
-      .getState()
-      .applyRemoteCommand(
-        sessionId,
-        "remote-command-final-elimination-001",
-        {
-          type: "participant.eliminate",
-          participantId: eliminatedParticipant.id,
-        },
-        NOW + 1,
-        actor,
-      );
+    const result = useTournamentStore.getState().applyRemoteCommand(
+      sessionId,
+      "remote-command-final-elimination-001",
+      {
+        type: "participant.eliminate",
+        participantId: eliminatedParticipant.id,
+      },
+      NOW + 1,
+      actor,
+    );
     expect(result.status).toBe("applied");
 
     const completed = useTournamentStore
