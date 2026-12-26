@@ -638,6 +638,79 @@ describe("migrateTournamentStore", () => {
     expect(migrated.sessions[0].events.slice(2)).toEqual(addedEvents);
   });
 
+  it("preserves compensated rebuy and add-on purchase history when restoring sessions", () => {
+    const session = createSession();
+    const [participant] = session.participants;
+    const purchaseEvents: TournamentSession["events"] = [
+      {
+        id: "event-addon-purchase",
+        type: "addon-purchased",
+        occurredAt: 300,
+        participantId: participant.id,
+        participantName: participant.name,
+        entryId: "entry-addon",
+        levelNumber: 2,
+        amount: 10,
+        chips: 7_500,
+      },
+      {
+        id: "event-addon-undo",
+        type: "entry-purchase-undone",
+        occurredAt: 310,
+        participantId: participant.id,
+        participantName: participant.name,
+        entryId: "entry-addon",
+        kind: "addon",
+        levelNumber: 2,
+        amount: 10,
+        chips: 7_500,
+        undoesEventId: "event-addon-purchase",
+      },
+      {
+        id: "event-rebuy-purchase",
+        type: "rebuy-purchased",
+        occurredAt: 320,
+        participantId: participant.id,
+        participantName: participant.name,
+        entryId: "entry-rebuy",
+        levelNumber: 2,
+        amount: 10,
+        chips: 5_000,
+      },
+      {
+        id: "event-rebuy-undo",
+        type: "entry-purchase-undone",
+        occurredAt: 330,
+        participantId: participant.id,
+        participantName: participant.name,
+        entryId: "entry-rebuy",
+        kind: "rebuy",
+        levelNumber: 2,
+        amount: 10,
+        chips: 5_000,
+        undoesEventId: "event-rebuy-purchase",
+      },
+    ];
+    const sessionWithCompensatedPurchases: TournamentSession = {
+      ...session,
+      participants: [{ ...participant, currentStack: 5_000 }],
+      events: [...session.events, ...purchaseEvents],
+    };
+
+    const migrated = migrateTournamentStore(
+      {
+        templates: [],
+        sessions: [sessionWithCompensatedPurchases],
+        activeSessionId: session.id,
+      },
+      4,
+    );
+
+    expect(migrated.sessions).toHaveLength(1);
+    expect(migrated.sessions[0].events.slice(-4)).toEqual(purchaseEvents);
+    expect(migrated.sessions[0].participants[0].currentStack).toBe(5_000);
+  });
+
   it("restores and validates the durable remote command ledger", () => {
     const session = createSession();
     const migrated = migrateTournamentStore(
