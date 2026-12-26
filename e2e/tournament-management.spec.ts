@@ -3204,6 +3204,83 @@ test.describe("Экран запущенного турнира", () => {
     await expect(page.getByTestId("tournament-winner")).toContainText("Борис");
   });
 
+  test("отменяет автоматическое завершение и последнее выбытие с восстановлением после reload", async ({
+    page,
+  }) => {
+    await createTournament(page);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const participantRows = participants.locator("div.divide-y > div");
+    const annaRow = participantRows.filter({ hasText: "Анна" }).first();
+    const borisRow = participantRows.filter({ hasText: "Борис" }).first();
+
+    await annaRow.getByRole("button", { name: "Выбыл", exact: true }).click();
+    await confirmParticipantAction(page, "Подтвердить выбытие");
+    await expect(page.getByTestId("tournament-page-header")).toContainText(
+      "Турнир завершён",
+    );
+
+    // The automatic-completion snapshot must survive a browser hydration cycle.
+    await page.reload();
+    await expect(page.getByTestId("tournament-results-panel")).toBeVisible();
+    await page.getByTestId("tournament-history-toggle").click();
+
+    const history = page.getByTestId("tournament-event-history");
+    const eliminationEvent = history.locator(
+      '[data-event-type="participant-eliminated"]',
+    );
+    const completionEvent = history.locator(
+      '[data-event-type="tournament-completed"]',
+    );
+    const undoButton = completionEvent.getByRole("button", {
+      name: "Отменить завершение турнира",
+    });
+    await expect(undoButton).toBeVisible();
+    await undoButton.click();
+
+    const confirmation = page.getByRole("alertdialog");
+    await expect(confirmation).toContainText(
+      "Отменить последнее выбытие и автоматическое завершение турнира?",
+    );
+    await confirmation
+      .getByRole("button", { name: "Отменить завершение" })
+      .click();
+
+    await expect(page.getByTestId("tournament-page-header")).toContainText(
+      "Турнир идёт",
+    );
+    await expect(annaRow).toContainText("В игре");
+    await expect(borisRow).toContainText("В игре");
+    await expect(page.getByRole("button", { name: "Пауза" })).toBeVisible();
+    await expect(completionEvent).toHaveAttribute("data-undone", "true");
+    await expect(eliminationEvent).toHaveAttribute("data-undone", "true");
+
+    // Compensating events must also survive hydration and remain linked to both
+    // the automatic completion and the final elimination.
+    await page.reload();
+    await expect(page.getByTestId("tournament-page-header")).toContainText(
+      "Турнир идёт",
+    );
+    await page.getByTestId("tournament-history-toggle").click();
+    const restoredHistory = page.getByTestId("tournament-event-history");
+    await expect(
+      restoredHistory.locator('[data-event-type="tournament-completed"]'),
+    ).toHaveAttribute("data-undone", "true");
+    await expect(
+      restoredHistory.locator('[data-event-type="participant-eliminated"]'),
+    ).toHaveAttribute("data-undone", "true");
+    await expect(
+      restoredHistory.locator(
+        '[data-event-type="tournament-completion-undone"]',
+      ),
+    ).toBeVisible();
+    await expect(
+      restoredHistory.locator(
+        '[data-event-type="participant-elimination-undone"]',
+      ),
+    ).toBeVisible();
+  });
+
   test("не показывает валюту в настройке и управлении новым турниром", async ({
     page,
   }) => {
