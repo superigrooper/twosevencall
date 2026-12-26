@@ -122,6 +122,59 @@ describe("getTournamentIcmSettlementPreview", () => {
     );
   });
 
+  it("uses manually corrected stacks when their total remains unchanged", () => {
+    const session = createSession(
+      [
+        createParticipant("a", 100, 8_000),
+        createParticipant("b", 100, 5_000),
+        createParticipant("c", 100, 3_000),
+      ],
+      [
+        { place: 1, percentage: 70 },
+        { place: 2, percentage: 30 },
+      ],
+    );
+
+    const preview = getTournamentIcmSettlementPreview(session, [
+      { participantId: "a", stack: 7_000 },
+      { participantId: "b", stack: 6_000 },
+      { participantId: "c", stack: 3_000 },
+    ]);
+
+    expect(preview.error).toBeNull();
+    expect(preview.rows.map((row) => row.stack)).toEqual([
+      7_000,
+      6_000,
+      3_000,
+    ]);
+    expect(preview.rows.reduce((total, row) => total + row.stack, 0)).toBe(
+      16_000,
+    );
+  });
+
+  it("rejects manual ICM stacks that change the total chips in play", () => {
+    const session = createSession(
+      [
+        createParticipant("a", 100, 8_000),
+        createParticipant("b", 100, 5_000),
+        createParticipant("c", 100, 3_000),
+      ],
+      [
+        { place: 1, percentage: 70 },
+        { place: 2, percentage: 30 },
+      ],
+    );
+
+    const preview = getTournamentIcmSettlementPreview(session, [
+      { participantId: "a", stack: 7_000 },
+      { participantId: "b", stack: 5_000 },
+      { participantId: "c", stack: 3_000 },
+    ]);
+
+    expect(preview.rows).toEqual([]);
+    expect(preview.error).toContain("должна оставаться равной 16000");
+  });
+
   it("requires a positive current stack for every remaining player", () => {
     const session = createSession(
       [
