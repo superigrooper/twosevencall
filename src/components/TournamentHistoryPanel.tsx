@@ -140,6 +140,9 @@ export default function TournamentHistoryPanel({
                     key={event.id}
                     data-testid="tournament-history-event"
                     data-event-type={event.type}
+                    data-event-target-name={
+                      "participantName" in event ? event.participantName : undefined
+                    }
                     data-undone={isUndone ? "true" : "false"}
                     className="min-w-0 py-3"
                   >
