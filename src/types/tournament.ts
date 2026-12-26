@@ -1,4 +1,3 @@
-import type { TournamentEventActor } from "@/types/tournamentEventActor";
 import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
 import type {
   BlindGenerationRule,
@@ -6,6 +5,7 @@ import type {
   TournamentConfig,
   TournamentRow,
 } from "@/types/poker";
+import type { TournamentEventActor } from "@/types/tournamentEventActor";
 
 export type PayoutProfileId =
   "home" | "standard" | "flat" | "top-heavy" | "custom";

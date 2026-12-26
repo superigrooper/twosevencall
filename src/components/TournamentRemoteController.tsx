@@ -9,6 +9,7 @@ import {
   getTournamentTvRemoteCommandStaleMessage,
   TOURNAMENT_TV_OFFLINE_PAUSE_QUEUE_TTL_MS,
   TOURNAMENT_TV_REMOTE_COMMAND_FRESHNESS_MS,
+  type TournamentTvRemoteActorIdentity,
   type TournamentTvRemoteCommand,
   tournamentTvRemoteCommandEnvelopeSchema,
 } from "@/lib/tournamentTvRemote";
@@ -35,6 +36,7 @@ type PendingRemoteCommandRequest = {
   command: TournamentTvRemoteCommand;
   label: string;
   createdAt: number;
+  actor?: TournamentTvRemoteActorIdentity;
   deliveryState: "local" | "sending" | "accepted";
 };
 
@@ -197,6 +199,7 @@ export default function TournamentRemoteController({
         commandId: candidate.commandId,
         createdAt,
         command: candidate.command,
+        actor: candidate.actor,
       });
       if (!parsed.success || typeof candidate.label !== "string") {
         window.localStorage.removeItem(pendingCommandStorageKey);
@@ -213,6 +216,7 @@ export default function TournamentRemoteController({
         command: parsed.data.command,
         label: candidate.label,
         createdAt: parsed.data.createdAt,
+        ...(parsed.data.actor ? { actor: parsed.data.actor } : {}),
         deliveryState,
       };
       setPendingCommandRequest(restored);
@@ -791,7 +795,11 @@ export default function TournamentRemoteController({
         finishCommand("rejected", staleMessage);
         return;
       }
-      const sendingPending = { ...pending, deliveryState: "sending" as const };
+      const sendingPending = {
+        ...pending,
+        actor: pending.actor ?? getTournamentEventActorIdentity("remote"),
+        deliveryState: "sending" as const,
+      };
       persistPendingCommandRequest(sendingPending);
       try {
         const response = await fetch(
@@ -803,7 +811,7 @@ export default function TournamentRemoteController({
               commandId: pending.commandId,
               command: pending.command,
               createdAt: pending.createdAt,
-              actor: getTournamentEventActorIdentity("remote"),
+              actor: sendingPending.actor,
             }),
             cache: "no-store",
             credentials: "same-origin",
@@ -833,7 +841,7 @@ export default function TournamentRemoteController({
         retryAfter = 0;
         if (handleFinalResponse(body)) return;
         const acceptedPending = {
-          ...pending,
+          ...sendingPending,
           deliveryState: "accepted" as const,
         };
         persistPendingCommandRequest(acceptedPending);
@@ -978,12 +986,18 @@ export default function TournamentRemoteController({
       }
 
       const pending: PendingRemoteCommandRequest = existingPending
-        ? { ...existingPending, deliveryState: "sending" }
+        ? {
+            ...existingPending,
+            actor:
+              existingPending.actor ?? getTournamentEventActorIdentity("remote"),
+            deliveryState: "sending",
+          }
         : {
             commandId: createCommandId(),
             command,
             label,
             createdAt: Date.now(),
+            actor: getTournamentEventActorIdentity("remote"),
             deliveryState: "sending",
           };
       persistPendingCommandRequest(pending);
@@ -1005,7 +1019,7 @@ export default function TournamentRemoteController({
               commandId: pending.commandId,
               command: pending.command,
               createdAt: pending.createdAt,
-              actor: getTournamentEventActorIdentity("remote"),
+              actor: pending.actor,
             }),
             cache: "no-store",
             credentials: "same-origin",
@@ -1136,6 +1150,7 @@ export default function TournamentRemoteController({
       command: { type: "timer.pause" },
       label: "Пауза",
       createdAt: Date.now(),
+      actor: getTournamentEventActorIdentity("remote"),
       deliveryState: "local",
     };
     persistPendingCommandRequest(pending);

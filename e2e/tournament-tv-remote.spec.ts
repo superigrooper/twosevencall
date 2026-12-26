@@ -139,6 +139,10 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await page.setViewportSize({ width: 390, height: 844 });
   const submittedCommands: Array<Record<string, unknown>> = [];
   const submittedCommandIds: string[] = [];
+  const submittedCommandActors: Array<{
+    commandId: string;
+    actor?: Record<string, unknown>;
+  }> = [];
   const submittedCommandTimestamps: Array<{
     commandId: string;
     createdAt: number;
@@ -212,8 +216,13 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
         commandId: string;
         command: Record<string, unknown>;
         createdAt: number;
+        actor?: Record<string, unknown>;
       };
       submittedCommandIds.push(body.commandId);
+      submittedCommandActors.push({
+        commandId: body.commandId,
+        actor: body.actor,
+      });
       submittedCommandTimestamps.push({
         commandId: body.commandId,
         createdAt: body.createdAt,
@@ -341,6 +350,7 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   await expect(page.getByTestId("tournament-remote-status")).toContainText(
     "Пульт подключён",
   );
+  await page.getByLabel("Имя оператора").fill("Тестовый оператор пульта");
   expect(remoteClaimCount).toBe(3);
   expect(remoteHeartbeatCount).toBe(1);
 
@@ -361,6 +371,20 @@ test("mobile remote claims its tokens and sends acknowledged manager commands", 
   ).toContainText("Пауза");
   expect(submittedCommandIds).toHaveLength(1);
   expect(submittedCommandIds[0]).toMatch(/^[a-f0-9]{48}$/);
+  const initialPauseActors = submittedCommandActors.filter(
+    (item) => item.commandId === submittedCommandIds[0],
+  );
+  expect(initialPauseActors.length).toBeGreaterThan(0);
+  expect(initialPauseActors[0].actor).toMatchObject({
+    actorName: "Тестовый оператор пульта",
+    deviceId: expect.stringMatching(/^device-/),
+    deviceLabel: expect.stringContaining("Chrome"),
+  });
+  expect(
+    initialPauseActors.every(
+      (item) => JSON.stringify(item.actor) === JSON.stringify(initialPauseActors[0].actor),
+    ),
+  ).toBe(true);
 
   await page.getByRole("button", { name: "Ребай" }).click();
   const rebuyDialog = page.getByRole("alertdialog");

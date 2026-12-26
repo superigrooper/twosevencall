@@ -45,15 +45,16 @@ export function getTournamentEventDeviceLabel(userAgent: string): string {
             : /Linux/i.test(userAgent)
               ? "Linux"
               : "Устройство";
-  const browser = /Edg\\//i.test(userAgent)
-    ? "Edge"
-    : /Firefox\\//i.test(userAgent)
-      ? "Firefox"
-      : /Chrome\\//i.test(userAgent)
-        ? "Chrome"
-        : /Safari\\//i.test(userAgent)
-          ? "Safari"
-          : "Браузер";
+  const browser =
+    /Edg\\//i.test(userAgent)
+      ? "Edge"
+      : /Firefox\\//i.test(userAgent)
+        ? "Firefox"
+        : /Chrome\\//i.test(userAgent)
+          ? "Chrome"
+          : /Safari\\//i.test(userAgent)
+            ? "Safari"
+            : "Браузер";
 
   return `${platform} · ${browser}`;
 }
