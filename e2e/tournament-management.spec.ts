@@ -2719,12 +2719,15 @@ test.describe("Экран запущенного турнира", () => {
     const reserve = page.getByRole("spinbutton", {
       name: "Резерв победителю",
     });
+    const settleTournamentButton = page.getByTestId(
+      "icm-settle-tournament",
+    );
     await reserve.fill("100");
     await reserve.blur();
-    await expect(page.getByTestId("icm-settle-tournament")).toHaveCount(0);
+    await expect(settleTournamentButton).toBeDisabled();
     await reserve.fill("0");
     await reserve.blur();
-    await expect(page.getByTestId("icm-settle-tournament")).toBeVisible();
+    await expect(settleTournamentButton).toBeEnabled();
 
     await page.getByTestId("icm-settle-tournament").click();
     await expect(page).toHaveURL(/\/tournaments\/session\?id=/);
