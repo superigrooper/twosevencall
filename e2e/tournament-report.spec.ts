@@ -572,7 +572,9 @@ test("включает полные финансовые результаты и
   await expect(veraRow).toContainText("-60,00");
 
   const ledger = page.getByTestId("tournament-report-financial-ledger");
-  await expect(ledger.getByRole("heading", { name: "Финансовый журнал" })).toBeVisible();
+  await expect(
+    ledger.getByRole("heading", { name: "Финансовый журнал" }),
+  ).toBeVisible();
   await expect(ledger.locator("tbody tr")).toHaveCount(5);
   await expect(ledger).toContainText("Бай-ин");
   await expect(ledger).toContainText("Ребай");
