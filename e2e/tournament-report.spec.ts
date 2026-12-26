@@ -536,7 +536,9 @@ test("включает полные финансовые результаты и
   );
 
   const report = page.getByTestId("tournament-report-page");
-  await expect(report.getByRole("heading", { name: "Отчёт турнира" })).toBeVisible();
+  await expect(
+    report.getByRole("heading", { name: "Отчёт турнира" }),
+  ).toBeVisible();
   await expect(report).toContainText("Полный отчёт · ICM");
   await expect(report).toContainText("Завершён");
   await expect(report).toContainText("Создан");
