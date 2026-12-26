@@ -1543,7 +1543,10 @@ export default function TournamentSessionPage({
           </section>
         )}
 
-        {(pendingUndoEvent?.type === "tournament-started" ||
+        {(pendingUndoEvent?.type === "participant-registered" ||
+          pendingUndoEvent?.type === "rebuy-purchased" ||
+          pendingUndoEvent?.type === "addon-purchased" ||
+          pendingUndoEvent?.type === "tournament-started" ||
           pendingUndoEvent?.type === "tournament-renamed" ||
           pendingUndoEvent?.type === "participant-renamed" ||
           pendingUndoEvent?.type === "participant-stack-updated" ||
@@ -1556,8 +1559,14 @@ export default function TournamentSessionPage({
           <AppDialog
             dialogRole="alertdialog"
             title={
-              pendingUndoEvent.type === "tournament-started"
-                ? "Отменить запуск турнира?"
+              pendingUndoEvent.type === "participant-registered"
+                ? "Отменить позднюю регистрацию?"
+                : pendingUndoEvent.type === "rebuy-purchased"
+                  ? "Отменить покупку ребая?"
+                  : pendingUndoEvent.type === "addon-purchased"
+                    ? "Отменить покупку аддона?"
+                    : pendingUndoEvent.type === "tournament-started"
+                      ? "Отменить запуск турнира?"
                 : pendingUndoEvent.type === "tournament-renamed"
                   ? "Отменить переименование турнира?"
                   : pendingUndoEvent.type === "participant-renamed"
@@ -1577,8 +1586,14 @@ export default function TournamentSessionPage({
                                 : "Отменить корректировку времени?"
             }
             description={
-              pendingUndoEvent.type === "tournament-started"
-                ? `Вернуть турнир «${session.name}» в черновик? Таймер будет остановлен и сброшен к первой ступени. Состав, настройки и записи бай-инов сохранятся. Это доступно, пока не истекло время первого уровня и после запуска не было других операций. В истории появится компенсирующая запись.`
+              pendingUndoEvent.type === "participant-registered"
+                ? `Удалить позднюю регистрацию игрока «${pendingUndoEvent.participantName ?? "Игрок"}» и вернуть её взнос из призового фонда? В истории появится компенсирующая запись, а исходная регистрация останется без изменений.`
+                : pendingUndoEvent.type === "rebuy-purchased"
+                  ? `Удалить покупку ребая игрока «${pendingUndoEvent.participantName ?? "Игрок"}»? Взнос будет вычтен из призового фонда, а выданные фишки — из текущего стека. В истории появится компенсирующая запись.`
+                  : pendingUndoEvent.type === "addon-purchased"
+                    ? `Удалить покупку аддона игрока «${pendingUndoEvent.participantName ?? "Игрок"}»? Взнос будет вычтен из призового фонда, а выданные фишки — из текущего стека. В истории появится компенсирующая запись.`
+                    : pendingUndoEvent.type === "tournament-started"
+                      ? `Вернуть турнир «${session.name}» в черновик? Таймер будет остановлен и сброшен к первой ступени. Состав, настройки и записи бай-инов сохранятся. Это доступно, пока не истекло время первого уровня и после запуска не было других операций. В истории появится компенсирующая запись.`
                 : pendingUndoEvent.type === "tournament-renamed"
                   ? `Вернуть турниру название «${pendingUndoEvent.previousName}» вместо «${pendingUndoEvent.name}»? В истории появится новая компенсирующая запись, а исходная останется без изменений.`
                   : pendingUndoEvent.type === "participant-renamed"
@@ -1598,8 +1613,14 @@ export default function TournamentSessionPage({
                                 : `Вернуть оставшееся время к прежнему значению? Таймер должен оставаться на паузе, а после корректировки не должно быть других операций таймера.`
             }
             confirmLabel={
-              pendingUndoEvent.type === "tournament-started"
-                ? "Вернуть в черновик"
+              pendingUndoEvent.type === "participant-registered"
+                ? "Отменить регистрацию"
+                : pendingUndoEvent.type === "rebuy-purchased"
+                  ? "Отменить ребай"
+                  : pendingUndoEvent.type === "addon-purchased"
+                    ? "Отменить аддон"
+                    : pendingUndoEvent.type === "tournament-started"
+                      ? "Вернуть в черновик"
                 : pendingUndoEvent.type === "tournament-renamed"
                   ? "Отменить переименование"
                   : pendingUndoEvent.type === "participant-renamed"
@@ -1634,8 +1655,14 @@ export default function TournamentSessionPage({
               }
               setMessage(
                 didUndo
-                  ? pendingUndoEvent.type === "tournament-renamed"
-                    ? "Переименование турнира отменено. Обе записи сохранены в истории."
+                  ? pendingUndoEvent.type === "participant-registered"
+                    ? "Поздняя регистрация отменена. Игрок и его взнос удалены, обе записи сохранены в истории."
+                    : pendingUndoEvent.type === "rebuy-purchased"
+                      ? "Покупка ребая отменена. Взнос и выданные фишки удалены, обе записи сохранены в истории."
+                      : pendingUndoEvent.type === "addon-purchased"
+                        ? "Покупка аддона отменена. Взнос и выданные фишки удалены, обе записи сохранены в истории."
+                        : pendingUndoEvent.type === "tournament-renamed"
+                          ? "Переименование турнира отменено. Обе записи сохранены в истории."
                     : pendingUndoEvent.type === "participant-renamed"
                       ? "Переименование игрока отменено. Обе записи сохранены в истории."
                       : pendingUndoEvent.type === "participant-stack-updated"

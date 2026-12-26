@@ -526,11 +526,21 @@ test.describe("История операций", () => {
     await registrationEvent
       .getByRole("button", { name: /Отменить позднюю регистрацию/ })
       .click();
+    const registrationUndoDialog = page.getByRole("alertdialog");
+    await expect(registrationUndoDialog).toBeVisible();
+    await registrationUndoDialog
+      .getByRole("button", { name: "Отменить регистрацию" })
+      .click();
     await expect(registrationEvent).toHaveAttribute("data-undone", "true");
     await expect(participantRows.filter({ hasText: "Вера" })).toHaveCount(0);
 
     await rebuyEvent
       .getByRole("button", { name: /Отменить покупку ребая/ })
+      .click();
+    const rebuyUndoDialog = page.getByRole("alertdialog");
+    await expect(rebuyUndoDialog).toBeVisible();
+    await rebuyUndoDialog
+      .getByRole("button", { name: "Отменить ребай" })
       .click();
     await expect(rebuyEvent).toHaveAttribute("data-undone", "true");
     await expect(annaRow).toContainText("Стек: 10 000");
