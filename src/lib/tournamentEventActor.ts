@@ -32,30 +32,28 @@ function getDeviceId(): string | undefined {
 }
 
 export function getTournamentEventDeviceLabel(userAgent: string): string {
-  const platform =
-    /iPhone/i.test(userAgent)
-      ? "iPhone"
-      : /iPad/i.test(userAgent)
-        ? "iPad"
-        : /Android/i.test(userAgent)
-          ? "Android"
-          : /Macintosh|Mac OS X/i.test(userAgent)
-            ? "macOS"
-            : /Windows/i.test(userAgent)
-              ? "Windows"
-              : /Linux/i.test(userAgent)
-                ? "Linux"
-                : "Устройство";
-  const browser =
-    /Edg\//i.test(userAgent)
-      ? "Edge"
-      : /Firefox\//i.test(userAgent)
-        ? "Firefox"
-        : /Chrome\//i.test(userAgent)
-          ? "Chrome"
-          : /Safari\//i.test(userAgent)
-            ? "Safari"
-            : "Браузер";
+  const platform = /iPhone/i.test(userAgent)
+    ? "iPhone"
+    : /iPad/i.test(userAgent)
+      ? "iPad"
+      : /Android/i.test(userAgent)
+        ? "Android"
+        : /Macintosh|Mac OS X/i.test(userAgent)
+          ? "macOS"
+          : /Windows/i.test(userAgent)
+            ? "Windows"
+            : /Linux/i.test(userAgent)
+              ? "Linux"
+              : "Устройство";
+  const browser = /Edg\\//i.test(userAgent)
+    ? "Edge"
+    : /Firefox\\//i.test(userAgent)
+      ? "Firefox"
+      : /Chrome\\//i.test(userAgent)
+        ? "Chrome"
+        : /Safari\\//i.test(userAgent)
+          ? "Safari"
+          : "Браузер";
 
   return `${platform} · ${browser}`;
 }

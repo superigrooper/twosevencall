@@ -1,3 +1,4 @@
+import type { TournamentEventActor } from "@/types/tournamentEventActor";
 import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
 import type {
   BlindGenerationRule,
@@ -136,8 +137,6 @@ export interface TournamentParticipantPlacementSnapshot {
   participantId: string;
   finishPlace: number;
 }
-
-import type { TournamentEventActor } from "@/types/tournamentEventActor";
 
 export type TournamentEvent =
   | {

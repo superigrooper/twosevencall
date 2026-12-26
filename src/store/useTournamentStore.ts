@@ -23,7 +23,6 @@ import type {
   TournamentEntry,
   TournamentEvent,
   TournamentEventActor,
-  TournamentEventActorIdentity,
   TournamentIcmStackOverride,
   TournamentParticipant,
   TournamentParticipantStackSnapshot,
@@ -1354,7 +1353,10 @@ export const useTournamentStore = create<TournamentStore>()(
             );
           const attributedSession =
             newEvents.length > 0
-              ? { ...outcome.session, events: [...session.events, ...newEvents] }
+              ? {
+                  ...outcome.session,
+                  events: [...session.events, ...newEvents],
+                }
               : outcome.session;
           const processed: ProcessedTournamentRemoteCommand = {
             commandId,

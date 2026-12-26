@@ -936,13 +936,15 @@ describe("useTournamentStore — running tournament", () => {
       deviceLabel: "iPhone · Safari",
     };
 
-    const result = useTournamentStore.getState().applyRemoteCommand(
-      sessionId,
-      "remote-command-attribution-001",
-      { type: "timer.pause" },
-      NOW + 1,
-      actor,
-    );
+    const result = useTournamentStore
+      .getState()
+      .applyRemoteCommand(
+        sessionId,
+        "remote-command-attribution-001",
+        { type: "timer.pause" },
+        NOW + 1,
+        actor,
+      );
 
     const event = useTournamentStore.getState().sessions[0].events.at(-1);
     expect(result.status).toBe("applied");
