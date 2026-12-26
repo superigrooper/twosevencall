@@ -989,7 +989,8 @@ export default function TournamentRemoteController({
         ? {
             ...existingPending,
             actor:
-              existingPending.actor ?? getTournamentEventActorIdentity("remote"),
+              existingPending.actor ??
+              getTournamentEventActorIdentity("remote"),
             deliveryState: "sending",
           }
         : {

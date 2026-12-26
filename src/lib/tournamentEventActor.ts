@@ -45,14 +45,18 @@ export function getTournamentEventDeviceLabel(userAgent: string): string {
             : /Linux/i.test(userAgent)
               ? "Linux"
               : "Устройство";
-  const browser =
-    /Edg\\//i.test(userAgent)
+  const normalizedUserAgent = userAgent.toLowerCase();
+  const browser = normalizedUserAgent.includes("edg/")
+    ? "Edge"
+    : normalizedUserAgent.includes("edgios/")
       ? "Edge"
-      : /Firefox\\//i.test(userAgent)
+      : normalizedUserAgent.includes("firefox/") ||
+          normalizedUserAgent.includes("fxios/")
         ? "Firefox"
-        : /Chrome\\//i.test(userAgent)
+        : normalizedUserAgent.includes("chrome/") ||
+            normalizedUserAgent.includes("crios/")
           ? "Chrome"
-          : /Safari\\//i.test(userAgent)
+          : normalizedUserAgent.includes("safari/")
             ? "Safari"
             : "Браузер";
 
