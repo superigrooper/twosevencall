@@ -257,11 +257,7 @@ describe("migrateTournamentStore", () => {
         { ...boris, status: "eliminated", currentStack: 1_800 },
       ],
       timer: { ...session.timer, isPaused: true, updatedAt: 300 },
-      events: [
-        ...session.events,
-        manualCompletionEvent,
-        icmCompletionEvent,
-      ],
+      events: [...session.events, manualCompletionEvent, icmCompletionEvent],
       updatedAt: 300,
       completedAt: 300,
       icmSettlement: currentSettlement,
