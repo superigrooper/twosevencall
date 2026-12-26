@@ -247,13 +247,6 @@ export default function TournamentSessionPage({
           </p>
           <div className="flex justify-end">
             <BackToListLink href="/tournaments" label="К списку турниров" />
-              <Link
-                href={"/tournaments/report?id=" + encodeURIComponent(session.id)}
-                data-testid="tournament-report-link"
-                className="inline-flex min-h-11 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2.5 text-xs font-semibold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] sm:px-4 sm:text-sm"
-              >
-                Отчёт турнира
-              </Link>
           </div>
         </div>
       </main>
@@ -610,6 +603,16 @@ export default function TournamentSessionPage({
             </div>
             <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
               <BackToListLink href="/tournaments" label="К списку турниров" />
+              <Link
+                href={{
+                  pathname: "/tournaments/report",
+                  query: { id: session.id },
+                }}
+                data-testid="tournament-report-link"
+                className="inline-flex min-h-11 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2.5 text-xs font-semibold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] sm:px-4 sm:text-sm"
+              >
+                Отчёт турнира
+              </Link>
               <button
                 type="button"
                 aria-label="Режим для телевизора"

@@ -1320,7 +1320,6 @@ html.light #main-content > div {
   }
 }
 
-
 /* Tournament report — optimized for browser print and PDF export. */
 @page {
   size: A4;

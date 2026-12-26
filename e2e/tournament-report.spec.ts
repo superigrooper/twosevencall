@@ -46,7 +46,8 @@ test("формирует полный печатный отчёт турнира
   const history = page.getByTestId("tournament-report-operation-history");
   await expect(history).toContainText("Турнир запущен");
   await expect(history).toContainText("Изменён стек игрока");
-  await expect(history).toContainText("распределение");
+  await expect(history).toContainText("Борис");
+  await expect(history).toContainText(/10\\s?000 → 9\\s?000/);
   await expect(page.getByTestId("tournament-report-print")).toBeVisible();
 
   await page.getByTestId("tournament-report-print").click();
