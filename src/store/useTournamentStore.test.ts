@@ -2692,7 +2692,11 @@ describe("useTournamentStore — running tournament", () => {
     expect(
       useTournamentStore
         .getState()
-        .undoTournamentEvent(manualSessionId, manualCompletionEvent.id, NOW + 2),
+        .undoTournamentEvent(
+          manualSessionId,
+          manualCompletionEvent.id,
+          NOW + 2,
+        ),
     ).toBe(true);
 
     const manualAfterUndo = useTournamentStore
@@ -2717,7 +2721,11 @@ describe("useTournamentStore — running tournament", () => {
     expect(
       useTournamentStore
         .getState()
-        .undoTournamentEvent(manualSessionId, manualCompletionEvent.id, NOW + 3),
+        .undoTournamentEvent(
+          manualSessionId,
+          manualCompletionEvent.id,
+          NOW + 3,
+        ),
     ).toBe(false);
 
     const icmSessionId = createValidDraft(NOW + 10, ["Анна", "Борис"]);
@@ -2807,7 +2815,9 @@ describe("useTournamentStore — running tournament", () => {
       legacyCompletionEvent?.type !== "tournament-completed" ||
       legacyCompletionEvent.method !== "manual"
     ) {
-      throw new Error("Событие ручного завершения для legacy-теста не найдено.");
+      throw new Error(
+        "Событие ручного завершения для legacy-теста не найдено.",
+      );
     }
     useTournamentStore.setState((state) => ({
       sessions: state.sessions.map((session) =>
@@ -2827,11 +2837,17 @@ describe("useTournamentStore — running tournament", () => {
     expect(
       useTournamentStore
         .getState()
-        .undoTournamentEvent(legacySessionId, legacyCompletionEvent.id, NOW + 22),
+        .undoTournamentEvent(
+          legacySessionId,
+          legacyCompletionEvent.id,
+          NOW + 22,
+        ),
     ).toBe(false);
 
     const laterEventSessionId = createValidDraft(NOW + 30, ["Анна", "Борис"]);
-    useTournamentStore.getState().startTournament(laterEventSessionId, NOW + 30);
+    useTournamentStore
+      .getState()
+      .startTournament(laterEventSessionId, NOW + 30);
     useTournamentStore.setState((state) => ({
       sessions: state.sessions.map((session) =>
         session.id === laterEventSessionId
@@ -2878,7 +2894,11 @@ describe("useTournamentStore — running tournament", () => {
     expect(
       useTournamentStore
         .getState()
-        .undoTournamentEvent(laterEventSessionId, laterCompletionEvent.id, NOW + 33),
+        .undoTournamentEvent(
+          laterEventSessionId,
+          laterCompletionEvent.id,
+          NOW + 33,
+        ),
     ).toBe(false);
 
     const automaticSessionId = createValidDraft(NOW + 40, ["Анна", "Борис"]);
