@@ -64,16 +64,12 @@ test("формирует полный печатный отчёт турнира
         }>;
       };
     };
-    const session = persisted.state?.sessions?.find(
-      (item) => item.id === id,
-    );
+    const session = persisted.state?.sessions?.find((item) => item.id === id);
     if (!session) throw new Error("Сессия для отчёта не найдена.");
 
     const occurredAt =
-      Math.max(
-        Date.now(),
-        ...session.events.map((event) => event.occurredAt),
-      ) + 1;
+      Math.max(Date.now(), ...session.events.map((event) => event.occurredAt)) +
+      1;
     session.events.push({
       id: "e2e-remote-resume-report",
       type: "timer-resumed",
@@ -113,9 +109,7 @@ test("формирует полный печатный отчёт турнира
   const history = page.getByTestId("tournament-report-operation-history");
   await expect(history).toContainText("Турнир запущен");
   await expect(history).toContainText("Изменён стек игрока");
-  const appPauseEvent = history.locator(
-    '[data-event-type="timer-paused"]',
-  );
+  const appPauseEvent = history.locator('[data-event-type="timer-paused"]');
   await expect(appPauseEvent).toContainText("Тестовый организатор");
   await expect(appPauseEvent).toContainText("Источник: Приложение");
 
@@ -123,9 +117,7 @@ test("формирует полный печатный отчёт турнира
     '[data-event-type="timer-resumed"]',
   );
   await expect(remoteResumeEvent).toContainText("Оператор мобильного пульта");
-  await expect(remoteResumeEvent).toContainText(
-    "Источник: Мобильный пульт",
-  );
+  await expect(remoteResumeEvent).toContainText("Источник: Мобильный пульт");
   await expect(remoteResumeEvent).toContainText("iPhone · Safari");
   await expect(remoteResumeEvent).toContainText("ID: remote-iphone");
   await expect(history).toContainText("Борис");
