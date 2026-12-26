@@ -641,6 +641,12 @@ test("включает полные финансовые результаты и
   await expect(eliminationEvent).toContainText("0");
   await expect(eventRows.nth(9)).toContainText("по соглашению ICM");
 
+  await page.getByTestId("tournament-report-print").click();
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-print-requested",
+    "true",
+  );
+
   await page.emulateMedia({ media: "print" });
   await expect(page.getByTestId("tournament-report-print")).toBeHidden();
   await expect(report.getByTestId("tournament-report-participants")).toBeVisible();
@@ -661,10 +667,4 @@ test("включает полные финансовые результаты и
   expect(printStyles.pageBackground).toBe("rgb(255, 255, 255)");
   expect(printStyles.controlsDisplay).toBe("none");
   expect(printStyles.cardBackground).toBe("rgb(255, 255, 255)");
-
-  await page.getByTestId("tournament-report-print").click();
-  await expect(page.locator("html")).toHaveAttribute(
-    "data-print-requested",
-    "true",
-  );
 });
