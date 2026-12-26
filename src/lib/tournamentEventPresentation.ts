@@ -304,7 +304,9 @@ export function getTournamentEventPresentation(
         details:
           event.method === "icm"
             ? "Сделка по ICM отменена; состав, стеки и таймер восстановлены"
-            : "Турнир возвращён к состоянию до ручного завершения",
+            : event.method === "last-player"
+              ? "Последнее выбытие отменено; участники, места, стеки и таймер восстановлены"
+              : "Турнир возвращён к состоянию до ручного завершения",
       };
     default: {
       const exhaustiveEvent: never = event;
