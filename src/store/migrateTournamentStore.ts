@@ -664,6 +664,36 @@ function normalizeEvent(
   }
 
   if (
+    value.type === "entry-purchase-undone" &&
+    typeof value.participantId === "string" &&
+    typeof value.participantName === "string" &&
+    value.participantName.trim().length > 0 &&
+    typeof value.entryId === "string" &&
+    value.entryId.trim().length > 0 &&
+    (value.kind === "rebuy" || value.kind === "addon") &&
+    isNullablePositiveInteger(value.levelNumber) &&
+    isFiniteNumber(value.amount) &&
+    value.amount >= 0 &&
+    isIntegerInRange(value.chips, 1) &&
+    typeof value.undoesEventId === "string" &&
+    value.undoesEventId.trim().length > 0
+  ) {
+    return {
+      id: value.id,
+      type: "entry-purchase-undone",
+      occurredAt: value.occurredAt,
+      participantId: value.participantId,
+      participantName: value.participantName.trim().slice(0, 80),
+      entryId: value.entryId,
+      kind: value.kind,
+      levelNumber: value.levelNumber,
+      amount: value.amount,
+      chips: value.chips,
+      undoesEventId: value.undoesEventId,
+    };
+  }
+
+  if (
     value.type === "participant-eliminated" &&
     typeof value.participantId === "string" &&
     isIntegerInRange(value.levelNumber, 1) &&
