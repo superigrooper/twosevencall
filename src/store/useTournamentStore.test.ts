@@ -740,7 +740,24 @@ describe("useTournamentStore — running tournament", () => {
       type: "participant-stack-updated",
       undoesEventId: event.id,
       stackChanges: [
-        { participantId: anna.id, previousStack: 9_699, stack: 10_000 },
+        {
+          participantId: anna.id,
+          participantName: "Анна",
+          previousStack: 9_699,
+          stack: 10_000,
+        },
+        {
+          participantId: restored.participants[1]?.id,
+          participantName: "Борис",
+          previousStack: 10_151,
+          stack: 10_000,
+        },
+        {
+          participantId: restored.participants[2]?.id,
+          participantName: "Вера",
+          previousStack: 10_150,
+          stack: 10_000,
+        },
       ],
     });
   });
@@ -819,9 +836,26 @@ describe("useTournamentStore — running tournament", () => {
     expect(session.events.at(-1)).toMatchObject({
       type: "participant-elimination-undone",
       undoesEventId: eliminationEvent.id,
-      stackChanges: expect.arrayContaining([
-        { participantId: vera.id, previousStack: 0, stack: 10_000 },
-      ]),
+      stackChanges: [
+        {
+          participantId: vera.id,
+          participantName: "Вера",
+          previousStack: 0,
+          stack: 10_000,
+        },
+        {
+          participantId: participants[0]?.id,
+          participantName: "Анна",
+          previousStack: 15_000,
+          stack: 10_000,
+        },
+        {
+          participantId: participants[1]?.id,
+          participantName: "Борис",
+          previousStack: 15_000,
+          stack: 10_000,
+        },
+      ],
     });
   });
 
