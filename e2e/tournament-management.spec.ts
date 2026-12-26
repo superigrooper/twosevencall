@@ -550,6 +550,66 @@ test.describe("История операций", () => {
     );
   });
 
+  test("отменяет последнюю покупку аддона и восстанавливает стек после перезагрузки", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page, 1);
+
+    const annaRow = page
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Анна" });
+
+    await page.getByRole("button", { name: "Следующий уровень" }).click();
+    await expect(page.getByTestId("timer-level")).toContainText(
+      "СЕЙЧАС ПЕРЕРЫВ",
+    );
+    await annaRow.getByRole("button", { name: "+ Аддон" }).click();
+    await confirmParticipantAction(page, "Записать аддон");
+    await expect(annaRow).toContainText("Стек: 15 000");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const addonEvent = history.locator('[data-event-type="addon-purchased"]');
+    const undoButton = addonEvent.getByRole("button", {
+      name: /Отменить покупку аддона/,
+    });
+    await expect(undoButton).toBeVisible();
+    await undoButton.click();
+
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("Отменить покупку аддона?");
+    await expect(dialog).toContainText(
+      "Взнос будет вычтен из призового фонда",
+    );
+    await dialog.getByRole("button", { name: "Отменить аддон" }).click();
+
+    await expect(addonEvent).toHaveAttribute("data-undone", "true");
+    await expect(addonEvent.getByRole("button")).toHaveCount(0);
+    await expect(annaRow).toContainText("Стек: 10 000");
+    await expect(page).toContainText(
+      "Покупка аддона отменена. Взнос и выданные фишки удалены",
+    );
+
+    await page.reload();
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+    await expect(annaRow).toContainText("Стек: 10 000");
+    await page.getByTestId("tournament-history-toggle").click();
+
+    const restoredAddonEvent = page
+      .getByTestId("tournament-event-history")
+      .locator('[data-event-type="addon-purchased"]');
+    await expect(restoredAddonEvent).toHaveAttribute("data-undone", "true");
+    await expect(restoredAddonEvent.getByRole("button")).toHaveCount(0);
+    await expect(page.getByTestId("tournament-event-history")).toContainText(
+      "Отмена покупки аддона",
+    );
+    await expectNoHorizontalOverflow(
+      page,
+      "отмена покупки аддона / 320px",
+    );
+  });
+
   test("сохраняет отмену после перезагрузки и остаётся адаптивной в обеих темах", async ({
     page,
   }) => {
