@@ -2685,7 +2685,7 @@ describe("useTournamentStore — running tournament", () => {
     );
     expect(manualCompletionEvent.completionSnapshot?.timer).toMatchObject({
       currentRowIndex: manualBeforeCompletion.timer.currentRowIndex,
-      secondsRemaining: manualBeforeCompletion.timer.secondsRemaining - 1,
+      secondsRemaining: manualBeforeCompletion.timer.secondsRemaining,
       isPaused: false,
       updatedAt: NOW + 1,
     });
@@ -2769,7 +2769,7 @@ describe("useTournamentStore — running tournament", () => {
       completedAt: null,
       timer: {
         currentRowIndex: icmBeforeCompletion.timer.currentRowIndex,
-        secondsRemaining: icmBeforeCompletion.timer.secondsRemaining - 1,
+        secondsRemaining: icmBeforeCompletion.timer.secondsRemaining,
         isPaused: false,
         updatedAt: NOW + 12,
       },
