@@ -49,7 +49,12 @@ test("формирует полный печатный отчёт турнира
       state?: {
         sessions?: Array<{
           id: string;
-          events: Array<{ occurredAt: number }>;
+          events: Array<{
+            id: string;
+            type: string;
+            occurredAt: number;
+            [key: string]: unknown;
+          }>;
           timer: {
             currentRowIndex: number;
             secondsRemaining: number;
@@ -82,7 +87,7 @@ test("формирует полный печатный отчёт турнира
         deviceId: "remote-iphone-device-001",
         deviceLabel: "iPhone · Safari",
       },
-    } as (typeof session.events)[number]);
+    });
     session.timer = {
       ...session.timer,
       isPaused: false,
