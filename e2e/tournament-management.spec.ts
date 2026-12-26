@@ -2849,14 +2849,19 @@ test.describe("Экран запущенного турнира", () => {
         lastEventType: event?.type,
         lastEventMethod: event?.method,
         lastEventTime: event?.occurredAt,
-        latestEventMatches: Boolean(event && session.events.at(-1)?.id === event.id),
-        completedAtMatches: Boolean(event && session.completedAt === event.occurredAt),
+        latestEventMatches: Boolean(
+          event && session.events.at(-1)?.id === event.id,
+        ),
+        completedAtMatches: Boolean(
+          event && session.completedAt === event.occurredAt,
+        ),
         hasSnapshot: Boolean(snapshot),
         snapshotTimerValid: Boolean(
           snapshot &&
             Number.isSafeInteger(snapshot.timer.currentRowIndex) &&
             snapshot.timer.currentRowIndex >= 0 &&
-            snapshot.timer.currentRowIndex < session.settings.blindStructure.rows.length &&
+            snapshot.timer.currentRowIndex <
+              session.settings.blindStructure.rows.length &&
             Number.isSafeInteger(snapshot.timer.secondsRemaining) &&
             snapshot.timer.secondsRemaining >= 0 &&
             typeof snapshot.timer.isPaused === "boolean" &&
