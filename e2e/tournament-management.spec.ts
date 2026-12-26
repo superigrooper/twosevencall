@@ -2738,6 +2738,128 @@ test.describe("Экран запущенного турнира", () => {
     ).toContainText("4 050");
   });
 
+  test("позволяет вручную скорректировать стеки всех игроков перед завершением по ICM", async ({
+    page,
+  }) => {
+    await createTournament(page);
+
+    const sessionId = new URL(page.url()).searchParams.get("id");
+    if (!sessionId) throw new Error("ID турнира не найден.");
+
+    await page
+      .getByRole("button", { name: "Завершить турнир", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Рассчитать выигрыш по ICM" })
+      .click();
+
+    const firstStack = page.getByRole("spinbutton", {
+      name: "Стек игрока 1",
+      exact: true,
+    });
+    const secondStack = page.getByRole("spinbutton", {
+      name: "Стек игрока 2",
+      exact: true,
+    });
+    const initialFirstStack = Number(await firstStack.inputValue());
+    const initialSecondStack = Number(await secondStack.inputValue());
+    expect(initialSecondStack).toBeGreaterThan(500);
+
+    const firstIcmResult = page.locator(
+      'tbody [data-testid^="icm-result-"]',
+    ).first();
+    const initialIcmResult = await firstIcmResult.innerText();
+
+    await firstStack.fill(String(initialFirstStack + 500));
+    await firstStack.blur();
+    await secondStack.fill(String(initialSecondStack - 500));
+    await secondStack.blur();
+
+    await expect(firstStack).toHaveValue(String(initialFirstStack + 500));
+    await expect(secondStack).toHaveValue(String(initialSecondStack - 500));
+    await expect(firstIcmResult).not.toHaveText(initialIcmResult);
+    await expect(page.getByTestId("icm-restore-imported-stacks")).toBeVisible();
+
+    await page.getByTestId("icm-restore-imported-stacks").click();
+    await expect(firstStack).toHaveValue(String(initialFirstStack));
+    await expect(secondStack).toHaveValue(String(initialSecondStack));
+
+    await firstStack.fill(String(initialFirstStack + 500));
+    await firstStack.blur();
+    await secondStack.fill(String(initialSecondStack - 500));
+    await secondStack.blur();
+
+    await expect(page.getByTestId("icm-settlement-block-reason")).toHaveCount(0);
+    const settleButton = page.getByTestId("icm-settle-tournament");
+    await expect(settleButton).toBeEnabled();
+    await settleButton.click();
+
+    await expect(page).toHaveURL(/\/tournaments\/session\?id=/);
+    await expect(page.getByTestId("tournament-results-panel")).toBeVisible();
+
+    const settlementSnapshot = await page.evaluate((id) => {
+      const serialized = localStorage.getItem("raise-up-tournaments");
+      if (!serialized) throw new Error("Хранилище турниров не найдено.");
+      const persisted = JSON.parse(serialized) as {
+        state?: {
+          sessions?: Array<{
+            id: string;
+            status: string;
+            participants: Array<{
+              id: string;
+              currentStack?: number;
+            }>;
+            icmSettlement?: {
+              stacks?: Array<{ participantId: string; stack: number }>;
+            };
+            events: Array<{
+              type: string;
+              stackChanges?: Array<{
+                participantId: string;
+                previousStack: number;
+                stack: number;
+              }>;
+            }>;
+          }>;
+        };
+      };
+      const session = persisted.state?.sessions?.find((item) => item.id === id);
+      if (!session) throw new Error("Сохранённый турнир не найден.");
+      const completionEvent = session.events.at(-1);
+      return {
+        status: session.status,
+        participants: session.participants.map((participant) => ({
+          id: participant.id,
+          stack: participant.currentStack,
+        })),
+        stacks: session.icmSettlement?.stacks,
+        completionEvent,
+      };
+    }, sessionId);
+
+    expect(settlementSnapshot.status).toBe("completed");
+    expect(
+      settlementSnapshot.participants.map((participant) => participant.stack),
+    ).toEqual([initialFirstStack + 500, initialSecondStack - 500]);
+    expect(settlementSnapshot.stacks?.map((item) => item.stack)).toEqual([
+      initialFirstStack + 500,
+      initialSecondStack - 500,
+    ]);
+    expect(settlementSnapshot.completionEvent).toMatchObject({
+      type: "tournament-completed",
+      stackChanges: [
+        {
+          previousStack: initialFirstStack,
+          stack: initialFirstStack + 500,
+        },
+        {
+          previousStack: initialSecondStack,
+          stack: initialSecondStack - 500,
+        },
+      ],
+    });
+  });
+
   test("проходит полный сценарий турнира от регистрации до завершения", async ({
     page,
   }) => {
