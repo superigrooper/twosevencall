@@ -381,7 +381,7 @@ export type TournamentEvent =
       method?: "manual" | "last-player" | "icm";
       /** Before/after stack snapshots when values were corrected for an ICM deal. */
       stackChanges?: TournamentParticipantStackSnapshot[];
-      /** Absent on legacy events and automatic last-player completion. */
+      /** Absent on legacy completion events created before snapshots were added. */
       completionSnapshot?: TournamentCompletionSnapshot;
     }
   | {
@@ -389,7 +389,7 @@ export type TournamentEvent =
       type: "tournament-completion-undone";
       occurredAt: number;
       actor?: TournamentEventActor;
-      method: "manual" | "icm";
+      method: "manual" | "icm" | "last-player";
       undoesEventId: string;
     };
 
