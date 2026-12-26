@@ -509,9 +509,9 @@ test.describe("История операций", () => {
     await page.getByTestId("tournament-history-toggle").click();
     const history = page.getByTestId("tournament-event-history");
     const rebuyEvent = history.locator('[data-event-type="rebuy-purchased"]');
-    const registrationEvent = history
-      .locator('[data-event-type="participant-registered"]')
-      .filter({ has: page.getByText("Вера", { exact: true }) });
+    const registrationEvent = history.locator(
+      '[data-event-type="participant-registered"][data-event-target-name="Вера"]',
+    );
     await expect(rebuyEvent).toHaveCount(1);
     await expect(registrationEvent).toHaveCount(1);
     await expect(
@@ -1679,7 +1679,7 @@ test("отменяет ручной переход на перерыв, сохр
   await expectNoHorizontalOverflow(page, "отмена перехода на перерыв / 320px");
 });
 
-test("не предлагает отмену финансовых операций и завершения турнира", async ({
+test("предлагает отмену только для последней операции игрока и не отменяет завершение", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 900 });
@@ -1704,17 +1704,22 @@ test("не предлагает отмену финансовых операци
 
   await page.getByTestId("tournament-history-toggle").click();
   const history = page.getByTestId("tournament-event-history");
-  const financialEventTypes = [
-    "participant-registered",
-    "rebuy-purchased",
-    "addon-purchased",
-  ];
+  const registrationEvent = history.locator(
+    '[data-event-type="participant-registered"][data-event-target-name="Вера"]',
+  );
+  const rebuyEvent = history.locator('[data-event-type="rebuy-purchased"]');
+  const addonEvent = history.locator('[data-event-type="addon-purchased"]');
 
-  for (const eventType of financialEventTypes) {
-    const events = history.locator(`[data-event-type="${eventType}"]`);
-    await expect(events.first()).toBeVisible();
-    await expect(events.getByRole("button")).toHaveCount(0);
-  }
+  await expect(registrationEvent).toBeVisible();
+  await expect(
+    registrationEvent.getByRole("button", { name: "Отменить регистрацию" }),
+  ).toBeVisible();
+  await expect(rebuyEvent).toBeVisible();
+  await expect(rebuyEvent.getByRole("button")).toHaveCount(0);
+  await expect(addonEvent).toBeVisible();
+  await expect(
+    addonEvent.getByRole("button", { name: "Отменить аддон" }),
+  ).toBeVisible();
 
   await annaRow.getByRole("button", { name: "Выбыл", exact: true }).click();
   await confirmParticipantAction(page, "Подтвердить выбытие");
@@ -1731,7 +1736,7 @@ test("не предлагает отмену финансовых операци
   await expect(completionEvent.getByRole("button")).toHaveCount(0);
   await expectNoHorizontalOverflow(
     page,
-    "история без отмены финансовых операций / 320px",
+    "история финансовых компенсаций / 320px",
   );
 });
 
