@@ -2707,7 +2707,7 @@ describe("useTournamentStore — running tournament", () => {
       completedAt: null,
       timer: {
         currentRowIndex: manualBeforeCompletion.timer.currentRowIndex,
-        secondsRemaining: manualBeforeCompletion.timer.secondsRemaining - 1,
+        secondsRemaining: manualBeforeCompletion.timer.secondsRemaining,
         isPaused: false,
         updatedAt: NOW + 2,
       },
