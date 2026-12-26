@@ -463,6 +463,23 @@ function normalizeEvent(
     };
   }
 
+  if (
+    value.type === "tournament-completion-undone" &&
+    (value.method === "manual" ||
+      value.method === "icm" ||
+      value.method === "last-player") &&
+    typeof value.undoesEventId === "string" &&
+    value.undoesEventId.trim().length > 0
+  ) {
+    return {
+      id: value.id,
+      type: "tournament-completion-undone",
+      occurredAt: value.occurredAt,
+      method: value.method,
+      undoesEventId: value.undoesEventId,
+    };
+  }
+
   if (value.type === "tournament-completed") {
     let method: "manual" | "last-player" | "icm" | undefined;
     if (value.method === "manual") {
