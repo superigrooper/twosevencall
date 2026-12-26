@@ -1789,6 +1789,51 @@ describe("useTournamentStore — running tournament", () => {
     ).toBeNull();
   });
 
+  it("compensates late registration received from the mobile remote", () => {
+    const sessionId = createValidDraft();
+    useTournamentStore.getState().startTournament(sessionId, NOW);
+
+    const result = useTournamentStore.getState().applyRemoteCommand(
+      sessionId,
+      "remote-command-register-late-001",
+      { type: "participant.register-late", name: "Вера" },
+      NOW + 1,
+    );
+    expect(result).toEqual({
+      status: "applied",
+      message: null,
+      duplicate: false,
+    });
+
+    const beforeUndo = useTournamentStore.getState().sessions[0];
+    const registrationEvent = beforeUndo.events.at(-1);
+    if (registrationEvent?.type !== "participant-registered") {
+      throw new Error("Событие удалённой поздней регистрации не найдено.");
+    }
+    expect(registrationEvent).toMatchObject({
+      registrationSource: "late",
+      participantName: "Вера",
+      amount: 20,
+      chips: 10_000,
+    });
+
+    expect(
+      useTournamentStore
+        .getState()
+        .undoTournamentEvent(sessionId, registrationEvent.id, NOW + 2),
+    ).toBe(true);
+    const afterUndo = useTournamentStore.getState().sessions[0];
+    expect(afterUndo.participants.map((item) => item.name)).toEqual([
+      "Анна",
+      "Борис",
+    ]);
+    expect(afterUndo.events.at(-1)).toMatchObject({
+      type: "participant-registration-undone",
+      participantName: "Вера",
+      undoesEventId: registrationEvent.id,
+    });
+  });
+
   it("applies a remote rebuy once and returns the stored result on redelivery", () => {
     const sessionId = createValidDraft();
     useTournamentStore.getState().startTournament(sessionId, NOW);

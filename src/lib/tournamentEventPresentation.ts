@@ -570,9 +570,9 @@ function canUndoEntryPurchase(
     chips <= 0 ||
     (event.amount !== undefined && event.amount !== entry.amount) ||
     (event.chips !== undefined && event.chips !== entry.chips) ||
-    typeof participant.currentStack !== "number" ||
-    !Number.isSafeInteger(participant.currentStack) ||
-    participant.currentStack < chips
+    (participant.currentStack !== undefined &&
+      (!Number.isSafeInteger(participant.currentStack) ||
+        participant.currentStack < chips))
   ) {
     return false;
   }

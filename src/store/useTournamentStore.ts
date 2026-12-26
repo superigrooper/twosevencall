@@ -614,6 +614,10 @@ function applyRemoteCommandToSession(
           type: "participant-registered",
           participantId: participant.id,
           participantName: participant.name,
+          entryId: participant.entries[0]?.id,
+          registrationSource: "late",
+          amount: participant.entries[0]?.amount,
+          chips: participant.entries[0]?.chips,
         },
         now,
       );
@@ -1824,7 +1828,8 @@ export const useTournamentStore = create<TournamentStore>()(
                 participantId: participant.id,
                 participantName: participant.name,
                 entryId: entry.id,
-                kind: entry.kind,
+                kind:
+                  targetEvent.type === "rebuy-purchased" ? "rebuy" : "addon",
                 levelNumber: entry.levelNumber,
                 amount,
                 chips,
@@ -1844,7 +1849,9 @@ export const useTournamentStore = create<TournamentStore>()(
                         entries: item.entries.filter(
                           (candidate) => candidate.id !== entry.id,
                         ),
-                        currentStack: item.currentStack! - chips,
+                        ...(typeof item.currentStack === "number"
+                          ? { currentStack: item.currentStack - chips }
+                          : {}),
                       }
                     : item,
                 ),
