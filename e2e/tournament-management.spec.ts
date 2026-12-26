@@ -566,7 +566,7 @@ test.describe("История операций", () => {
     );
     await annaRow.getByRole("button", { name: "+ Аддон" }).click();
     await confirmParticipantAction(page, "Записать аддон");
-    await expect(annaRow).toContainText("Стек: 15 000");
+    await expect(annaRow).toContainText("Стек: 25 000");
 
     await page.getByTestId("tournament-history-toggle").click();
     const history = page.getByTestId("tournament-event-history");
