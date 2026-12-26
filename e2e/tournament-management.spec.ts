@@ -518,7 +518,9 @@ test.describe("История операций", () => {
       rebuyEvent.getByRole("button", { name: /Отменить покупку ребая/ }),
     ).toBeVisible();
     await expect(
-      registrationEvent.getByRole("button", { name: /Отменить позднюю регистрацию/ }),
+      registrationEvent.getByRole("button", {
+        name: /Отменить позднюю регистрацию/,
+      }),
     ).toBeVisible();
 
     await registrationEvent
