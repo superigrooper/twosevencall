@@ -2781,6 +2781,10 @@ test.describe("Экран запущенного турнира", () => {
       .getByRole("button", { name: "Рассчитать выигрыш по ICM" })
       .click();
 
+    await expect(page).toHaveURL(/\/calculator\?tournamentId=/);
+    await expect(page.getByLabel("Имя игрока 1")).toHaveValue("Анна");
+    await expect(page.getByLabel("Имя игрока 2")).toHaveValue("Борис");
+
     const firstStack = page.getByRole("spinbutton", {
       name: "Стек игрока 1",
       exact: true,
@@ -2791,6 +2795,7 @@ test.describe("Экран запущенного турнира", () => {
     });
     const initialFirstStack = Number(await firstStack.inputValue());
     const initialSecondStack = Number(await secondStack.inputValue());
+    expect(initialFirstStack).toBeGreaterThan(500);
     expect(initialSecondStack).toBeGreaterThan(500);
 
     const firstIcmResult = page
