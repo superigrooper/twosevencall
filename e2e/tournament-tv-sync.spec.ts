@@ -2214,21 +2214,16 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       expect(apiState.pendingRemoteCommands).toEqual([]);
       expect(apiState.remoteControlConnected).toBe(true);
 
-      await reopenedManagerPage
-        .getByTestId("tournament-report-link")
-        .click();
-      await expect(reopenedManagerPage).toHaveURL((url) =>
-        url.pathname === "/tournaments/report" && url.searchParams.has("id"),
+      await reopenedManagerPage.getByTestId("tournament-report-link").click();
+      await expect(reopenedManagerPage).toHaveURL(
+        (url) =>
+          url.pathname === "/tournaments/report" && url.searchParams.has("id"),
       );
       const remotePauseEvent = reopenedManagerPage
         .getByTestId("tournament-report-operation-history")
         .locator('[data-event-type="timer-paused"]');
-      await expect(remotePauseEvent).toContainText(
-        "Оператор тестового пульта",
-      );
-      await expect(remotePauseEvent).toContainText(
-        "Источник: Мобильный пульт",
-      );
+      await expect(remotePauseEvent).toContainText("Оператор тестового пульта");
+      await expect(remotePauseEvent).toContainText("Источник: Мобильный пульт");
       await expect(remotePauseEvent).toContainText(/Устройство:.*Chrome/);
       await expect(remotePauseEvent).toContainText(/ID: device-/);
     } finally {
