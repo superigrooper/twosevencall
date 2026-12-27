@@ -1783,30 +1783,65 @@ test.describe("История операций", () => {
   });
 });
 
-test("отменяет ручной переход уровня, выполненный на паузе", async ({
+test("сохраняет отмену ручного перехода уровня таймера после перезагрузки", async ({
   page,
 }) => {
+  const startedAt = new Date("2026-12-27T10:00:00.000Z");
+  await page.clock.install({ time: startedAt });
   await page.setViewportSize({ width: 320, height: 900 });
   await createTournament(page);
+
+  const timerClock = page.getByTestId("timer-clock");
+  const initialLevelTime = await timerClock.innerText();
+  // Move the running timer forward and compare against its actual start value.
+  // This avoids assuming when the tournament setup finished on the fixed clock.
+  await page.clock.setFixedTime(new Date(startedAt.getTime() + 2 * 60 * 1000));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(timerClock).not.toHaveText(initialLevelTime);
+  const previousLevelTime = await timerClock.innerText();
 
   const timerControls = page.getByTestId("timer-control-buttons");
   await timerControls.getByRole("button", { name: "Пауза" }).click();
   await expect(page.getByTestId("tournament-session-status")).toContainText(
     "На паузе",
   );
+  await expect(page.getByRole("button", { name: "Старт" })).toBeVisible();
 
   await timerControls
     .getByRole("button", { name: "Следующий уровень" })
     .click();
   await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+  const nextLevelTime = await timerClock.innerText();
+  expect(nextLevelTime).not.toBe(previousLevelTime);
+
+  // The new level and its paused timer state must survive the first reload.
+  await page.reload();
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 2");
+  await expect(page.getByTestId("tournament-session-status")).toContainText(
+    "На паузе",
+  );
+  await expect(page.getByRole("button", { name: "Старт" })).toBeVisible();
+  await expect(timerClock).toHaveText(nextLevelTime);
 
   await page.getByTestId("tournament-history-toggle").click();
   const history = page.getByTestId("tournament-event-history");
-  await expect(history).toContainText("Смена уровня таймера");
-  await history
+  const levelEvents = history.locator(
+    '[data-event-type="timer-level-changed"]',
+  );
+  const originalLevelEvent = levelEvents.filter({
+    hasText: "Уровень 1 → Уровень 2",
+  });
+  await expect(originalLevelEvent).toHaveCount(1);
+  await expect(originalLevelEvent).toBeVisible();
+  await expect(
+    originalLevelEvent.getByRole("button", {
+      name: "Отменить переход уровня таймера",
+    }),
+  ).toBeVisible();
+
+  await originalLevelEvent
     .getByRole("button", { name: "Отменить переход уровня таймера" })
     .click();
-
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("таймер на паузе");
   await dialog.getByRole("button", { name: "Отменить переход" }).click();
@@ -1815,10 +1850,42 @@ test("отменяет ручной переход уровня, выполне�
   await expect(page.getByTestId("tournament-session-status")).toContainText(
     "На паузе",
   );
+  await expect(page.getByRole("button", { name: "Старт" })).toBeVisible();
+  await expect(timerClock).toHaveText(previousLevelTime);
+  await expect(originalLevelEvent).toHaveAttribute("data-undone", "true");
   await expect(history).toContainText("Отмена перехода уровня таймера");
-  await expect(history.locator('[data-undone="true"]')).toHaveCount(1);
+  await expect(
+    levelEvents.filter({ hasText: "Уровень 2 → Уровень 1" }),
+  ).toBeVisible();
   await expect(
     history.getByRole("button", {
+      name: "Отменить переход уровня таймера",
+    }),
+  ).toHaveCount(0);
+
+  // The restored row, exact remaining time, pause state and history must persist.
+  await page.reload();
+  await expect(page.getByTestId("timer-level")).toContainText("Уровень 1");
+  await expect(page.getByTestId("tournament-session-status")).toContainText(
+    "На паузе",
+  );
+  await expect(page.getByRole("button", { name: "Старт" })).toBeVisible();
+  await expect(timerClock).toHaveText(previousLevelTime);
+
+  await page.getByTestId("tournament-history-toggle").click();
+  const restoredHistory = page.getByTestId("tournament-event-history");
+  const restoredLevelEvents = restoredHistory.locator(
+    '[data-event-type="timer-level-changed"]',
+  );
+  await expect(
+    restoredLevelEvents.filter({ hasText: "Уровень 1 → Уровень 2" }),
+  ).toHaveAttribute("data-undone", "true");
+  await expect(
+    restoredLevelEvents.filter({ hasText: "Уровень 2 → Уровень 1" }),
+  ).toBeVisible();
+  await expect(restoredHistory).toContainText("Отмена перехода уровня таймера");
+  await expect(
+    restoredHistory.getByRole("button", {
       name: "Отменить переход уровня таймера",
     }),
   ).toHaveCount(0);
