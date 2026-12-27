@@ -1300,7 +1300,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await expect(remoteResumeEvent).toContainText("Chrome");
 
       await managerPage.getByTestId("tournament-report-link").click();
-      await expect(managerPage).toHaveURL(/\\/tournaments\\/report\\?id=/);
+      await expect(managerPage).toHaveURL(/\/tournaments\/report\?id=/);
       const reportHistory = managerPage.getByTestId(
         "tournament-report-operation-history",
       );
