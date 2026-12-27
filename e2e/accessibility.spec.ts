@@ -57,7 +57,6 @@ type AxeWindow = Window & {
 const headingRoutes = [
   "/",
   "/tools",
-  "/info",
   "/contacts",
   "/backup",
   "/timer",
