@@ -444,16 +444,16 @@ test.describe("Базовая дизайн-система", () => {
   });
 
   for (const theme of themeCases) {
-    test(`ссылка на справочник таймера использует акцент темы при наведении в ${theme.label} теме`, async ({
+    test(`кнопка ТВ-режима использует акцент темы при наведении в ${theme.label} теме`, async ({
       page,
     }) => {
       await page.goto("/timer");
       await page.getByRole("button", { name: theme.button }).click();
 
-      const handbookLink = page.getByRole("link", {
-        name: /Открыть справочник в новой вкладке/,
+      const tvModeButton = page.getByRole("button", {
+        name: "Режим для телевизора",
       });
-      await expect(handbookLink).toBeVisible();
+      await expect(tvModeButton).toBeVisible();
 
       const accent = await page.evaluate(() => {
         const value = getComputedStyle(document.documentElement)
@@ -467,9 +467,9 @@ test.describe("Базовая дизайн-система", () => {
         return color;
       });
 
-      await handbookLink.hover();
-      await expect(handbookLink).toHaveCSS("border-top-color", accent);
-      await expect(handbookLink).toHaveCSS("color", accent);
+      await tvModeButton.hover();
+      await expect(tvModeButton).toHaveCSS("border-top-color", accent);
+      await expect(tvModeButton).toHaveCSS("color", accent);
     });
 
     test(`кнопки перехода уровня в ТВ-режиме имеют заметный hover в ${theme.label} теме`, async ({
