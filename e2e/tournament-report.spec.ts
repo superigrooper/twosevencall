@@ -553,6 +553,10 @@ test("включает полные финансовые результаты и
   await expect(summary).toContainText("3");
   await expect(summary).toContainText("400,00");
   await expect(summary).toContainText("45 000");
+  await expect(summary).toContainText("Продолжительность");
+  await expect(summary).toContainText("6 мин.");
+  await expect(summary).toContainText("Завершён на уровне");
+  await expect(summary).toContainText("Уровень 3");
 
   const participants = page.getByTestId("tournament-report-participants");
   const participantRows = participants.locator("tbody tr");
