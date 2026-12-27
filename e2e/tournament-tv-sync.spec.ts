@@ -2717,7 +2717,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       socket: { connectTimeout: 5_000 },
     });
     redis.on("error", (error) => {
-      process.stderr.write("Redis E2E connection error: " + error.name + "\n");
+      process.stderr.write(`Redis E2E connection error: ${error.name}\n`);
     });
 
     let managerContext: BrowserContext | null = null;
@@ -2758,12 +2758,12 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         throw new Error("The created mobile remote stream ID is missing.");
       }
 
-      const streamKey = redisKeyPrefix + ":stream:" + streamId;
-      const remoteLeaseKey = streamKey + ":remote-control-lease";
-      const remoteQueueKey = streamKey + ":remote:pending";
+      const streamKey = `${redisKeyPrefix}:stream:${streamId}`;
+      const remoteLeaseKey = `${streamKey}:remote-control-lease`;
+      const remoteQueueKey = `${streamKey}:remote:pending`;
       cleanupKeys.push(
         streamKey,
-        streamKey + ":publisher-lease",
+        `${streamKey}:publisher-lease`,
         remoteLeaseKey,
         remoteQueueKey,
       );
@@ -2776,7 +2776,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       );
       await expect(oldRemoteStatus).toContainText("Пульт подключён");
 
-      const remoteCookieName = "tv_remote_" + streamId;
+      const remoteCookieName = `tv_remote_${streamId}`;
       const oldRemoteCookie = (
         await oldRemoteContext.cookies(remoteShareUrl)
       ).find((cookie) => cookie.name === remoteCookieName);
@@ -2843,9 +2843,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       const staleCommandStatus = await oldRemotePage.evaluate(
         async ({ currentStreamId, commandId, createdAt }) => {
           const response = await fetch(
-            "/api/tournament-tv/streams/" +
-              currentStreamId +
-              "/remote/commands",
+            `/api/tournament-tv/streams/${currentStreamId}/remote/commands`,
             {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -2871,9 +2869,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       const staleRelease = await oldRemotePage.evaluate(
         async (currentStreamId) => {
           const response = await fetch(
-            "/api/tournament-tv/streams/" +
-              currentStreamId +
-              "/remote/release",
+            `/api/tournament-tv/streams/${currentStreamId}/remote/release`,
             {
               method: "POST",
               credentials: "same-origin",
@@ -2899,7 +2895,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         if (
           request.method() === "POST" &&
           new URL(request.url()).pathname ===
-            "/api/tournament-tv/streams/" + streamId + "/remote/commands"
+            `/api/tournament-tv/streams/${streamId}/remote/commands`
         ) {
           const body = request.postDataJSON() as { commandId: string };
           submittedCommandIds.push(body.commandId);
@@ -2922,8 +2918,8 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         throw new Error("The replacement phone command ID is missing.");
       }
       cleanupKeys.push(
-        streamKey + ":remote:command:" + commandId,
-        streamKey + ":remote:command:" + commandId + ":status",
+        `${streamKey}:remote:command:${commandId}`,
+        `${streamKey}:remote:command:${commandId}:status`,
       );
 
       const readAppliedCommandState = () =>
