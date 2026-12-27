@@ -10,6 +10,7 @@
     "lint": "biome check",
     "lint:ci": "biome check --max-diagnostics=100 e2e src/components/TimerDisplay.tsx playwright.config.ts playwright.dev.config.ts vitest.config.mts",
     "format": "biome format --write",
+    "format:staged": "node scripts/format-staged.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
