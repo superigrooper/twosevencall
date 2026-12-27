@@ -15,10 +15,13 @@
 /coverage
 /playwright-report/
 /test-results/
+/test-results-dev/
 
 # next.js
+/public/sw.js
 /.next/
 /.next-playwright/
+/.next-dev-worker/
 /out/
 
 # production

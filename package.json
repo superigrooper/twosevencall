@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "prepare": "node scripts/install-git-hooks.mjs",
-    "dev": "next dev",
+    "dev": "pnpm generate:sw && next dev",
     "build": "pnpm generate:sw && next build",
     "start": "next start",
     "lint": "biome check",
