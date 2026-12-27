@@ -638,7 +638,7 @@ test.describe("Навигация приложения", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test("ссылки в оглавлении справки ведут к существующим разделам", async ({
+  test("ссылки в оглавлении О приложении ведут к существующим разделам", async ({
     page,
   }) => {
     const sections = [
@@ -646,13 +646,13 @@ test.describe("Навигация приложения", () => {
       { label: "Быстрая игра", id: "timer" },
       { label: "Пресеты и структуры", id: "structures" },
       { label: "H.O.R.S.E.", id: "horse" },
-      { label: "Другие разделы", id: "other" },
+      { label: "Инструменты и данные", id: "other" },
     ];
 
     await page.goto("/guide");
 
     const navigation = page.getByRole("navigation", {
-      name: "Разделы справки",
+      name: "Разделы руководства",
     });
 
     for (const section of sections) {
