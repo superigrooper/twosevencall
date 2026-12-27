@@ -2777,7 +2777,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
 
       const remoteCookieName = `tv_remote_${streamId}`;
       const oldRemoteCookie = (
-        await oldRemoteContext.cookies(remoteShareUrl)
+        await oldRemoteContext.cookies()
       ).find((cookie) => cookie.name === remoteCookieName);
       if (!oldRemoteCookie) {
         throw new Error("The first phone remote-session cookie is missing.");
@@ -2810,7 +2810,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await expect(newRemoteStatus).toContainText("Пульт подключён");
 
       const newRemoteCookie = (
-        await newRemoteContext.cookies(remoteShareUrl)
+        await newRemoteContext.cookies()
       ).find((cookie) => cookie.name === remoteCookieName);
       if (!newRemoteCookie) {
         throw new Error(
