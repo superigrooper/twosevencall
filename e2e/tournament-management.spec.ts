@@ -1542,10 +1542,7 @@ test.describe("История операций", () => {
         name: "Отменить возвращение игрока Игрок 4",
       }),
     ).toHaveCount(0);
-    await expectNoHorizontalOverflow(
-      page,
-      "отмена возвращения игрока / 320px",
-    );
+    await expectNoHorizontalOverflow(page, "отмена возвращения игрока / 320px");
   });
 
   test("скрывает отмену возвращения после изменения стека игрока", async ({
