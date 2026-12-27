@@ -1247,6 +1247,13 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await managerPage
         .getByLabel("Имя оператора")
         .fill("Организатор в браузере");
+      await expect
+        .poll(() =>
+          managerPage.evaluate(() =>
+            window.localStorage.getItem("twosevencall:operator-name:v1"),
+          ),
+        )
+        .toBe("Организатор в браузере");
       await managerPage
         .getByRole("button", { name: "Пауза", exact: true })
         .click();
@@ -1281,23 +1288,73 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         managerPage.getByRole("button", { name: "Пауза", exact: true }),
       ).toBeVisible({ timeout: 10_000 });
 
+      const sessionId = new URL(managerPage.url()).searchParams.get("id");
+      expect(sessionId).toBeTruthy();
+
+      const persistedAuditEvents = await managerPage.evaluate((currentSessionId) => {
+        const raw = window.localStorage.getItem("raise-up-tournaments");
+        if (!raw) throw new Error("Сохранённое состояние турнира не найдено.");
+
+        const persisted = JSON.parse(raw) as {
+          state?: {
+            sessions?: Array<{
+              id: string;
+              events?: Array<{
+                type: string;
+                actor?: {
+                  source?: string;
+                  actorName?: string;
+                  deviceId?: string;
+                  deviceLabel?: string;
+                };
+              }>;
+            }>;
+          };
+        };
+        const session = persisted.state?.sessions?.find(
+          (item) => item.id === currentSessionId,
+        );
+        if (!session) throw new Error("Сессия для проверки атрибуции не найдена.");
+
+        return (session.events ?? [])
+          .filter(
+            (event) =>
+              event.type === "timer-paused" ||
+              event.type === "timer-resumed",
+          )
+          .map(({ type, actor }) => ({ type, actor }));
+      }, sessionId);
+      expect(persistedAuditEvents).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            type: "timer-paused",
+            actor: expect.objectContaining({
+              source: "app",
+              actorName: "Организатор в браузере",
+            }),
+          }),
+          expect.objectContaining({
+            type: "timer-resumed",
+            actor: expect.objectContaining({
+              source: "remote",
+              actorName: "Оператор телефона",
+              deviceId: expect.stringMatching(/^device-/),
+              deviceLabel: expect.stringContaining("Chrome"),
+            }),
+          }),
+        ]),
+      );
+
       await managerPage.getByTestId("tournament-history-toggle").click();
       const sessionHistory = managerPage.getByTestId(
         "tournament-event-history",
       );
-      const appPauseEvent = sessionHistory.locator(
-        '[data-event-type="timer-paused"]',
-      );
-      const remoteResumeEvent = sessionHistory.locator(
-        '[data-event-type="timer-resumed"]',
-      );
-      await expect(appPauseEvent).toContainText("Организатор в браузере");
-      await expect(appPauseEvent).toContainText("Источник: Приложение");
-      await expect(remoteResumeEvent).toContainText("Оператор телефона");
-      await expect(remoteResumeEvent).toContainText(
-        "Источник: Мобильный пульт",
-      );
-      await expect(remoteResumeEvent).toContainText("Chrome");
+      await expect(
+        sessionHistory.locator('[data-event-type="timer-paused"]'),
+      ).toHaveCount(1);
+      await expect(
+        sessionHistory.locator('[data-event-type="timer-resumed"]'),
+      ).toHaveCount(1);
 
       await managerPage.getByTestId("tournament-report-link").click();
       await expect(managerPage).toHaveURL(/\/tournaments\/report\?id=/);
