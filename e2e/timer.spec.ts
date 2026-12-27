@@ -437,7 +437,9 @@ test.describe("Классический таймер", () => {
 
     await expect(page.getByTestId("timer-card")).toBeVisible();
     await expect(
-      page.getByRole("link", { name: /справочник игрока|справочник в новой вкладке/i }),
+      page.getByRole("link", {
+        name: /справочник игрока|справочник в новой вкладке/i,
+      }),
     ).toHaveCount(0);
     await expect(page.getByTestId("timer-level")).toContainText("Уровень 1");
   });
