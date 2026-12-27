@@ -1078,9 +1078,9 @@ test.describe("История операций", () => {
     await expect(restoredHistory).toContainText("Отмена паузы таймера");
     await expect(restoredHistory).toContainText("Отмена возобновления таймера");
     await expect(
-      restoredHistory.locator(
-        '[data-event-type="timer-paused"][data-undone="false"]',
-      ).filter({ hasText: "Отмена возобновления таймера" }),
+      restoredHistory
+        .locator('[data-event-type="timer-paused"][data-undone="false"]')
+        .filter({ hasText: "Отмена возобновления таймера" }),
     ).toHaveCount(1);
     await expect(
       restoredResumeEvent.getByRole("button", {
