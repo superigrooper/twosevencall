@@ -3650,7 +3650,10 @@ test.describe("Экран запущенного турнира", () => {
 
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.getByRole("button", { name: "Режим для телевизора" }).click();
-    await expect(page.getByTestId("timer-card")).toHaveAttribute("data-tv-mode", "true");
+    await expect(page.getByTestId("timer-card")).toHaveAttribute(
+      "data-tv-mode",
+      "true",
+    );
     await expect(page.getByTestId("timer-clock")).toHaveText("ТУРНИР ЗАВЕРШЁН");
     await page.getByRole("button", { name: "Выйти из ТВ-режима" }).click();
     await page.goto("/tournaments");
