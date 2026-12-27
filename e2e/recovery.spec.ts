@@ -1059,10 +1059,7 @@ test.describe("Восстановление после закрытия брау
 
       const originalSetItem = Storage.prototype.setItem;
       Storage.prototype.setItem = function (name, value) {
-        if (
-          name === "poker-timer" &&
-          storageWindow.__failPokerStorageWrites
-        ) {
+        if (name === "poker-timer" && storageWindow.__failPokerStorageWrites) {
           throw new DOMException("Quota exceeded", "QuotaExceededError");
         }
 
@@ -1117,9 +1114,7 @@ test.describe("Восстановление после закрытия брау
       throw new Error("Не удалось получить аварийную копию сохранения.");
     }
 
-    const recoveryCopy = JSON.parse(
-      await readFile(downloadPath, "utf8"),
-    ) as {
+    const recoveryCopy = JSON.parse(await readFile(downloadPath, "utf8")) as {
       application: string;
       storeName: string;
       issue: string;
