@@ -1,5 +1,5 @@
 #!/bin/sh
 set -eu
 
-# Keep the pre-commit hook read-only: formatting must be an explicit action.
+pnpm format:staged
 pnpm lint:staged
