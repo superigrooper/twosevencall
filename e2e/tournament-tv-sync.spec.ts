@@ -2699,9 +2699,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
   });
 
 
-  test("передаёт мобильное управление новому телефону после истечения аренды старого", async ({
-    browser,
-  }) => {
+  test(
+    "передаёт мобильное управление новому телефону после истечения аренды старого",
+    async ({ browser }) => {
     test.skip(
       process.env.TOURNAMENT_TV_REDIS_E2E !== "1",
       "This browser-to-Redis scenario runs when the CI Redis service is enabled.",
@@ -2814,7 +2814,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         await newRemoteContext.cookies(remoteShareUrl)
       ).find((cookie) => cookie.name === remoteCookieName);
       if (!newRemoteCookie) {
-        throw new Error("The replacement phone remote-session cookie is missing.");
+        throw new Error(
+          "The replacement phone remote-session cookie is missing.",
+        );
       }
       expect(newRemoteCookie.value).not.toBe(oldRemoteCookie.value);
       expect(await redis.get(remoteLeaseKey)).toBe(
