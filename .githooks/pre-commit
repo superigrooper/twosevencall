@@ -1,17 +1,5 @@
 #!/bin/sh
 set -eu
 
-# Avoid staging unrelated, unstaged edits when Biome rewrites a staged file.
-if git status --short | grep -q '^MM'; then
-  printf '%s\n' "Biome pre-commit: файл содержит и staged-, и unstaged-изменения." >&2
-  printf '%s\n' "Сначала добавьте все нужные изменения в индекс или уберите незавершённые правки." >&2
-  exit 1
-fi
-
-if pnpm lint:staged; then
-  git update-index --again
-else
-  status=$?
-  git update-index --again
-  exit "$status"
-fi
+# Keep the pre-commit hook read-only: formatting must be an explicit action.
+pnpm lint:staged
