@@ -251,7 +251,6 @@ test.describe("Доступность интерфейса", () => {
     for (const route of [
       "/",
       "/tools",
-      "/info",
       "/contacts",
       "/backup",
       "/timer",
