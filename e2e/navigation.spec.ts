@@ -1,6 +1,52 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
+type BackupStorageSnapshot = {
+  "poker-timer": string | null;
+  "horse-mode": string | null;
+  "raise-up-tournaments": string | null;
+  "raise-up-saved-player-lists-v1": string | null;
+};
+
+function normalizeBackupStorageSnapshot(storage: BackupStorageSnapshot) {
+  const snapshot = Object.fromEntries(
+    Object.entries(storage).map(([key, value]) => [
+      key,
+      value === null ? null : JSON.parse(value),
+    ]),
+  ) as Record<string, unknown>;
+
+  const pokerTimer = snapshot["poker-timer"] as
+    | { state?: Record<string, unknown> }
+    | null;
+  if (pokerTimer?.state) {
+    delete pokerTimer.state.timerUpdatedAt;
+  }
+
+  const tournamentStore = snapshot["raise-up-tournaments"] as
+    | {
+        state?: {
+          sessions?: Array<{
+            updatedAt?: number;
+            timer?: {
+              secondsRemaining?: number;
+              updatedAt?: number;
+            };
+          }>;
+        };
+      }
+    | null;
+  for (const session of tournamentStore?.state?.sessions ?? []) {
+    delete session.updatedAt;
+    if (session.timer) {
+      delete session.timer.secondsRemaining;
+      delete session.timer.updatedAt;
+    }
+  }
+
+  return snapshot;
+}
+
 const mainRoutes = [
   {
     path: "/tournaments",
@@ -288,7 +334,27 @@ test.describe("Резервная копия данных", () => {
           "raise-up-saved-player-lists-v1",
         ),
       }));
-      expect(restoredStorage).toEqual(sourceStorage);
+      expect(normalizeBackupStorageSnapshot(restoredStorage)).toEqual(
+        normalizeBackupStorageSnapshot(sourceStorage),
+      );
+
+      const restoredTournament = JSON.parse(
+        restoredStorage["raise-up-tournaments"] ?? "null",
+      ) as {
+        state?: {
+          sessions?: Array<{
+            status?: string;
+            timer?: {
+              isPaused?: boolean;
+              secondsRemaining?: number;
+            };
+          }>;
+        };
+      } | null;
+      const restoredSession = restoredTournament?.state?.sessions?.[0];
+      expect(restoredSession?.status).toBe("running");
+      expect(restoredSession?.timer?.isPaused).toBe(false);
+      expect(restoredSession?.timer?.secondsRemaining).toBeGreaterThan(0);
       await expect(
         restoredPage.getByRole("button", { name: "Светло: светлая тема" }),
       ).toBeVisible();
