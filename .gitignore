@@ -17,6 +17,7 @@
 /test-results/
 
 # next.js
+/public/sw.js
 /.next/
 /.next-playwright/
 /out/
