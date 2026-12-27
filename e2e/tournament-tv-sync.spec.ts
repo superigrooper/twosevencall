@@ -1291,39 +1291,43 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       const sessionId = new URL(managerPage.url()).searchParams.get("id");
       expect(sessionId).toBeTruthy();
 
-      const persistedAuditEvents = await managerPage.evaluate((currentSessionId) => {
-        const raw = window.localStorage.getItem("raise-up-tournaments");
-        if (!raw) throw new Error("Сохранённое состояние турнира не найдено.");
+      const persistedAuditEvents = await managerPage.evaluate(
+        (currentSessionId) => {
+          const raw = window.localStorage.getItem("raise-up-tournaments");
+          if (!raw)
+            throw new Error("Сохранённое состояние турнира не найдено.");
 
-        const persisted = JSON.parse(raw) as {
-          state?: {
-            sessions?: Array<{
-              id: string;
-              events?: Array<{
-                type: string;
-                actor?: {
-                  source?: string;
-                  actorName?: string;
-                  deviceId?: string;
-                  deviceLabel?: string;
-                };
+          const persisted = JSON.parse(raw) as {
+            state?: {
+              sessions?: Array<{
+                id: string;
+                events?: Array<{
+                  type: string;
+                  actor?: {
+                    source?: string;
+                    actorName?: string;
+                    deviceId?: string;
+                    deviceLabel?: string;
+                  };
+                }>;
               }>;
-            }>;
+            };
           };
-        };
-        const session = persisted.state?.sessions?.find(
-          (item) => item.id === currentSessionId,
-        );
-        if (!session) throw new Error("Сессия для проверки атрибуции не найдена.");
+          const session = persisted.state?.sessions?.find(
+            (item) => item.id === currentSessionId,
+          );
+          if (!session)
+            throw new Error("Сессия для проверки атрибуции не найдена.");
 
-        return (session.events ?? [])
-          .filter(
-            (event) =>
-              event.type === "timer-paused" ||
-              event.type === "timer-resumed",
-          )
-          .map(({ type, actor }) => ({ type, actor }));
-      }, sessionId);
+          return (session.events ?? [])
+            .filter(
+              (event) =>
+                event.type === "timer-paused" || event.type === "timer-resumed",
+            )
+            .map(({ type, actor }) => ({ type, actor }));
+        },
+        sessionId,
+      );
       expect(persistedAuditEvents).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
