@@ -1578,9 +1578,23 @@ test.describe("История операций", () => {
     await expect(annaRow).toContainText("Стек: 15 000");
     await expect(borisRow).toContainText("Стек: 15 000");
 
+    // The elimination event and chip redistribution must survive a reload.
+    await page.reload();
+    await expect(page.getByTestId("tournament-page-header")).toContainText(
+      "Турнир идёт",
+    );
+    await expect(playerRow).toContainText("Выбыл · 3 место");
+    await expect(playerRow).toContainText("Стек: 0");
+    await expect(annaRow).toContainText("Стек: 15 000");
+    await expect(borisRow).toContainText("Стек: 15 000");
+
     await page.getByTestId("tournament-history-toggle").click();
     const history = page.getByTestId("tournament-event-history");
+    const eliminationEvent = history.locator(
+      '[data-event-type="participant-eliminated"]',
+    );
     await expect(history).toContainText("Выбытие игрока");
+    await expect(eliminationEvent).toBeVisible();
 
     await history
       .getByRole("button", {
@@ -1596,9 +1610,42 @@ test.describe("История операций", () => {
     await expect(annaRow).toContainText("Стек: 10 000");
     await expect(borisRow).toContainText("Стек: 10 000");
     await expect(history).toContainText("Отмена выбытия игрока");
+    await expect(eliminationEvent).toHaveAttribute("data-undone", "true");
+    await expect(
+      history.locator('[data-event-type="participant-elimination-undone"]'),
+    ).toBeVisible();
     await expect(history.locator('[data-undone="true"]')).toHaveCount(1);
     await expect(
       history.getByRole("button", {
+        name: "Отменить выбытие игрока Игрок 3",
+      }),
+    ).toHaveCount(0);
+
+    // The restored stacks and compensating history entry must also persist.
+    await page.reload();
+    await expect(page.getByTestId("tournament-page-header")).toContainText(
+      "Турнир идёт",
+    );
+    await expect(playerRow).toContainText("В игре");
+    await expect(playerRow).toContainText("Стек: 10 000");
+    await expect(annaRow).toContainText("Стек: 10 000");
+    await expect(borisRow).toContainText("Стек: 10 000");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const restoredHistory = page.getByTestId("tournament-event-history");
+    await expect(
+      restoredHistory.locator('[data-event-type="participant-eliminated"]'),
+    ).toHaveAttribute("data-undone", "true");
+    await expect(
+      restoredHistory.locator(
+        '[data-event-type="participant-elimination-undone"]',
+      ),
+    ).toBeVisible();
+    await expect(restoredHistory.locator('[data-undone="true"]')).toHaveCount(
+      1,
+    );
+    await expect(
+      restoredHistory.getByRole("button", {
         name: "Отменить выбытие игрока Игрок 3",
       }),
     ).toHaveCount(0);
