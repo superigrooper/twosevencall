@@ -1109,7 +1109,7 @@ test.describe("Восстановление после закрытия брау
     await recoveryNotice.getByRole("button", { name: "Скачать копию" }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(
-      /^twosevencall-recovery-poker-timer-\\d+\.json$/,
+      /^twosevencall-recovery-poker-timer-\d+\.json$/,
     );
 
     const downloadPath = await download.path();
