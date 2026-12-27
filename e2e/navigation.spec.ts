@@ -1,4 +1,49 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+
+type BackupStorageSnapshot = {
+  "poker-timer": string | null;
+  "horse-mode": string | null;
+  "raise-up-tournaments": string | null;
+  "raise-up-saved-player-lists-v1": string | null;
+};
+
+function normalizeBackupStorageSnapshot(storage: BackupStorageSnapshot) {
+  const snapshot = Object.fromEntries(
+    Object.entries(storage).map(([key, value]) => [
+      key,
+      value === null ? null : JSON.parse(value),
+    ]),
+  ) as Record<string, unknown>;
+
+  const pokerTimer = snapshot["poker-timer"] as {
+    state?: Record<string, unknown>;
+  } | null;
+  if (pokerTimer?.state) {
+    delete pokerTimer.state.timerUpdatedAt;
+  }
+
+  const tournamentStore = snapshot["raise-up-tournaments"] as {
+    state?: {
+      sessions?: Array<{
+        updatedAt?: number;
+        timer?: {
+          secondsRemaining?: number;
+          updatedAt?: number;
+        };
+      }>;
+    };
+  } | null;
+  for (const session of tournamentStore?.state?.sessions ?? []) {
+    delete session.updatedAt;
+    if (session.timer) {
+      delete session.timer.secondsRemaining;
+      delete session.timer.updatedAt;
+    }
+  }
+
+  return snapshot;
+}
 
 const mainRoutes = [
   {
@@ -154,6 +199,183 @@ test.describe("Резервная копия данных", () => {
         tournamentTemplateCount: 0,
         playerLists: null,
       });
+  });
+
+  test("переносит полный набор данных через резервную копию в чистый профиль", async ({
+    browser,
+    page,
+  }) => {
+    await page.goto("/timer");
+    await expect(page.getByTestId("timer-level")).toBeVisible();
+    await page.getByRole("button", { name: "Темно: темная тема" }).click();
+    await expect(
+      page.getByRole("button", { name: "Светло: светлая тема" }),
+    ).toBeVisible();
+
+    await page.goto("/horse");
+    await expect(
+      page.getByRole("heading", { name: "H.O.R.S.E.", exact: true }),
+    ).toBeVisible();
+    await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
+    await page.getByRole("button", { name: "Начать турнир" }).click();
+    await expect(
+      page.getByRole("button", { name: /Раздача завершена/ }),
+    ).toBeVisible();
+
+    await page.goto("/tournaments/new");
+    await page.getByPlaceholder("Имя игрока").fill("Анна");
+    await page.getByRole("button", { name: "+ Добавить игрока" }).click();
+    await page.getByPlaceholder("Имя игрока").fill("Борис");
+    await page.getByRole("button", { name: "+ Добавить игрока" }).click();
+
+    await page
+      .getByRole("button", { name: "Сохранить список игроков" })
+      .click();
+    await page.getByLabel("Название списка игроков").fill("Резервная пятница");
+    await page
+      .getByRole("button", { name: "Сохранить список", exact: true })
+      .click();
+    await expect(page.getByTestId("saved-player-list-card")).toContainText(
+      "Резервная пятница",
+    );
+
+    await page.getByRole("button", { name: "Далее: Блайнды" }).click();
+    await page.getByRole("button", { name: "Далее: Ребаи и аддоны" }).click();
+    await page.getByRole("button", { name: "Далее: Выплаты" }).click();
+    await page.getByRole("button", { name: "Далее: Проверка" }).click();
+    await page.getByRole("button", { name: "Начать турнир" }).click();
+    await expect(page).toHaveURL(/\/tournaments\/session\?id=tournament-/);
+    const sessionUrl = page.url();
+    await expect(
+      page.getByRole("heading", { name: "Участники" }),
+    ).toBeVisible();
+
+    await page.goto("/backup");
+    await expect(page.getByTestId("backup-page")).toBeVisible();
+
+    const sourceStorage = await page.evaluate(() => ({
+      "poker-timer": window.localStorage.getItem("poker-timer"),
+      "horse-mode": window.localStorage.getItem("horse-mode"),
+      "raise-up-tournaments": window.localStorage.getItem(
+        "raise-up-tournaments",
+      ),
+      "raise-up-saved-player-lists-v1": window.localStorage.getItem(
+        "raise-up-saved-player-lists-v1",
+      ),
+    }));
+    for (const value of Object.values(sourceStorage)) {
+      expect(value).not.toBeNull();
+    }
+
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Скачать резервную копию" }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(
+      /^twosevencall-backup-\d{4}-\d{2}-\d{2}\.json$/,
+    );
+    const downloadPath = await download.path();
+    if (!downloadPath) {
+      throw new Error("Резервная копия не была сохранена Playwright.");
+    }
+
+    const exportedBackup = JSON.parse(await readFile(downloadPath, "utf8")) as {
+      app: string;
+      schemaVersion: number;
+      data: Record<string, unknown>;
+    };
+    expect(exportedBackup.app).toBe("twosevencall");
+    expect(exportedBackup.schemaVersion).toBe(1);
+
+    for (const [key, rawValue] of Object.entries(sourceStorage)) {
+      expect(exportedBackup.data[key]).toEqual(
+        rawValue === null ? null : JSON.parse(rawValue),
+      );
+    }
+    expect(exportedBackup.data["raise-up-tournaments"]).not.toBeNull();
+    expect(exportedBackup.data["raise-up-saved-player-lists-v1"]).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: "Резервная пятница" }),
+      ]),
+    );
+
+    const restoredContext = await browser.newContext();
+    try {
+      const restoredPage = await restoredContext.newPage();
+      await restoredPage.goto("/backup");
+      await restoredPage.getByTestId("backup-file-input").setInputFiles({
+        name: download.suggestedFilename(),
+        mimeType: "application/json",
+        buffer: await readFile(downloadPath),
+      });
+      await expect(restoredPage.getByTestId("backup-preview")).toContainText(
+        download.suggestedFilename(),
+      );
+      await restoredPage
+        .getByRole("button", { name: "Восстановить из файла" })
+        .click();
+
+      const restoreDialog = restoredPage.getByRole("dialog");
+      await expect(restoreDialog).toBeVisible();
+      await Promise.all([
+        restoredPage.waitForNavigation({ waitUntil: "domcontentloaded" }),
+        restoreDialog.getByRole("button", { name: "Восстановить" }).click(),
+      ]);
+      await expect(restoredPage.getByTestId("backup-page")).toBeVisible();
+
+      const restoredStorage = await restoredPage.evaluate(() => ({
+        "poker-timer": window.localStorage.getItem("poker-timer"),
+        "horse-mode": window.localStorage.getItem("horse-mode"),
+        "raise-up-tournaments": window.localStorage.getItem(
+          "raise-up-tournaments",
+        ),
+        "raise-up-saved-player-lists-v1": window.localStorage.getItem(
+          "raise-up-saved-player-lists-v1",
+        ),
+      }));
+      expect(normalizeBackupStorageSnapshot(restoredStorage)).toEqual(
+        normalizeBackupStorageSnapshot(sourceStorage),
+      );
+
+      const restoredTournament = JSON.parse(
+        restoredStorage["raise-up-tournaments"] ?? "null",
+      ) as {
+        state?: {
+          sessions?: Array<{
+            status?: string;
+            timer?: {
+              isPaused?: boolean;
+              secondsRemaining?: number;
+            };
+          }>;
+        };
+      } | null;
+      const restoredSession = restoredTournament?.state?.sessions?.[0];
+      expect(restoredSession?.status).toBe("running");
+      expect(restoredSession?.timer?.isPaused).toBe(false);
+      expect(restoredSession?.timer?.secondsRemaining).toBeGreaterThan(0);
+      await expect(
+        restoredPage.getByRole("button", { name: "Светло: светлая тема" }),
+      ).toBeVisible();
+
+      await restoredPage.goto("/horse");
+      await expect(
+        restoredPage.getByRole("button", { name: /Раздача завершена/ }),
+      ).toBeVisible();
+
+      await restoredPage.goto(sessionUrl);
+      await expect(
+        restoredPage.getByRole("heading", { name: "Новый турнир" }),
+      ).toBeVisible();
+      await expect(restoredPage.getByText("Анна")).toBeVisible();
+      await expect(restoredPage.getByText("Борис")).toBeVisible();
+
+      await restoredPage.goto("/tournaments/new");
+      await expect(
+        restoredPage.getByTestId("saved-player-list-card"),
+      ).toContainText("Резервная пятница");
+    } finally {
+      await restoredContext.close();
+    }
   });
 });
 
