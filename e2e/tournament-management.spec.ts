@@ -155,6 +155,7 @@ test.describe("Восстановление участника в чернови
                 kind: string;
                 amount: number;
                 chips: number;
+                createdAt: number;
                 levelNumber: number | null;
               }>;
             }>;
@@ -173,11 +174,12 @@ test.describe("Восстановление участника в чернови
         ? {
             id: participant.id,
             entries: participant.entries.map(
-              ({ id, kind, amount, chips, levelNumber }) => ({
+              ({ id, kind, amount, chips, createdAt, levelNumber }) => ({
                 id,
                 kind,
                 amount,
                 chips,
+                createdAt,
                 levelNumber,
               }),
             ),
@@ -238,6 +240,7 @@ test.describe("Восстановление участника в чернови
                 kind: string;
                 amount: number;
                 chips: number;
+                createdAt: number;
                 levelNumber: number | null;
               }>;
             }>;
@@ -252,6 +255,7 @@ test.describe("Восстановление участника в чернови
                   kind: string;
                   amount: number;
                   chips: number;
+                  createdAt: number;
                   levelNumber: number | null;
                 }>;
               };
@@ -284,11 +288,12 @@ test.describe("Восстановление участника в чернови
         participant: {
           id: participant.id,
           entries: participant.entries.map(
-            ({ id, kind, amount, chips, levelNumber }) => ({
+            ({ id, kind, amount, chips, createdAt, levelNumber }) => ({
               id,
               kind,
               amount,
               chips,
+              createdAt,
               levelNumber,
             }),
           ),
