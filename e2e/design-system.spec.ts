@@ -647,7 +647,5 @@ test.describe("Базовая дизайн-система", () => {
         expect(overflow).toBe(false);
       }
     });
-
-
   }
 });
