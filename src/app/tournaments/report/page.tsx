@@ -103,6 +103,51 @@ function getCompletionBlindLabel(session: TournamentSession): string {
   ].join(" · ");
 }
 
+type BlindRowStatusValue =
+  | "not-started"
+  | "played"
+  | "break-passed"
+  | "not-reached"
+  | "current"
+  | "current-break"
+  | "completion"
+  | "unknown";
+
+function getBlindRowStatus(
+  session: TournamentSession,
+  row: TournamentSession["settings"]["blindStructure"]["rows"][number],
+  rowIndex: number,
+): { value: BlindRowStatusValue; label: string } {
+  if (session.status === "draft") {
+    return { value: "not-started", label: "Не начат" };
+  }
+
+  const currentRowIndex = session.timer.currentRowIndex;
+  const currentRow = session.settings.blindStructure.rows[currentRowIndex];
+
+  if (!currentRow) {
+    return { value: "unknown", label: "Не записан" };
+  }
+
+  if (rowIndex > currentRowIndex) {
+    return { value: "not-reached", label: "Не достигнут" };
+  }
+
+  if (rowIndex < currentRowIndex) {
+    return row.isBreak
+      ? { value: "break-passed", label: "Пройден" }
+      : { value: "played", label: "Сыгран" };
+  }
+
+  if (session.status === "completed") {
+    return { value: "completion", label: "Завершение турнира" };
+  }
+
+  return row.isBreak
+    ? { value: "current-break", label: "Текущий перерыв" }
+    : { value: "current", label: "Текущий" };
+}
+
 function getParticipantInvestment(participant: TournamentParticipant): number {
   return participant.entries.reduce((total, entry) => total + entry.amount, 0);
 }
@@ -572,7 +617,7 @@ function ReportContent() {
         <section className="report-section report-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
           <h2 className="text-lg font-black">Структура турнира</h2>
           <div className="mt-4 overflow-x-auto">
-            <table className="min-w-[520px] text-left text-xs">
+            <table className="min-w-[620px] text-left text-xs">
               <thead>
                 <tr>
                   <th>Этап</th>
@@ -580,28 +625,38 @@ function ReportContent() {
                   <th>Большой блайнд</th>
                   <th>Анте</th>
                   <th>Длительность</th>
+                  <th>Статус</th>
                 </tr>
               </thead>
               <tbody>
-                {blindRows.map((row, index) => (
-                  <tr key={[index, row.labelText].join("-")}>
-                    <td className="font-semibold">
-                      {row.isBreak
-                        ? row.labelText || "Перерыв"
-                        : `Уровень ${String(row.levelNum)}`}
-                    </td>
-                    <td>
-                      {row.isBreak ? "—" : formatNumber(row.sb as number)}
-                    </td>
-                    <td>
-                      {row.isBreak ? "—" : formatNumber(row.bb as number)}
-                    </td>
-                    <td>
-                      {row.isBreak ? "—" : formatNumber(row.ante as number)}
-                    </td>
-                    <td>{formatNumber(row.duration)} мин.</td>
-                  </tr>
-                ))}
+                {blindRows.map((row, index) => {
+                  const status = getBlindRowStatus(session, row, index);
+
+                  return (
+                    <tr
+                      key={[index, row.labelText].join("-")}
+                      data-testid="tournament-report-blind-row"
+                      data-blind-status={status.value}
+                    >
+                      <td className="font-semibold">
+                        {row.isBreak
+                          ? row.labelText || "Перерыв"
+                          : `Уровень ${String(row.levelNum)}`}
+                      </td>
+                      <td>
+                        {row.isBreak ? "—" : formatNumber(row.sb as number)}
+                      </td>
+                      <td>
+                        {row.isBreak ? "—" : formatNumber(row.bb as number)}
+                      </td>
+                      <td>
+                        {row.isBreak ? "—" : formatNumber(row.ante as number)}
+                      </td>
+                      <td>{formatNumber(row.duration)} мин.</td>
+                      <td className="font-semibold">{status.label}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
