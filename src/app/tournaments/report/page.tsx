@@ -42,7 +42,11 @@ function formatMoney(value: number): string {
 function formatDate(value: number | null): string {
   return value === null ? "—" : dateFormatter.format(value);
 }
-function formatDuration(startAt: number | null, endAt: number | null): string {
+
+function formatDuration(
+  startAt: number | null,
+  endAt: number | null,
+): string {
   if (startAt === null || endAt === null) return "—";
 
   const totalMinutes = Math.floor(Math.max(0, endAt - startAt) / 60_000);
@@ -86,12 +90,20 @@ function getCompletionBlindLabel(session: TournamentSession): string {
       .reverse()
       .find((row) => !row.isBreak);
 
-    return previousLevel
-      ? `Перерыв после уровня ${String(previousLevel.levelNum)} · ${formatBlindValues(previousLevel)}`
-      : currentRow.labelText || "Перерыв";
+    if (previousLevel) {
+      return [
+        `Перерыв после уровня ${String(previousLevel.levelNum)}`,
+        formatBlindValues(previousLevel),
+      ].join(" · ");
+    }
+
+    return currentRow.labelText || "Перерыв";
   }
 
-  return `Уровень ${String(currentRow.levelNum)} · ${formatBlindValues(currentRow)}`;
+  return [
+    `Уровень ${String(currentRow.levelNum)}`,
+    formatBlindValues(currentRow),
+  ].join(" · ");
 }
 
 function getParticipantInvestment(participant: TournamentParticipant): number {
