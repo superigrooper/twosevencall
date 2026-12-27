@@ -80,29 +80,6 @@ const mainRoutes = [
   },
 ] as const;
 
-const rulePages = [
-  {
-    path: "/rules/holdem",
-    link: "/rules/holdem",
-    heading: /Безлимитный Техасский Холдем/,
-  },
-  {
-    path: "/rules/omaha",
-    link: "/rules/omaha",
-    heading: /Пот-Лимит Омаха/,
-  },
-  {
-    path: "/rules/stud",
-    link: "/rules/stud",
-    heading: /Семикарточный Стад/,
-  },
-  {
-    path: "/rules/horse",
-    link: "/rules/horse",
-    heading: /H\.O\.R\.S\.E\. — смешанная игра/,
-  },
-] as const;
-
 test.describe("Резервная копия данных", () => {
   test("восстанавливает данные и удаляет локальные записи, отсутствующие в файле", async ({
     page,
@@ -617,7 +594,7 @@ test.describe("Навигация приложения", () => {
   });
 
   test("логотип верхней панели возвращает на главную", async ({ page }) => {
-    await page.goto("/rules");
+    await page.goto("/guide");
 
     const actions = page.getByTestId("app-top-bar-actions");
     await expect(actions.getByTestId("app-online-status")).toBeVisible();
@@ -769,24 +746,4 @@ test.describe("Навигация приложения", () => {
       ),
     ).toBeVisible();
   });
-
-  for (const route of rulePages) {
-    test(`раздел правил открывает ${route.path} и возвращает к списку`, async ({
-      page,
-    }) => {
-      await page.goto("/rules");
-
-      await page.locator(`main a[href="${route.link}"]`).click();
-      await expect(page).toHaveURL(new RegExp(`${route.path}/?$`));
-      await expect(
-        page.getByRole("heading", { name: route.heading }),
-      ).toBeVisible();
-
-      await page.getByRole("link", { name: /К списку/ }).click();
-      await expect(page).toHaveURL(/\/rules\/?$/);
-      await expect(
-        page.getByRole("heading", { name: /Правила покера/ }),
-      ).toBeVisible();
-    });
-  }
 });
