@@ -238,47 +238,6 @@ test.describe("Базовая дизайн-система", () => {
     await expect(externalCards.first()).toHaveAttribute("rel", "noreferrer");
   });
 
-  test("хаб правил использует общие карточки разделов и адаптивную сетку", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/rules");
-
-    const intro = page.getByTestId("page-intro");
-    await expect(intro).toBeVisible();
-    await expect(
-      intro.getByRole("heading", { name: "Правила покера" }),
-    ).toBeVisible();
-
-    const cards = page.getByTestId("section-navigation-card");
-    await expect(cards).toHaveCount(4);
-    await expect(cards.nth(0)).toContainText("Безлимитный Холдем");
-    await expect(cards.nth(1)).toContainText("Омаха (PLO)");
-    await expect(cards.nth(2)).toContainText("7-карт Стад");
-    await expect(cards.nth(3)).toContainText("H.O.R.S.E.");
-
-    const cardStyle = await cards.first().evaluate((element) => {
-      const styles = getComputedStyle(element);
-      return {
-        borderRadius: styles.borderRadius,
-        boxShadow: styles.boxShadow,
-        borderColor: styles.borderTopColor,
-      };
-    });
-    expect(cardStyle.borderRadius).toBe("8px");
-    expect(cardStyle.boxShadow).toBe("none");
-
-    for (const width of [320, 768, 1280]) {
-      await page.setViewportSize({ width, height: 900 });
-      const overflow = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth >
-          document.documentElement.clientWidth,
-      );
-      expect(overflow).toBe(false);
-    }
-  });
-
   test("основные разделы не содержат эмодзи в тексте или атрибутах интерфейса", async ({
     page,
   }) => {
@@ -295,12 +254,7 @@ test.describe("Базовая дизайн-система", () => {
       "/calculator",
       "/color-up",
       "/guide",
-      "/handbook",
       "/rules",
-      "/rules/holdem",
-      "/rules/omaha",
-      "/rules/stud",
-      "/rules/horse",
     ];
 
     for (const route of routes) {
@@ -514,111 +468,6 @@ test.describe("Базовая дизайн-система", () => {
   }
 
   for (const theme of themeCases) {
-    test(`подробные страницы правил используют единую поверхность в ${theme.label} теме`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: 1440, height: 1000 });
-
-      for (const route of [
-        "/rules/holdem",
-        "/rules/omaha",
-        "/rules/stud",
-        "/rules/horse",
-      ]) {
-        await page.goto(route);
-        await page.getByRole("button", { name: theme.button }).click();
-
-        const rulesPage = page.locator(".rules-page");
-        const rulesShell = page.locator(".rules-shell");
-        await expect(rulesPage).toBeVisible();
-        await expect(rulesShell).toBeVisible();
-
-        const themeTokens = await page.evaluate(() => {
-          const root = getComputedStyle(document.documentElement);
-          const resolveColor = (value: string) => {
-            const probe = document.createElement("span");
-            probe.style.color = value.trim();
-            document.body.append(probe);
-            const color = getComputedStyle(probe).color;
-            probe.remove();
-            return color;
-          };
-
-          return {
-            background: resolveColor(
-              root.getPropertyValue("--ru-color-app-bg"),
-            ),
-            surface: resolveColor(root.getPropertyValue("--ru-color-surface")),
-            surfaceMuted: resolveColor(
-              root.getPropertyValue("--ru-color-surface-muted"),
-            ),
-            accent: resolveColor(root.getPropertyValue("--ru-color-accent")),
-            text: resolveColor(root.getPropertyValue("--ru-color-text")),
-          };
-        });
-
-        await expect(rulesPage).toHaveCSS(
-          "background-color",
-          themeTokens.background,
-        );
-        await expect(rulesShell).toHaveCSS(
-          "background-color",
-          themeTokens.surface,
-        );
-        await expect(page.locator(".rules-article h2").first()).toHaveCSS(
-          "color",
-          themeTokens.text,
-        );
-
-        const legacyClasses = await rulesPage
-          .locator("[class]")
-          .evaluateAll((elements) =>
-            elements
-              .flatMap((element) =>
-                (element.getAttribute("class") ?? "").split(/\s+/),
-              )
-              .filter((className) =>
-                /(?:^|:)(?:bg|text|border|divide)-(?:white|gray|slate|red|rose|pink|purple|violet|indigo|blue|sky|cyan|teal|emerald|green|lime|yellow|amber|orange)(?:-|$)|(?:^|:)navy:|#e94560/i.test(
-                  className,
-                ),
-              ),
-          );
-        expect(legacyClasses).toEqual([]);
-
-        const warningPanel = rulesPage
-          .locator('.rules-article [class*="--ru-color-warning"]')
-          .first();
-        await expect(warningPanel).toBeVisible();
-        await expect(warningPanel).toHaveCSS(
-          "background-color",
-          themeTokens.surfaceMuted,
-        );
-
-        for (const width of [320, 768, 1280]) {
-          await page.setViewportSize({ width, height: 1000 });
-          const overflow = await page.evaluate(
-            () =>
-              document.documentElement.scrollWidth >
-              document.documentElement.clientWidth,
-          );
-          expect(overflow).toBe(false);
-        }
-
-        const backLink = page.getByRole("link", { name: "К списку" });
-        await expect(backLink).toBeVisible();
-        await backLink.hover();
-        await expect(backLink).toHaveCSS(
-          "border-top-color",
-          themeTokens.accent,
-        );
-        await expect(backLink).toHaveCSS("color", themeTokens.accent);
-        await expect(backLink).toHaveCSS(
-          "background-color",
-          themeTokens.surface,
-        );
-      }
-    });
-
     test(`подтверждение сброса H.O.R.S.E. использует основной акцент в ${theme.label} теме`, async ({
       page,
     }) => {
@@ -667,7 +516,7 @@ test.describe("Базовая дизайн-система", () => {
   test("устаревшие красные hover-рамки используют фирменный акцент", async ({
     page,
   }) => {
-    await page.goto("/rules/holdem");
+    await page.goto("/timer");
 
     await page.evaluate(() => {
       const probe = document.createElement("button");
@@ -799,96 +648,6 @@ test.describe("Базовая дизайн-система", () => {
       }
     });
 
-    test(`справочник игрока использует токены и сохраняет поиск в ${theme.label} теме`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: 1440, height: 1000 });
-      await page.goto("/handbook");
-      await page.getByRole("button", { name: theme.button }).click();
 
-      const intro = page.getByTestId("page-intro");
-      await expect(intro).toBeVisible();
-      await expect(intro).toHaveCSS("border-bottom-color", theme.tokens.border);
-
-      const colors = await page.evaluate(() => {
-        const root = getComputedStyle(document.documentElement);
-        const resolveColor = (tokenName: string) => {
-          const value = root.getPropertyValue(tokenName).trim();
-          const probe = document.createElement("span");
-          probe.style.color = value;
-          document.body.append(probe);
-          const color = getComputedStyle(probe).color;
-          probe.remove();
-          return color;
-        };
-
-        return {
-          accent: resolveColor("--ru-color-accent"),
-          onAccent: resolveColor("--ru-color-on-accent"),
-          focus: resolveColor("--ru-color-focus"),
-        };
-      });
-
-      const activeSection = page.getByRole("button", {
-        name: "Основы покера",
-      });
-      await expect(activeSection).toHaveAttribute("aria-pressed", "true");
-      await expect(activeSection).toHaveCSS("background-color", colors.accent);
-      await expect(activeSection).toHaveCSS("color", colors.onAccent);
-
-      const activeView = page.getByRole("button", {
-        name: "Понятия и математика",
-      });
-      await expect(activeView).toHaveAttribute("aria-pressed", "true");
-      await expect(activeView).toHaveCSS("background-color", colors.accent);
-
-      const search = page.getByRole("searchbox", {
-        name: "Поиск по термину или определению",
-      });
-      await search.focus();
-      await expect(search).toHaveCSS("border-top-color", colors.focus);
-      await search.fill("Пот-оддсы");
-
-      const termCard = page.getByTestId("handbook-term-card").first();
-      await expect(termCard).toBeVisible();
-      await expect(termCard).toHaveCSS(
-        "background-color",
-        theme.tokens.surface,
-      );
-      await expect(termCard).toContainText("Пот-оддсы");
-
-      const mathematicsCategory = page
-        .getByTestId("handbook-category-tabs")
-        .getByRole("button", { name: "Математика" });
-      await mathematicsCategory.click();
-      await expect(termCard).toBeVisible();
-      await expect(termCard).toContainText("Пот-оддсы");
-
-      const legacyClasses = await page
-        .getByTestId("app-content-container")
-        .locator("[class]")
-        .evaluateAll((elements) =>
-          elements
-            .flatMap((element) =>
-              (element.getAttribute("class") ?? "").split(/\s+/),
-            )
-            .filter((className) =>
-              /(?:^|:)(?:bg|border|text)-(?:red|rose|pink|violet|indigo|cyan|emerald)-|#e94560/i.test(
-                className,
-              ),
-            ),
-        );
-      expect(legacyClasses).toEqual([]);
-
-      for (const width of [320, 768, 1280]) {
-        await page.setViewportSize({ width, height: 1000 });
-        const overflow = await page.evaluate(
-          () =>
-            document.documentElement.scrollWidth >
-            document.documentElement.clientWidth,
-        );
-        expect(overflow).toBe(false);
-      }
-    });
   }
 });

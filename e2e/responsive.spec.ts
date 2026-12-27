@@ -26,24 +26,8 @@ const routes = [
   { path: "/color-up", ready: "h1" },
   { path: "/info", ready: "h1" },
   { path: "/contacts", ready: "h1" },
-  { path: "/handbook", ready: "h1" },
-  { path: "/handbook/high-card", ready: "h1" },
-  { path: "/handbook/one-pair", ready: "h1" },
-  { path: "/handbook/two-pair", ready: "h1" },
-  { path: "/handbook/three-of-a-kind", ready: "h1" },
-  { path: "/handbook/straight", ready: "h1" },
-  { path: "/handbook/flush", ready: "h1" },
-  { path: "/handbook/full-house", ready: "h1" },
-  { path: "/handbook/four-of-a-kind", ready: "h1" },
-  { path: "/handbook/straight-flush", ready: "h1" },
-  { path: "/handbook/royal-flush", ready: "h1" },
   { path: "/backup", ready: "h1" },
   { path: "/guide", ready: "h1" },
-  { path: "/rules", ready: "h1" },
-  { path: "/rules/horse", ready: "h1" },
-  { path: "/rules/holdem", ready: "h1" },
-  { path: "/rules/omaha", ready: "h1" },
-  { path: "/rules/stud", ready: "h1" },
 ] as const;
 
 async function expectNoHorizontalOverflow(page: Page, route: string) {
@@ -97,7 +81,7 @@ test.describe("Адаптивность интерфейса", () => {
         height: viewport.height,
       });
 
-      await page.goto("/handbook");
+      await page.goto("/guide");
       const homeLink = page.getByTestId("app-brand-link");
       const headerActions = page.getByTestId("app-top-bar-actions");
 
@@ -182,36 +166,6 @@ test.describe("Адаптивность интерфейса", () => {
       await expect(playerCount).toBeVisible();
       await expectInsideViewport(playerCount, viewport.width);
 
-      await page.goto("/handbook");
-      const sectionTabs = [
-        page.getByRole("button", { name: "Основы покера", exact: true }),
-        page.getByRole("button", { name: "Кэш-игра", exact: true }),
-        page.getByRole("button", { name: "Турниры", exact: true }),
-      ];
-
-      for (const tab of sectionTabs) {
-        await expect(tab).toBeVisible();
-        await expectInsideViewport(tab, viewport.width);
-      }
-
-      const basicsTabs = [
-        page.getByRole("button", { name: "Понятия и математика", exact: true }),
-        page.getByRole("button", { name: "Комбинации", exact: true }),
-      ];
-
-      for (const tab of basicsTabs) {
-        await expect(tab).toBeVisible();
-        await expectInsideViewport(tab, viewport.width);
-      }
-      await expect(
-        page.getByRole("button", { name: "Чарты стартовых рук", exact: true }),
-      ).toHaveCount(0);
-
-      const dictionarySearch = page.getByRole("searchbox", {
-        name: "Поиск по термину или определению",
-      });
-      await expect(dictionarySearch).toBeVisible();
-      await expectInsideViewport(dictionarySearch, viewport.width);
       const topBar = page.getByTestId("app-top-bar");
       const topBarPrimary = page.getByTestId("app-top-bar-primary");
       const topBarActions = page.getByTestId("app-top-bar-actions");

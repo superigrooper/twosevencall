@@ -14,23 +14,7 @@ const axeRoutes = [
     waitForHydration: true,
   },
   { path: "/horse", label: "H.O.R.S.E." },
-  { path: "/handbook", label: "Справочник", openDictionary: true },
-  { path: "/rules/holdem", label: "Правила Холдема" },
   { path: "/calculator", label: "Калькулятор" },
-  { path: "/rules", label: "Раздел правил" },
-  { path: "/rules/horse", label: "Правила H.O.R.S.E." },
-  { path: "/rules/omaha", label: "Правила Омахи" },
-  { path: "/rules/stud", label: "Правила Стада" },
-  { path: "/handbook/flush", label: "Комбинация Флеш" },
-  { path: "/handbook/four-of-a-kind", label: "Комбинация Каре" },
-  { path: "/handbook/full-house", label: "Комбинация Фулл-хаус" },
-  { path: "/handbook/high-card", label: "Комбинация Старшая карта" },
-  { path: "/handbook/one-pair", label: "Комбинация Пара" },
-  { path: "/handbook/royal-flush", label: "Комбинация Роял-флеш" },
-  { path: "/handbook/straight-flush", label: "Комбинация Стрит-флеш" },
-  { path: "/handbook/straight", label: "Комбинация Стрит" },
-  { path: "/handbook/three-of-a-kind", label: "Комбинация Сет" },
-  { path: "/handbook/two-pair", label: "Комбинация Две пары" },
 ] as const;
 
 const wcagTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -62,13 +46,7 @@ const headingRoutes = [
   "/timer",
   "/tournaments/new",
   "/horse",
-  "/handbook",
   "/guide",
-  "/rules",
-  "/rules/horse",
-  "/rules/holdem",
-  "/rules/omaha",
-  "/rules/stud",
 ] as const;
 
 async function expectNamedFormControls(page: Page) {
@@ -95,7 +73,7 @@ test.describe("Доступность интерфейса", () => {
   test("ссылка пропуска к содержимому доступна с клавиатуры и имеет видимый фокус", async ({
     page,
   }) => {
-    await page.goto("/handbook");
+    await page.goto("/guide");
     await page.keyboard.press("Tab");
 
     const skipLink = page.getByRole("link", {
@@ -147,9 +125,9 @@ test.describe("Доступность интерфейса", () => {
     await expect(page.getByTestId("timer-clock")).toBeVisible();
 
     // A full document navigation exercises SSR again with the same saved theme.
-    await page.goto("/handbook");
+    await page.goto("/guide");
     await expect(
-      page.getByRole("heading", { name: "Справочник игрока" }),
+      page.getByRole("heading", { name: "О приложении" }),
     ).toBeVisible();
 
     expect(hydrationErrors).toEqual([]);
@@ -166,7 +144,7 @@ test.describe("Доступность интерфейса", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto("/handbook");
+    await page.goto("/guide");
 
     const themeGroup = page.getByRole("group", { name: "Выбор темы" });
     const darkTheme = themeGroup.getByRole("button", {
@@ -220,19 +198,6 @@ test.describe("Доступность интерфейса", () => {
     ).toBeVisible();
   });
 
-  test("поиск справочника имеет связанное текстовое название", async ({
-    page,
-  }) => {
-    await page.goto("/handbook");
-
-    await expectNamedFormControls(page);
-    await expect(
-      page.getByRole("searchbox", {
-        name: "Поиск по термину или определению",
-      }),
-    ).toBeVisible();
-  });
-
   test("логотип верхней панели доступен как ссылка на главную", async ({
     page,
   }) => {
@@ -256,11 +221,7 @@ test.describe("Доступность интерфейса", () => {
       "/timer",
       "/tournaments/new",
       "/horse",
-      "/handbook",
       "/guide",
-      "/rules",
-      "/rules/horse",
-      "/rules/holdem",
     ]) {
       await page.goto(route);
       await expectNamedInteractiveElements(page);
@@ -302,11 +263,10 @@ for (const theme of [
     test(`axe-core: ${route.label} в ${theme.label}`, async ({ page }) => {
       await page.goto(route.path);
 
-      // Timer and handbook defer their page content until client hydration.
+      // The timer and tournament wizard defer their page content until hydration.
       // Wait for the page heading before interacting with route-specific controls.
       const needsHydration =
         ("openSettings" in route && route.openSettings) ||
-        ("openDictionary" in route && route.openDictionary) ||
         ("waitForHydration" in route && route.waitForHydration);
 
       if (needsHydration) {
@@ -337,14 +297,6 @@ for (const theme of [
         const settingsButton = page.getByRole("button", { name: /Настройки/ });
         await expect(settingsButton).toBeVisible({ timeout: 15_000 });
         await settingsButton.click();
-      }
-
-      if ("openDictionary" in route && route.openDictionary) {
-        await expect(
-          page.getByRole("searchbox", {
-            name: "Поиск по термину или определению",
-          }),
-        ).toBeVisible({ timeout: 15_000 });
       }
 
       await page.addScriptTag({ content: axe.source });

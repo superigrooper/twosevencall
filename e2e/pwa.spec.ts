@@ -137,20 +137,6 @@ test.describe("PWA resources", () => {
       "/tournaments/session",
       "/tournaments/remote",
       "/tournaments/tv",
-      "/rules/holdem",
-      "/rules/omaha",
-      "/rules/stud",
-      "/rules/horse",
-      "/handbook/royal-flush",
-      "/handbook/straight-flush",
-      "/handbook/four-of-a-kind",
-      "/handbook/full-house",
-      "/handbook/flush",
-      "/handbook/straight",
-      "/handbook/three-of-a-kind",
-      "/handbook/two-pair",
-      "/handbook/one-pair",
-      "/handbook/high-card",
     ]) {
       expect(worker).toContain(`"${route}"`);
     }
@@ -171,19 +157,9 @@ test.describe("PWA resources", () => {
       )
       .toBe(true);
 
-    // /rules/omaha has not been opened online in this test. It must come
-    // from the installation pre-cache, not from a previous page visit.
+    // The tournament setup wizard has not been opened online in this test.
+    // It must come from the installation pre-cache on first visit.
     await context.setOffline(true);
-    await page.goto("/rules/omaha", { waitUntil: "domcontentloaded" });
-
-    await expect(
-      page.getByRole("heading", {
-        name: "Правила Пот-Лимитной Омахи (PLO)",
-      }),
-    ).toBeVisible();
-    await expect(page).toHaveURL(/\/rules\/omaha$/);
-
-    // The tournament setup wizard must also be available offline on first visit.
     await page.goto("/tournaments/new", { waitUntil: "domcontentloaded" });
     await expect(
       page.getByRole("heading", { name: "Создание турнира" }),

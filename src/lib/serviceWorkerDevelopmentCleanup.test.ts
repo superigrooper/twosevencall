@@ -53,8 +53,8 @@ describe("development Service Worker cleanup", () => {
       active: `${ORIGIN}/sw.js`,
     });
     const nestedRegistration = createRegistration({
-      scope: `${ORIGIN}/handbook/`,
-      active: `${ORIGIN}/handbook/sw.js`,
+      scope: `${ORIGIN}/legacy-nested/`,
+      active: `${ORIGIN}/legacy-nested/sw.js`,
     });
     const unrelatedRegistration = createRegistration({
       scope: `${ORIGIN}/`,
