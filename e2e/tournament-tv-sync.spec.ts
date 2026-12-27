@@ -2776,9 +2776,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await expect(oldRemoteStatus).toContainText("Пульт подключён");
 
       const remoteCookieName = `tv_remote_${streamId}`;
-      const oldRemoteCookie = (
-        await oldRemoteContext.cookies()
-      ).find((cookie) => cookie.name === remoteCookieName);
+      const oldRemoteCookie = (await oldRemoteContext.cookies()).find(
+        (cookie) => cookie.name === remoteCookieName,
+      );
       if (!oldRemoteCookie) {
         throw new Error("The first phone remote-session cookie is missing.");
       }
@@ -2809,9 +2809,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       );
       await expect(newRemoteStatus).toContainText("Пульт подключён");
 
-      const newRemoteCookie = (
-        await newRemoteContext.cookies()
-      ).find((cookie) => cookie.name === remoteCookieName);
+      const newRemoteCookie = (await newRemoteContext.cookies()).find(
+        (cookie) => cookie.name === remoteCookieName,
+      );
       if (!newRemoteCookie) {
         throw new Error(
           "The replacement phone remote-session cookie is missing.",
@@ -2953,9 +2953,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         );
 
       await expect.poll(readAppliedCommandState, { timeout: 10_000 }).toEqual({
-          processedCommandCount: 1,
-          timerPausedEventCount: 1,
-        });
+        processedCommandCount: 1,
+        timerPausedEventCount: 1,
+      });
       await expect
         .poll(() => redis.lLen(remoteQueueKey), { timeout: 10_000 })
         .toBe(0);
