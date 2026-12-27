@@ -127,7 +127,7 @@ async function expectInsideViewport(locator: Locator, viewportWidth: number) {
 }
 
 test.describe("Восстановление участника в черновике", () => {
-  test("восстанавливает последнего удалённого игрока с исходным бай-ином", async ({
+  test("восстанавливает последнего удалённого игрока с исходным бай-ином после перезагрузки", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 900 });
@@ -138,6 +138,55 @@ test.describe("Восстановление участника в чернови
     await addPlayer.click();
     await page.getByLabel("Имя нового игрока").fill("Борис");
     await addPlayer.click();
+    await expect(page.getByLabel("Имя игрока 2")).toHaveValue("Борис");
+
+    const originalBoris = await page.evaluate(() => {
+      const serialized = localStorage.getItem("raise-up-tournaments");
+      if (!serialized) throw new Error("Хранилище турниров не найдено.");
+      const persisted = JSON.parse(serialized) as {
+        state?: {
+          sessions?: Array<{
+            status: string;
+            participants: Array<{
+              id: string;
+              name: string;
+              entries: Array<{
+                id: string;
+                kind: string;
+                amount: number;
+                chips: number;
+                levelNumber: number | null;
+              }>;
+            }>;
+          }>;
+        };
+      };
+      const session = persisted.state?.sessions?.find(
+        (item) =>
+          item.status === "draft" &&
+          item.participants.some((participant) => participant.name === "Борис"),
+      );
+      const participant = session?.participants.find(
+        (item) => item.name === "Борис",
+      );
+      return participant
+        ? {
+            id: participant.id,
+            entries: participant.entries.map(
+              ({ id, kind, amount, chips, levelNumber }) => ({
+                id,
+                kind,
+                amount,
+                chips,
+                levelNumber,
+              }),
+            ),
+          }
+        : null;
+    });
+    expect(originalBoris).not.toBeNull();
+    expect(originalBoris?.entries).toHaveLength(1);
+    expect(originalBoris?.entries[0]?.kind).toBe("buy-in");
 
     await page.getByRole("button", { name: "Удалить игрока Борис" }).click();
     const dialog = page.getByRole("alertdialog");
@@ -148,10 +197,124 @@ test.describe("Восстановление участника в чернови
     await expect(restorePanel).toContainText(
       "Последний удалённый игрок: Борис",
     );
+
+    // Resume the draft through the same list action used by tournament managers.
+    await page.goto("/tournaments");
+    const draftCard = page
+      .getByTestId("tournament-session-list")
+      .getByRole("article")
+      .filter({ hasText: "Новый турнир" });
+    await expect(draftCard).toHaveCount(1);
+    await draftCard.getByRole("link", { name: "Продолжить" }).click();
+    await expect(page).toHaveURL(/\/tournaments\/new\?draft=/);
+
+    // The removed-player snapshot must remain available after reopening the draft.
+    await page.reload();
+    await expect(page.getByLabel("Имя игрока 1")).toHaveValue("Анна");
+    await expect(page.getByLabel("Имя игрока 2")).toHaveCount(0);
+    await expect(restorePanel).toContainText(
+      "Последний удалённый игрок: Борис",
+    );
+
     await restorePanel
       .getByRole("button", { name: "Восстановить игрока Борис" })
       .click();
+    await expect(page.getByLabel("Имя игрока 1")).toHaveValue("Анна");
+    await expect(page.getByLabel("Имя игрока 2")).toHaveValue("Борис");
+    await expect(restorePanel).toHaveCount(0);
 
+    const restoredDraft = await page.evaluate(() => {
+      const serialized = localStorage.getItem("raise-up-tournaments");
+      if (!serialized) throw new Error("Хранилище турниров не найдено.");
+      const persisted = JSON.parse(serialized) as {
+        state?: {
+          sessions?: Array<{
+            status: string;
+            participants: Array<{
+              id: string;
+              name: string;
+              entries: Array<{
+                id: string;
+                kind: string;
+                amount: number;
+                chips: number;
+                levelNumber: number | null;
+              }>;
+            }>;
+            events: Array<{
+              id: string;
+              type: string;
+              participantId?: string;
+              participantSnapshot?: {
+                id: string;
+                entries: Array<{
+                  id: string;
+                  kind: string;
+                  amount: number;
+                  chips: number;
+                  levelNumber: number | null;
+                }>;
+              };
+              undoesEventId?: string;
+            }>;
+          }>;
+        };
+      };
+      const session = persisted.state?.sessions?.find(
+        (item) =>
+          item.status === "draft" &&
+          item.participants.some((participant) => participant.name === "Борис"),
+      );
+      const participant = session?.participants.find(
+        (item) => item.name === "Борис",
+      );
+      if (!session || !participant) return null;
+      const removalEvent = session.events.find(
+        (event) =>
+          event.type === "participant-removed" &&
+          event.participantId === participant.id,
+      );
+      const restorationEvent = session.events.find(
+        (event) =>
+          event.type === "participant-removal-undone" &&
+          event.undoesEventId === removalEvent?.id,
+      );
+      return {
+        participantNames: session.participants.map((item) => item.name),
+        participant: {
+          id: participant.id,
+          entries: participant.entries.map(
+            ({ id, kind, amount, chips, levelNumber }) => ({
+              id,
+              kind,
+              amount,
+              chips,
+              levelNumber,
+            }),
+          ),
+        },
+        removedSnapshot: removalEvent?.participantSnapshot
+          ? {
+              id: removalEvent.participantSnapshot.id,
+              entries: removalEvent.participantSnapshot.entries,
+            }
+          : null,
+        removalEventId: removalEvent?.id,
+        restorationEventType: restorationEvent?.type,
+        restorationUndoesEventId: restorationEvent?.undoesEventId,
+      };
+    });
+    expect(restoredDraft?.participantNames).toEqual(["Анна", "Борис"]);
+    expect(restoredDraft?.participant).toEqual(originalBoris);
+    expect(restoredDraft?.removedSnapshot).toEqual(originalBoris);
+    expect(restoredDraft?.restorationEventType).toBe(
+      "participant-removal-undone",
+    );
+    expect(restoredDraft?.restorationUndoesEventId).toBe(
+      restoredDraft?.removalEventId,
+    );
+
+    await page.reload();
     await expect(page.getByLabel("Имя игрока 1")).toHaveValue("Анна");
     await expect(page.getByLabel("Имя игрока 2")).toHaveValue("Борис");
     await expect(restorePanel).toHaveCount(0);
