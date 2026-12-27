@@ -1091,7 +1091,9 @@ test.describe("Восстановление после закрытия брау
 
     await page.locator(`[data-theme-choice="${failedTheme}"]`).click();
 
-    const recoveryNotice = page.getByRole("alert");
+    const recoveryNotice = page
+      .getByRole("alert")
+      .filter({ hasText: "Не удалось безопасно сохранить данные" });
     await expect(recoveryNotice).toContainText(
       "Не удалось безопасно сохранить данные",
     );
