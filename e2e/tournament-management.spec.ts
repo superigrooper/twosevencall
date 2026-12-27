@@ -629,7 +629,10 @@ test.describe("История операций", () => {
       restoredHistory.locator('[data-event-type="entry-purchase-undone"]'),
     ).toHaveCount(1);
     await expect(restoredHistory).toContainText("Отмена покупки ребая");
-    await expectNoHorizontalOverflow(page, "отмена покупки ребая после reload / 320px");
+    await expectNoHorizontalOverflow(
+      page,
+      "отмена покупки ребая после reload / 320px",
+    );
   });
 
   test("отменяет последнюю покупку аддона и восстанавливает стек после перезагрузки", async ({
