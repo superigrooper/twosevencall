@@ -941,7 +941,9 @@ export default function TournamentSessionPage({
 
                 <div
                   data-testid="timer-clock"
-                  aria-live={session.status === "completed" ? "polite" : undefined}
+                  aria-live={
+                    session.status === "completed" ? "polite" : undefined
+                  }
                   className={`shrink-0 select-none text-center font-black text-[var(--ru-color-accent)] ${
                     session.status === "completed"
                       ? `w-full max-w-full whitespace-normal font-sans leading-tight ${
