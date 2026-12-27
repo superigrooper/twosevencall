@@ -43,10 +43,7 @@ function formatDate(value: number | null): string {
   return value === null ? "—" : dateFormatter.format(value);
 }
 
-function formatDuration(
-  startAt: number | null,
-  endAt: number | null,
-): string {
+function formatDuration(startAt: number | null, endAt: number | null): string {
   if (startAt === null || endAt === null) return "—";
 
   const totalMinutes = Math.floor(Math.max(0, endAt - startAt) / 60_000);
