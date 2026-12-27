@@ -2697,4 +2697,287 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await remoteContext.close();
     }
   });
+
+
+  test("передаёт мобильное управление новому телефону после истечения аренды старого", async ({
+    browser,
+  }) => {
+    test.skip(
+      process.env.TOURNAMENT_TV_REDIS_E2E !== "1",
+      "This browser-to-Redis scenario runs when the CI Redis service is enabled.",
+    );
+    test.setTimeout(60_000);
+
+    const redisUrl =
+      process.env.TOURNAMENT_TV_REDIS_URL ?? "redis://127.0.0.1:6379";
+    const redisKeyPrefix =
+      process.env.TOURNAMENT_TV_REDIS_KEY_PREFIX ?? "twosevencall:tv:e2e";
+    const redis = createClient({
+      url: redisUrl,
+      socket: { connectTimeout: 5_000 },
+    });
+    redis.on("error", (error) => {
+      process.stderr.write("Redis E2E connection error: " + error.name + "\n");
+    });
+
+    let managerContext: BrowserContext | null = null;
+    let oldRemoteContext: BrowserContext | null = null;
+    let newRemoteContext: BrowserContext | null = null;
+    const cleanupKeys: string[] = [];
+
+    try {
+      await redis.connect();
+
+      managerContext = await browser.newContext();
+      oldRemoteContext = await browser.newContext();
+      newRemoteContext = await browser.newContext();
+      const managerPage = await managerContext.newPage();
+      const oldRemotePage = await oldRemoteContext.newPage();
+      const newRemotePage = await newRemoteContext.newPage();
+      oldRemotePage.setDefaultTimeout(10_000);
+      newRemotePage.setDefaultTimeout(10_000);
+
+      await setupTournament(managerPage);
+      const sessionId = new URL(managerPage.url()).searchParams.get("id");
+      if (!sessionId) {
+        throw new Error("The running tournament session ID is missing.");
+      }
+
+      await managerPage
+        .getByRole("button", { name: "Включить ТВ-трансляцию" })
+        .click();
+      await expect(
+        managerPage.getByTestId("tournament-tv-publisher-status"),
+      ).toHaveText("Трансляция работает");
+
+      const remoteShareUrl = await managerPage
+        .getByTestId("tournament-remote-share-url")
+        .inputValue();
+      const streamId = new URL(remoteShareUrl).searchParams.get("id");
+      if (!streamId) {
+        throw new Error("The created mobile remote stream ID is missing.");
+      }
+
+      const streamKey = redisKeyPrefix + ":stream:" + streamId;
+      const remoteLeaseKey = streamKey + ":remote-control-lease";
+      const remoteQueueKey = streamKey + ":remote:pending";
+      cleanupKeys.push(
+        streamKey,
+        streamKey + ":publisher-lease",
+        remoteLeaseKey,
+        remoteQueueKey,
+      );
+
+      await oldRemotePage.setViewportSize({ width: 390, height: 844 });
+      await oldRemotePage.clock.install();
+      await oldRemotePage.goto(remoteShareUrl);
+      const oldRemoteStatus = oldRemotePage.getByTestId(
+        "tournament-remote-status",
+      );
+      await expect(oldRemoteStatus).toContainText("Пульт подключён");
+
+      const remoteCookieName = "tv_remote_" + streamId;
+      const oldRemoteCookie = (
+        await oldRemoteContext.cookies(remoteShareUrl)
+      ).find((cookie) => cookie.name === remoteCookieName);
+      if (!oldRemoteCookie) {
+        throw new Error("The first phone remote-session cookie is missing.");
+      }
+
+      const initialRemoteLeaseTtl = Number(
+        await redis.sendCommand(["TTL", remoteLeaseKey]),
+      );
+      expect(initialRemoteLeaseTtl).toBeGreaterThan(0);
+      expect(initialRemoteLeaseTtl).toBeLessThanOrEqual(45);
+
+      // The first phone loses the network. The production remote lease is
+      // 45 seconds; shorten its remaining Redis TTL to keep this E2E test fast.
+      await oldRemoteContext.setOffline(true);
+      await oldRemotePage.clock.fastForward(20_000);
+      await expect(oldRemoteStatus).toContainText("Нет соединения");
+
+      await expect(
+        redis.sendCommand(["PEXPIRE", remoteLeaseKey, "100"]),
+      ).resolves.toBe(1);
+      await expect
+        .poll(() => redis.get(remoteLeaseKey), { timeout: 5_000 })
+        .toBeNull();
+
+      await newRemotePage.setViewportSize({ width: 390, height: 844 });
+      await newRemotePage.goto(remoteShareUrl);
+      const newRemoteStatus = newRemotePage.getByTestId(
+        "tournament-remote-status",
+      );
+      await expect(newRemoteStatus).toContainText("Пульт подключён");
+
+      const newRemoteCookie = (
+        await newRemoteContext.cookies(remoteShareUrl)
+      ).find((cookie) => cookie.name === remoteCookieName);
+      if (!newRemoteCookie) {
+        throw new Error("The replacement phone remote-session cookie is missing.");
+      }
+      expect(newRemoteCookie.value).not.toBe(oldRemoteCookie.value);
+      expect(await redis.get(remoteLeaseKey)).toBe(
+        createHash("sha256").update(newRemoteCookie.value).digest("hex"),
+      );
+
+      const oldClaimStatuses: number[] = [];
+      oldRemotePage.on("response", (response) => {
+        if (
+          response.request().method() === "POST" &&
+          response.url().endsWith("/remote/claim")
+        ) {
+          oldClaimStatuses.push(response.status());
+        }
+      });
+
+      await oldRemoteContext.setOffline(false);
+      // Reloading makes the old device try its stored capability again. Redis
+      // must reject that stale session now owned by the replacement phone.
+      await oldRemotePage.reload();
+      await expect(oldRemoteStatus).toContainText("Пульт уже используется");
+      expect(oldClaimStatuses).toContain(423);
+
+      const staleCommandStatus = await oldRemotePage.evaluate(
+        async ({ currentStreamId, commandId, createdAt }) => {
+          const response = await fetch(
+            "/api/tournament-tv/streams/" +
+              currentStreamId +
+              "/remote/commands",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                commandId,
+                createdAt,
+                command: { type: "timer.pause" },
+              }),
+              credentials: "same-origin",
+            },
+          );
+          return response.status;
+        },
+        {
+          currentStreamId: streamId,
+          commandId: "S".repeat(32),
+          createdAt: Date.now(),
+        },
+      );
+      expect(staleCommandStatus).toBe(401);
+      expect(await redis.lLen(remoteQueueKey)).toBe(0);
+
+      const staleRelease = await oldRemotePage.evaluate(
+        async (currentStreamId) => {
+          const response = await fetch(
+            "/api/tournament-tv/streams/" +
+              currentStreamId +
+              "/remote/release",
+            {
+              method: "POST",
+              credentials: "same-origin",
+            },
+          );
+          return {
+            status: response.status,
+            body: await response.json(),
+          };
+        },
+        streamId,
+      );
+      expect(staleRelease).toEqual({
+        status: 200,
+        body: { status: "already-released" },
+      });
+      expect(await redis.get(remoteLeaseKey)).toBe(
+        createHash("sha256").update(newRemoteCookie.value).digest("hex"),
+      );
+
+      const submittedCommandIds: string[] = [];
+      newRemotePage.on("request", (request) => {
+        if (
+          request.method() === "POST" &&
+          new URL(request.url()).pathname ===
+            "/api/tournament-tv/streams/" + streamId + "/remote/commands"
+        ) {
+          const body = request.postDataJSON() as { commandId: string };
+          submittedCommandIds.push(body.commandId);
+        }
+      });
+      await newRemotePage
+        .getByLabel("Имя оператора")
+        .fill("Оператор нового телефона");
+      await newRemotePage
+        .getByRole("button", { name: "Поставить на паузу" })
+        .click();
+      await expect(
+        newRemotePage.getByTestId("tournament-remote-command-status"),
+      ).toContainText("Команда выполнена", { timeout: 15_000 });
+      await expect(newRemoteStatus).toContainText("Пульт подключён");
+      expect(submittedCommandIds).toHaveLength(1);
+
+      const commandId = submittedCommandIds[0];
+      if (!commandId) {
+        throw new Error("The replacement phone command ID is missing.");
+      }
+      cleanupKeys.push(
+        streamKey + ":remote:command:" + commandId,
+        streamKey + ":remote:command:" + commandId + ":status",
+      );
+
+      const readAppliedCommandState = () =>
+        managerPage.evaluate(
+          ({ currentSessionId, remoteCommandId }) => {
+            const raw = window.localStorage.getItem("raise-up-tournaments");
+            if (!raw) return null;
+            const persisted = JSON.parse(raw) as {
+              state?: {
+                sessions?: Array<{
+                  id: string;
+                  events?: Array<{ type: string }>;
+                  processedRemoteCommands?: Array<{ commandId: string }>;
+                }>;
+              };
+            };
+            const session = persisted.state?.sessions?.find(
+              (item) => item.id === currentSessionId,
+            );
+            if (!session) return null;
+            return {
+              processedCommandCount:
+                session.processedRemoteCommands?.filter(
+                  (item) => item.commandId === remoteCommandId,
+                ).length ?? 0,
+              timerPausedEventCount:
+                session.events?.filter((item) => item.type === "timer-paused")
+                  .length ?? 0,
+            };
+          },
+          { currentSessionId: sessionId, remoteCommandId: commandId },
+        );
+
+      await expect
+        .poll(readAppliedCommandState, { timeout: 10_000 })
+        .toEqual({
+          processedCommandCount: 1,
+          timerPausedEventCount: 1,
+        });
+      await expect
+        .poll(() => redis.lLen(remoteQueueKey), { timeout: 10_000 })
+        .toBe(0);
+      expect(await redis.get(remoteLeaseKey)).toBe(
+        createHash("sha256").update(newRemoteCookie.value).digest("hex"),
+      );
+    } finally {
+      if (managerContext) await managerContext.close();
+      if (oldRemoteContext) await oldRemoteContext.close();
+      if (newRemoteContext) await newRemoteContext.close();
+      if (redis.isOpen) {
+        try {
+          if (cleanupKeys.length > 0) await redis.del(cleanupKeys);
+        } finally {
+          await redis.quit();
+        }
+      }
+    }
+  });
 });
