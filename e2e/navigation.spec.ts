@@ -672,9 +672,10 @@ test.describe("Навигация приложения", () => {
   test("Инструменты объединяют ICM и разделение фишек", async ({ page }) => {
     await page.goto("/");
     await page.locator('main a[href="/tools"]').click();
+    await expect(page).toHaveURL(/\\/tools\\/?$/);
 
     await expect(
-      page.getByRole("heading", { name: "Инструменты" }),
+      page.getByRole("heading", { name: "Инструменты", exact: true }),
     ).toBeVisible();
     await expect(page.locator('main a[href="/calculator"]')).toBeVisible();
     await expect(page.locator('main a[href="/color-up"]')).toBeVisible();
@@ -705,7 +706,9 @@ test.describe("Навигация приложения", () => {
       page.getByRole("heading", { name: "О приложении", exact: true }),
     ).toBeVisible();
     for (const route of ["/tournaments", "/timer", "/horse", "/tools"]) {
-      await expect(page.locator(`main a[href="${route}"]`)).toBeVisible();
+      await expect(
+        page.locator(`[data-testid="page-intro"] a[href="${route}"]`),
+      ).toBeVisible();
     }
     await expect(page.locator('main a[href="/handbook"]')).toHaveCount(0);
     await expect(page.locator('main a[href="/rules"]')).toHaveCount(0);
