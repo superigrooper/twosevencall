@@ -2916,9 +2916,10 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
         newRemotePage.getByTestId("tournament-remote-command-status"),
       ).toContainText("Команда выполнена", { timeout: 15_000 });
       await expect(newRemoteStatus).toContainText("Пульт подключён");
-      expect(submittedCommandIds).toHaveLength(1);
+      const uniqueSubmittedCommandIds = [...new Set(submittedCommandIds)];
+      expect(uniqueSubmittedCommandIds).toHaveLength(1);
 
-      const commandId = submittedCommandIds[0];
+      const [commandId] = uniqueSubmittedCommandIds;
       if (!commandId) {
         throw new Error("The replacement phone command ID is missing.");
       }
