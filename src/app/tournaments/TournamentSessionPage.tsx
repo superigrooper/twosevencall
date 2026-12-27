@@ -863,11 +863,13 @@ export default function TournamentSessionPage({
               data-testid="timer-level"
               className={`shrink-0 text-center text-sm font-bold uppercase tracking-widest text-[var(--ru-color-text-subtle)]  ${isTvMode ? "text-lg sm:text-xl lg:text-2xl" : ""}`}
             >
-              {currentRow
-                ? currentRow.isBreak
-                  ? "СЕЙЧАС ПЕРЕРЫВ"
-                  : `Уровень ${currentRow.levelNum}`
-                : "СТРУКТУРА ЗАВЕРШЕНА"}
+              {session.status === "completed"
+                ? "ТУРНИР ЗАВЕРШЁН"
+                : currentRow
+                  ? currentRow.isBreak
+                    ? "СЕЙЧАС ПЕРЕРЫВ"
+                    : `Уровень ${currentRow.levelNum}`
+                  : "СТРУКТУРА ЗАВЕРШЕНА"}
             </div>
 
             <div
@@ -907,8 +909,11 @@ export default function TournamentSessionPage({
 
               <div className="flex min-w-0 flex-col items-center justify-center text-center">
                 <div
-                  className={`my-4 text-center text-4xl font-extrabold leading-tight tracking-tight text-[var(--ru-color-text)]  sm:text-5xl ${
-                    isTvMode ? "hidden" : "2xl:hidden"
+                  data-testid="timer-current-blinds"
+                  className={`my-4 text-center text-4xl font-extrabold leading-tight tracking-tight text-[var(--ru-color-text)] sm:text-5xl ${
+                    session.status === "completed" || isTvMode
+                      ? "hidden"
+                      : "2xl:hidden"
                   }`}
                 >
                   {currentRow
@@ -918,7 +923,11 @@ export default function TournamentSessionPage({
                     : "—"}
                 </div>
 
-                <div className="mb-6 flex min-h-6 flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center text-base font-semibold 2xl:mb-3">
+                <div
+                  className={`mb-6 flex min-h-6 flex-wrap items-center justify-center gap-x-4 gap-y-1 text-center text-base font-semibold 2xl:mb-3 ${
+                    session.status === "completed" ? "hidden" : ""
+                  }`}
+                >
                   <span className="text-[var(--ru-color-warning)] 2xl:text-lg">
                     {currentRow
                       ? currentRow.isBreak
@@ -932,13 +941,24 @@ export default function TournamentSessionPage({
 
                 <div
                   data-testid="timer-clock"
-                  className={`w-[6ch] shrink-0 select-none whitespace-nowrap text-center font-mono tabular-nums font-black leading-none text-[var(--ru-color-accent)] ${
-                    isTvMode
-                      ? "text-[clamp(4rem,min(7vw,15vh),36rem)] tracking-[0.02em]"
-                      : "mb-6 text-7xl md:text-8xl 2xl:mb-0 2xl:text-[clamp(6rem,7vw,10rem)]"
+                  aria-live={session.status === "completed" ? "polite" : undefined}
+                  className={`shrink-0 select-none text-center font-black text-[var(--ru-color-accent)] ${
+                    session.status === "completed"
+                      ? `w-full max-w-full whitespace-normal font-sans leading-tight ${
+                          isTvMode
+                            ? "text-[clamp(2rem,min(4vw,7vh),5rem)]"
+                            : "mb-6 text-4xl sm:text-5xl 2xl:mb-0 2xl:text-[clamp(2rem,2.7vw,4rem)]"
+                        }`
+                      : `w-[6ch] whitespace-nowrap font-mono tabular-nums leading-none ${
+                          isTvMode
+                            ? "text-[clamp(4rem,min(7vw,15vh),36rem)] tracking-[0.02em]"
+                            : "mb-6 text-7xl md:text-8xl 2xl:mb-0 2xl:text-[clamp(6rem,7vw,10rem)]"
+                        }`
                   }`}
                 >
-                  {formatTime(remainingSeconds)}
+                  {session.status === "completed"
+                    ? "ТУРНИР ЗАВЕРШЁН"
+                    : formatTime(remainingSeconds)}
                 </div>
               </div>
 
@@ -973,7 +993,9 @@ export default function TournamentSessionPage({
 
             <div
               data-testid="timer-next-level"
-              className={`mb-5 w-full space-y-3 border-t border-[var(--ru-color-border)] pt-5 text-sm text-[var(--ru-color-text-muted)] transition-all   ${
+              className={`mb-5 w-full space-y-3 border-t border-[var(--ru-color-border)] pt-5 text-sm text-[var(--ru-color-text-muted)] transition-all ${
+                session.status === "completed" ? "hidden" : ""
+              } ${
                 isTvMode
                   ? "mt-3 max-w-6xl shrink-0 pt-3 text-base sm:mt-4 sm:pt-4 sm:text-lg min-[1920px]:max-w-none"
                   : "mt-8 max-w-3xl 2xl:mt-5 2xl:max-w-none"
