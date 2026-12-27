@@ -3128,6 +3128,44 @@ test.describe("Экран запущенного турнира", () => {
     await expect(page.getByTestId("tournament-session-status")).toContainText(
       "На паузе",
     );
+    await expect(
+      history.locator('[data-event-type="tournament-completion-undone"]'),
+    ).toBeVisible();
+    await expect(
+      history.getByRole("button", { name: "Отменить завершение турнира" }),
+    ).toHaveCount(0);
+
+    // The manual completion undo and its compensation event must survive reload.
+    await page.reload();
+    await expect(page.getByTestId("tournament-page-header")).toContainText(
+      "На паузе",
+    );
+    await expect(page.getByTestId("tournament-results-panel")).toHaveCount(0);
+    await expect(
+      page.getByTestId("tournament-icm-settlement-summary"),
+    ).toHaveCount(0);
+    await expect(findRow("Анна")).toContainText("В игре");
+    await expect(findRow("Борис")).toContainText("В игре");
+    await expect(page.getByTestId("tournament-session-status")).toContainText(
+      "На паузе",
+    );
+    await expect(page.getByRole("button", { name: "Старт" })).toBeVisible();
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const restoredHistory = page.getByTestId("tournament-event-history");
+    await expect(
+      restoredHistory.locator('[data-event-type="tournament-completed"]'),
+    ).toHaveAttribute("data-undone", "true");
+    await expect(
+      restoredHistory.locator(
+        '[data-event-type="tournament-completion-undone"]',
+      ),
+    ).toBeVisible();
+    await expect(
+      restoredHistory.getByRole("button", {
+        name: "Отменить завершение турнира",
+      }),
+    ).toHaveCount(0);
   });
 
   test("позволяет вручную скорректировать стеки всех игроков перед завершением по ICM", async ({
