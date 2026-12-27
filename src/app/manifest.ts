@@ -3,10 +3,10 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "TWOSEVENCALL — покерный турнирный таймер",
+    name: "TWOSEVENCALL — менеджер покерных турниров",
     short_name: "TWOSEVENCALL",
     description:
-      "Турнирный покерный таймер, самостоятельный режим H.O.R.S.E. и справочник игрока.",
+      "Менеджер покерных турниров, классический таймер, H.O.R.S.E. и расчётные инструменты.",
     lang: "ru",
     start_url: "/",
     scope: "/",
