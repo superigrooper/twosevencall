@@ -573,6 +573,65 @@ test.describe("История операций", () => {
     );
   });
 
+  test("сохраняет отмену покупки ребая после перезагрузки", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await createTournament(page, undefined, 2);
+
+    const participants = page.getByTestId("tournament-participants-panel");
+    const annaRow = participants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Анна" });
+
+    await annaRow.getByRole("button", { name: "+ Ребай" }).click();
+    await confirmParticipantAction(page, "Записать ребай");
+    await expect(annaRow).toContainText("Стек: 20 000");
+    await expect(annaRow).toContainText("Ребаи: 1 · Аддон: нет");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const history = page.getByTestId("tournament-event-history");
+    const rebuyEvent = history.locator('[data-event-type="rebuy-purchased"]');
+    await expect(rebuyEvent).toHaveCount(1);
+    await rebuyEvent
+      .getByRole("button", { name: /Отменить покупку ребая/ })
+      .click();
+
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toContainText("Отменить покупку ребая?");
+    await dialog.getByRole("button", { name: "Отменить ребай" }).click();
+
+    await expect(rebuyEvent).toHaveAttribute("data-undone", "true");
+    await expect(rebuyEvent.getByRole("button")).toHaveCount(0);
+    await expect(annaRow).toContainText("Стек: 10 000");
+    await expect(annaRow).toContainText("Ребаи: 0 · Аддон: нет");
+
+    await page.reload();
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+
+    const restoredParticipants = page.getByTestId(
+      "tournament-participants-panel",
+    );
+    const restoredAnnaRow = restoredParticipants
+      .getByTestId("tournament-participant-row")
+      .filter({ hasText: "Анна" });
+    await expect(restoredAnnaRow).toContainText("Стек: 10 000");
+    await expect(restoredAnnaRow).toContainText("Ребаи: 0 · Аддон: нет");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const restoredHistory = page.getByTestId("tournament-event-history");
+    const restoredRebuyEvent = restoredHistory.locator(
+      '[data-event-type="rebuy-purchased"]',
+    );
+    await expect(restoredRebuyEvent).toHaveAttribute("data-undone", "true");
+    await expect(restoredRebuyEvent.getByRole("button")).toHaveCount(0);
+    await expect(
+      restoredHistory.locator('[data-event-type="entry-purchase-undone"]'),
+    ).toHaveCount(1);
+    await expect(restoredHistory).toContainText("Отмена покупки ребая");
+    await expectNoHorizontalOverflow(page, "отмена покупки ребая после reload / 320px");
+  });
+
   test("отменяет последнюю покупку аддона и восстанавливает стек после перезагрузки", async ({
     page,
   }) => {
