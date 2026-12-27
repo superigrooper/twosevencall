@@ -187,9 +187,7 @@ test.describe("Резервная копия данных", () => {
     await page
       .getByRole("button", { name: "Сохранить список игроков" })
       .click();
-    await page
-      .getByLabel("Название списка игроков")
-      .fill("Резервная пятница");
+    await page.getByLabel("Название списка игроков").fill("Резервная пятница");
     await page
       .getByRole("button", { name: "Сохранить список", exact: true })
       .click();
@@ -316,7 +314,7 @@ test.describe("Резервная копия данных", () => {
     }
   });
 });
- 
+
 test.describe("Навигация приложения", () => {
   test("главная страница показывает основные разделы без клиентского JavaScript", async ({
     browser,
