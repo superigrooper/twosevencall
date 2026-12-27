@@ -1152,7 +1152,7 @@ test.describe("Восстановление после закрытия брау
     await expect(
       page.locator(`[data-theme-choice="${initialTheme}"]`),
     ).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(recoveryNotice).toHaveCount(0);
   });
 
   test("подтверждает восстановление резервной копии через AppDialog", async ({
