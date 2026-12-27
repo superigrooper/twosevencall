@@ -122,13 +122,13 @@ test.describe("PWA resources", () => {
     expect(worker).toContain("const requiredAssetPaths = [");
     expect(worker).toContain('"/early-init.js"');
 
-    await page.goto("/info");
+    await page.goto("/guide");
     await expect(page.getByTestId("app-footer")).toContainText(
       `v ${packageJson.version}`,
     );
     for (const route of [
       "/tools",
-      "/info",
+      "/guide",
       "/contacts",
       "/color-up",
       "/timer/constructor",
@@ -203,9 +203,11 @@ test.describe("PWA resources", () => {
     ).toBeVisible();
     await expect(page).toHaveURL(/\/tools$/);
 
-    await page.goto("/info", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: "Инфо" })).toBeVisible();
-    await expect(page).toHaveURL(/\/info$/);
+    await page.goto("/guide", { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByRole("heading", { name: "О приложении" }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/guide$/);
 
     await page.goto("/contacts", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Контакты" })).toBeVisible();
@@ -276,7 +278,7 @@ test.describe("PWA installation controls", () => {
       });
     });
 
-    await page.goto("/info");
+    await page.goto("/guide");
     await expect(
       page.getByRole("button", { name: "Установить" }),
     ).toBeVisible();
@@ -285,7 +287,7 @@ test.describe("PWA installation controls", () => {
   test("shows manual installation help when no prompt event is available", async ({
     page,
   }) => {
-    await page.goto("/info");
+    await page.goto("/guide");
     const installButton = page.getByRole("button", { name: "Как установить" });
 
     await expect(installButton).toBeVisible();
@@ -305,7 +307,7 @@ test.describe("PWA installation controls", () => {
   }) => {
     for (const width of [320, 767, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto("/info");
+      await page.goto("/guide");
 
       const installButton = page.getByRole("button", {
         name: "Как установить",

@@ -414,15 +414,6 @@ export function TimerDisplay({
         <div className="text-xs font-semibold tracking-wide text-[var(--ru-color-text-muted)] ">
           {structureName}
         </div>
-        <a
-          href="/handbook"
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Открыть справочник игрока в новой вкладке"
-          className="inline-flex items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-1.5 text-xs font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
-        >
-          Открыть справочник в новой вкладке ↗
-        </a>
         {!theater && (
           <div
             data-testid="timer-display-actions"

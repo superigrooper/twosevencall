@@ -9,7 +9,7 @@ const inter = Inter({ subsets: ["latin", "cyrillic"] });
 export const metadata: Metadata = {
   title: "TWOSEVENCALL",
   description:
-    "Управление покерными турнирами, турнирный таймер, режим H.O.R.S.E. и справочник игрока.",
+    "Менеджер покерных турниров: настройка, проведение, учёт участников, выплат, таймер, режим H.O.R.S.E. и отчёты.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,

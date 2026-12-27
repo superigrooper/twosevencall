@@ -4,7 +4,7 @@ import axe from "axe-core";
 const axeRoutes = [
   { path: "/", label: "Главная" },
   { path: "/tools", label: "Инструменты" },
-  { path: "/info", label: "Инфо" },
+  { path: "/guide", label: "О приложении" },
   { path: "/contacts", label: "Контакты" },
   { path: "/backup", label: "Данные и резервные копии" },
   { path: "/timer", label: "Таймер", openSettings: true },
@@ -16,7 +16,6 @@ const axeRoutes = [
   { path: "/horse", label: "H.O.R.S.E." },
   { path: "/handbook", label: "Справочник", openDictionary: true },
   { path: "/rules/holdem", label: "Правила Холдема" },
-  { path: "/guide", label: "Справка" },
   { path: "/calculator", label: "Калькулятор" },
   { path: "/rules", label: "Раздел правил" },
   { path: "/rules/horse", label: "Правила H.O.R.S.E." },
@@ -58,7 +57,6 @@ type AxeWindow = Window & {
 const headingRoutes = [
   "/",
   "/tools",
-  "/info",
   "/contacts",
   "/backup",
   "/timer",
@@ -253,7 +251,6 @@ test.describe("Доступность интерфейса", () => {
     for (const route of [
       "/",
       "/tools",
-      "/info",
       "/contacts",
       "/backup",
       "/timer",

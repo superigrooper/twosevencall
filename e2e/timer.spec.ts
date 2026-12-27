@@ -430,22 +430,17 @@ test.describe("Классический таймер", () => {
     expect(Math.abs(pausedBox.y - initialBox.y)).toBeLessThanOrEqual(1);
   });
 
-  test("открывает справочник в новой вкладке, не покидая таймер", async ({
+  test("не показывает ссылку на покерный справочник в интерфейсе таймера", async ({
     page,
   }) => {
-    const popupPromise = page.waitForEvent("popup");
+    await page.goto("/timer");
 
-    await page
-      .getByRole("link", { name: /Открыть справочник в новой вкладке/ })
-      .click();
-
-    const handbook = await popupPromise;
-    await expect(handbook).toHaveURL(/\/handbook\/?$/);
+    await expect(page.getByTestId("timer-card")).toBeVisible();
     await expect(
-      handbook.getByRole("heading", { name: /Справочник игрока/ }),
-    ).toBeVisible();
-
-    await expect(page).toHaveURL(/\/timer\/?$/);
+      page.getByRole("link", {
+        name: /справочник игрока|справочник в новой вкладке/i,
+      }),
+    ).toHaveCount(0);
     await expect(page.getByTestId("timer-level")).toContainText("Уровень 1");
   });
 
@@ -521,7 +516,7 @@ test.describe("Классический таймер", () => {
     );
   });
 
-  test("сохраняет ссылку на справочник доступной в полноэкранном режиме", async ({
+  test("не показывает ссылку на покерный справочник в полноэкранном режиме", async ({
     page,
   }) => {
     await page
@@ -531,8 +526,11 @@ test.describe("Классический таймер", () => {
     await expect(
       page.getByRole("button", { name: /Выйти из полноэкранного режима/ }),
     ).toBeVisible();
+    await expect(page.getByTestId("timer-level")).toBeVisible();
     await expect(
-      page.getByRole("link", { name: /Открыть справочник в новой вкладке/ }),
-    ).toBeVisible();
+      page.getByRole("link", {
+        name: /Открыть справочник в новой вкладке|Справочник игрока/,
+      }),
+    ).toHaveCount(0);
   });
 });

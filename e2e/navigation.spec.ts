@@ -65,8 +65,8 @@ const mainRoutes = [
     exactHeading: true,
   },
   {
-    path: "/info",
-    heading: "Инфо",
+    path: "/guide",
+    heading: "О приложении",
     exactHeading: true,
   },
   {
@@ -396,7 +396,7 @@ test.describe("Навигация приложения", () => {
       );
       await expect(page.locator('main a[href="/horse"]')).toBeVisible();
       await expect(page.locator('main a[href="/tools"]')).toBeVisible();
-      await expect(page.locator('main a[href="/info"]')).toBeVisible();
+      await expect(page.locator('main a[href="/guide"]')).toBeVisible();
       await expect(page.locator('main a[href="/backup"]')).toBeVisible();
       await expect(page.locator('main a[href="/contacts"]')).toBeVisible();
       await expect(
@@ -532,7 +532,7 @@ test.describe("Навигация приложения", () => {
       "/timer",
       "/horse",
       "/tools",
-      "/info",
+      "/guide",
       "/backup",
       "/contacts",
     ]) {
@@ -542,7 +542,7 @@ test.describe("Навигация приложения", () => {
     await expect(page.locator('main a[href="/calculator"]')).toHaveCount(0);
     await expect(page.locator('main a[href="/color-up"]')).toHaveCount(0);
     await expect(page.locator('main a[href="/rules"]')).toHaveCount(0);
-    await expect(page.locator('main a[href="/guide"]')).toHaveCount(0);
+    await expect(page.locator('main a[href="/info"]')).toHaveCount(0);
     await expect(page.locator('main a[href="/handbook"]')).toHaveCount(0);
   });
 
@@ -638,7 +638,7 @@ test.describe("Навигация приложения", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 
-  test("ссылки в оглавлении справки ведут к существующим разделам", async ({
+  test("ссылки в оглавлении О приложении ведут к существующим разделам", async ({
     page,
   }) => {
     const sections = [
@@ -646,13 +646,13 @@ test.describe("Навигация приложения", () => {
       { label: "Быстрая игра", id: "timer" },
       { label: "Пресеты и структуры", id: "structures" },
       { label: "H.O.R.S.E.", id: "horse" },
-      { label: "Другие разделы", id: "other" },
+      { label: "Инструменты и данные", id: "other" },
     ];
 
     await page.goto("/guide");
 
     const navigation = page.getByRole("navigation", {
-      name: "Разделы справки",
+      name: "Разделы руководства",
     });
 
     for (const section of sections) {
@@ -672,9 +672,10 @@ test.describe("Навигация приложения", () => {
   test("Инструменты объединяют ICM и разделение фишек", async ({ page }) => {
     await page.goto("/");
     await page.locator('main a[href="/tools"]').click();
+    await expect(page).toHaveURL(/\/tools\/?$/);
 
     await expect(
-      page.getByRole("heading", { name: "Инструменты" }),
+      page.getByRole("heading", { name: "Инструменты", exact: true }),
     ).toBeVisible();
     await expect(page.locator('main a[href="/calculator"]')).toBeVisible();
     await expect(page.locator('main a[href="/color-up"]')).toBeVisible();
@@ -695,37 +696,38 @@ test.describe("Навигация приложения", () => {
     ).toBeVisible();
   });
 
-  test("Инфо объединяет справочник, правила и информацию о приложении", async ({
+  test("раздел О приложении посвящён функциям турнирного менеджера", async ({
     page,
   }) => {
     await page.goto("/");
-    await page.locator('main a[href="/info"]').click();
-
-    await expect(
-      page.getByRole("heading", { name: "Инфо", exact: true }),
-    ).toBeVisible();
-    for (const route of ["/handbook", "/rules", "/guide"]) {
-      await expect(page.locator(`main a[href="${route}"]`)).toBeVisible();
-    }
-
-    await page.locator('main a[href="/handbook"]').click();
-    await expect(page).toHaveURL(/\/handbook\/?$/);
-    await expect(
-      page.getByRole("heading", { name: "Справочник игрока" }),
-    ).toBeVisible();
-
-    await page.goto("/info");
-    await page.locator('main a[href="/rules"]').click();
-    await expect(page).toHaveURL(/\/rules\/?$/);
-    await expect(
-      page.getByRole("heading", { name: /Правила покера/ }),
-    ).toBeVisible();
-
-    await page.goto("/info");
     await page.locator('main a[href="/guide"]').click();
+
+    await expect(
+      page.getByRole("heading", { name: "О приложении", exact: true }),
+    ).toBeVisible();
+    for (const route of ["/tournaments", "/timer", "/horse", "/tools"]) {
+      await expect(
+        page.locator(`[data-testid="page-intro"] a[href="${route}"]`),
+      ).toBeVisible();
+    }
+    await expect(page.locator('main a[href="/handbook"]')).toHaveCount(0);
+    await expect(page.locator('main a[href="/rules"]')).toHaveCount(0);
+    await expect(
+      page.getByRole("navigation", { name: "Разделы руководства" }),
+    ).toBeVisible();
+    await expect(page.locator("#tournament-manager")).toContainText(
+      "Турнирный менеджер",
+    );
+  });
+
+  test("старый адрес /info перенаправляет на раздел О приложении", async ({
+    page,
+  }) => {
+    await page.goto("/info");
+
     await expect(page).toHaveURL(/\/guide\/?$/);
     await expect(
-      page.getByRole("heading", { name: /Справка TWOSEVENCALL/ }),
+      page.getByRole("heading", { name: "О приложении", exact: true }),
     ).toBeVisible();
   });
 

@@ -1,35 +1,47 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Главная страница — компоновка", () => {
-  test("разделяет игровые режимы и дополнительные разделы", async ({
+  test("выделяет турнирный менеджер и группирует остальные функции", async ({
     page,
   }) => {
     await page.goto("/");
 
     const primary = page.getByTestId("home-primary-navigation");
-    const secondary = page.getByTestId("home-secondary-navigation");
+    const modes = page.getByTestId("home-mode-navigation");
+    const service = page.getByTestId("home-service-navigation");
 
     await expect(
-      page.getByRole("heading", { name: "Панель управления" }),
+      page.getByRole("heading", { name: "Управление турнирами" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Игровые режимы" }),
+      page.getByRole("heading", { name: "Турнирный менеджер" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Дополнительные разделы" }),
+      page.getByRole("heading", { name: "Режимы и инструменты" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Приложение и данные" }),
     ).toBeVisible();
 
-    await expect(primary.locator("a[href]")).toHaveCount(3);
-    await expect(secondary.locator("a[href]")).toHaveCount(4);
+    await expect(primary.locator("a[href]")).toHaveCount(1);
     await expect(primary.locator('a[href="/tournaments"]')).toContainText(
       "Основной сценарий",
     );
-    await expect(primary.locator('a[href="/timer"]')).toBeVisible();
-    await expect(primary.locator('a[href="/horse"]')).toBeVisible();
+    await expect(primary.locator('a[href="/tournaments"]')).toContainText(
+      "Мои турниры",
+    );
+    await expect(modes.locator("a[href]")).toHaveCount(3);
+    await expect(service.locator("a[href]")).toHaveCount(3);
 
-    for (const route of ["/tools", "/info", "/backup", "/contacts"]) {
-      await expect(secondary.locator(`a[href="${route}"]`)).toBeVisible();
+    for (const route of ["/timer", "/horse", "/tools"]) {
+      await expect(modes.locator(`a[href="${route}"]`)).toBeVisible();
     }
+    for (const route of ["/guide", "/backup", "/contacts"]) {
+      await expect(service.locator(`a[href="${route}"]`)).toBeVisible();
+    }
+    await expect(page.locator('main a[href="/info"]')).toHaveCount(0);
+    await expect(page.locator('main a[href="/handbook"]')).toHaveCount(0);
+    await expect(page.locator('main a[href="/rules"]')).toHaveCount(0);
   });
 
   test("сохраняет доступность и не создаёт горизонтальную прокрутку", async ({
@@ -45,7 +57,8 @@ test.describe("Главная страница — компоновка", () => 
       await page.setViewportSize(viewport);
 
       await expect(page.getByTestId("home-primary-navigation")).toBeVisible();
-      await expect(page.getByTestId("home-secondary-navigation")).toBeVisible();
+      await expect(page.getByTestId("home-mode-navigation")).toBeVisible();
+      await expect(page.getByTestId("home-service-navigation")).toBeVisible();
       await expect(page.getByTestId("app-brand-link")).toBeVisible();
 
       const hasHorizontalOverflow = await page.evaluate(
