@@ -2,8 +2,8 @@ import type { Navigation } from "@/types/poker";
 
 export const navigation: Navigation[] = [
   {
-    title: "Создать турнир",
-    desc: "Настройте участников, блайнды, ребаи, аддоны и призовые выплаты.",
+    title: "Мои турниры",
+    desc: "Создавайте турниры, ведите участников и взносы, управляйте блайндами, выплатами и итогами.",
     path: "/tournaments",
     color: "hover:border-[#e94560]",
   },
@@ -26,9 +26,9 @@ export const navigation: Navigation[] = [
     color: "hover:border-[#e94560]",
   },
   {
-    title: "Инфо",
-    desc: "Справочник игрока, правила покера и информация о приложении.",
-    path: "/info",
+    title: "О приложении",
+    desc: "Руководство по турнирному менеджеру, режимам игры, настройкам и данным.",
+    path: "/guide",
     color: "hover:border-[#e94560]",
   },
   {
