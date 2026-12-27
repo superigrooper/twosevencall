@@ -532,7 +532,7 @@ test.describe("Навигация приложения", () => {
       "/timer",
       "/horse",
       "/tools",
-      "/info",
+      "/guide",
       "/backup",
       "/contacts",
     ]) {
