@@ -172,6 +172,11 @@ test.describe("Резервная копия данных", () => {
     await expect(
       page.getByRole("heading", { name: "H.O.R.S.E.", exact: true }),
     ).toBeVisible();
+    await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
+    await page.getByRole("button", { name: "Начать турнир" }).click();
+    await expect(
+      page.getByRole("button", { name: /Раздача завершена/ }),
+    ).toBeVisible();
 
     await page.goto("/tournaments/new");
     await page.getByPlaceholder("Имя игрока").fill("Анна");
@@ -288,6 +293,11 @@ test.describe("Резервная копия данных", () => {
       expect(restoredStorage).toEqual(sourceStorage);
       await expect(
         restoredPage.getByRole("button", { name: "Светло: светлая тема" }),
+      ).toBeVisible();
+
+      await restoredPage.goto("/horse");
+      await expect(
+        restoredPage.getByRole("button", { name: /Раздача завершена/ }),
       ).toBeVisible();
 
       await restoredPage.goto(sessionUrl);
