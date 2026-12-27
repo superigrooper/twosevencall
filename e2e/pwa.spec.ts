@@ -204,7 +204,9 @@ test.describe("PWA resources", () => {
     await expect(page).toHaveURL(/\/tools$/);
 
     await page.goto("/guide", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: "О приложении" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "О приложении" }),
+    ).toBeVisible();
     await expect(page).toHaveURL(/\/guide$/);
 
     await page.goto("/contacts", { waitUntil: "domcontentloaded" });
