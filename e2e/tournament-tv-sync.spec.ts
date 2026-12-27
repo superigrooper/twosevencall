@@ -1207,6 +1207,184 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
     }
   });
 
+  test("сохраняет атрибуцию действий организатора и мобильного пульта в отчёте", async ({
+    browser,
+  }) => {
+    const managerContext = await browser.newContext();
+    const remoteContext = await browser.newContext();
+    const managerPage = await managerContext.newPage();
+    const remotePage = await remoteContext.newPage();
+    const apiState = {
+      latestPayload: null as SnapshotPayload | null,
+      revision: 0,
+      stopped: false,
+      claimUnavailableOnce: false,
+      viewerUnavailable: false,
+      heartbeatUnauthorizedOnce: false,
+      activeLeaseToken: null as string | null,
+      leaseRequests: 0,
+      heartbeatRequests: 0,
+      snapshotRequests: 0,
+      viewerGetRequests: 0,
+      viewerClaimRequests: 0,
+      pendingRemoteCommands: [] as unknown[],
+      remoteCommandAcks: {} as Record<
+        string,
+        { status: string; message?: string }
+      >,
+      remoteCommandPollRequests: 0,
+      remoteCommandAckAttempts: {} as Record<string, number>,
+      failRemoteAckOnce: false,
+      remoteControlConnected: false,
+      remotePollFailure: null as "http" | "network" | null,
+    };
+
+    await mockTournamentTvApi(managerContext, apiState);
+    await mockTournamentTvApi(remoteContext, apiState);
+
+    try {
+      await setupTournament(managerPage);
+      await managerPage
+        .getByLabel("Имя оператора")
+        .fill("Организатор в браузере");
+      await expect
+        .poll(() =>
+          managerPage.evaluate(() =>
+            window.localStorage.getItem("twosevencall:operator-name:v1"),
+          ),
+        )
+        .toBe("Организатор в браузере");
+      await managerPage
+        .getByRole("button", { name: "Пауза", exact: true })
+        .click();
+      await expect(
+        managerPage.getByTestId("tournament-session-status"),
+      ).toContainText("На паузе");
+
+      await managerPage
+        .getByRole("button", { name: "Включить ТВ-трансляцию" })
+        .click();
+      const remoteShareInput = managerPage.getByTestId(
+        "tournament-remote-share-url",
+      );
+      await expect(remoteShareInput).toBeVisible();
+      const remoteShareUrl = await remoteShareInput.inputValue();
+      expect(new URL(remoteShareUrl).pathname).toBe("/tournaments/remote");
+
+      await remotePage.setViewportSize({ width: 390, height: 844 });
+      await remotePage.goto(remoteShareUrl);
+      await expect(
+        remotePage.getByTestId("tournament-remote-status"),
+      ).toContainText("Пульт подключён");
+      await remotePage.getByLabel("Имя оператора").fill("Оператор телефона");
+
+      await remotePage
+        .getByRole("button", { name: "Продолжить таймер", exact: true })
+        .click();
+      await expect(
+        remotePage.getByTestId("tournament-remote-command-status"),
+      ).toContainText("Команда выполнена", { timeout: 10_000 });
+      await expect(
+        managerPage.getByRole("button", { name: "Пауза", exact: true }),
+      ).toBeVisible({ timeout: 10_000 });
+
+      const sessionId = new URL(managerPage.url()).searchParams.get("id");
+      expect(sessionId).toBeTruthy();
+
+      const persistedAuditEvents = await managerPage.evaluate(
+        (currentSessionId) => {
+          const raw = window.localStorage.getItem("raise-up-tournaments");
+          if (!raw)
+            throw new Error("Сохранённое состояние турнира не найдено.");
+
+          const persisted = JSON.parse(raw) as {
+            state?: {
+              sessions?: Array<{
+                id: string;
+                events?: Array<{
+                  type: string;
+                  actor?: {
+                    source?: string;
+                    actorName?: string;
+                    deviceId?: string;
+                    deviceLabel?: string;
+                  };
+                }>;
+              }>;
+            };
+          };
+          const session = persisted.state?.sessions?.find(
+            (item) => item.id === currentSessionId,
+          );
+          if (!session)
+            throw new Error("Сессия для проверки атрибуции не найдена.");
+
+          return (session.events ?? [])
+            .filter(
+              (event) =>
+                event.type === "timer-paused" || event.type === "timer-resumed",
+            )
+            .map(({ type, actor }) => ({ type, actor }));
+        },
+        sessionId,
+      );
+      expect(persistedAuditEvents).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            type: "timer-paused",
+            actor: expect.objectContaining({
+              source: "app",
+              actorName: "Организатор в браузере",
+            }),
+          }),
+          expect.objectContaining({
+            type: "timer-resumed",
+            actor: expect.objectContaining({
+              source: "remote",
+              actorName: "Оператор телефона",
+              deviceId: expect.stringMatching(/^device-/),
+              deviceLabel: expect.stringContaining("Chrome"),
+            }),
+          }),
+        ]),
+      );
+
+      await managerPage.getByTestId("tournament-history-toggle").click();
+      const sessionHistory = managerPage.getByTestId(
+        "tournament-event-history",
+      );
+      await expect(
+        sessionHistory.locator('[data-event-type="timer-paused"]'),
+      ).toHaveCount(1);
+      await expect(
+        sessionHistory.locator('[data-event-type="timer-resumed"]'),
+      ).toHaveCount(1);
+
+      await managerPage.getByTestId("tournament-report-link").click();
+      await expect(managerPage).toHaveURL(/\/tournaments\/report\?id=/);
+      const reportHistory = managerPage.getByTestId(
+        "tournament-report-operation-history",
+      );
+      const reportPauseEvent = reportHistory.locator(
+        '[data-event-type="timer-paused"]',
+      );
+      const reportResumeEvent = reportHistory.locator(
+        '[data-event-type="timer-resumed"]',
+      );
+      await expect(reportPauseEvent).toContainText("Организатор в браузере");
+      await expect(reportPauseEvent).toContainText("Источник: Приложение");
+      await expect(reportResumeEvent).toContainText("Оператор телефона");
+      await expect(reportResumeEvent).toContainText(
+        "Источник: Мобильный пульт",
+      );
+      await expect(reportResumeEvent).toContainText("Chrome");
+      await expect(reportResumeEvent).toContainText(/ID: device-/);
+    } finally {
+      await managerContext.close();
+      await remoteContext.close();
+    }
+  });
+
   test("передаёт подтверждение второму организатору через реальный Redis после потери publisher lease без повторного применения команды", async ({
     browser,
   }) => {
