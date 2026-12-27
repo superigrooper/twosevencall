@@ -1449,7 +1449,7 @@ test.describe("История операций", () => {
     );
   });
 
-  test("отменяет возвращение игрока и восстанавливает прежние места", async ({
+  test("отменяет возвращение игрока и восстанавливает прежние места после перезагрузки", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 900 });
@@ -1477,11 +1477,23 @@ test.describe("История операций", () => {
     await expect(fourthPlaceRow).toContainText("В игре");
     await expect(thirdPlaceRow).toContainText("Выбыл · 4 место");
 
+    // The reinstatement snapshot and shifted places must survive a reload.
+    await page.reload();
+    await expect(page.getByTestId("tournament-page-header")).toContainText(
+      "Турнир идёт",
+    );
+    await expect(fourthPlaceRow).toContainText("В игре");
+    await expect(thirdPlaceRow).toContainText("Выбыл · 4 место");
+
     await page.getByTestId("tournament-history-toggle").click();
     const history = page.getByTestId("tournament-event-history");
+    const reinstatementEvent = history.locator(
+      '[data-event-type="participant-reinstated"]',
+    );
     await expect(history).toContainText("Возвращение игрока в игру");
+    await expect(reinstatementEvent).toBeVisible();
 
-    await history
+    await reinstatementEvent
       .getByRole("button", {
         name: "Отменить возвращение игрока Игрок 4",
       })
@@ -1493,13 +1505,47 @@ test.describe("История операций", () => {
     await expect(fourthPlaceRow).toContainText("Выбыл · 4 место");
     await expect(thirdPlaceRow).toContainText("Выбыл · 3 место");
     await expect(history).toContainText("Отмена возвращения игрока");
+    await expect(reinstatementEvent).toHaveAttribute("data-undone", "true");
+    await expect(
+      history.locator('[data-event-type="participant-reinstatement-undone"]'),
+    ).toBeVisible();
     await expect(history.locator('[data-undone="true"]')).toHaveCount(1);
     await expect(
-      history.getByRole("button", {
+      reinstatementEvent.getByRole("button", {
         name: "Отменить возвращение игрока Игрок 4",
       }),
     ).toHaveCount(0);
-    await expectNoHorizontalOverflow(page, "отмена возвращения игрока / 320px");
+
+    // Both restored placements and the compensating event must persist too.
+    await page.reload();
+    await expect(page.getByTestId("tournament-page-header")).toContainText(
+      "Турнир идёт",
+    );
+    await expect(fourthPlaceRow).toContainText("Выбыл · 4 место");
+    await expect(thirdPlaceRow).toContainText("Выбыл · 3 место");
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const restoredHistory = page.getByTestId("tournament-event-history");
+    await expect(
+      restoredHistory.locator('[data-event-type="participant-reinstated"]'),
+    ).toHaveAttribute("data-undone", "true");
+    await expect(
+      restoredHistory.locator(
+        '[data-event-type="participant-reinstatement-undone"]',
+      ),
+    ).toBeVisible();
+    await expect(restoredHistory.locator('[data-undone="true"]')).toHaveCount(
+      1,
+    );
+    await expect(
+      restoredHistory.getByRole("button", {
+        name: "Отменить возвращение игрока Игрок 4",
+      }),
+    ).toHaveCount(0);
+    await expectNoHorizontalOverflow(
+      page,
+      "отмена возвращения игрока / 320px",
+    );
   });
 
   test("скрывает отмену возвращения после изменения стека игрока", async ({
