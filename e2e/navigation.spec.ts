@@ -216,8 +216,8 @@ test.describe("Резервная копия данных", () => {
         "raise-up-saved-player-lists-v1",
       ),
     }));
-    for (const [key, value] of Object.entries(sourceStorage)) {
-      expect(value, "В исходном профиле должно быть хранилище " + key).not.toBeNull();
+    for (const value of Object.values(sourceStorage)) {
+      expect(value).not.toBeNull();
     }
 
     const downloadPromise = page.waitForEvent("download");
@@ -273,7 +273,7 @@ test.describe("Резервная копия данных", () => {
         restoredPage.waitForNavigation({ waitUntil: "domcontentloaded" }),
         restoreDialog.getByRole("button", { name: "Восстановить" }).click(),
       ]);
-      await expect(restoredPage.getTestId("backup-page")).toBeVisible();
+      await expect(restoredPage.getByTestId("backup-page")).toBeVisible();
 
       const restoredStorage = await restoredPage.evaluate(() => ({
         "poker-timer": window.localStorage.getItem("poker-timer"),
