@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import AppBuildDetails from "@/components/AppBuildDetails";
+import PwaControls from "@/components/PwaControls";
 import Footer from "@/components/Footer";
 import { usePokerStore } from "@/store/usePokerStore";
 import type { Theme } from "@/types/poker";
@@ -22,7 +23,7 @@ const guideSections = [
   { href: "#timer", label: "Быстрая игра" },
   { href: "#structures", label: "Пресеты и структуры" },
   { href: "#horse", label: "H.O.R.S.E." },
-  { href: "#other", label: "Другие разделы" },
+  { href: "#other", label: "Инструменты и данные" },
   { href: "#app-build", label: "Версия и сборка" },
 ];
 
@@ -49,18 +50,24 @@ export default function GuidePage() {
           className="mb-6 border-b border-[var(--ru-color-border)] pb-5 sm:mb-7 sm:pb-6"
         >
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ru-color-text-subtle)]">
-            Центр помощи
+            TWOSEVENCALL · Руководство по приложению
           </p>
           <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[var(--ru-color-text)] sm:text-[28px]">
-            Справка TWOSEVENCALL
+            О приложении
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--ru-color-text-muted)]">
-            Здесь собраны инструкции по основным функциям приложения: от запуска
-            турнирного таймера и настройки структуры до проведения турнира
-            H.O.R.S.E. и сохранения пользовательских данных.
+            TWOSEVENCALL — менеджер для подготовки, проведения и анализа
+            покерных турниров. Здесь описаны работа с участниками, блайндами,
+            взносами, таймером, выплатами, историей и отчётами.
           </p>
 
           <div className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <Link
+              href="/tournaments"
+              className="inline-flex min-h-11 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-4 py-3 text-sm font-medium text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-accent)]"
+            >
+              Мои турниры
+            </Link>
             <Link
               href="/timer"
               className="inline-flex min-h-11 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-4 py-3 text-sm font-medium text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-accent)]"
@@ -71,25 +78,30 @@ export default function GuidePage() {
               href="/horse"
               className="inline-flex min-h-11 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-4 py-3 text-sm font-medium text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-accent)]"
             >
-              Открыть H.O.R.S.E.
+              H.O.R.S.E.
             </Link>
             <Link
-              href="/handbook"
+              href="/tools"
               className="inline-flex min-h-11 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-4 py-3 text-sm font-medium text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-accent)]"
             >
-              Справочник игрока
+              Инструменты
             </Link>
-            <Link
-              href="/rules"
-              className="inline-flex min-h-11 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-4 py-3 text-sm font-medium text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-accent)]"
-            >
-              Правила покера
-            </Link>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-4 py-3">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-[var(--ru-color-text)]">
+                Установка приложения
+              </h2>
+              <p className="mt-1 text-sm text-[var(--ru-color-text-muted)]">
+                Добавьте TWOSEVENCALL на главный экран для быстрого запуска.
+              </p>
+            </div>
+            <PwaControls showOnlineStatus={false} />
           </div>
         </header>
 
         <nav
-          aria-label="Разделы справки"
+          aria-label="Разделы руководства"
           className="mb-6 flex flex-wrap gap-2 border-b border-[var(--ru-color-border)] pb-4"
         >
           {guideSections.map((section) => (
@@ -116,20 +128,20 @@ export default function GuidePage() {
             <div className="mt-4 grid gap-3 md:grid-cols-2">
               <div className="rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-4">
                 <h3 className="mb-1 font-semibold text-[var(--ru-color-text)]">
-                  Турнирный таймер
+                  Менеджер турниров
                 </h3>
                 <p className="text-sm leading-6 text-[var(--ru-color-text-muted)]">
-                  Уровни блайндов, анте, автоматические перерывы, пресеты и
-                  ручное редактирование расписания.
+                  Создание турнира, регистрация участников, учёт взносов и
+                  стеков, выплаты, история операций и итоговый отчёт.
                 </p>
               </div>
               <div className="rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-4">
                 <h3 className="mb-1 font-semibold text-[var(--ru-color-text)]">
-                  H.O.R.S.E.
+                  Дополнительные режимы
                 </h3>
                 <p className="text-sm leading-6 text-[var(--ru-color-text-muted)]">
-                  Учёт раздач, последовательная смена пяти дисциплин, уровни
-                  Small Bet / Big Bet, перерывы и история турниров.
+                  Классический таймер для быстрой игры и H.O.R.S.E. с учётом
+                  раздач, сменой дисциплин и структурой Small Bet / Big Bet.
                 </p>
               </div>
             </div>
@@ -583,20 +595,20 @@ export default function GuidePage() {
           </section>
 
           <section id="other" className={sectionClass}>
-            <h2 className={headingClass}>Другие возможности</h2>
+            <h2 className={headingClass}>Инструменты и данные</h2>
             <div className="grid gap-3 md:grid-cols-3">
               <div className="rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-4">
                 <h3 className="font-semibold text-[var(--ru-color-text)]">
-                  Инфо
+                  Контакты и обратная связь
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-[var(--ru-color-text-muted)]">
-                  Справочник игрока, правила покера и материалы о приложении.
+                  Репозиторий проекта, вопросы, сообщения об ошибках и предложения.
                 </p>
                 <Link
-                  href="/info"
+                  href="/contacts"
                   className="mt-3 inline-block text-sm font-bold text-[var(--ru-color-accent)] hover:underline"
                 >
-                  Открыть Инфо →
+                  Открыть контакты →
                 </Link>
               </div>
               <div className="rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-4">
@@ -641,8 +653,9 @@ export default function GuidePage() {
 
           <p className="px-2 pb-2 text-xs leading-6 text-[var(--ru-color-text-subtle)]">
             Настройки, пресеты и история хранятся локально в браузере и не
-            синхронизируются между устройствами. Справочные материалы объясняют
-            работу приложения, но не заменяют регламент конкретного турнира.
+            синхронизируются между устройствами. Эта справка посвящена функциям
+            турнирного менеджера; покерный справочник и правила дисциплин в
+            TWOSEVENCALL не дублируются.
           </p>
         </main>
       </div>
