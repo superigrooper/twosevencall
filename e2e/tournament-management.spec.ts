@@ -1882,9 +1882,7 @@ test("сохраняет отмену ручного перехода уровн
   await expect(
     restoredLevelEvents.filter({ hasText: "Уровень 2 → Уровень 1" }),
   ).toBeVisible();
-  await expect(restoredHistory).toContainText(
-    "Отмена перехода уровня таймера",
-  );
+  await expect(restoredHistory).toContainText("Отмена перехода уровня таймера");
   await expect(
     restoredHistory.getByRole("button", {
       name: "Отменить переход уровня таймера",
