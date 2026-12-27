@@ -602,7 +602,8 @@ export default function GuidePage() {
                   Контакты и обратная связь
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-[var(--ru-color-text-muted)]">
-                  Репозиторий проекта, вопросы, сообщения об ошибках и предложения.
+                  Репозиторий проекта, вопросы, сообщения об ошибках и
+                  предложения.
                 </p>
                 <Link
                   href="/contacts"
