@@ -8,9 +8,7 @@ function runGit(args) {
   }
 
   if (result.status !== 0) {
-    throw new Error(
-      result.stderr?.trim() || `git ${args.join(" ")} failed`,
-    );
+    throw new Error(result.stderr?.trim() || `git ${args.join(" ")} failed`);
   }
 
   return result.stdout ?? "";
@@ -99,7 +97,9 @@ function main() {
     return;
   }
 
-  console.log(`Biome отформатировал ${stagedFiles.length} подготовленных файлов.`);
+  console.log(
+    `Biome отформатировал ${stagedFiles.length} подготовленных файлов.`,
+  );
 }
 
 try {
