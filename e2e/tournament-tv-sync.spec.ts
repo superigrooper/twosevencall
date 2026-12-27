@@ -1269,9 +1269,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await expect(
         remotePage.getByTestId("tournament-remote-status"),
       ).toContainText("Пульт подключён");
-      await remotePage
-        .getByLabel("Имя оператора")
-        .fill("Оператор телефона");
+      await remotePage.getByLabel("Имя оператора").fill("Оператор телефона");
 
       await remotePage
         .getByRole("button", { name: "Продолжить таймер", exact: true })
@@ -1296,7 +1294,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       await expect(appPauseEvent).toContainText("Организатор в браузере");
       await expect(appPauseEvent).toContainText("Источник: Приложение");
       await expect(remoteResumeEvent).toContainText("Оператор телефона");
-      await expect(remoteResumeEvent).toContainText("Источник: Мобильный пульт");
+      await expect(remoteResumeEvent).toContainText(
+        "Источник: Мобильный пульт",
+      );
       await expect(remoteResumeEvent).toContainText("Chrome");
 
       await managerPage.getByTestId("tournament-report-link").click();
@@ -1310,12 +1310,12 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
       const reportResumeEvent = reportHistory.locator(
         '[data-event-type="timer-resumed"]',
       );
-      await expect(reportPauseEvent).toContainText(
-        "Организатор в браузере",
-      );
+      await expect(reportPauseEvent).toContainText("Организатор в браузере");
       await expect(reportPauseEvent).toContainText("Источник: Приложение");
       await expect(reportResumeEvent).toContainText("Оператор телефона");
-      await expect(reportResumeEvent).toContainText("Источник: Мобильный пульт");
+      await expect(reportResumeEvent).toContainText(
+        "Источник: Мобильный пульт",
+      );
       await expect(reportResumeEvent).toContainText("Chrome");
       await expect(reportResumeEvent).toContainText(/ID: device-/);
     } finally {
