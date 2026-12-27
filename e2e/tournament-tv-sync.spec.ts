@@ -1254,6 +1254,12 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
           ),
         )
         .toBe("Организатор в браузере");
+
+      await managerPage.reload();
+      await expect(managerPage.getByLabel("Имя оператора")).toHaveValue(
+        "Организатор в браузере",
+      );
+
       await managerPage
         .getByRole("button", { name: "Пауза", exact: true })
         .click();
