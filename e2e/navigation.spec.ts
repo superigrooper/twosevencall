@@ -16,26 +16,24 @@ function normalizeBackupStorageSnapshot(storage: BackupStorageSnapshot) {
     ]),
   ) as Record<string, unknown>;
 
-  const pokerTimer = snapshot["poker-timer"] as
-    | { state?: Record<string, unknown> }
-    | null;
+  const pokerTimer = snapshot["poker-timer"] as {
+    state?: Record<string, unknown>;
+  } | null;
   if (pokerTimer?.state) {
     delete pokerTimer.state.timerUpdatedAt;
   }
 
-  const tournamentStore = snapshot["raise-up-tournaments"] as
-    | {
-        state?: {
-          sessions?: Array<{
-            updatedAt?: number;
-            timer?: {
-              secondsRemaining?: number;
-              updatedAt?: number;
-            };
-          }>;
+  const tournamentStore = snapshot["raise-up-tournaments"] as {
+    state?: {
+      sessions?: Array<{
+        updatedAt?: number;
+        timer?: {
+          secondsRemaining?: number;
+          updatedAt?: number;
         };
-      }
-    | null;
+      }>;
+    };
+  } | null;
   for (const session of tournamentStore?.state?.sessions ?? []) {
     delete session.updatedAt;
     if (session.timer) {
