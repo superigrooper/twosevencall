@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 function getHorseNumberInput(
@@ -1047,6 +1048,113 @@ test.describe("Восстановление после закрытия брау
       await reopenedContext.close();
     }
   });
+  test("предупреждает о переполнении хранилища и позволяет восстановить запись", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const storageWindow = window as Window & {
+        __failPokerStorageWrites?: boolean;
+      };
+      storageWindow.__failPokerStorageWrites = false;
+
+      const originalSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (name, value) {
+        if (name === "poker-timer" && storageWindow.__failPokerStorageWrites) {
+          throw new DOMException("Quota exceeded", "QuotaExceededError");
+        }
+
+        originalSetItem.call(this, name, value);
+      };
+    });
+
+    await page.goto("/timer");
+    await page.waitForFunction(
+      () =>
+        (window as Window & { __RAISE_UP_HYDRATED?: boolean })
+          .__RAISE_UP_HYDRATED === true,
+    );
+
+    const selectedTheme = page.locator(
+      '[data-theme-choice][aria-pressed="true"]',
+    );
+    const initialTheme = await selectedTheme.getAttribute("data-theme-choice");
+    if (initialTheme !== "navy" && initialTheme !== "light") {
+      throw new Error("Не удалось определить исходную тему приложения.");
+    }
+
+    const failedTheme = initialTheme === "navy" ? "light" : "navy";
+    await page.evaluate(() => {
+      (
+        window as Window & { __failPokerStorageWrites?: boolean }
+      ).__failPokerStorageWrites = true;
+    });
+
+    await page.locator(`[data-theme-choice="${failedTheme}"]`).click();
+
+    const recoveryNotice = page
+      .getByRole("alert")
+      .filter({ hasText: "Не удалось безопасно сохранить данные" });
+    await expect(recoveryNotice).toContainText(
+      "Не удалось безопасно сохранить данные",
+    );
+    await expect(recoveryNotice).toContainText(
+      "Браузер не смог сохранить последние изменения",
+    );
+    await expect(page.locator("html")).toHaveClass(
+      new RegExp(`(?:^|\\s)${failedTheme}(?:\\s|$)`),
+    );
+
+    const downloadPromise = page.waitForEvent("download");
+    await recoveryNotice.getByRole("button", { name: "Скачать копию" }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(
+      /^twosevencall-recovery-poker-timer-\d+\.json$/,
+    );
+
+    const downloadPath = await download.path();
+    if (!downloadPath) {
+      throw new Error("Не удалось получить аварийную копию сохранения.");
+    }
+
+    const recoveryCopy = JSON.parse(await readFile(downloadPath, "utf8")) as {
+      application: string;
+      storeName: string;
+      issue: string;
+      rawValue: string;
+    };
+    expect(recoveryCopy).toMatchObject({
+      application: "TWOSEVENCALL",
+      storeName: "poker-timer",
+      issue: "write-failed",
+    });
+    expect(JSON.parse(recoveryCopy.rawValue).state.theme).toBe(failedTheme);
+
+    await page.evaluate(() => {
+      (
+        window as Window & { __failPokerStorageWrites?: boolean }
+      ).__failPokerStorageWrites = false;
+    });
+    await recoveryNotice
+      .getByRole("button", { name: "Закрыть уведомление о сохранении" })
+      .click();
+
+    await page.locator(`[data-theme-choice="${initialTheme}"]`).click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const raw = window.localStorage.getItem("poker-timer");
+          return raw ? JSON.parse(raw).state?.theme : null;
+        }),
+      )
+      .toBe(initialTheme);
+
+    await page.reload();
+    await expect(
+      page.locator(`[data-theme-choice="${initialTheme}"]`),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(recoveryNotice).toHaveCount(0);
+  });
+
   test("подтверждает восстановление резервной копии через AppDialog", async ({
     page,
   }) => {
