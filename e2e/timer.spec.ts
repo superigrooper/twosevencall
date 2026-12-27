@@ -516,7 +516,7 @@ test.describe("Классический таймер", () => {
     );
   });
 
-  test("сохраняет ссылку на справочник доступной в полноэкранном режиме", async ({
+  test("не показывает ссылку на покерный справочник в полноэкранном режиме", async ({
     page,
   }) => {
     await page
@@ -526,8 +526,11 @@ test.describe("Классический таймер", () => {
     await expect(
       page.getByRole("button", { name: /Выйти из полноэкранного режима/ }),
     ).toBeVisible();
+    await expect(page.getByTestId("timer-level")).toBeVisible();
     await expect(
-      page.getByRole("link", { name: /Открыть справочник в новой вкладке/ }),
-    ).toBeVisible();
+      page.getByRole("link", {
+        name: /Открыть справочник в новой вкладке|Справочник игрока/,
+      }),
+    ).toHaveCount(0);
   });
 });
