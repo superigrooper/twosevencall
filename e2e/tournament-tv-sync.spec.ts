@@ -1207,6 +1207,123 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
     }
   });
 
+  test("сохраняет атрибуцию действий организатора и мобильного пульта в отчёте", async ({
+    browser,
+  }) => {
+    const managerContext = await browser.newContext();
+    const remoteContext = await browser.newContext();
+    const managerPage = await managerContext.newPage();
+    const remotePage = await remoteContext.newPage();
+    const apiState = {
+      latestPayload: null as SnapshotPayload | null,
+      revision: 0,
+      stopped: false,
+      claimUnavailableOnce: false,
+      viewerUnavailable: false,
+      heartbeatUnauthorizedOnce: false,
+      activeLeaseToken: null as string | null,
+      leaseRequests: 0,
+      heartbeatRequests: 0,
+      snapshotRequests: 0,
+      viewerGetRequests: 0,
+      viewerClaimRequests: 0,
+      pendingRemoteCommands: [] as unknown[],
+      remoteCommandAcks: {} as Record<
+        string,
+        { status: string; message?: string }
+      >,
+      remoteCommandPollRequests: 0,
+      remoteCommandAckAttempts: {} as Record<string, number>,
+      failRemoteAckOnce: false,
+      remoteControlConnected: false,
+      remotePollFailure: null as "http" | "network" | null,
+    };
+
+    await mockTournamentTvApi(managerContext, apiState);
+    await mockTournamentTvApi(remoteContext, apiState);
+
+    try {
+      await setupTournament(managerPage);
+      await managerPage
+        .getByLabel("Имя оператора")
+        .fill("Организатор в браузере");
+      await managerPage
+        .getByRole("button", { name: "Пауза", exact: true })
+        .click();
+      await expect(
+        managerPage.getByTestId("tournament-session-status"),
+      ).toContainText("На паузе");
+
+      await managerPage
+        .getByRole("button", { name: "Включить ТВ-трансляцию" })
+        .click();
+      const remoteShareInput = managerPage.getByTestId(
+        "tournament-remote-share-url",
+      );
+      await expect(remoteShareInput).toBeVisible();
+      const remoteShareUrl = await remoteShareInput.inputValue();
+      expect(new URL(remoteShareUrl).pathname).toBe("/tournaments/remote");
+
+      await remotePage.setViewportSize({ width: 390, height: 844 });
+      await remotePage.goto(remoteShareUrl);
+      await expect(
+        remotePage.getByTestId("tournament-remote-status"),
+      ).toContainText("Пульт подключён");
+      await remotePage
+        .getByLabel("Имя оператора")
+        .fill("Оператор телефона");
+
+      await remotePage
+        .getByRole("button", { name: "Продолжить таймер", exact: true })
+        .click();
+      await expect(
+        remotePage.getByTestId("tournament-remote-command-status"),
+      ).toContainText("Команда выполнена", { timeout: 10_000 });
+      await expect(
+        managerPage.getByRole("button", { name: "Пауза", exact: true }),
+      ).toBeVisible({ timeout: 10_000 });
+
+      await managerPage.getByTestId("tournament-history-toggle").click();
+      const sessionHistory = managerPage.getByTestId(
+        "tournament-event-history",
+      );
+      const appPauseEvent = sessionHistory.locator(
+        '[data-event-type="timer-paused"]',
+      );
+      const remoteResumeEvent = sessionHistory.locator(
+        '[data-event-type="timer-resumed"]',
+      );
+      await expect(appPauseEvent).toContainText("Организатор в браузере");
+      await expect(appPauseEvent).toContainText("Источник: Приложение");
+      await expect(remoteResumeEvent).toContainText("Оператор телефона");
+      await expect(remoteResumeEvent).toContainText("Источник: Мобильный пульт");
+      await expect(remoteResumeEvent).toContainText("Chrome");
+
+      await managerPage.getByTestId("tournament-report-link").click();
+      await expect(managerPage).toHaveURL(/\\/tournaments\\/report\\?id=/);
+      const reportHistory = managerPage.getByTestId(
+        "tournament-report-operation-history",
+      );
+      const reportPauseEvent = reportHistory.locator(
+        '[data-event-type="timer-paused"]',
+      );
+      const reportResumeEvent = reportHistory.locator(
+        '[data-event-type="timer-resumed"]',
+      );
+      await expect(reportPauseEvent).toContainText(
+        "Организатор в браузере",
+      );
+      await expect(reportPauseEvent).toContainText("Источник: Приложение");
+      await expect(reportResumeEvent).toContainText("Оператор телефона");
+      await expect(reportResumeEvent).toContainText("Источник: Мобильный пульт");
+      await expect(reportResumeEvent).toContainText("Chrome");
+      await expect(reportResumeEvent).toContainText(/ID: device-/);
+    } finally {
+      await managerContext.close();
+      await remoteContext.close();
+    }
+  });
+
   test("передаёт подтверждение второму организатору через реальный Redis после потери publisher lease без повторного применения команды", async ({
     browser,
   }) => {
