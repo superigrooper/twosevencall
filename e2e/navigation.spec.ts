@@ -672,7 +672,7 @@ test.describe("Навигация приложения", () => {
   test("Инструменты объединяют ICM и разделение фишек", async ({ page }) => {
     await page.goto("/");
     await page.locator('main a[href="/tools"]').click();
-    await expect(page).toHaveURL(/\\/tools\\/?$/);
+    await expect(page).toHaveURL(/\/tools\/?$/);
 
     await expect(
       page.getByRole("heading", { name: "Инструменты", exact: true }),
