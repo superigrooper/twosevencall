@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import AppBuildDetails from "@/components/AppBuildDetails";
-import PwaControls from "@/components/PwaControls";
 import Footer from "@/components/Footer";
+import PwaControls from "@/components/PwaControls";
 import { usePokerStore } from "@/store/usePokerStore";
 import type { Theme } from "@/types/poker";
 import getThemeClass from "@/utils/getThemeClass";
