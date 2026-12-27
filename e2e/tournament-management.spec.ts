@@ -1649,10 +1649,7 @@ test.describe("История операций", () => {
         name: "Отменить выбытие игрока Игрок 3",
       }),
     ).toHaveCount(0);
-    await expectNoHorizontalOverflow(
-      page,
-      "отмена последнего выбытия / 320px",
-    );
+    await expectNoHorizontalOverflow(page, "отмена последнего выбытия / 320px");
   });
 
   test("скрывает отмену прежнего выбытия после следующего выбытия", async ({
