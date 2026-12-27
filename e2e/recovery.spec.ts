@@ -1072,7 +1072,9 @@ test.describe("Восстановление после закрытия брау
 
     await page.goto("/timer");
     await page.waitForFunction(
-      () => window.__RAISE_UP_HYDRATED === true,
+      () =>
+        (window as Window & { __RAISE_UP_HYDRATED?: boolean })
+          .__RAISE_UP_HYDRATED === true,
     );
 
     const selectedTheme = page.locator(
