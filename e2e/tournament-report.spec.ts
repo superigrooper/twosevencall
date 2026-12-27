@@ -598,6 +598,33 @@ test("включает полные финансовые результаты и
   await expect(structure).toContainText("Большой блайнд");
   await expect(structure).toContainText("Анте");
   await expect(structure).toContainText("Длительность");
+  await expect(structure).toContainText("Статус");
+
+  const blindProgressRows = structure.getByTestId(
+    "tournament-report-blind-row",
+  );
+  await expect(blindProgressRows.nth(0)).toHaveAttribute(
+    "data-blind-status",
+    "played",
+  );
+  await expect(blindProgressRows.nth(0)).toContainText("Сыгран");
+  await expect(blindProgressRows.nth(1)).toHaveAttribute(
+    "data-blind-status",
+    "played",
+  );
+  await expect(blindProgressRows.nth(2)).toHaveAttribute(
+    "data-blind-status",
+    "completion",
+  );
+  await expect(blindProgressRows.nth(2)).toContainText(
+    "Завершение турнира",
+  );
+  await expect(blindProgressRows.nth(3)).toHaveAttribute(
+    "data-blind-status",
+    "not-reached",
+  );
+  await expect(blindProgressRows.nth(3)).toContainText("Не достигнут");
+
   await expect(structure).toContainText("Сетка выплат");
   await expect(structure).toContainText("60%");
   await expect(structure).toContainText("30%");
