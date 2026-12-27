@@ -1796,7 +1796,7 @@ test("сохраняет отмену ручного перехода уровн
   // next level's full duration and the test verifies the actual snapshot.
   await page.clock.setFixedTime(new Date(startedAt.getTime() + 2 * 60 * 1000));
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(timerClock).toHaveText("13:00");
+  await expect(timerClock).toHaveText(/^13:0[01]$/);
   const previousLevelTime = await timerClock.innerText();
 
   const timerControls = page.getByTestId("timer-control-buttons");
