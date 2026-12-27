@@ -3617,6 +3617,9 @@ test.describe("Экран запущенного турнира", () => {
     await expect(
       page.getByRole("button", { name: "Старт", exact: true }),
     ).toBeVisible();
+    await page.getByRole("button", { name: "Предыдущий уровень" }).click();
+    await expect(currentLevel).toContainText("СЕЙЧАС ПЕРЕРЫВ");
+    await expect(page.getByTestId("timer-current-blinds")).toHaveText("ОТДЫХ");
     await page.getByRole("button", { name: "Старт", exact: true }).click();
 
     const lateRegisteredVeraRow = reloadedRows
@@ -3639,7 +3642,20 @@ test.describe("Экран запущенного турнира", () => {
     await expect(page.getByTestId("tournament-page-header")).toContainText(
       "Турнир завершён",
     );
+    await expect(currentLevel).toHaveText("ТУРНИР ЗАВЕРШЁН");
+    await expect(page.getByTestId("timer-current-blinds")).toBeHidden();
+    await expect(page.getByTestId("timer-clock")).toHaveText("ТУРНИР ЗАВЕРШЁН");
+    await expect(page.getByTestId("timer-next-level")).toBeHidden();
     await expect(page.getByTestId("tournament-winner")).toContainText("Борис");
+
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.getByRole("button", { name: "Режим для телевизора" }).click();
+    await expect(page.getByTestId("timer-card")).toHaveAttribute(
+      "data-tv-mode",
+      "true",
+    );
+    await expect(page.getByTestId("timer-clock")).toHaveText("ТУРНИР ЗАВЕРШЁН");
+    await page.getByRole("button", { name: "Выйти из ТВ-режима" }).click();
     await page.goto("/tournaments");
 
     const completedTournament = page
