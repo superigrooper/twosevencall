@@ -1792,11 +1792,12 @@ test("сохраняет отмену ручного перехода уровн
   await createTournament(page);
 
   const timerClock = page.getByTestId("timer-clock");
-  // Move the running timer forward so the restored value differs from the
-  // next level's full duration and the test verifies the actual snapshot.
+  const initialLevelTime = await timerClock.innerText();
+  // Move the running timer forward and compare against its actual start value.
+  // This avoids assuming when the tournament setup finished on the fixed clock.
   await page.clock.setFixedTime(new Date(startedAt.getTime() + 2 * 60 * 1000));
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(timerClock).toHaveText(/^13:0[01]$/);
+  await expect(timerClock).not.toHaveText(initialLevelTime);
   const previousLevelTime = await timerClock.innerText();
 
   const timerControls = page.getByTestId("timer-control-buttons");
