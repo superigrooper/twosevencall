@@ -1010,7 +1010,7 @@ test.describe("История операций", () => {
     );
   });
 
-  test("отменяет ручную паузу и возобновление без возврата прошедшего времени", async ({
+  test("сохраняет отмену паузы и возобновления таймера после перезагрузки", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 900 });
@@ -1056,9 +1056,40 @@ test.describe("История операций", () => {
       page.getByRole("button", { name: "Старт", exact: true }),
     ).toBeVisible();
     await expect(history).toContainText("Отмена возобновления таймера");
+    const pausedTime = await page.getByTestId("timer-clock").innerText();
+
+    await page.reload();
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+    await expect(page.getByTestId("tournament-session-status")).toContainText(
+      "На паузе",
+    );
+    await expect(
+      page.getByRole("button", { name: "Старт", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByTestId("timer-clock")).toHaveText(pausedTime);
+
+    await page.getByTestId("tournament-history-toggle").click();
+    const restoredHistory = page.getByTestId("tournament-event-history");
+    const restoredResumeEvent = restoredHistory
+      .locator('[data-event-type="timer-resumed"]')
+      .first();
+    await expect(restoredResumeEvent).toHaveAttribute("data-undone", "true");
+    await expect(restoredResumeEvent).toContainText("Таймер возобновлён");
+    await expect(restoredHistory).toContainText("Отмена паузы таймера");
+    await expect(restoredHistory).toContainText("Отмена возобновления таймера");
+    await expect(
+      restoredHistory.locator(
+        '[data-event-type="timer-paused"][data-undone="false"]',
+      ).filter({ hasText: "Отмена возобновления таймера" }),
+    ).toHaveCount(1);
+    await expect(
+      restoredResumeEvent.getByRole("button", {
+        name: "Отменить возобновление таймера",
+      }),
+    ).toHaveCount(0);
     await expectNoHorizontalOverflow(
       page,
-      "отмена паузы и возобновления / 320px",
+      "отмена возобновления таймера после reload / 320px",
     );
   });
   test("возвращает случайно запущенный турнир в сохранённый черновик", async ({
