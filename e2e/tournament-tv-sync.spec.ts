@@ -2698,10 +2698,9 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
     }
   });
 
-
-  test(
-    "передаёт мобильное управление новому телефону после истечения аренды старого",
-    async ({ browser }) => {
+  test("передаёт мобильное управление новому телефону после истечения аренды старого", async ({
+    browser,
+  }) => {
     test.skip(
       process.env.TOURNAMENT_TV_REDIS_E2E !== "1",
       "This browser-to-Redis scenario runs when the CI Redis service is enabled.",
@@ -2953,9 +2952,7 @@ test.describe("Удалённая ТВ-трансляция турнира", () 
           { currentSessionId: sessionId, remoteCommandId: commandId },
         );
 
-      await expect
-        .poll(readAppliedCommandState, { timeout: 10_000 })
-        .toEqual({
+      await expect.poll(readAppliedCommandState, { timeout: 10_000 }).toEqual({
           processedCommandCount: 1,
           timerPausedEventCount: 1,
         });
