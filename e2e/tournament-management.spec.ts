@@ -3138,7 +3138,7 @@ test.describe("Экран запущенного турнира", () => {
     // The manual completion undo and its compensation event must survive reload.
     await page.reload();
     await expect(page.getByTestId("tournament-page-header")).toContainText(
-      "Турнир идёт",
+      "На паузе",
     );
     await expect(page.getByTestId("tournament-results-panel")).toHaveCount(0);
     await expect(
