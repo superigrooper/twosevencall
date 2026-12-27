@@ -616,9 +616,7 @@ test("включает полные финансовые результаты и
     "data-blind-status",
     "completion",
   );
-  await expect(blindProgressRows.nth(2)).toContainText(
-    "Завершение турнира",
-  );
+  await expect(blindProgressRows.nth(2)).toContainText("Завершение турнира");
   await expect(blindProgressRows.nth(3)).toHaveAttribute(
     "data-blind-status",
     "not-reached",
