@@ -43,6 +43,66 @@ function formatDate(value: number | null): string {
   return value === null ? "—" : dateFormatter.format(value);
 }
 
+function formatDuration(startAt: number | null, endAt: number | null): string {
+  if (startAt === null || endAt === null) return "—";
+
+  const totalMinutes = Math.floor(Math.max(0, endAt - startAt) / 60_000);
+  const days = Math.floor(totalMinutes / (24 * 60));
+  const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
+  const minutes = totalMinutes % 60;
+  const parts: string[] = [];
+
+  if (days > 0) parts.push(`${days} д`);
+  if (hours > 0) parts.push(`${hours} ч`);
+  if (minutes > 0 || parts.length === 0) parts.push(`${minutes} мин.`);
+
+  return parts.join(" ");
+}
+
+function getCompletionBlindLabel(session: TournamentSession): string {
+  if (session.status !== "completed") return "—";
+
+  const rows = session.settings.blindStructure.rows;
+  const currentRowIndex = session.timer.currentRowIndex;
+  const currentRow = rows[currentRowIndex];
+
+  if (!currentRow) return "Не записан";
+
+  const formatBlindValues = (row: (typeof rows)[number]) => {
+    if (typeof row.sb !== "number" || typeof row.bb !== "number") {
+      return "Блайнды не записаны";
+    }
+
+    const ante =
+      typeof row.ante === "number" && row.ante > 0
+        ? ` · анте ${formatNumber(row.ante)}`
+        : "";
+
+    return `${formatNumber(row.sb)}/${formatNumber(row.bb)}${ante}`;
+  };
+
+  if (currentRow.isBreak) {
+    const previousLevel = rows
+      .slice(0, currentRowIndex)
+      .reverse()
+      .find((row) => !row.isBreak);
+
+    if (previousLevel) {
+      return [
+        `Перерыв после уровня ${String(previousLevel.levelNum)}`,
+        formatBlindValues(previousLevel),
+      ].join(" · ");
+    }
+
+    return currentRow.labelText || "Перерыв";
+  }
+
+  return [
+    `Уровень ${String(currentRow.levelNum)}`,
+    formatBlindValues(currentRow),
+  ].join(" · ");
+}
+
 function getParticipantInvestment(participant: TournamentParticipant): number {
   return participant.entries.reduce((total, entry) => total + entry.amount, 0);
 }
@@ -253,6 +313,11 @@ function ReportContent() {
   const eliminatedCount = session.participants.length - activeCount;
   const eventCount = session.events.length;
   const blindRows = session.settings.blindStructure.rows;
+  const tournamentDuration = formatDuration(
+    session.startedAt,
+    session.completedAt ?? (session.status === "running" ? Date.now() : null),
+  );
+  const completionBlindLabel = getCompletionBlindLabel(session);
   const totalInvested = participants.reduce(
     (total, participant) => total + getParticipantInvestment(participant),
     0,
@@ -343,6 +408,8 @@ function ReportContent() {
               ["Осталось в игре", formatNumber(activeCount)],
               ["Выбыло", formatNumber(eliminatedCount)],
               ["Записей в истории", formatNumber(eventCount)],
+              ["Продолжительность", tournamentDuration],
+              ["Завершён на уровне", completionBlindLabel],
               ["Призовой фонд", formatMoney(prizePool)],
               ["Всего внесено", formatMoney(totalInvested)],
               ["Фишек выдано", formatNumber(chipsIssued)],
