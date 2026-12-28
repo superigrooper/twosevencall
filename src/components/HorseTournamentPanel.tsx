@@ -323,10 +323,10 @@ export default function HorseTournamentPanel({
           <h2 className="horse-section-title">{t("Турнир H.O.R.S.E.")}</h2>
           <p className="horse-footnote">
             {isDraft
-              ? "{t("Черновик · регистрация открыта")}"
+              ? t("Черновик · регистрация открыта")
               : isRunning
-                ? "Турнир идёт"
-                : "Турнир завершён"}
+                ? t("Турнир идёт")
+                : t("Турнир завершён")
           </p>
         </div>
         <div className="rounded-lg border border-[var(--horse-border)] bg-[var(--horse-raised)] px-3 py-2 text-right">
@@ -619,7 +619,7 @@ export default function HorseTournamentPanel({
           </div>
           <p className="horse-field-help sm:col-span-2">
             {t(
-              "Настройки становятся недоступны после запуска. Для поздней\n            регистрации и ребаев можно выбрать последний доступный уровень;\n            аддон привязан к конкретному перерыву.",
+              t("Настройки становятся недоступны после запуска. Для поздней регистрации и ребаев можно выбрать последний доступный уровень; аддон привязан к конкретному перерыву."),
             )}
           </p>
         </div>
@@ -828,8 +828,8 @@ export default function HorseTournamentPanel({
                           );
                           setMessage(
                             entryId
-                              ? `Ребай игрока «${participant.name}» записан.`
-                              : "Не удалось записать ребай.",
+                              ? t(`Ребай игрока «${participant.name}» записан.`)
+                              : t("Не удалось записать ребай."),
                           );
                         }}
                       >
@@ -848,8 +848,8 @@ export default function HorseTournamentPanel({
                           );
                           setMessage(
                             entryId
-                              ? `Аддон игрока «${participant.name}» записан.`
-                              : "Не удалось записать аддон.",
+                              ? t(`Аддон игрока «${participant.name}» записан.`)
+                              : t("Не удалось записать аддон."),
                           );
                         }}
                       >
@@ -953,8 +953,8 @@ export default function HorseTournamentPanel({
             );
             setMessage(
               success
-                ? `Выбытие игрока «${eliminationTarget.name}» записано.`
-                : "Не удалось записать выбытие. Проверьте стеки активных участников.",
+                ? t(`Выбытие игрока «${eliminationTarget.name}» записано.`)
+                : t("Не удалось записать выбытие. Проверьте стеки активных участников."),
             );
             setEliminationTarget(null);
           }}

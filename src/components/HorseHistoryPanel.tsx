@@ -226,8 +226,8 @@ export default function HorseHistoryPanel({
                     })}
                   </div>
                   <p className="mt-3 text-[10px] text-gray-400 navy:text-slate-500">
-                    Начало: {formatDate(entry.startedAt, language)} · Полных кругов на
-                    уровень: {entry.cyclesPerBlindLevel}
+                    {t("Начало:")} {formatDate(entry.startedAt, language)} ·{" "}
+                    {t("Полных кругов на уровень:")} {entry.cyclesPerBlindLevel}
                   </p>
                 </div>
               </details>

@@ -247,8 +247,8 @@ export default function HorseStructureEditor({
             <div className="horse-builder-footer mt-4 flex flex-col gap-3 border-t border-gray-200 pt-3 sm:flex-row sm:items-center sm:justify-between navy:border-slate-800">
               <p className="text-xs leading-relaxed text-gray-500 navy:text-slate-400">
                 {generationMode === "standard"
-                  ? `Для этого старта доступно уровней в стандартной лестнице: ${standardLevels.length}.`
-                  : "Каждый следующий уровень будет увеличиваться на заданный шаг."}
+                  ? t(`Для этого старта доступно уровней в стандартной лестнице: ${standardLevels.length}.`)
+                  : t("Каждый следующий уровень будет увеличиваться на заданный шаг.")}
               </p>
               <button
                 type="button"
@@ -262,8 +262,8 @@ export default function HorseStructureEditor({
             {!generatedLevels && (
               <p className="horse-validation-message mt-2 text-xs font-medium">
                 {generationMode === "standard"
-                  ? "Проверь стартовое значение и количество уровней: стандартная лестница не содержит столько уровней для выбранного старта."
-                  : "Проверь стартовое значение, количество уровней и шаг. Нужны целые положительные числа."}
+                  ? t("Проверь стартовое значение и количество уровней: стандартная лестница не содержит столько уровней для выбранного старта.")
+                  : t("Проверь стартовое значение, количество уровней и шаг. Нужны целые положительные числа.")}
               </p>
             )}
           </div>
