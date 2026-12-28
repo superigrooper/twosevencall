@@ -1145,6 +1145,7 @@ export default function TournamentRemoteController({
       streamId,
       persistPendingCommandRequest,
       clearPendingCommandRequest,
+      t,
     ],
   );
 

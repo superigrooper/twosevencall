@@ -6,12 +6,12 @@ export default function LanguageSelector() {
   const { language, setLanguage, t } = useLanguage();
 
   return (
-    <div
-      role="group"
+    <fieldset
       aria-label={t("Язык интерфейса")}
       data-testid="language-selector"
       className="inline-flex shrink-0 items-center gap-0.5 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-0.5"
     >
+      <legend className="sr-only">{t("Язык интерфейса")}</legend>
       <button
         type="button"
         data-testid="language-ru"
@@ -40,6 +40,6 @@ export default function LanguageSelector() {
       >
         EN
       </button>
-    </div>
+    </fieldset>
   );
 }

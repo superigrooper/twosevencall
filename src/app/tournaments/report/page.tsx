@@ -244,7 +244,7 @@ function ReportContent() {
     return () => {
       document.title = previousTitle;
     };
-  }, [session, language, t]);
+  }, [session, t]);
 
   const participants = useMemo(
     () =>

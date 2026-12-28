@@ -459,7 +459,6 @@ const english: Record<string, string> = {
   "Не удалось выполнить расчёт ICM.": "Could not calculate ICM.",
   "Выберите сохранённый турнир.": "Select a saved tournament.",
   "В турнире должно оставаться не менее двух игроков.": "At least two players must remain in the tournament.",
-  "Точный расчёт ICM поддерживает не более ${MAX_ICM_PLAYERS} игроков.": "Exact ICM calculations support up to ${MAX_ICM_PLAYERS} players.",
   "Не заполнен текущий стек игрока «": "Current stack is missing for player “",
   "». Укажите стеки на экране турнира и повторите импорт.": "”. Enter stacks on the tournament screen and import again.",
   "В турнире нет положительного призового фонда.": "The tournament has no positive prize pool.",
