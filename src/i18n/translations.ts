@@ -993,12 +993,7 @@ const english: Record<string, string> = {
   "Применение настроек пересоздаст расписание и вернёт таймер к первому уровню. Текущий игровой прогресс будет потерян.":
     "Applying these settings will rebuild the schedule and reset the timer to the first level. Current game progress will be lost.",
   "Выбрать и сбросить": "Select and reset",
-  "Применить и сбросить": "Apply and reset",
   "Выбрать пресет": "Select preset",
-  "Пресет уже выбран": "Preset already selected",
-  "Этот пресет сейчас используется в турнире.": "This preset is currently in use.",
-  "Генерация сетки...": "Generating the structure…",
-  "перерыв": "break",
   "Не используется": "Not used",
   "BB Ante — 1 ББ": "BB Ante — 1 BB",
   "Обычное — 10% ББ": "Standard — 10% of BB",
