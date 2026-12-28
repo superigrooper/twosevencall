@@ -771,7 +771,7 @@ export default function TournamentStructureEditor({
                   type="button"
                   onClick={() => removeDraftRow(index)}
                   className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent bg-[var(--ru-color-surface-muted)] text-xs font-bold text-[var(--ru-color-text-subtle)] transition-all hover:border-[var(--ru-color-danger)]/30 hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
-                  title="Удалить эту строку"
+                  title={t("Удалить эту строку")}
                   aria-label={removeControlLabel}
                 >
                   ✕
@@ -931,7 +931,7 @@ export default function TournamentStructureEditor({
           data-testid="tournament-structure-json-input"
           type="file"
           accept=".json,application/json"
-          aria-label="Файл JSON структуры турнира"
+          aria-label={t("Файл JSON структуры турнира")}
           onChange={importStructureJson}
           className="sr-only"
           tabIndex={-1}
@@ -977,7 +977,7 @@ export default function TournamentStructureEditor({
             onKeyDown={(event) => {
               if (event.key === "Enter") handleSaveUserPreset();
             }}
-            placeholder="Название структуры"
+            placeholder={t("Название структуры")}
             className="min-w-0 flex-1 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-focus)]"
           />
           <button
@@ -1013,10 +1013,10 @@ export default function TournamentStructureEditor({
       {pendingImportedStructure && (
         <AppDialog
           dialogRole="alertdialog"
-          title="Заменить несохранённую структуру?"
-          description="Импортированный JSON заменит текущие изменения в редакторе блайндов. Несохранённая сетка и параметры будут потеряны."
-          confirmLabel="Заменить структуру"
-          cancelLabel="Оставить текущую"
+          title={t("Заменить несохранённую структуру?")}
+          description={t("Импортированный JSON заменит текущие изменения в редакторе блайндов. Несохранённая сетка и параметры будут потеряны.")}
+          confirmLabel={t("Заменить структуру")}
+          cancelLabel={t("Оставить текущую")}
           danger
           onConfirm={confirmImportedStructure}
           onCancel={() => {
@@ -1031,10 +1031,10 @@ export default function TournamentStructureEditor({
       {pendingGeneratedGrid && (
         <AppDialog
           dialogRole="alertdialog"
-          title="Пересоздать сетку блайндов?"
-          description="Текущая сетка будет полностью заменена значениями, рассчитанными из выбранных параметров и правила генерации. Ручные изменения в сетке не сохранятся."
-          confirmLabel="Пересоздать сетку"
-          cancelLabel="Отмена"
+          title={t("Пересоздать сетку блайндов?")}
+          description={t("Текущая сетка будет полностью заменена значениями, рассчитанными из выбранных параметров и правила генерации. Ручные изменения в сетке не сохранятся.")}
+          confirmLabel={t("Пересоздать сетку")}
+          cancelLabel={t("Отмена")}
           danger
           onConfirm={confirmDraftGridReset}
           onCancel={() => setPendingGeneratedGrid(null)}
@@ -1042,9 +1042,9 @@ export default function TournamentStructureEditor({
       )}
       {isRecalculationDialogOpen && (
         <AppDialog
-          title="Блайнды пересчитаны"
-          description="Значения больших блайндов для последующих уровней пересчитаны по выбранному правилу. Автоматические значения малого блайнда и анте обновлены, а вручную заданные значения сохранены."
-          confirmLabel="Понятно"
+          title={t("Блайнды пересчитаны")}
+          description={t("Значения больших блайндов для последующих уровней пересчитаны по выбранному правилу. Автоматические значения малого блайнда и анте обновлены, а вручную заданные значения сохранены.")}
+          confirmLabel={t("Понятно")}
           cancelLabel=""
           onConfirm={() => setIsRecalculationDialogOpen(false)}
           onCancel={() => setIsRecalculationDialogOpen(false)}
