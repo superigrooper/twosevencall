@@ -244,6 +244,21 @@ test.describe("Active TV publisher localization", () => {
     });
     await expectNoRussianUiText(tvPage, "live TV viewer screen");
     await tvPage.close();
+
+    const remotePage = await page.context().newPage();
+    await remotePage.addInitScript(() => {
+      window.localStorage.setItem("twosevencall:language", "en");
+    });
+    const remoteUrl = await page
+      .getByTestId("tournament-remote-share-url")
+      .inputValue();
+    await remotePage.goto(remoteUrl);
+    await expect(remotePage.getByTestId("tournament-remote-status")).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(remotePage.getByTestId("tournament-remote-player")).toBeVisible();
+    await expectNoRussianUiText(remotePage, "active mobile remote controller");
+    await remotePage.close();
   });
 });
 
