@@ -149,6 +149,7 @@ export function getTournamentEventPresentation(
             session,
             event.participantId,
             event.participantName,
+            language,
           ),
           `уровень ${event.levelNumber}`,
           event.finishPlace === null
@@ -229,7 +230,7 @@ export function getTournamentEventPresentation(
         title: event.undoesEventId
           ? "Отмена паузы таймера"
           : "Таймер возобновлён",
-        details: `${getRowLabel(session, event.rowIndex)} · осталось ${formatTimerTime(event.secondsRemaining)}`,
+        details: `${getRowLabel(session, event.rowIndex, language)} · осталось ${formatTimerTime(event.secondsRemaining)}`,
       };
     case "timer-level-changed": {
       const sourceLabels = {
@@ -244,7 +245,7 @@ export function getTournamentEventPresentation(
         title: event.undoesEventId
           ? "Отмена перехода уровня таймера"
           : "Смена уровня таймера",
-        details: `${getRowLabel(session, event.previousRowIndex, language)} → ${getRowLabel(session, event.rowIndex)} · ${formatTimerTime(event.previousSecondsRemaining)} → ${formatTimerTime(event.secondsRemaining)} · ${sourceLabels[event.source]}`,
+        details: `${getRowLabel(session, event.previousRowIndex, language)} → ${getRowLabel(session, event.rowIndex, language)} · ${formatTimerTime(event.previousSecondsRemaining)} → ${formatTimerTime(event.secondsRemaining)} · ${sourceLabels[event.source]}`,
       };
     }
     case "timer-adjusted":
@@ -257,7 +258,7 @@ export function getTournamentEventPresentation(
     case "timer-finished":
       return {
         title: "Структура блайндов завершена",
-        details: getRowLabel(session, event.rowIndex),
+        details: getRowLabel(session, event.rowIndex, language),
       };
     case "tournament-renamed":
       return {
