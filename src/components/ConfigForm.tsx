@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/i18n/LanguageProvider";
+
 import { useEffect, useRef, useState } from "react";
 import AppDialog from "@/components/AppDialog";
 import { usePokerStore } from "@/store/usePokerStore";
@@ -20,6 +22,7 @@ interface ConfigFormProps {
 }
 
 export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
+  const { t } = useLanguage();
   const {
     config,
     setConfigValue,
@@ -183,7 +186,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
           ? "Применить и сбросить"
           : "Выбрать и сбросить"
       }
-      cancelLabel="Отмена"
+      cancelLabel={t("Отмена")}
       danger
       onCancel={() => setPendingTimerAction(null)}
       onConfirm={confirmPendingTimerAction}
@@ -226,7 +229,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
         onClick={onClose}
         className="cursor-pointer rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] "
       >
-        ← К таймеру
+        {t("← К таймеру")}
       </button>
     </div>
   );
@@ -251,7 +254,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
             aria-pressed={presetView === "standard"}
             className={`border-b-2 px-3 py-2 text-xs font-bold transition-colors ${presetView === "standard" ? "border-[var(--ru-color-accent)] text-[var(--ru-color-accent)]" : "border-transparent text-[var(--ru-color-text-muted)] hover:text-[var(--ru-color-text)]  "}`}
           >
-            Стандартные
+            {t("Стандартные")}
           </button>
           <button
             ref={myStructuresTabRef}
@@ -266,8 +269,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
         {presetView === "standard" ? (
           <>
             <p className="mb-5 text-xs text-[var(--ru-color-text-muted)] ">
-              Выбери пресет, чтобы посмотреть его параметры и полную структуру
-              уровней.
+              {t("Выбери пресет, чтобы посмотреть его параметры и полную структуру\n              уровней.")}
             </p>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -288,7 +290,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                       <span
                         className={`mt-1 block text-[9px] font-semibold ${isPreviewed ? "text-[var(--ru-color-on-accent)]/80" : "text-[var(--ru-color-success)] "}`}
                       >
-                        Уже применён
+                        {t("Уже применён")}
                       </span>
                     )}
                   </button>
@@ -328,7 +330,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                 <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
                   <div className="rounded-lg bg-[var(--ru-color-surface)] p-3 ">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--ru-color-text-subtle)] ">
-                      Стартовые блайнды
+                      {t("Стартовые блайнды")}
                     </p>
                     <p className="mt-1 text-base font-extrabold text-[var(--ru-color-text)] ">
                       {formatNumber(
@@ -346,7 +348,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                   </div>
                   <div className="rounded-lg bg-[var(--ru-color-surface)] p-3 ">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--ru-color-text-subtle)] ">
-                      Время уровня
+                      {t("Время уровня")}
                     </p>
                     <p className="mt-1 text-base font-extrabold text-[var(--ru-color-text)] ">
                       {previewConfig.levelDuration} мин
@@ -354,7 +356,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                   </div>
                   <div className="rounded-lg bg-[var(--ru-color-surface)] p-3 ">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--ru-color-text-subtle)] ">
-                      Игровые уровни
+                      {t("Игровые уровни")}
                     </p>
                     <p className="mt-1 text-base font-extrabold text-[var(--ru-color-text)] ">
                       {gameLevels}
@@ -362,7 +364,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                   </div>
                   <div className="rounded-lg bg-[var(--ru-color-surface)] p-3 ">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--ru-color-text-subtle)] ">
-                      Общее время
+                      {t("Общее время")}
                     </p>
                     <p className="mt-1 text-base font-extrabold text-[var(--ru-color-text)] ">
                       {formatDuration(previewSchedule.totalMinutes)}
@@ -373,7 +375,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                 <div className="mt-4 grid gap-2 sm:grid-cols-2">
                   <div className="rounded-lg bg-[var(--ru-color-surface)] p-3 ">
                     <p className="text-xs font-bold text-[var(--ru-color-text)] ">
-                      Анте
+                      {t("Анте")}
                     </p>
                     <p className="mt-1 text-xs text-[var(--ru-color-text-muted)] ">
                       {previewConfig.useAnte
@@ -383,7 +385,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                   </div>
                   <div className="rounded-lg bg-[var(--ru-color-surface)] p-3 ">
                     <p className="text-xs font-bold text-[var(--ru-color-text)] ">
-                      Перерывы
+                      {t("Перерывы")}
                     </p>
                     <p className="mt-1 text-xs text-[var(--ru-color-text-muted)] ">
                       Каждые {previewConfig.breakEvery} уровня ·{" "}
@@ -397,7 +399,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                   </div>
                   <div className="rounded-lg bg-[var(--ru-color-surface)] p-3 ">
                     <p className="text-xs font-bold text-[var(--ru-color-text)] ">
-                      Предупреждение
+                      {t("Предупреждение")}
                     </p>
                     <p className="mt-1 text-xs text-[var(--ru-color-text-muted)] ">
                       За {previewConfig.warningTime} сек. до конца уровня
@@ -408,7 +410,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                 <div className="mt-5">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <h5 className="text-xs font-bold uppercase tracking-wider text-[var(--ru-color-text-muted)] ">
-                      Полная структура блайндов
+                      {t("Полная структура блайндов")}
                     </h5>
                     <span className="text-[10px] text-[var(--ru-color-text-subtle)] ">
                       {gameLevels} уровней · {breakCount} перерывов
@@ -418,12 +420,12 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                     <table className="w-full border-collapse text-left text-xs">
                       <thead className="sticky top-0 bg-[var(--ru-color-surface-muted)] text-[10px] uppercase tracking-wider text-[var(--ru-color-text-muted)]  ">
                         <tr>
-                          <th className="px-3 py-2 font-bold">Уровень</th>
+                          <th className="px-3 py-2 font-bold">{t("Уровень")}</th>
                           <th className="px-3 py-2 font-bold">SB</th>
                           <th className="px-3 py-2 font-bold">BB</th>
-                          <th className="px-3 py-2 font-bold">Анте</th>
+                          <th className="px-3 py-2 font-bold">{t("Анте")}</th>
                           <th className="px-3 py-2 text-right font-bold">
-                            Время
+                            {t("Время")}
                           </th>
                         </tr>
                       </thead>
@@ -470,29 +472,21 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
         ) : (
           <div>
             <div className="mb-4 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-3 text-xs leading-relaxed text-[var(--ru-color-text-muted)]   ">
-              <p className="font-bold">Ваша библиотека турнирных структур</p>
+              <p className="font-bold">{t("Ваша библиотека турнирных структур")}</p>
               <p className="mt-1">
-                В редакторе настроек можно сохранить любую настроенную сетку под
-                своим названием. Сохранение добавляет её в библиотеку, но не
-                меняет текущий таймер. Выберите структуру здесь, чтобы
-                просмотреть её и применить: восстановятся все уровни, блайнды,
-                анте и перерывы, а таймер начнётся с первого блока на паузе.
+                {t("В редакторе настроек можно сохранить любую настроенную сетку под\n                своим названием. Сохранение добавляет её в библиотеку, но не\n                меняет текущий таймер. Выберите структуру здесь, чтобы\n                просмотреть её и применить: восстановятся все уровни, блайнды,\n                анте и перерывы, а таймер начнётся с первого блока на паузе.")}
               </p>
               <p className="mt-1">
-                Активное название отображается в таймере. Изменения редактора
-                вступают в силу только после сохранения ручной структуры; чтобы
-                сохранить отдельную версию, добавьте её в библиотеку под новым
-                названием.
+                {t("Активное название отображается в таймере. Изменения редактора\n                вступают в силу только после сохранения ручной структуры; чтобы\n                сохранить отдельную версию, добавьте её в библиотеку под новым\n                названием.")}
               </p>
             </div>
             {customPresets.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-4 py-10 text-center  ">
                 <p className="text-sm font-bold text-[var(--ru-color-text)] ">
-                  Пока нет сохранённых структур
+                  {t("Пока нет сохранённых структур")}
                 </p>
                 <p className="mx-auto mt-2 max-w-md text-xs text-[var(--ru-color-text-muted)] ">
-                  Создай структуру в редакторе настроек и сохрани её под своим
-                  названием. Она появится здесь.
+                  {t("Создай структуру в редакторе настроек и сохрани её под своим\n                  названием. Она появится здесь.")}
                 </p>
               </div>
             ) : (
@@ -541,7 +535,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                                 }
                                 className="rounded-md bg-[var(--ru-color-accent)] px-3 py-2 text-xs font-bold text-[var(--ru-color-on-accent)] disabled:cursor-not-allowed disabled:opacity-40"
                               >
-                                Сохранить
+                                {t("Сохранить")}
                               </button>
                               <button
                                 type="button"
@@ -550,7 +544,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                                 }
                                 className="rounded-md border border-[var(--ru-color-border)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text-muted)]  "
                               >
-                                Отмена
+                                {t("Отмена")}
                               </button>
                             </div>
                           ) : (
@@ -591,7 +585,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                                 }}
                                 className="rounded-md border border-[var(--ru-color-border)] px-2.5 py-1.5 text-[10px] font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]  "
                               >
-                                Переименовать
+                                {t("Переименовать")}
                               </button>
                               <button
                                 ref={(element) => {
@@ -604,7 +598,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                                 }}
                                 className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-semibold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-danger)] hover:text-[var(--ru-color-danger)]"
                               >
-                                Удалить
+                                {t("Удалить")}
                               </button>
                             </div>
                           )}
@@ -622,7 +616,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                           {previewCustomPreset.name}
                         </h4>
                         <p className="mt-1 text-xs text-[var(--ru-color-text-muted)] ">
-                          Предварительный просмотр сохранённой структуры.
+                          {t("Предварительный просмотр сохранённой структуры.")}
                         </p>
                       </div>
                       <button
@@ -636,14 +630,14 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                         }
                         className="rounded-lg bg-[var(--ru-color-accent)] px-4 py-2.5 text-xs font-bold text-[var(--ru-color-on-accent)] transition-colors hover:bg-[var(--ru-color-accent-hover)]"
                       >
-                        Выбрать структуру
+                        {t("Выбрать структуру")}
                       </button>
                     </div>
 
                     <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
                       <div className="rounded-lg bg-[var(--ru-color-surface)] p-3 ">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--ru-color-text-subtle)] ">
-                          Стартовые блайнды
+                          {t("Стартовые блайнды")}
                         </p>
                         <p className="mt-1 text-base font-extrabold text-[var(--ru-color-text)] ">
                           {formatNumber(
@@ -663,7 +657,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                       </div>
                       <div className="rounded-lg bg-[var(--ru-color-surface)] p-3 ">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--ru-color-text-subtle)] ">
-                          Игровые уровни
+                          {t("Игровые уровни")}
                         </p>
                         <p className="mt-1 text-base font-extrabold text-[var(--ru-color-text)] ">
                           {customPreviewGameLevels}
@@ -671,7 +665,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                       </div>
                       <div className="rounded-lg bg-[var(--ru-color-surface)] p-3 ">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--ru-color-text-subtle)] ">
-                          Общее время
+                          {t("Общее время")}
                         </p>
                         <p className="mt-1 text-base font-extrabold text-[var(--ru-color-text)] ">
                           {formatDuration(customPreviewTotalMinutes)}
@@ -681,7 +675,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
 
                     <div className="mt-3 rounded-lg bg-[var(--ru-color-surface)] p-3 ">
                       <p className="text-xs font-bold text-[var(--ru-color-text)] ">
-                        Анте
+                        {t("Анте")}
                       </p>
                       <p className="mt-1 text-xs text-[var(--ru-color-text-muted)] ">
                         {previewCustomPreset.config.useAnte
@@ -692,7 +686,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
 
                     <div className="mt-3 rounded-lg bg-[var(--ru-color-surface)] p-3 ">
                       <p className="text-xs font-bold text-[var(--ru-color-text)] ">
-                        Режим блайндов
+                        {t("Режим блайндов")}
                       </p>
                       <p className="mt-1 text-xs text-[var(--ru-color-text-muted)] ">
                         {previewCustomPreset.customBlindValues
@@ -704,7 +698,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                     <div className="mt-5">
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <h5 className="text-xs font-bold uppercase tracking-wider text-[var(--ru-color-text-muted)] ">
-                          Полная структура блайндов
+                          {t("Полная структура блайндов")}
                         </h5>
                         <span className="text-[10px] text-[var(--ru-color-text-subtle)] ">
                           {customPreviewGameLevels} уровней ·{" "}
@@ -715,12 +709,12 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                         <table className="w-full border-collapse text-left text-xs">
                           <thead className="sticky top-0 bg-[var(--ru-color-surface-muted)] text-[10px] uppercase tracking-wider text-[var(--ru-color-text-muted)]  ">
                             <tr>
-                              <th className="px-3 py-2 font-bold">Уровень</th>
+                              <th className="px-3 py-2 font-bold">{t("Уровень")}</th>
                               <th className="px-3 py-2 font-bold">SB</th>
                               <th className="px-3 py-2 font-bold">BB</th>
-                              <th className="px-3 py-2 font-bold">Анте</th>
+                              <th className="px-3 py-2 font-bold">{t("Анте")}</th>
                               <th className="px-3 py-2 text-right font-bold">
-                                Время
+                                {t("Время")}
                               </th>
                             </tr>
                           </thead>
@@ -776,9 +770,9 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
             dialogRole="alertdialog"
             closeOnBackdrop
             title={`Удалить структуру «${pendingDeletePreset.name}»?`}
-            description="Структура и сохранённая сетка уровней будут удалены без возможности восстановления."
-            confirmLabel="Удалить"
-            cancelLabel="Отмена"
+            description={t("Структура и сохранённая сетка уровней будут удалены без возможности восстановления.")}
+            confirmLabel={t("Удалить")}
+            cancelLabel={t("Отмена")}
             danger
             onCancel={() => setConfirmDeleteCustomPresetId(null)}
             onConfirm={() => confirmCustomPresetDelete(pendingDeletePreset.id)}
@@ -806,16 +800,16 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
             }
             className="h-4 w-4 cursor-pointer accent-[var(--ru-color-accent)]"
           />
-          Кастомные значения блайндов
+          {t("Кастомные значения блайндов")}
         </label>
         <div className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--ru-color-text-subtle)] ">
-          Основные параметры
+          {t("Основные параметры")}
         </div>
 
         <div className="space-y-3.5">
           <NumberField
             id="startBB"
-            label="Стартовый ББ:"
+            label={t("Стартовый ББ:")}
             value={config.startBB}
             min={customBlindValues ? 1 : 2}
             blindScale
@@ -825,7 +819,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
 
           <NumberField
             id="levelDuration"
-            label="Время игрового отрезка (мин):"
+            label={t("Время игрового отрезка (мин):")}
             value={config.levelDuration}
             min={1}
             onChange={(value) => handleChange("levelDuration", value)}
@@ -836,7 +830,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
               htmlFor="useAnte"
               className="text-sm font-medium text-[var(--ru-color-text-muted)] "
             >
-              Использовать анте:
+              {t("Использовать анте:")}
             </label>
             <input
               id="useAnte"
@@ -856,7 +850,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                   htmlFor="anteMode"
                   className="text-sm font-medium text-[var(--ru-color-text-muted)] "
                 >
-                  Режим анте:
+                  {t("Режим анте:")}
                 </label>
                 <select
                   id="anteMode"
@@ -869,14 +863,14 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                   }
                   className="max-w-[220px] rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-accent)]   "
                 >
-                  <option value="standard">Обычное (10% ББ)</option>
-                  <option value="bb">BB Ante (1 ББ)</option>
+                  <option value="standard">{t("Обычное (10% ББ)")}</option>
+                  <option value="bb">{t("BB Ante (1 ББ)")}</option>
                 </select>
               </div>
 
               <NumberField
                 id="anteStartBB"
-                label="Анте начиная с ББ ≥:"
+                label={t("Анте начиная с ББ ≥:")}
                 value={config.anteStartBB}
                 min={customBlindValues ? 1 : 2}
                 blindScale
@@ -888,7 +882,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
 
           <NumberField
             id="breakEvery"
-            label="Перерыв каждые (ур.):"
+            label={t("Перерыв каждые (ур.):")}
             value={config.breakEvery}
             min={1}
             onChange={(value) => handleChange("breakEvery", value)}
@@ -896,7 +890,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
 
           <NumberField
             id="breakDuration"
-            label="Длина перерыва (мин):"
+            label={t("Длина перерыва (мин):")}
             value={config.breakDuration}
             min={1}
             onChange={(value) => handleChange("breakDuration", value)}
@@ -908,11 +902,10 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
           onClick={handleApply}
           className="mt-5 w-full cursor-pointer rounded-lg bg-[var(--ru-color-accent)] py-3 text-sm font-bold text-[var(--ru-color-on-accent)] transition-colors hover:bg-[var(--ru-color-accent-hover)]"
         >
-          Применить настройки и вернуться к таймеру
+          {t("Применить настройки и вернуться к таймеру")}
         </button>
         <p className="mt-2 text-xs text-[var(--ru-color-text-muted)] ">
-          Применение параметров пересоздаст расписание и сбросит таймер к
-          первому блоку.
+          {t("Применение параметров пересоздаст расписание и сбросит таймер к\n          первому блоку.")}
         </p>
       </div>
       {pendingTimerActionDialog}
