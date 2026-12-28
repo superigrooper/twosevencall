@@ -20,6 +20,7 @@ import { usePokerStore } from "@/store/usePokerStore";
 import { useTournamentStore } from "@/store/useTournamentStore";
 import type { TournamentSession } from "@/types/tournament";
 import getThemeClass from "@/utils/getThemeClass";
+import type { AppLanguage } from "@/i18n/translations";
 
 const inputClass =
   "min-h-11 w-full rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none transition focus:border-[var(--ru-color-focus)] focus:ring-2 focus:ring-[var(--ru-color-focus)]/15 disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)]";
@@ -32,14 +33,14 @@ const initialPlayers: IcmPlayer[] = [
   { id: "player-2", name: "Игрок 2", stack: 0 },
 ];
 
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("ru-RU", {
+function formatNumberWithLocale(value: number, language: AppLanguage): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", {
     maximumFractionDigits: 0,
   }).format(value);
 }
 
-function formatMoney(value: number): string {
-  return new Intl.NumberFormat("ru-RU", {
+function formatMoneyWithLocale(value: number, language: AppLanguage): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value);
@@ -168,7 +169,9 @@ function getSessionImportPreview(session: TournamentSession | undefined) {
 }
 
 export default function CalculatorPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const formatNumber = (value: number) => formatNumberWithLocale(value, language);
+  const formatMoney = (value: number) => formatMoneyWithLocale(value, language);
   const router = useRouter();
   const theme = usePokerStore((state) => state.theme);
   const settleTournamentByIcm = useTournamentStore(
@@ -179,7 +182,12 @@ export default function CalculatorPage() {
   const hasHydrated = useTournamentStore((state) => state._hasHydrated);
   const [selectedSessionId, setSelectedSessionId] = useState("");
 
-  const [players, setPlayers] = useState<IcmPlayer[]>(initialPlayers);
+  const [players, setPlayers] = useState<IcmPlayer[]>(() =>
+    initialPlayers.map((player, index) => ({
+      ...player,
+      name: t(`Игрок ${index + 1}`),
+    })),
+  );
   const [payouts, setPayouts] = useState<number[]>([0, 0]);
   const [reserveForWinner, setReserveForWinner] = useState(0);
   const [requestedTournamentId, setRequestedTournamentId] = useState<
@@ -375,7 +383,7 @@ export default function CalculatorPage() {
       ...current,
       {
         id,
-        name: `Игрок ${String(current.length + 1)}`,
+        name: t(`Игрок ${String(current.length + 1)}`),
         stack: 0,
       },
     ]);
@@ -509,7 +517,7 @@ export default function CalculatorPage() {
             <p className="mt-3 text-xs text-[var(--ru-color-text-muted)]">{t("Активных турниров пока нет. Можно заполнить данные вручную.")}</p>
           ) : importPreview.error ? (
             <p className="mt-3 rounded-xl bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs text-[var(--ru-color-warning)]">
-              {importPreview.error}
+              {t(importPreview.error)}
             </p>
           ) : (
             <p className="mt-3 text-xs text-[var(--ru-color-success)]">
