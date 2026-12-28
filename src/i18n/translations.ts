@@ -788,6 +788,7 @@ const english: Record<string, string> = {
   Уровень: "Level",
   Стоимость: "Cost",
   Пользовательская: "Custom",
+  "Пользовательская структура": "Custom structure",
   Название: "Name",
   Игроки: "Players",
   Ребаи: "Rebuys",
@@ -990,9 +991,12 @@ const english: Record<string, string> = {
   "Сбросить прогресс таймера?": "Reset timer progress?",
   "Сменить структуру и сбросить таймер?":
     "Change structure and reset the timer?",
+  "Применение параметров пересоздаст расписание и сбросит таймер к первому блоку.":
+    "Applying the settings will rebuild the schedule and reset the timer to the first block.",
   "Применение настроек пересоздаст расписание и вернёт таймер к первому уровню. Текущий игровой прогресс будет потерян.":
     "Applying these settings will rebuild the schedule and reset the timer to the first level. Current game progress will be lost.",
   "Выбрать и сбросить": "Select and reset",
+  "Выбрать пресет": "Select preset",
   "Не используется": "Not used",
   "BB Ante — 1 ББ": "BB Ante — 1 BB",
   "Обычное — 10% ББ": "Standard — 10% of BB",
@@ -1130,6 +1134,9 @@ const english: Record<string, string> = {
   "Сохраняются только имена. Список можно загрузить в новый турнир и изменить.":
     "Only names are saved. You can load the list into a new tournament and edit it.",
   Регулярный: "Regular",
+  Турбо: "Turbo",
+  Гипер: "Hyper",
+  "Гипер-турбо": "Hyper-Turbo",
   "Уровень 1": "Level 1",
   Старт: "Start",
   "Возвращает к предыдущей строке структуры, включая перерыв":
@@ -1570,6 +1577,15 @@ export function translateText(language: AppLanguage, source: string): string {
   if (finishPlace) return "Eliminated · place " + finishPlace[1];
   const placeLabel = source.match(/^(\d+) место · (\d+)%$/);
   if (placeLabel) return "Place " + placeLabel[1] + " · " + placeLabel[2] + "%";
+  const uppercaseAnteLabel = source.match(/^АНТЕ: (.+)$/);
+  if (uppercaseAnteLabel) return "ANTE: " + uppercaseAnteLabel[1];
+  const structureNameLabel = source.match(/^Название структуры «(.+)»$/);
+  if (structureNameLabel) return `Structure name “${structureNameLabel[1]}”`;
+  const selectStructureConfirmation = source.match(
+    /^Выбор структуры «(.+)» заменит текущую сетку и сбросит таймер к первому уровню\. Текущий игровой прогресс будет потерян\.$/,
+  );
+  if (selectStructureConfirmation)
+    return `Selecting structure “${selectStructureConfirmation[1]}” will replace the current schedule and reset the timer to the first level. Current game progress will be lost.`;
   const anteLabel = source.match(/^Анте: (.+)$/);
   if (anteLabel) return "Ante: " + anteLabel[1];
   const durationLabel = source.match(/^Длительность: (.+) мин$/);

@@ -177,18 +177,22 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
       dialogRole="alertdialog"
       title={
         pendingTimerAction.type === "apply-settings"
-          ? "Сбросить прогресс таймера?"
-          : "Сменить структуру и сбросить таймер?"
+          ? t("Сбросить прогресс таймера?")
+          : t("Сменить структуру и сбросить таймер?")
       }
       description={
         pendingTimerAction.type === "apply-settings"
-          ? "Применение настроек пересоздаст расписание и вернёт таймер к первому уровню. Текущий игровой прогресс будет потерян."
-          : `Выбор структуры «${pendingTimerAction.presetName}» заменит текущую сетку и сбросит таймер к первому уровню. Текущий игровой прогресс будет потерян.`
+          ? t(
+              "Применение настроек пересоздаст расписание и вернёт таймер к первому уровню. Текущий игровой прогресс будет потерян.",
+            )
+          : t(
+              `Выбор структуры «${pendingTimerAction.presetName}» заменит текущую сетку и сбросит таймер к первому уровню. Текущий игровой прогресс будет потерян.`,
+            )
       }
       confirmLabel={
         pendingTimerAction.type === "apply-settings"
-          ? "Применить и сбросить"
-          : "Выбрать и сбросить"
+          ? t("Применить и сбросить")
+          : t("Выбрать и сбросить")
       }
       cancelLabel={t("Отмена")}
       danger
@@ -286,12 +290,13 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                 return (
                   <button
                     key={preset.id}
+                    data-testid={`timer-standard-preset-${preset.id}`}
                     type="button"
                     onClick={() => setPreviewPresetId(preset.id)}
                     aria-pressed={isPreviewed}
                     className={`min-h-16 rounded-lg border px-3 py-3 text-xs font-bold transition-all ${isPreviewed ? "border-[var(--ru-color-accent)] bg-[var(--ru-color-accent)] text-[var(--ru-color-on-accent)] shadow-md" : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] text-[var(--ru-color-text-muted)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]   "}`}
                   >
-                    <span className="block">{preset.name.trim()}</span>
+                    <span className="block">{t(preset.name.trim())}</span>
                     {isActive && (
                       <span
                         className={`mt-1 block text-[9px] font-semibold ${isPreviewed ? "text-[var(--ru-color-on-accent)]/80" : "text-[var(--ru-color-success)] "}`}
@@ -309,12 +314,14 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h4 className="text-lg font-extrabold text-[var(--ru-color-text)] ">
-                      {previewPreset.name.trim()}
+                      {t(previewPreset.name.trim())}
                     </h4>
                     <p className="mt-1 text-xs text-[var(--ru-color-text-muted)] ">
                       {previewIsActive
-                        ? "Этот пресет сейчас используется в турнире."
-                        : "Предварительный просмотр. Настройки турнира пока не изменены."}
+                        ? t("Этот пресет сейчас используется в турнире.")
+                        : t(
+                            "Предварительный просмотр. Настройки турнира пока не изменены.",
+                          )}
                     </p>
                   </div>
                   <button
@@ -323,13 +330,15 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                       requestPresetSelection(
                         "standard",
                         previewPreset.id,
-                        previewPreset.name.trim(),
+                        t(previewPreset.name.trim()),
                       )
                     }
                     disabled={previewIsActive}
                     className="rounded-lg bg-[var(--ru-color-accent)] px-4 py-2.5 text-xs font-bold text-[var(--ru-color-on-accent)] transition-colors hover:bg-[var(--ru-color-accent-hover)] disabled:cursor-default disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)]  "
                   >
-                    {previewIsActive ? "Пресет уже выбран" : "Выбрать пресет"}
+                    {previewIsActive
+                      ? t("Пресет уже выбран")
+                      : t("Выбрать пресет")}
                   </button>
                 </div>
 
@@ -396,11 +405,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                     <p className="mt-1 text-xs text-[var(--ru-color-text-muted)] ">
                       {t("Каждые")} {previewConfig.breakEvery} {t("уровня")} ·{" "}
                       {previewConfig.breakDuration} {t("мин")} · {breakCount}{" "}
-                      {breakCount === 1
-                        ? "перерыв"
-                        : breakCount >= 2 && breakCount <= 4
-                          ? "перерыва"
-                          : "перерывов"}
+                      {t(breakCount === 1 ? "перерыв" : "перерывов")}
                     </p>
                   </div>
                   <div className="rounded-lg bg-[var(--ru-color-surface)] p-3 ">
@@ -455,7 +460,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                             }
                           >
                             <td className="px-3 py-2 font-semibold">
-                              {row.labelText}
+                              {t(row.labelText)}
                             </td>
                             <td className="px-3 py-2">
                               {row.isBreak ? "—" : formatNumber(Number(row.sb))}
@@ -529,7 +534,9 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                               <input
                                 ref={editingCustomPresetInputRef}
                                 type="text"
-                                aria-label={`Название структуры «${preset.name}»`}
+                                aria-label={t(
+                                  `Название структуры «${preset.name}»`,
+                                )}
                                 value={editingCustomPresetName}
                                 maxLength={50}
                                 onChange={(event) =>
@@ -585,7 +592,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                                   preset.grid.filter((row) => row.isBreak)
                                     .length
                                 }{" "}
-                                перерывов
+                                {t("перерывов")}
                               </span>
                             </button>
                           )}
@@ -698,8 +705,8 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                       </p>
                       <p className="mt-1 text-xs text-[var(--ru-color-text-muted)] ">
                         {previewCustomPreset.config.useAnte
-                          ? `${previewCustomPreset.config.anteMode === "bb" ? "BB Ante — 1 ББ" : "Обычное — 10% ББ"}, начиная с ${formatNumber(previewCustomPreset.config.anteStartBB)} ББ`
-                          : "Не используется"}
+                          ? `${t(previewCustomPreset.config.anteMode === "bb" ? "BB Ante — 1 ББ" : "Обычное — 10% ББ")}, ${t("начиная с")} ${formatNumber(previewCustomPreset.config.anteStartBB)} ${t("ББ")}`
+                          : t("Не используется")}
                       </p>
                     </div>
 
@@ -756,7 +763,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                                 }
                               >
                                 <td className="px-3 py-2 font-semibold">
-                                  {row.labelText}
+                                  {t(row.labelText)}
                                 </td>
                                 <td className="px-3 py-2">
                                   {row.isBreak

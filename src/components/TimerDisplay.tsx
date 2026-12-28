@@ -243,9 +243,9 @@ export function TimerDisplay({
   const currentData = grid[currentIndex] ?? null;
   const structureName = activePresetId.startsWith("user:")
     ? (customPresets.find((preset) => preset.id === activePresetId.slice(5))
-        ?.name ?? "Пользовательская структура")
+        ?.name ?? t("Пользовательская структура"))
     : (presets.find((preset) => preset.id === activePresetId)?.name.trim() ??
-      "Пользовательская структура");
+      t("Пользовательская структура"));
 
   if (!currentData) {
     return (
@@ -255,7 +255,7 @@ export function TimerDisplay({
         bg-[var(--ru-color-surface)] 
         rounded-xl border border-[var(--ru-color-border)]"
       >
-        Генерация сетки...
+        {t("Генерация сетки...")}
       </div>
     );
   }
@@ -328,11 +328,11 @@ export function TimerDisplay({
             </div>
             <div className="mt-3 text-xs font-bold uppercase tracking-[0.16em] text-[var(--ru-color-text-muted)]  sm:text-sm lg:text-base">
               {currentData.isBreak
-                ? t(`Перерыв · ${currentData.duration} мин`)
+                ? `${t("Перерыв")} · ${currentData.duration} ${t("мин")}`
                 : typeof currentData.ante === "number" && currentData.ante > 0
                   ? config.anteMode === "bb"
                     ? `BB ANTE: ${currentData.ante}`
-                    : `АНТЕ: ${currentData.ante}`
+                    : t(`АНТЕ: ${currentData.ante}`)
                   : t("Без анте")}
             </div>
           </div>
@@ -486,7 +486,7 @@ export function TimerDisplay({
       >
         <span className="text-[var(--ru-color-warning)] ">
           {currentData.isBreak
-            ? `Длительность: ${currentData.duration} мин`
+            ? t(`Длительность: ${currentData.duration} мин`)
             : typeof currentData.ante === "number" && currentData.ante > 0
               ? config.anteMode === "bb"
                 ? `BB Ante: ${currentData.ante}`
@@ -583,10 +583,10 @@ export function TimerDisplay({
             ${theater ? "text-2xl sm:text-3xl tracking-tight text-[var(--ru-color-accent)]" : "text-xl"}`}
           >
             {immediateNextData?.isBreak
-              ? "ПЕРЕРЫВ"
+              ? t("ПЕРЕРЫВ")
               : immediateNextData
                 ? `${immediateNextData.sb} / ${immediateNextData.bb}`
-                : "Финальный раунд"}
+                : t("Финальный раунд")}
           </span>
         </div>
       </div>

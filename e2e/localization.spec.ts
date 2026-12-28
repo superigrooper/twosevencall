@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 const englishRoutes = [
   { path: "/", label: "home page" },
@@ -13,6 +13,65 @@ const englishRoutes = [
   { path: "/backup", label: "backup page" },
   { path: "/contacts", label: "contacts page" },
 ] as const;
+
+async function expectNoRussianUiText(page: Page, context: string) {
+  const untranslated = await page.evaluate(() => {
+    const findings: Array<{
+      type: string;
+      value: string;
+      element: string;
+    }> = [];
+    const cyrillic = /[А-Яа-яЁё]/u;
+    const ignored =
+      "script, style, noscript, svg, [hidden], [aria-hidden='true']";
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const parent = node.parentElement;
+      const value = node.textContent?.replace(/\s+/g, " ").trim() ?? "";
+      if (!parent || !value || parent.closest(ignored)) continue;
+      if (cyrillic.test(value)) {
+        findings.push({
+          type: "text",
+          value,
+          element: parent.tagName.toLowerCase(),
+        });
+      }
+    }
+
+    const translatedAttributes = [
+      "aria-label",
+      "aria-description",
+      "title",
+      "placeholder",
+      "alt",
+    ];
+    for (const element of document.body.querySelectorAll("*")) {
+      if (element.closest(ignored)) continue;
+      for (const attribute of translatedAttributes) {
+        const value = element.getAttribute(attribute)?.trim();
+        if (value && cyrillic.test(value)) {
+          findings.push({
+            type: attribute,
+            value,
+            element: element.tagName.toLowerCase(),
+          });
+        }
+      }
+    }
+
+    return findings;
+  });
+
+  expect(
+    untranslated,
+    `Russian UI text remains in ${context}:\\n${JSON.stringify(untranslated, null, 2)}`,
+  ).toEqual([]);
+}
 
 test.describe("Interface language", () => {
   test("switches between Russian and English and persists across routes and reloads", async ({
@@ -108,62 +167,132 @@ test.describe("English localization coverage", () => {
         .poll(() => page.locator("html").getAttribute("lang"))
         .toBe("en");
 
-      const untranslated = await page.evaluate(() => {
-        const findings: Array<{
-          type: string;
-          value: string;
-          element: string;
-        }> = [];
-        const cyrillic = /[А-Яа-яЁё]/u;
-        const ignored =
-          "script, style, noscript, svg, [hidden], [aria-hidden='true']";
-        const walker = document.createTreeWalker(
-          document.body,
-          NodeFilter.SHOW_TEXT,
-        );
-
-        while (walker.nextNode()) {
-          const node = walker.currentNode;
-          const parent = node.parentElement;
-          const value = node.textContent?.replace(/\\s+/g, " ").trim() ?? "";
-          if (!parent || !value || parent.closest(ignored)) continue;
-          if (cyrillic.test(value)) {
-            findings.push({
-              type: "text",
-              value,
-              element: parent.tagName.toLowerCase(),
-            });
-          }
-        }
-
-        const translatedAttributes = [
-          "aria-label",
-          "aria-description",
-          "title",
-          "placeholder",
-          "alt",
-        ];
-        for (const element of document.body.querySelectorAll("*")) {
-          if (element.closest(ignored)) continue;
-          for (const attribute of translatedAttributes) {
-            const value = element.getAttribute(attribute)?.trim();
-            if (value && cyrillic.test(value)) {
-              findings.push({
-                type: attribute,
-                value,
-                element: element.tagName.toLowerCase(),
-              });
-            }
-          }
-        }
-
-        return findings;
-      });
-
-      expect(
-        untranslated,
-        `Russian UI text remains on ${route.path}:\\n${JSON.stringify(untranslated, null, 2)}`,
-      ).toEqual([]);
+      await expectNoRussianUiText(page, route.path);
     });
   }
+});
+
+test.describe("Quick game interactive localization", () => {
+  test("keeps presets, previews, settings, and confirmation dialogs in English", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("twosevencall:language", "en");
+    });
+    await page.goto("/timer");
+    await expect
+      .poll(() => page.locator("html").getAttribute("lang"))
+      .toBe("en");
+
+    const panel = page.getByTestId("timer-config-panel");
+    await page.getByRole("button", { name: "Presets" }).click();
+    await expect(panel).toBeVisible();
+    await expectNoRussianUiText(page, "quick game standard presets");
+
+    const standardPresets = [
+      { id: "regular", name: "Regular" },
+      { id: "turbo", name: "Turbo" },
+      { id: "hyper", name: "Hyper" },
+      { id: "hyper-turbo", name: "Hyper-Turbo" },
+    ] as const;
+
+    for (const preset of standardPresets) {
+      const presetButton = panel.getByTestId(
+        `timer-standard-preset-${preset.id}`,
+      );
+      await expect(presetButton).toContainText(preset.name);
+      await presetButton.click();
+      await expectNoRussianUiText(
+        page,
+        `quick game preset preview: ${preset.name}`,
+      );
+    }
+
+    await panel.getByRole("button", { name: /My structures/ }).click();
+    await expectNoRussianUiText(page, "quick game saved structures tab");
+    await panel.getByRole("button", { name: /Back to timer/ }).click();
+
+    await page.getByRole("button", { name: "Settings" }).click();
+    await expectNoRussianUiText(page, "quick game settings");
+    await page.getByLabel("Use ante:").check();
+    await expectNoRussianUiText(page, "quick game settings with ante");
+
+    await panel.getByRole("button", { name: /Back to timer/ }).click();
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+
+    await page.getByRole("button", { name: "Presets" }).click();
+    await panel.getByRole("button", { name: "Turbo", exact: true }).click();
+    await panel
+      .getByRole("button", { name: "Select preset", exact: true })
+      .click();
+    const presetDialog = page.getByRole("alertdialog");
+    await expect(presetDialog).toBeVisible();
+    await expectNoRussianUiText(
+      page,
+      "quick game preset replacement confirmation",
+    );
+    await presetDialog.getByRole("button", { name: "Cancel" }).click();
+
+    await panel.getByRole("button", { name: /Back to timer/ }).click();
+    await page.getByRole("button", { name: "Settings" }).click();
+    await panel
+      .getByRole("button", {
+        name: "Apply settings and return to the timer",
+      })
+      .click();
+    const settingsDialog = page.getByRole("alertdialog");
+    await expect(settingsDialog).toBeVisible();
+    await expectNoRussianUiText(page, "quick game settings reset confirmation");
+    await settingsDialog.getByRole("button", { name: "Cancel" }).click();
+  });
+});
+
+test.describe("Quick game timer display localization", () => {
+  test("translates the active preset, ante, breaks, and TV screen", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("twosevencall:language", "en");
+    });
+    await page.goto("/timer");
+    await expect
+      .poll(() => page.locator("html").getAttribute("lang"))
+      .toBe("en");
+
+    await page.getByRole("button", { name: "Presets" }).click();
+    const panel = page.getByTestId("timer-config-panel");
+    await panel
+      .getByRole("button", { name: "Hyper-Turbo", exact: true })
+      .click();
+    await panel
+      .getByRole("button", { name: "Select preset", exact: true })
+      .click();
+
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+    await expectNoRussianUiText(
+      page,
+      "quick game timer with Hyper-Turbo preset",
+    );
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, "fullscreenEnabled", {
+        configurable: true,
+        value: false,
+      });
+    });
+    await page.getByRole("button", { name: "TV mode" }).click();
+    await expect(page.getByTestId("timer-tv-card")).toBeVisible();
+    await expectNoRussianUiText(page, "quick game TV display");
+
+    const tvControls = page.getByTestId("timer-tv-controls");
+    for (let index = 0; index < 3; index += 1) {
+      await tvControls.getByRole("button", { name: "Next level" }).click();
+    }
+    await expect(page.getByTestId("timer-level")).toContainText("ON BREAK");
+    await expectNoRussianUiText(page, "quick game TV break display");
+
+    await page.getByRole("button", { name: "Exit TV mode" }).click();
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+    await expectNoRussianUiText(page, "quick game break timer display");
+  });
 });
