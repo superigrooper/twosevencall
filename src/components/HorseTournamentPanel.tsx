@@ -1,0 +1,532 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import AppDialog from "@/components/AppDialog";
+import NumberStepper from "@/components/NumberStepper";
+import TournamentHistoryPanel from "@/components/TournamentHistoryPanel";
+import {
+  calculateTournamentPrizePool,
+  canParticipantPurchaseAddon,
+  canParticipantRebuy,
+  getTournamentActionAvailability,
+} from "@/lib/tournamentModel";
+import {
+  createHorseTournamentSettings,
+  getHorseTournamentLevelRowIndex,
+} from "@/lib/horseTournament";
+import { useHorseStore } from "@/store/useHorseStore";
+import { useTournamentStore } from "@/store/useTournamentStore";
+import type { HorseConfig } from "@/types/horse";
+import type { TournamentParticipant, TournamentSession } from "@/types/tournament";
+
+interface HorseTournamentPanelProps {
+  sessionId: string | null;
+  config: HorseConfig;
+  currentBlindLevelIndex: number;
+  isOnBreak: boolean;
+  onSessionIdChange: (sessionId: string) => void;
+  onActivePlayersChange: (count: number) => void;
+}
+
+function formatNumber(value: number): string {
+  return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(value);
+}
+
+function getBreakLevels(session: TournamentSession): number[] {
+  return session.settings.blindStructure.rows.flatMap((row, index, rows) => {
+    if (!row.isBreak) return [];
+    for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
+      if (!rows[cursor].isBreak && typeof rows[cursor].levelNum === "number") {
+        return [rows[cursor].levelNum];
+      }
+    }
+    return [];
+  });
+}
+
+function updateStackDraft(
+  previous: Record<string, string>,
+  participant: TournamentParticipant,
+): Record<string, string> {
+  if (previous[participant.id] !== undefined) return previous;
+  return {
+    ...previous,
+    [participant.id]: String(participant.currentStack ?? 0),
+  };
+}
+
+export default function HorseTournamentPanel({
+  sessionId,
+  config,
+  currentBlindLevelIndex,
+  isOnBreak,
+  onSessionIdChange,
+  onActivePlayersChange,
+}: HorseTournamentPanelProps) {
+  const hasHydrated = useTournamentStore((state) => state._hasHydrated);
+  const session = useTournamentStore((state) =>
+    state.sessions.find((item) => item.id === sessionId && item.gameType === "horse") ?? null,
+  );
+  const createDraft = useTournamentStore((state) => state.createDraft);
+  const updateDraft = useTournamentStore((state) => state.updateDraft);
+  const addDraftParticipant = useTournamentStore((state) => state.addDraftParticipant);
+  const removeDraftParticipant = useTournamentStore((state) => state.removeDraftParticipant);
+  const registerLateParticipant = useTournamentStore((state) => state.registerLateParticipant);
+  const purchaseRebuy = useTournamentStore((state) => state.purchaseRebuy);
+  const purchaseAddon = useTournamentStore((state) => state.purchaseAddon);
+  const eliminateParticipant = useTournamentStore((state) => state.eliminateParticipant);
+  const reinstateParticipant = useTournamentStore((state) => state.reinstateParticipant);
+  const setParticipantStack = useTournamentStore((state) => state.setParticipantStack);
+  const undoTournamentEvent = useTournamentStore((state) => state.undoTournamentEvent);
+  const setTournamentTimer = useTournamentStore((state) => state.setTournamentTimer);
+  const activePlayers = useMemo(
+    () => session?.participants.filter((player) => player.status === "active") ?? [],
+    [session?.participants],
+  );
+  const breakLevels = useMemo(
+    () => (session ? getBreakLevels(session) : []),
+    [session],
+  );
+  const availability = session
+    ? getTournamentActionAvailability(session.settings, session.timer.currentRowIndex)
+    : { canRegisterLate: false, canRebuy: false, canPurchaseAddon: false };
+  const [playerName, setPlayerName] = useState("");
+  const [latePlayerName, setLatePlayerName] = useState("");
+  const [message, setMessage] = useState("");
+  const [stackDrafts, setStackDrafts] = useState<Record<string, string>>({});
+  const [eliminationTarget, setEliminationTarget] = useState<TournamentParticipant | null>(null);
+
+  useEffect(() => {
+    if (!hasHydrated) return;
+    if (session) return;
+    if (sessionId) return;
+
+    const id = createDraft({
+      name: "H.O.R.S.E.",
+      gameType: "horse",
+      settings: createHorseTournamentSettings(config),
+    });
+    onSessionIdChange(id);
+  }, [config, createDraft, hasHydrated, onSessionIdChange, session, sessionId]);
+
+  useEffect(() => {
+    if (!session || session.status !== "draft") return;
+    const updatedSettings = createHorseTournamentSettings(config, session.settings);
+    const previousRows = session.settings.blindStructure.rows;
+    const nextRows = updatedSettings.blindStructure.rows;
+    const hasSameStructure =
+      previousRows.length === nextRows.length &&
+      previousRows.every((row, index) => {
+        const next = nextRows[index];
+        return (
+          row.isBreak === next.isBreak &&
+          row.levelNum === next.levelNum &&
+          row.sb === next.sb &&
+          row.bb === next.bb &&
+          row.duration === next.duration
+        );
+      });
+    if (!hasSameStructure) updateDraft(session.id, { settings: updatedSettings });
+  }, [config, session, updateDraft]);
+
+  useEffect(() => {
+    onActivePlayersChange(Math.max(2, activePlayers.length));
+  }, [activePlayers.length, onActivePlayersChange]);
+
+  useEffect(() => {
+    if (!session || session.status !== "running") return;
+    const rowIndex = getHorseTournamentLevelRowIndex(
+      session.settings.blindStructure.rows,
+      currentBlindLevelIndex,
+      isOnBreak,
+    );
+    if (rowIndex < 0 || rowIndex === session.timer.currentRowIndex) return;
+    setTournamentTimer(session.id, { currentRowIndex: rowIndex });
+  }, [currentBlindLevelIndex, isOnBreak, session, setTournamentTimer]);
+
+  useEffect(() => {
+    if (!session) return;
+    setStackDrafts((previous) =>
+      session.participants.reduce(updateStackDraft, previous),
+    );
+  }, [session?.participants]);
+
+  const updateSettings = (
+    updates: Partial<TournamentSession["settings"]>,
+  ) => {
+    if (!session || session.status !== "draft") return;
+    updateDraft(session.id, {
+      settings: { ...session.settings, ...updates },
+    });
+  };
+
+  const addPlayer = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!session || session.status !== "draft" || !playerName.trim()) return;
+    const id = addDraftParticipant(session.id, playerName.trim());
+    if (!id) {
+      setMessage("Не удалось добавить игрока. Проверьте имя и лимит списка.");
+      return;
+    }
+    setPlayerName("");
+    setMessage(`Игрок «${playerName.trim()}» добавлен.`);
+  };
+
+  const registerLate = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!session || !latePlayerName.trim()) return;
+    const id = registerLateParticipant(session.id, latePlayerName.trim());
+    if (!id) {
+      setMessage("Поздняя регистрация сейчас недоступна.");
+      return;
+    }
+    setLatePlayerName("");
+    setMessage(`Игрок «${latePlayerName.trim()}» зарегистрирован.`);
+  };
+
+  const saveStack = (participant: TournamentParticipant) => {
+    if (!session || session.status !== "running") return;
+    const value = stackDrafts[participant.id] ?? "";
+    const stack = Number(value);
+    if (!value.trim() || !Number.isSafeInteger(stack) || stack < 0) {
+      setMessage("Стек должен быть целым неотрицательным числом.");
+      return;
+    }
+    if (!setParticipantStack(session.id, participant.id, stack)) {
+      setMessage("Не удалось обновить стек. Проверьте доступность фишек у остальных игроков.");
+      return;
+    }
+    setMessage(`Стек игрока «${participant.name}» обновлён.`);
+  };
+
+  const startTournamentSession = () => {
+    if (!session || session.status !== "draft") return;
+    const payoutRows = session.settings.payouts.auto
+      ? (awaitPayoutRows(session.participants.length))
+      : session.settings.payouts.rows;
+    updateDraft(session.id, {
+      settings: {
+        ...session.settings,
+        payouts: { ...session.settings.payouts, rows: payoutRows },
+      },
+    });
+    const errors = useTournamentStore.getState().startTournament(session.id);
+    if (errors.length > 0) {
+      setMessage(errors.join(" "));
+      return;
+    }
+    useTournamentStore.getState().pauseTournament(session.id);
+    useHorseStore.getState().startTournament();
+    setMessage("Турнир H.O.R.S.E. запущен.");
+  };
+
+  if (!hasHydrated) return null;
+
+  if (!session) {
+    return (
+      <section className="horse-panel horse-tournament-panel">
+        <h2 className="horse-section-title">Турнир H.O.R.S.E.</h2>
+        <p className="horse-footnote">Подготавливаем турнирную сетку и список игроков…</p>
+      </section>
+    );
+  }
+
+  const isDraft = session.status === "draft";
+  const isRunning = session.status === "running";
+  const prizePool = calculateTournamentPrizePool(session.participants);
+  const sortedParticipants = [...session.participants].sort((a, b) => {
+    if (a.status !== b.status) return a.status === "active" ? -1 : 1;
+    if (a.status === "active") return (b.currentStack ?? -1) - (a.currentStack ?? -1);
+    return (a.finishPlace ?? 999) - (b.finishPlace ?? 999);
+  });
+  const rebuyThrough = session.settings.rebuy.availableThroughLevel;
+  const lateRegistrationThrough = session.settings.lateRegistration.availableThroughLevel;
+
+  return (
+    <section className="horse-panel horse-tournament-panel" data-testid="horse-tournament-panel">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="horse-overline">Управление участниками</p>
+          <h2 className="horse-section-title">Турнир H.O.R.S.E.</h2>
+          <p className="horse-footnote">
+            {isDraft ? "Черновик · регистрация открыта" : isRunning ? "Турнир идёт" : "Турнир завершён"}
+          </p>
+        </div>
+        <div className="rounded-lg border border-[var(--horse-border)] bg-[var(--horse-raised)] px-3 py-2 text-right">
+          <p className="horse-overline">Призовой фонд</p>
+          <p className="text-lg font-bold tabular-nums">{formatNumber(prizePool)}</p>
+        </div>
+      </div>
+
+      {isDraft && (
+        <div className="mb-5 grid gap-4 rounded-xl border border-[var(--horse-border)] p-3 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <h3 className="text-sm font-bold">Правила регистрации</h3>
+            <p className="horse-footnote">Все изменения настроек применяются только к этому черновику.</p>
+          </div>
+          <div>
+            <label className="horse-field-label" htmlFor="horse-buy-in-price">Бай-ин</label>
+            <NumberStepper
+              id="horse-buy-in-price"
+              label="Бай-ин"
+              value={session.settings.buyIn.price}
+              min={0}
+              max={1_000_000_000}
+              onChange={(value) => updateSettings({ buyIn: { ...session.settings.buyIn, price: Number(value) } })}
+            />
+          </div>
+          <div>
+            <label className="horse-field-label" htmlFor="horse-buy-in-stack">Стартовый стек</label>
+            <NumberStepper
+              id="horse-buy-in-stack"
+              label="Стартовый стек"
+              value={session.settings.buyIn.startingStack}
+              min={1}
+              max={1_000_000_000}
+              onChange={(value) => updateSettings({ buyIn: { ...session.settings.buyIn, startingStack: Number(value) } })}
+            />
+          </div>
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              checked={session.settings.lateRegistration.enabled}
+              onChange={(event) => updateSettings({ lateRegistration: { ...session.settings.lateRegistration, enabled: event.target.checked } })}
+            />
+            Поздняя регистрация
+          </label>
+          <div>
+            <label className="horse-field-label" htmlFor="horse-late-reg-level">Закрыть регистрацию после уровня</label>
+            <select
+              id="horse-late-reg-level"
+              className="horse-field w-full rounded-lg border px-3 py-2"
+              value={lateRegistrationThrough === null ? "unlimited" : String(lateRegistrationThrough)}
+              onChange={(event) => updateSettings({ lateRegistration: { ...session.settings.lateRegistration, availableThroughLevel: event.target.value === "unlimited" ? null : Number(event.target.value) } })}
+            >
+              <option value="unlimited">Без ограничения</option>
+              {session.settings.blindStructure.rows.filter((row) => !row.isBreak).map((row) => (
+                <option key={String(row.levelNum)} value={String(row.levelNum)}>Уровень {row.levelNum}</option>
+              ))}
+            </select>
+          </div>
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              checked={session.settings.rebuy.enabled}
+              onChange={(event) => updateSettings({ rebuy: { ...session.settings.rebuy, enabled: event.target.checked } })}
+            />
+            Разрешить ребаи
+          </label>
+          <div>
+            <label className="horse-field-label" htmlFor="horse-rebuy-price">Стоимость ребая</label>
+            <NumberStepper id="horse-rebuy-price" label="Стоимость ребая" value={session.settings.rebuy.price} min={0} max={1_000_000_000} onChange={(value) => updateSettings({ rebuy: { ...session.settings.rebuy, price: Number(value) } })} />
+          </div>
+          <div>
+            <label className="horse-field-label" htmlFor="horse-rebuy-chips">Фишки за ребай</label>
+            <NumberStepper id="horse-rebuy-chips" label="Фишки за ребай" value={session.settings.rebuy.chips} min={1} max={1_000_000_000} onChange={(value) => updateSettings({ rebuy: { ...session.settings.rebuy, chips: Number(value) } })} />
+          </div>
+          <div>
+            <label className="horse-field-label" htmlFor="horse-rebuy-limit">Максимум ребаев на игрока</label>
+            <NumberStepper id="horse-rebuy-limit" label="Максимум ребаев на игрока" value={session.settings.rebuy.maxPerPlayer ?? 0} min={0} max={100} onChange={(value) => updateSettings({ rebuy: { ...session.settings.rebuy, maxPerPlayer: Number(value) || null } })} />
+            <p className="horse-field-help">0 — без ограничения.</p>
+          </div>
+          <div>
+            <label className="horse-field-label" htmlFor="horse-rebuy-level">Ребаи до уровня</label>
+            <select
+              id="horse-rebuy-level"
+              className="horse-field w-full rounded-lg border px-3 py-2"
+              value={rebuyThrough === null ? "unlimited" : String(rebuyThrough)}
+              onChange={(event) => updateSettings({ rebuy: { ...session.settings.rebuy, availableThroughLevel: event.target.value === "unlimited" ? null : Number(event.target.value) } })}
+            >
+              <option value="unlimited">Без ограничения</option>
+              {session.settings.blindStructure.rows.filter((row) => !row.isBreak).map((row) => (
+                <option key={String(row.levelNum)} value={String(row.levelNum)}>Уровень {row.levelNum}</option>
+              ))}
+            </select>
+          </div>
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              checked={session.settings.addon.enabled}
+              onChange={(event) => updateSettings({ addon: { ...session.settings.addon, enabled: event.target.checked } })}
+            />
+            Разрешить аддон
+          </label>
+          <div>
+            <label className="horse-field-label" htmlFor="horse-addon-price">Стоимость аддона</label>
+            <NumberStepper id="horse-addon-price" label="Стоимость аддона" value={session.settings.addon.price} min={0} max={1_000_000_000} onChange={(value) => updateSettings({ addon: { ...session.settings.addon, price: Number(value) } })} />
+          </div>
+          <div>
+            <label className="horse-field-label" htmlFor="horse-addon-chips">Фишки за аддон</label>
+            <NumberStepper id="horse-addon-chips" label="Фишки за аддон" value={session.settings.addon.chips} min={1} max={1_000_000_000} onChange={(value) => updateSettings({ addon: { ...session.settings.addon, chips: Number(value) } })} />
+          </div>
+          <div>
+            <label className="horse-field-label" htmlFor="horse-addon-level">Аддон в перерыве после</label>
+            <select
+              id="horse-addon-level"
+              className="horse-field w-full rounded-lg border px-3 py-2"
+              value={session.settings.addon.availableDuringBreakAfterLevel ?? ""}
+              onChange={(event) => updateSettings({ addon: { ...session.settings.addon, availableDuringBreakAfterLevel: event.target.value ? Number(event.target.value) : null } })}
+            >
+              <option value="">Не настроен</option>
+              {breakLevels.map((level) => <option key={level} value={level}>Уровень {level}</option>)}
+            </select>
+          </div>
+          <p className="horse-field-help sm:col-span-2">
+            Настройки становятся недоступны после запуска. Для поздней регистрации и ребаев можно выбрать последний доступный уровень; аддон привязан к конкретному перерыву.
+          </p>
+        </div>
+      )}
+
+      {isDraft && (
+        <form className="mb-4 flex flex-col gap-2 sm:flex-row" onSubmit={addPlayer}>
+          <label className="sr-only" htmlFor="horse-player-name">Имя игрока</label>
+          <input
+            id="horse-player-name"
+            value={playerName}
+            onChange={(event) => setPlayerName(event.target.value)}
+            placeholder="Имя игрока"
+            maxLength={60}
+            className="horse-field min-w-0 flex-1 rounded-lg border px-3 py-2.5"
+          />
+          <button type="submit" disabled={!playerName.trim()} className="horse-button horse-button-primary">
+            Добавить игрока
+          </button>
+        </form>
+      )}
+
+      {isRunning && availability.canRegisterLate && (
+        <form className="mb-4 flex flex-col gap-2 sm:flex-row" onSubmit={registerLate}>
+          <label className="sr-only" htmlFor="horse-late-player-name">Имя нового игрока</label>
+          <input
+            id="horse-late-player-name"
+            value={latePlayerName}
+            onChange={(event) => setLatePlayerName(event.target.value)}
+            placeholder="Имя для поздней регистрации"
+            maxLength={60}
+            className="horse-field min-w-0 flex-1 rounded-lg border px-3 py-2.5"
+          />
+          <button type="submit" disabled={!latePlayerName.trim()} className="horse-button horse-button-primary">
+            Поздняя регистрация
+          </button>
+        </form>
+      )}
+      {isRunning && !availability.canRegisterLate && (
+        <p className="horse-field-help mb-4">Поздняя регистрация закрыта.</p>
+      )}
+
+      <div className="mb-4 flex flex-wrap gap-3 text-xs text-[var(--horse-muted)]">
+        <span>Всего зарегистрировано: {session.participants.length}</span>
+        <span>В игре: {activePlayers.length}</span>
+        <span>Выбыло: {session.participants.length - activePlayers.length}</span>
+      </div>
+
+      <div className="divide-y divide-[var(--horse-border)]">
+        {sortedParticipants.map((participant) => {
+          const canRebuy = isRunning && participant.status === "active" && canParticipantRebuy(session.settings, participant, session.timer.currentRowIndex);
+          const canAddon = isRunning && participant.status === "active" && canParticipantPurchaseAddon(session.settings, participant, session.timer.currentRowIndex);
+          return (
+            <article key={participant.id} data-testid="horse-tournament-player" className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong className="truncate text-sm">{participant.name}</strong>
+                  <span className="rounded-md border border-[var(--horse-border)] px-2 py-0.5 text-[10px] font-semibold">
+                    {participant.status === "active" ? "В игре" : `Выбыл · ${participant.finishPlace ?? "—"} место`}
+                  </span>
+                </div>
+                <p className="horse-field-help mt-1">
+                  Бай-ины: {participant.entries.filter((entry) => entry.kind === "buy-in").length} · Ребаи: {participant.entries.filter((entry) => entry.kind === "rebuy").length} · Аддоны: {participant.entries.filter((entry) => entry.kind === "addon").length} · Взносы: {formatNumber(participant.entries.reduce((total, entry) => total + entry.amount, 0))}
+                </p>
+                {isRunning && participant.status === "active" && (
+                  <div className="mt-2 flex max-w-sm items-center gap-2">
+                    <span className="shrink-0 text-xs font-semibold">Стек</span>
+                    <NumberStepper
+                      id={`horse-stack-${participant.id}`}
+                      label={`Стек игрока ${participant.name}`}
+                      value={stackDrafts[participant.id] ?? String(participant.currentStack ?? 0)}
+                      min={0}
+                      max={1_000_000_000}
+                      onChange={(value) => setStackDrafts((previous) => ({ ...previous, [participant.id]: value }))}
+                    />
+                    <button type="button" className="horse-button horse-button-secondary" onClick={() => saveStack(participant)}>
+                      Сохранить
+                    </button>
+                  </div>
+                )}
+                {!isDraft && typeof participant.currentStack === "number" && (
+                  <p className="horse-field-help mt-1">Текущий стек: {formatNumber(participant.currentStack)}</p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {isDraft ? (
+                  <button type="button" className="horse-button horse-button-secondary" onClick={() => removeDraftParticipant(session.id, participant.id)}>
+                    Удалить
+                  </button>
+                ) : participant.status === "active" ? (
+                  <>
+                    {canRebuy && (
+                      <button type="button" className="horse-button horse-button-secondary" onClick={() => { purchaseRebuy(session.id, participant.id); setMessage(`Ребай игрока «${participant.name}» записан.`); }}>
+                        Ребай
+                      </button>
+                    )}
+                    {canAddon && (
+                      <button type="button" className="horse-button horse-button-secondary" onClick={() => { purchaseAddon(session.id, participant.id); setMessage(`Аддон игрока «${participant.name}» записан.`); }}>
+                        Аддон
+                      </button>
+                    )}
+                    <button type="button" className="horse-button horse-button-secondary" disabled={activePlayers.length <= 1} onClick={() => setEliminationTarget(participant)}>
+                      Выбыл
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className="horse-button horse-button-secondary" onClick={() => reinstateParticipant(session.id, participant.id)}>
+                    Вернуть в игру
+                  </button>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {session.participants.length === 0 && (
+        <p className="horse-footnote py-4">Добавьте не менее двух игроков, чтобы запустить турнир.</p>
+      )}
+      {isDraft && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--horse-border)] pt-4">
+          <p className="horse-field-help">Для запуска требуется минимум два игрока.</p>
+          <button
+            type="button"
+            className="horse-button horse-button-primary"
+            disabled={session.participants.length < 2}
+            onClick={startTournamentSession}
+          >
+            Начать турнир
+          </button>
+        </div>
+      )}
+      {message && <p role="status" className="horse-field-help mt-3">{message}</p>}
+      <TournamentHistoryPanel session={session} onUndo={(eventId) => undoTournamentEvent(session.id, eventId)} />
+
+      {eliminationTarget && (
+        <AppDialog
+          dialogRole="alertdialog"
+          title="Отметить выбытие игрока?"
+          description={`Игрок «${eliminationTarget.name}» будет исключён из активного списка, а его стек распределится между оставшимися участниками. Операцию можно отменить через историю.`}
+          confirmLabel="Подтвердить выбытие"
+          cancelLabel="Отмена"
+          onCancel={() => setEliminationTarget(null)}
+          onConfirm={() => {
+            const success = eliminateParticipant(session.id, eliminationTarget.id);
+            setMessage(success ? `Выбытие игрока «${eliminationTarget.name}» записано.` : "Не удалось записать выбытие. Проверьте стеки активных участников.");
+            setEliminationTarget(null);
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+function awaitPayoutRows(count: number) {
+  return getPayoutRows(count, "home");
+}
