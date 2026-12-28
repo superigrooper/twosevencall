@@ -532,7 +532,7 @@ const english: Record<string, string> = {
   "Все мелкие номиналы суммируются отдельно у каждого игрока и обмениваются на максимально возможное число фишек номиналом": "For each player, all smaller denominations are totalled and exchanged for the maximum possible number of chips of denomination",
   "Стек до": "Stack before",
   "Стоимость снятых": "Value removed",
-  "Выдать фишек": "Chips to issue",
+  "Выдать фишек": "Issue chips",
   "Остаток для race": "Race remainder",
   "Стек после обмена": "Stack after",
   "Остаток для chip race — стоимость мелких фишек, которую нельзя обменять на целую фишку нового номинала. Проведите chip race по правилам вашего турнира и отдельно зафиксируйте, кому достались дополнительные фишки. Калькулятор не назначает победителя race автоматически.": "The chip-race remainder is the value of small chips that cannot be exchanged for a whole chip of the new denomination. Run the chip race according to your tournament rules and record who receives the extra chips. The calculator does not assign a race winner automatically.",
@@ -778,6 +778,9 @@ const english: Record<string, string> = {
   "Игрок добавлен.": "Player added.",
   "Стек игрока": "Player stack",
   "Зарегистрировано": "Registered",
+  "игроков": "players",
+  "всего фишек:": "total chips:",
+  "Всего фишек:": "Total chips:",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
@@ -931,5 +934,10 @@ export function translateText(language: AppLanguage, source: string): string {
   if (rebuyConfirmation) return "Record a rebuy for player “" + rebuyConfirmation[1] + "”? The buy-in will be added to the tournament log and prize pool.";
   const addonConfirmation = source.match(/^Записать аддон игроку «(.+)»\? Взнос будет добавлен в журнал турнира и призовой фонд\.$/);
   if (addonConfirmation) return "Record an add-on for player “" + addonConfirmation[1] + "”? The buy-in will be added to the tournament log and prize pool.";
+
+  const ordinalPlace = source.match(/^(\d+)-е место$/);
+  if (ordinalPlace) return "Place " + ordinalPlace[1];
+  const exactIcmPlayers = source.match(/^Точный расчёт · до (\d+) игроков$/);
+  if (exactIcmPlayers) return "Exact calculation · up to " + exactIcmPlayers[1] + " players";
   return source;
 }
