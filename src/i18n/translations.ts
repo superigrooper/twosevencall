@@ -743,5 +743,25 @@ export function translateText(language: AppLanguage, source: string): string {
   if (reinstated) return `Mark player “${reinstated[1]}” as eliminated again and restore the places affected by their reinstatement? A compensating event will be added to the history; the original events will remain unchanged.`;
   const eliminated = source.match(/^Вернуть игрока «(.+)» в игру\? Это последнее выбытие, после которого места участников не менялись\. В историю добавится компенсирующая запись\.$/);
   if (eliminated) return `Return player “${eliminated[1]}” to the game? This is the latest elimination, and no player places have changed since then. A compensating event will be added to the history.`;
+  const playerName = source.match(/^Имя игрока (\\d+)$/);
+  if (playerName) return `Player name ${playerName[1]}`;
+  const playerNameInList = source.match(/^Имя игрока в списке (\\d+)$/);
+  if (playerNameInList) return `Player name in list ${playerNameInList[1]}`;
+  const removePlayerFromList = source.match(/^Удалить игрока (\\d+) из редактируемого списка$/);
+  if (removePlayerFromList) return `Remove player ${removePlayerFromList[1]} from the editable list`;
+  const removePlayer = source.match(/^Удалить игрока (\\d+)$/);
+  if (removePlayer) return `Remove player ${removePlayer[1]}`;
+  const stackLabel = source.match(/^Стек игрока (.+)$/);
+  if (stackLabel) return `Stack for player ${stackLabel[1]}`;
+  const smallBetLevel = source.match(/^Small Bet, уровень (\\d+)$/);
+  if (smallBetLevel) return `Small Bet, level ${smallBetLevel[1]}`;
+  const removeLevel = source.match(/^Удалить уровень (\\d+)$/);
+  if (removeLevel) return `Remove level ${removeLevel[1]}`;
+  const removeDenomination = source.match(/^Удалить номинал (\\d+)$/);
+  if (removeDenomination) return `Remove denomination ${removeDenomination[1]}`;
+  const removePayout = source.match(/^Удалить призовое место (\\d+)$/);
+  if (removePayout) return `Remove payout place ${removePayout[1]}`;
+  const payoutPrize = source.match(/^Приз за (\\d+)-е место$/);
+  if (payoutPrize) return `Prize for place ${payoutPrize[1]}`;
   return source;
 }
