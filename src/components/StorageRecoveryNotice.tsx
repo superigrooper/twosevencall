@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/i18n/LanguageProvider";
+
 import { useEffect, useState } from "react";
 import {
   type StorageRecoveryNotice as RecoveryNotice,
@@ -32,6 +34,7 @@ function downloadRecoveryCopy(notice: RecoveryNotice): void {
 }
 
 export default function StorageRecoveryNotice() {
+  const { t } = useLanguage();
   const [notice, setNotice] = useState<RecoveryNotice | null>(null);
 
   useEffect(() => {
@@ -63,12 +66,10 @@ export default function StorageRecoveryNotice() {
       <div className="min-w-0">
         <p className="text-sm font-semibold">{title}</p>
         <p className="mt-1 text-sm text-[var(--ru-color-text-muted)]">
-          {notice.message}
+          {t(notice.message)}
         </p>
         {notice.issue === "corrupt-data" && notice.backupSaved && (
-          <p className="mt-1 text-xs text-[var(--ru-color-text-subtle)]">
-            Резервная копия также сохранена в браузере.
-          </p>
+          <p className="mt-1 text-xs text-[var(--ru-color-text-subtle)]">{t("Резервная копия также сохранена в браузере.")}</p>
         )}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
