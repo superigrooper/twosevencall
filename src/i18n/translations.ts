@@ -35,7 +35,6 @@ const english: Record<string, string> = {
   "Турнирный менеджер": "Tournament manager",
   "Управление турнирами": "Tournament management",
   "Создавайте турниры, ведите регистрацию и финансы, управляйте блайндами, таймером, участниками и итоговыми отчётами.": "Create tournaments, manage registration and finances, control blind levels and timers, track players, and review final reports.",
-  "Турнирный менеджер": "Tournament manager",
   "Основное рабочее пространство для подготовки, проведения и завершения турниров.": "Your main workspace for setting up, running, and completing tournaments.",
   "Режимы и инструменты": "Game modes and tools",
   "Дополнительные таймеры и расчёты для проведения игры.": "Additional timers and calculations for running a game.",
@@ -58,7 +57,6 @@ const english: Record<string, string> = {
   "Репозиторий проекта, вопросы, сообщения об ошибках и предложения.": "Project repository, questions, bug reports, and suggestions.",
   "Практические расчёты": "Practical calculations",
   "Связь и обратная связь": "Contact and feedback",
-  "Контакты": "Contact",
   "Для вопросов, сообщений об ошибках и предложений по развитию TWOSEVENCALL используйте страницы проекта на GitHub.": "For questions, bug reports, and suggestions about TWOSEVENCALL, use the project's GitHub pages.",
   "Репозиторий TWOSEVENCALL": "TWOSEVENCALL repository",
   "Исходный код приложения, история изменений и информация о проекте.": "Application source code, change history, and project information.",
@@ -71,26 +69,19 @@ const english: Record<string, string> = {
   "Рассчитайте стоимость стеков, распределение призовых и варианты сделки между игроками.": "Calculate chip value, prize distribution, and possible deals between players.",
   "Разделение фишек": "Chip colour-up",
   "Рассчитайте обмен мелких номиналов на крупные и определите остатки для chip race.": "Calculate exchanges from smaller to larger denominations and determine chip-race remainders.",
-  "О приложении": "About the app",
   "TWOSEVENCALL · Руководство по приложению": "TWOSEVENCALL · App guide",
   "TWOSEVENCALL — менеджер для подготовки, проведения и анализа покерных турниров. Здесь описаны работа с участниками, блайндами, взносами, таймером, выплатами, историей и отчётами.": "TWOSEVENCALL is a tool for preparing, running, and reviewing poker tournaments. This guide covers players, blinds, buy-ins, the timer, payouts, history, and reports.",
-  "Мои турниры": "My tournaments",
-  "Быстрая игра": "Quick game",
-  "Инструменты": "Tools",
   "Установка приложения": "Install the app",
   "Добавьте TWOSEVENCALL на главный экран для быстрого запуска.": "Add TWOSEVENCALL to your home screen for quick access.",
   "Разделы руководства": "Guide sections",
   "Начало работы": "Getting started",
-  "Турнирный менеджер": "Tournament manager",
   "Пресеты и структуры": "Presets and structures",
   "Инструменты и данные": "Tools and data",
   "Версия и сборка": "Version and build",
-  "Начало работы": "Getting started",
   "Менеджер турниров": "Tournament manager",
   "Дополнительные режимы": "Additional modes",
   "Черновики и шаблоны — в чём разница": "Drafts and templates — what's the difference?",
   "Открыть «Мои турниры» →": "Open My tournaments →",
-  "Понятно": "Got it",
   "Вернуться": "Go back",
   "Назад": "Back",
   "Далее": "Next",
@@ -120,7 +111,6 @@ const english: Record<string, string> = {
   "Шаблоны настроек": "Settings templates",
   "Здесь появятся настройки, которые вы сохраните при создании турнира.": "Settings you save while creating a tournament will appear here.",
   "Использовать": "Use",
-  "Переименовать": "Rename",
   "Удалить турнир?": "Delete tournament?",
   "Удалить шаблон?": "Delete template?",
   "Переименовать шаблон": "Rename template",
@@ -166,16 +156,16 @@ export function translateText(language: AppLanguage, source: string): string {
   const exact = english[source];
   if (exact) return exact;
 
-  const levelMatch = /^Уровень (\\d+)$/.exec(source);
+  const levelMatch = /^Уровень (\d+)$/.exec(source);
   if (levelMatch) return `Level ${levelMatch[1]}`;
 
-  const playerMatch = /^Игрок (\\d+)$/.exec(source);
+  const playerMatch = /^Игрок (\d+)$/.exec(source);
   if (playerMatch) return `Player ${playerMatch[1]}`;
 
-  const placeMatch = /^(\\d+) место$/.exec(source);
+  const placeMatch = /^(\d+) место$/.exec(source);
   if (placeMatch) return `Place ${placeMatch[1]}`;
 
-  const breakMatch = /^Перерыв после уровня (\\d+)$/.exec(source);
+  const breakMatch = /^Перерыв после уровня (\d+)$/.exec(source);
   if (breakMatch) return `Break after level ${breakMatch[1]}`;
 
   return source;
