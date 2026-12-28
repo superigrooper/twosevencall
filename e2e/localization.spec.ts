@@ -33,7 +33,7 @@ async function expectNoRussianUiText(page: Page, context: string) {
     while (walker.nextNode()) {
       const node = walker.currentNode;
       const parent = node.parentElement;
-      const value = node.textContent?.replace(/\\s+/g, " ").trim() ?? "";
+      const value = node.textContent?.replace(/\s+/g, " ").trim() ?? "";
       if (!parent || !value || parent.closest(ignored)) continue;
       if (cyrillic.test(value)) {
         findings.push({
@@ -228,5 +228,48 @@ test.describe("Quick game interactive localization", () => {
     await expect(settingsDialog).toBeVisible();
     await expectNoRussianUiText(page, "quick game settings reset confirmation");
     await settingsDialog.getByRole("button", { name: "Cancel" }).click();
+  });
+});
+
+test.describe("Quick game timer display localization", () => {
+  test("translates the active preset, ante, breaks, and TV screen", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("twosevencall:language", "en");
+    });
+    await page.goto("/timer");
+    await expect
+      .poll(() => page.locator("html").getAttribute("lang"))
+      .toBe("en");
+
+    await page.getByRole("button", { name: "Presets" }).click();
+    const panel = page.getByTestId("timer-config-panel");
+    await panel.getByRole("button", { name: "Hyper-Turbo", exact: true }).click();
+    await panel.getByRole("button", { name: "Select preset", exact: true }).click();
+
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+    await expectNoRussianUiText(page, "quick game timer with Hyper-Turbo preset");
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, "fullscreenEnabled", {
+        configurable: true,
+        value: false,
+      });
+    });
+    await page.getByRole("button", { name: "TV mode" }).click();
+    await expect(page.getByTestId("timer-tv-card")).toBeVisible();
+    await expectNoRussianUiText(page, "quick game TV display");
+
+    const tvControls = page.getByTestId("timer-tv-controls");
+    for (let index = 0; index < 3; index += 1) {
+      await tvControls.getByRole("button", { name: "Next level" }).click();
+    }
+    await expect(page.getByTestId("timer-level")).toContainText("ON BREAK");
+    await expectNoRussianUiText(page, "quick game TV break display");
+
+    await page.getByRole("button", { name: "Exit TV mode" }).click();
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+    await expectNoRussianUiText(page, "quick game break timer display");
   });
 });
