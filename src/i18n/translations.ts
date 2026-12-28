@@ -1577,8 +1577,7 @@ export function translateText(language: AppLanguage, source: string): string {
   const uppercaseAnteLabel = source.match(/^АНТЕ: (.+)$/);
   if (uppercaseAnteLabel) return "ANTE: " + uppercaseAnteLabel[1];
   const structureNameLabel = source.match(/^Название структуры «(.+)»$/);
-  if (structureNameLabel)
-    return `Structure name “${structureNameLabel[1]}”`;
+  if (structureNameLabel) return `Structure name “${structureNameLabel[1]}”`;
   const selectStructureConfirmation = source.match(
     /^Выбор структуры «(.+)» заменит текущую сетку и сбросит таймер к первому уровню\. Текущий игровой прогресс будет потерян\.$/,
   );
