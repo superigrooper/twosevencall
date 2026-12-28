@@ -513,13 +513,13 @@ export default function TournamentStructureEditor({
             setActiveMobileMenuIndex(isOpen ? null : index);
           }}
           data-testid="tournament-structure-insert-trigger"
-          title={`Добавить уровень или перерыв ${positionLabel}`}
+          title={`${t("Добавить уровень или перерыв")} ${t(positionLabel)}`}
           className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[var(--ru-color-accent)]/40 text-sm font-bold shadow-sm transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] md:hidden ${
             isOpen
               ? "rotate-45 border-[var(--ru-color-accent)] bg-[var(--ru-color-accent)] text-[var(--ru-color-on-accent)]"
               : "border-[var(--ru-color-accent)]/40 bg-[var(--ru-color-surface)] text-[var(--ru-color-accent)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-accent)]/10"
           }`}
-          aria-label={`+ Добавить уровень или перерыв ${positionLabel}`}
+          aria-label={`+ ${t("Добавить уровень или перерыв")} ${t(positionLabel)}`}
           aria-expanded={isOpen}
           aria-controls={isOpen ? menuId : undefined}
         >
@@ -529,10 +529,10 @@ export default function TournamentStructureEditor({
           <button
             type="button"
             onClick={() => insertDraftRow(index, false)}
-            aria-label={`Добавить уровень ${positionLabel}`}
+            aria-label={`${t("Добавить уровень")} ${t(positionLabel)}`}
             className={insertionActionClassName}
           >
-            Уровень
+            {t("Уровень")}
           </button>
           <span
             aria-hidden="true"
@@ -541,20 +541,20 @@ export default function TournamentStructureEditor({
           <button
             type="button"
             onClick={() => insertDraftRow(index, true)}
-            aria-label={`Добавить перерыв ${positionLabel}`}
+            aria-label={`${t("Добавить перерыв")} ${t(positionLabel)}`}
             className={insertionActionClassName}
           >
-            Перерыв
+            {t("Перерыв")}
           </button>
         </div>
         {isOpen && (
           <fieldset
             id={menuId}
             data-testid="tournament-structure-insertion-menu"
-            aria-label={`Добавить блок ${positionLabel}`}
+            aria-label={`${t("Добавить блок")} ${t(positionLabel)}`}
             className="absolute top-7 z-30 flex gap-1 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-1.5 text-[var(--ru-color-text)] shadow-lg"
           >
-            <legend className="sr-only">Добавить блок {positionLabel}</legend>
+            <legend className="sr-only">{t("Добавить блок")} {t(positionLabel)}</legend>
             <button
               ref={mobileMenuFirstActionRef}
               type="button"
@@ -565,7 +565,7 @@ export default function TournamentStructureEditor({
               aria-label={`Добавить уровень ${positionLabel}`}
               className={insertionActionClassName}
             >
-              + Уровень
+              {t("+ Уровень")}
             </button>
             <span
               aria-hidden="true"
@@ -580,7 +580,7 @@ export default function TournamentStructureEditor({
               aria-label={`Добавить перерыв ${positionLabel}`}
               className={insertionActionClassName}
             >
-              + Перерыв
+              {t("+ Перерыв")}
             </button>
           </fieldset>
         )}
@@ -731,7 +731,7 @@ export default function TournamentStructureEditor({
 
       <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs font-semibold text-[var(--ru-color-text-subtle)]">
         <span>
-          Всего блоков:{" "}
+          {t("Всего блоков:")}{" "}
           <strong className="text-[var(--ru-color-text)]">
             {draftGrid.length}
           </strong>
@@ -756,10 +756,10 @@ export default function TournamentStructureEditor({
             : null;
           const durationControlLabel = row.isBreak
             ? `Длительность, Перерыв ${breakNumber}`
-            : `Длительность, ${row.labelText}`;
+            : `Длительность, ${t(row.labelText)}`;
           const removeControlLabel = row.isBreak
             ? `Удалить перерыв ${breakNumber}`
-            : `Удалить строку ${row.labelText}`;
+            : `Удалить строку ${t(row.labelText)}`;
 
           return (
             <div
@@ -777,7 +777,7 @@ export default function TournamentStructureEditor({
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="max-w-full truncate rounded-md bg-[var(--ru-color-surface-muted)] px-2 py-1 text-xs font-black uppercase text-[var(--ru-color-text-muted)]">
-                    {row.labelText}
+                    {t(row.labelText)}
                   </span>
                 </div>
 
@@ -789,7 +789,7 @@ export default function TournamentStructureEditor({
                   onClick={() => removeDraftRow(index)}
                   className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent bg-[var(--ru-color-surface-muted)] text-xs font-bold text-[var(--ru-color-text-subtle)] transition-all hover:border-[var(--ru-color-danger)]/30 hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
                   title={t("Удалить эту строку")}
-                  aria-label={removeControlLabel}
+                  aria-label={t(removeControlLabel)}
                 >
                   ✕
                 </button>
@@ -827,7 +827,7 @@ export default function TournamentStructureEditor({
                         inputRef={(element) => {
                           bigBlindInputRefs.current[index] = element;
                         }}
-                        controlLabel={`Большой блайнд, ${row.labelText}`}
+                        controlLabel={`Большой блайнд, ${t(row.labelText)}`}
                         value={Number(row.bb)}
                         min={draftCustomBlindValues ? 1 : 2}
                         blindScale
@@ -842,7 +842,7 @@ export default function TournamentStructureEditor({
                         {t("МБ:")}
                       </span>
                       <ValidatedNumberInput
-                        controlLabel={`Малый блайнд, ${row.labelText}`}
+                        controlLabel={`Малый блайнд, ${t(row.labelText)}`}
                         value={Number(row.sb)}
                         min={0.5}
                         step={0.5}
@@ -857,7 +857,7 @@ export default function TournamentStructureEditor({
                         {draftConfig.anteMode === "bb" ? "BB Ante:" : "Анте:"}
                       </span>
                       <ValidatedNumberInput
-                        controlLabel={`Анте, ${row.labelText}`}
+                        controlLabel={`Анте, ${t(row.labelText)}`}
                         value={Number(row.ante)}
                         min={0}
                         disabled={!draftConfig.useAnte}
@@ -894,7 +894,7 @@ export default function TournamentStructureEditor({
                         }
                         onClick={() => handleRecalculateFollowingBlinds(index)}
                         data-testid="tournament-structure-recalculate"
-                        aria-label={`Пересчитать ниже: последующие ББ, начиная с ${row.labelText}`}
+                        aria-label={`${t("Пересчитать ниже: последующие ББ, начиная с")} ${t(row.labelText)}`}
                         title={
                           draftCustomBlindValues
                             ? "Пересчитать последующие ББ с шагом 1"
@@ -902,7 +902,7 @@ export default function TournamentStructureEditor({
                         }
                         className="min-h-8 w-full rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-1 text-[10px] font-bold text-[var(--ru-color-text-subtle)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] disabled:cursor-not-allowed disabled:opacity-30 sm:w-auto"
                       >
-                        Пересчитать ниже
+                        {t("Пересчитать ниже")}
                       </button>
                     </div>
                   </div>
@@ -981,7 +981,7 @@ export default function TournamentStructureEditor({
                 : "text-[var(--ru-color-text-subtle)] "
           }`}
         >
-          {structureFileMessage.text}
+          {t(structureFileMessage.text)}
         </p>
         <p className="text-[11px] leading-relaxed text-[var(--ru-color-text-subtle)]">
           {t(
@@ -1029,7 +1029,7 @@ export default function TournamentStructureEditor({
         </p>
         {savedPresetName && (
           <output className="mt-2 block text-xs font-semibold text-[var(--ru-color-success)]">
-            Структура «{savedPresetName}» сохранена.
+            {t("Структура")} «{savedPresetName}» {t("сохранена.")}
           </output>
         )}
       </div>
@@ -1047,7 +1047,7 @@ export default function TournamentStructureEditor({
         }
         className="mt-4 w-full cursor-pointer rounded-xl bg-[var(--ru-color-accent)] py-3 text-sm font-bold text-[var(--ru-color-on-accent)] shadow-md transition-colors hover:bg-[var(--ru-color-accent-hover)]"
       >
-        Сохранить сетку для турнира
+        {t("Сохранить сетку для турнира")}
       </button>
       {pendingImportedStructure && (
         <AppDialog

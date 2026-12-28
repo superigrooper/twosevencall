@@ -916,6 +916,90 @@ const english: Record<string, string> = {
   "в перерыве после": "during the break after",
   "В разделе": "In the section",
   Перерыв: "Break",
+  "+ Уровень": "+ Level",
+  "+ Перерыв": "+ Break",
+  "Разрешить нестандартные значения блайндов": "Allow custom blind values",
+  "Всего блоков:": "Total blocks:",
+  "Пересчитать ниже": "Recalculate below",
+  "Добавить уровень в конец списка": "Add level at end of list",
+  "Добавить перерыв в конец списка": "Add break at end of list",
+  "↓ Скачать JSON": "↓ Download JSON",
+  "↑ Загрузить JSON": "↑ Upload JSON",
+  "Сохранить сетку для турнира": "Save structure for tournament",
+  "JSON включает сетку уровней, перерывы, параметры турнира и режим блайндов.":
+    "JSON includes the level structure, breaks, tournament settings, and blind mode.",
+  "JSON-файл подготовлен. В нём сохранены текущая сетка и параметры редактора.":
+    "JSON file prepared. It contains the current structure and editor settings.",
+  "Не удалось подготовить JSON-файл.": "Could not prepare the JSON file.",
+  "Выбери файл с расширением .json.": "Choose a file with a .json extension.",
+  "Файл слишком большой. Максимальный размер — 1 МБ.":
+    "File is too large. The maximum size is 1 MB.",
+  "Файл проверен. Подтвердите замену текущих несохранённых изменений.":
+    "File verified. Confirm replacing the current unsaved changes.",
+  "Не удалось прочитать JSON-файл.": "Could not read the JSON file.",
+  "Сетка пересоздаётся только по нажатию кнопки. Ручные изменения не пересчитываются автоматически.":
+    "The structure is regenerated only when you select the button. Manual changes are not recalculated automatically.",
+  "Настраивай правило роста, количество уровней, длительность, анте и перерывы. Любой пересчёт выполняется только по твоей команде.":
+    "Set the progression rule, number of levels, duration, ante, and breaks. The structure is recalculated only when you request it.",
+  "Добавлять к ББ": "Add to BB",
+  "Рост, %": "Increase, %",
+  "Умножать на": "Multiply by",
+  "Параметр роста": "Growth parameter",
+  "Нестандартные значения": "Custom values",
+  "Стандартная сетка": "Standard structure",
+  "Длительность, Перерыв": "Duration, Break",
+  "Длительность,": "Duration,",
+  "Удалить перерыв": "Remove break",
+  "Удалить строку": "Remove row",
+  "Пересчитать последующие ББ с шагом 1": "Recalculate following BBs in steps of 1",
+  "Пересчитать последующие ББ по стандартной сетке":
+    "Recalculate following BBs using the standard structure",
+  "Импорт заменит черновик сетки и параметры редактора. Для применения нажми «Сохранить сетку для турнира».":
+    "Import replaces the draft structure and editor settings. Select Save structure for tournament to apply it.",
+  "Сохраняется копия всей структуры вместе с параметрами турнира. Текущий таймер не изменяется.":
+    "A copy of the full structure and tournament settings is saved. The current timer is not changed.",
+  "Импортированный JSON заменит текущие изменения в редакторе блайндов. Несохранённая сетка и параметры будут потеряны.":
+    "The imported JSON will replace the current changes in the blind editor. Unsaved structure rows and settings will be lost.",
+  "Текущая сетка будет полностью заменена значениями, рассчитанными из выбранных параметров и правила генерации. Ручные изменения в сетке не сохранятся.":
+    "The current structure will be completely replaced with values calculated from the selected settings and generation rule. Manual changes will not be kept.",
+  "Значения больших блайндов для последующих уровней пересчитаны по выбранному правилу. Автоматические значения малого блайнда и анте обновлены, а вручную заданные значения сохранены.":
+    "Big blind values for subsequent levels were recalculated using the selected rule. Automatic small blind and ante values were updated; manually entered values were preserved.",
+  "Пресет уже выбран": "Preset already selected",
+  "Этот пресет сейчас используется в турнире.":
+    "This preset is currently used in the tournament.",
+  "Предварительный просмотр. Настройки турнира пока не изменены.":
+    "Preview only. Tournament settings have not been changed.",
+  "Выбери пресет, чтобы посмотреть его параметры и полную структуру уровней.":
+    "Choose a preset to view its settings and full level structure.",
+  "В редакторе настроек можно сохранить любую настроенную сетку под своим названием. Сохранение добавляет её в библиотеку, но не меняет текущий таймер. Выберите структуру здесь, чтобы просмотреть её и применить: восстановятся все уровни, блайнды, анте и перерывы, а таймер начнётся с первого блока на паузе.":
+    "You can save any configured structure under its own name in the settings editor. Saving adds it to the library without changing the current timer. Select a structure here to preview and apply it: all levels, blinds, antes, and breaks will be restored, and the timer will start paused at the first block.",
+  "Активное название отображается в таймере. Изменения редактора вступают в силу только после сохранения ручной структуры; чтобы сохранить отдельную версию, добавьте её в библиотеку под новым названием.":
+    "The active name is displayed in the timer. Editor changes take effect only after the manual structure is saved. To keep a separate version, add it to the library under a new name.",
+  "Создай структуру в редакторе настроек и сохрани её под своим названием. Она появится здесь.":
+    "Create a structure in the settings editor and save it under a name. It will appear here.",
+  "Сбросить прогресс таймера?": "Reset timer progress?",
+  "Сменить структуру и сбросить таймер?": "Change structure and reset the timer?",
+  "Применение настроек пересоздаст расписание и вернёт таймер к первому уровню. Текущий игровой прогресс будет потерян.":
+    "Applying these settings will rebuild the schedule and reset the timer to the first level. Current game progress will be lost.",
+  "Выбрать и сбросить": "Select and reset",
+  "Не используется": "Not used",
+  "BB Ante — 1 ББ": "BB Ante — 1 BB",
+  "Обычное — 10% ББ": "Standard — 10% of BB",
+  "начиная с": "starting at",
+  ББ: "BB",
+  Каждые: "Every",
+  уровня: "levels",
+  мин: "min",
+  перерыва: "breaks",
+  За: "At",
+  "сек. до конца уровня": "sec. before the level ends",
+  "Выбрать структуру": "Select structure",
+  "Разрешены любые целые значения": "Any integer values are allowed",
+  "Только значения стандартной сетки": "Standard structure values only",
+  "Выбор пресета": "Select preset",
+  "Настройки турнира": "Tournament settings",
+  Структура: "Structure",
+  "сохранена.": "saved.",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
