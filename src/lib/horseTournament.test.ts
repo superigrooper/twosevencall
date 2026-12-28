@@ -26,7 +26,9 @@ describe("createHorseTournamentSettings", () => {
       false,
     ]);
     expect(
-      rows.filter((row) => !row.isBreak).map((row) => [row.sb, row.bb, row.ante]),
+      rows
+        .filter((row) => !row.isBreak)
+        .map((row) => [row.sb, row.bb, row.ante]),
     ).toEqual([
       [2, 4, 0],
       [4, 8, 0],
@@ -34,10 +36,9 @@ describe("createHorseTournamentSettings", () => {
       [16, 32, 0],
       [32, 64, 0],
     ]);
-    expect(rows.filter((row) => row.isBreak).map((row) => row.duration)).toEqual([
-      7,
-      7,
-    ]);
+    expect(
+      rows.filter((row) => row.isBreak).map((row) => row.duration),
+    ).toEqual([7, 7]);
   });
 
   it("clamps registration and rebuy level limits to a short custom ladder", () => {

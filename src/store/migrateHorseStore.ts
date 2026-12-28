@@ -87,12 +87,7 @@ function normalizeHorseConfig(value: unknown): HorseConfig {
   const defaults = DEFAULT_PRESET.config;
 
   return {
-    cashSmallBet: boundedInteger(
-      persisted.cashSmallBet,
-      1,
-      1_000_000_000,
-      2,
-    ),
+    cashSmallBet: boundedInteger(persisted.cashSmallBet, 1, 1_000_000_000, 2),
     playersCount: boundedInteger(
       persisted.playersCount,
       2,
@@ -245,7 +240,8 @@ export default function migrateHorseStore(
   return {
     mode: persisted.mode === "cash" ? "cash" : "tournament",
     tournamentSessionId:
-      typeof persisted.tournamentSessionId === "string" && persisted.tournamentSessionId.trim()
+      typeof persisted.tournamentSessionId === "string" &&
+      persisted.tournamentSessionId.trim()
         ? persisted.tournamentSessionId.trim()
         : null,
     config,

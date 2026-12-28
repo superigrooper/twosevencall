@@ -86,7 +86,8 @@ export const useHorseStore = create<HorseStore>()(
       },
 
       setCashSmallBet: (value) => {
-        if (!Number.isSafeInteger(value) || value < 1 || value > 1_000_000_000) return;
+        if (!Number.isSafeInteger(value) || value < 1 || value > 1_000_000_000)
+          return;
         set((state) => ({
           config: { ...state.config, cashSmallBet: value },
         }));
@@ -376,7 +377,8 @@ export const useHorseStore = create<HorseStore>()(
         const completedAt = Date.now();
         const startedAt = state.tournamentStartedAt ?? completedAt;
         const totalHands = HORSE_DISCIPLINES.reduce(
-          (total, discipline) => total + state.disciplineStats[discipline.id].hands,
+          (total, discipline) =>
+            total + state.disciplineStats[discipline.id].hands,
           0,
         );
         const historyEntry: HorseTournamentHistoryEntry = {
@@ -388,15 +390,20 @@ export const useHorseStore = create<HorseStore>()(
           completedAt,
           durationMs: Math.max(0, completedAt - startedAt),
           presetId: state.mode === "cash" ? "cash" : "tournament",
-          presetName: state.mode === "cash" ? "Кеш-игра" : "Турнирная структура",
-          playersCountAtStart: state.tournamentPlayersCount ?? state.config.playersCount,
+          presetName:
+            state.mode === "cash" ? "Кеш-игра" : "Турнирная структура",
+          playersCountAtStart:
+            state.tournamentPlayersCount ?? state.config.playersCount,
           cyclesPerBlindLevel: state.config.cyclesPerBlindLevel,
           smallBetLevels: [...state.config.smallBetLevels],
           totalHands,
           disciplineStats: state.disciplineStats,
         };
         set({
-          tournamentHistory: [historyEntry, ...state.tournamentHistory].slice(0, MAX_HISTORY_ENTRIES),
+          tournamentHistory: [historyEntry, ...state.tournamentHistory].slice(
+            0,
+            MAX_HISTORY_ENTRIES,
+          ),
           isStarted: false,
           isFinished: true,
           isOnBreak: false,

@@ -1,8 +1,8 @@
-import { getPayoutRows } from "@/lib/tournamentPayouts";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
-import { DEFAULT_BLIND_GENERATION_RULE } from "@/types/poker";
+import { getPayoutRows } from "@/lib/tournamentPayouts";
 import type { HorseConfig } from "@/types/horse";
 import type { TournamentRow } from "@/types/poker";
+import { DEFAULT_BLIND_GENERATION_RULE } from "@/types/poker";
 import type { TournamentSettings } from "@/types/tournament";
 import { createStructureSpecFromLegacy } from "@/utils/structureSpec";
 
