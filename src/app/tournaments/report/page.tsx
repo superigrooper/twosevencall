@@ -77,16 +77,18 @@ function getCompletionBlindLabel(
   const currentRowIndex = session.timer.currentRowIndex;
   const currentRow = rows[currentRowIndex];
 
-  if (!currentRow) return "Не записан";
+  if (!currentRow) return language === "en" ? "Not recorded" : "Не записан";
 
   const formatBlindValues = (row: (typeof rows)[number]) => {
     if (typeof row.sb !== "number" || typeof row.bb !== "number") {
-      return "Блайнды не записаны";
+      return language === "en" ? "Blinds not recorded" : "Блайнды не записаны";
     }
 
     const ante =
       typeof row.ante === "number" && row.ante > 0
-        ? ` · анте ${formatNumberWithLocale(row.ante, language)}`
+        ? language === "en"
+          ? ` · ante ${formatNumberWithLocale(row.ante, language)}`
+          : ` · анте ${formatNumberWithLocale(row.ante, language)}`
         : "";
 
     return `${formatNumberWithLocale(row.sb, language)}/${formatNumberWithLocale(row.bb, language)}${ante}`;
@@ -100,16 +102,20 @@ function getCompletionBlindLabel(
 
     if (previousLevel) {
       return [
-        `Перерыв после уровня ${String(previousLevel.levelNum)}`,
+        language === "en"
+          ? `Break after level ${String(previousLevel.levelNum)}`
+          : `Перерыв после уровня ${String(previousLevel.levelNum)}`,
         formatBlindValues(previousLevel),
       ].join(" · ");
     }
 
-    return currentRow.labelText || "Перерыв";
+    return currentRow.labelText || (language === "en" ? "Break" : "Перерыв");
   }
 
   return [
-    `Уровень ${String(currentRow.levelNum)}`,
+    language === "en"
+      ? `Level ${String(currentRow.levelNum)}`
+      : `Уровень ${String(currentRow.levelNum)}`,
     formatBlindValues(currentRow),
   ].join(" · ");
 }
