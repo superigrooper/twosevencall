@@ -38,7 +38,7 @@ import {
   notifyStorageAccessFailure,
   preserveCorruptStorageValue,
 } from "@/utils/createSafeJSONStorage";
-import formatPlayerCount from "@/utils/formatPlayerCount";
+
 import generateBlindsGrid from "@/utils/generateBlindsGrid";
 import getThemeClass from "@/utils/getThemeClass";
 import {
@@ -56,14 +56,34 @@ const steps = [
   { title: "Проверка", subtitle: "Сводка и запуск турнира" },
 ] as const;
 
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(
-    value,
-  );
+function formatNumber(value: number, language: "ru" | "en"): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", {
+    maximumFractionDigits: 0,
+  }).format(value);
 }
 
-function formatMoney(value: number): string {
-  return formatNumber(value);
+function formatMoney(value: number, language: "ru" | "en"): string {
+  return formatNumber(value, language);
+}
+
+function formatTournamentPlayerCount(
+  count: number,
+  language: "ru" | "en",
+): string {
+  const formattedCount = new Intl.NumberFormat(
+    language === "en" ? "en-US" : "ru-RU",
+  ).format(count);
+  if (language === "en")
+    return `${formattedCount} ${count === 1 ? "player" : "players"}`;
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  const noun =
+    mod10 === 1 && mod100 !== 11
+      ? "игрок"
+      : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+        ? "игрока"
+        : "игроков";
+  return `${formattedCount} ${noun}`;
 }
 
 function cloneSettings(settings: TournamentSettings): TournamentSettings {
@@ -114,7 +134,7 @@ function updateBlindConfig(
 }
 
 export default function NewTournamentPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const theme = usePokerStore((state) => state.theme);
   const legacyCustomPresets = usePokerStore((state) => state.customPresets);
@@ -217,11 +237,11 @@ export default function NewTournamentPage() {
 
     const initialSettings = createDefaultTournamentSettings();
     const id = createDraft(
-      { name: "Новый турнир", settings: initialSettings },
+      { name: t("Новый турнир"), settings: initialSettings },
       Date.now(),
     );
     setDraftId(id);
-  }, [createDraft, hasHydrated]);
+  }, [createDraft, hasHydrated, t]);
 
   useEffect(() => {
     if (savedPlayerListsLoadedRef.current) return;
@@ -774,7 +794,7 @@ export default function NewTournamentPage() {
                 {index + 1}
               </span>
               <span className="sr-only sm:not-sr-only sm:mt-0.5 sm:block sm:truncate sm:text-[9px] sm:font-bold sm:text-xs">
-                {step.title}
+                {t(step.title)}
               </span>
             </button>
           ))}
@@ -783,17 +803,17 @@ export default function NewTournamentPage() {
         <div className="flex flex-col justify-between gap-3 border-b border-[var(--ru-color-border)] pb-4 sm:flex-row sm:items-end">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ru-color-accent)]">
-              Этап {activeStep + 1} из {steps.length}
+              {t("Этап")} {activeStep + 1} {t("из")} {steps.length}
             </p>
             <h2 className="mt-1 text-xl font-semibold tracking-tight text-[var(--ru-color-text)]">
-              {currentStepTitle}
+              {t(currentStepTitle)}
             </h2>
             <p className="mt-1 text-sm text-[var(--ru-color-text-muted)]">
-              {steps[activeStep]?.subtitle}
+              {t(steps[activeStep]?.subtitle ?? "")}
             </p>
           </div>
           <span className="inline-flex min-h-9 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-xs font-medium text-[var(--ru-color-text-muted)] sm:shrink-0">
-            {formatPlayerCount(players.length)}
+            {formatTournamentPlayerCount(players.length, language)}
           </span>
         </div>
 
@@ -871,7 +891,7 @@ export default function NewTournamentPage() {
                   </p>
                 </div>
                 <span className="rounded-lg bg-[var(--ru-color-surface-muted)] px-2.5 py-1.5 text-xs font-bold text-[var(--ru-color-text-muted)]">
-                  {formatPlayerCount(players.length)}
+                  {formatTournamentPlayerCount(players.length, language)}
                 </span>
               </div>
               <form
@@ -932,7 +952,7 @@ export default function NewTournamentPage() {
                         }}
                       />
                       <span className="hidden shrink-0 text-xs text-[var(--ru-color-text-subtle)] sm:inline">
-                        {formatMoney(settings.buyIn.price)}
+                        {formatMoney(settings.buyIn.price, language)}
                       </span>
                       <button
                         type="button"
@@ -965,7 +985,7 @@ export default function NewTournamentPage() {
               >
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[var(--ru-color-text)]">
-                    Последний удалённый игрок:{" "}
+                    {t("Последний удалённый игрок:")}{" "}
                     {restorableDraftRemoval.participantName}
                   </p>
                   <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
@@ -988,7 +1008,7 @@ export default function NewTournamentPage() {
                   }}
                   className="min-h-10 w-full shrink-0 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] sm:w-auto"
                 >
-                  Восстановить игрока
+                  {t("Восстановить игрока")}
                 </button>
               </div>
             )}
@@ -1023,7 +1043,7 @@ export default function NewTournamentPage() {
                     }}
                     className="min-h-10 w-full rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] disabled:cursor-not-allowed sm:w-auto disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
                   >
-                    Сохранить список игроков
+                    {t("Сохранить список игроков")}
                   </button>
                   {activeSavedListId && (
                     <button
@@ -1059,7 +1079,7 @@ export default function NewTournamentPage() {
                       }}
                       className="min-h-10 w-full rounded-lg border border-[var(--ru-color-accent)]/40 bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs font-bold text-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] disabled:cursor-not-allowed sm:w-auto disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
                     >
-                      Обновить список
+                      {t("Обновить список")}
                     </button>
                   )}
                 </div>
@@ -1092,14 +1112,14 @@ export default function NewTournamentPage() {
                     }
                     className="min-h-10 rounded-lg bg-[var(--ru-color-accent)] px-4 py-2 text-xs font-bold text-[var(--ru-color-on-accent)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
                   >
-                    Сохранить список
+                    {t("Сохранить список")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setIsSavingPlayerList(false)}
                     className="min-h-10 rounded-lg border border-[var(--ru-color-border)] px-4 py-2 text-xs font-bold text-[var(--ru-color-text-muted)]"
                   >
-                    Отмена
+                    {t("Отмена")}
                   </button>
                 </form>
               )}
@@ -1116,7 +1136,7 @@ export default function NewTournamentPage() {
               )}
               {playerListFeedback && (
                 <output className="mt-3 text-xs font-semibold text-[var(--ru-color-success)]">
-                  {playerListFeedback}
+                  {t(playerListFeedback)}
                 </output>
               )}
 
@@ -1150,7 +1170,7 @@ export default function NewTournamentPage() {
                           onClick={() => requestSavedPlayerListLoad(list)}
                           className="min-h-9 rounded-lg bg-[var(--ru-color-accent)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-on-accent)] hover:bg-[var(--ru-color-accent-hover)]"
                         >
-                          Загрузить
+                          {t("Загрузить")}
                         </button>
                         <button
                           type="button"
@@ -1159,7 +1179,7 @@ export default function NewTournamentPage() {
                           onClick={() => startEditingSavedPlayerList(list)}
                           className="min-h-9 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                          Изменить
+                          {t("Изменить")}
                         </button>
                         <button
                           type="button"
@@ -1168,7 +1188,7 @@ export default function NewTournamentPage() {
                           onClick={() => setSavedPlayerListToDelete(list)}
                           className="min-h-9 rounded-lg border border-[var(--ru-color-danger)]/40 px-3 py-2 text-[11px] font-bold text-[var(--ru-color-danger)] hover:bg-[var(--ru-color-surface-muted)] disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                          Удалить
+                          {t("Удалить")}
                         </button>
                       </div>
                     </article>
@@ -1270,7 +1290,7 @@ export default function NewTournamentPage() {
                         onClick={() => setEditingSavedPlayerList(null)}
                         className="min-h-10 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text-muted)]"
                       >
-                        Отмена
+                        {t("Отмена")}
                       </button>
                       <button
                         type="button"
@@ -1284,7 +1304,7 @@ export default function NewTournamentPage() {
                         onClick={saveEditedPlayerList}
                         className="min-h-10 rounded-lg bg-[var(--ru-color-accent)] px-3 py-2 text-xs font-bold text-[var(--ru-color-on-accent)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
                       >
-                        Сохранить изменения
+                        {t("Сохранить изменения")}
                       </button>
                     </div>
                   </div>
@@ -1466,8 +1486,8 @@ export default function NewTournamentPage() {
                   {t("Предварительный просмотр структуры")}
                 </h3>
                 <span className="text-xs text-[var(--ru-color-text-muted)]">
-                  {gameLevels.length} игровых уровней ·{" "}
-                  {settings.blindStructure.rows.length} строк
+                  {gameLevels.length} {t("игровых уровней")} ·{" "}
+                  {settings.blindStructure.rows.length} {t("строк")}
                 </span>
               </div>
               <div
@@ -1571,8 +1591,8 @@ export default function NewTournamentPage() {
                 className="rounded-xl border border-[var(--ru-color-accent)] px-4 py-2.5 text-xs font-bold text-[var(--ru-color-accent)] transition-colors hover:bg-[var(--ru-color-accent)] hover:text-[var(--ru-color-on-accent)]"
               >
                 {isStructureEditorOpen
-                  ? "Скрыть редактор сетки"
-                  : "Настроить сетку вручную"}
+                  ? t("Скрыть редактор сетки")
+                  : t("Настроить сетку вручную")}
               </button>
             </div>
             {isStructureEditorOpen && (
@@ -1730,9 +1750,9 @@ export default function NewTournamentPage() {
               </div>
               {settings.rebuy.enabled && (
                 <p className="mt-3 text-xs text-[var(--ru-color-text-muted)]">
-                  Ребаи разрешены до завершения уровня{" "}
-                  {settings.rebuy.availableThroughLevel}. Они будут закрыты при
-                  начале следующего уровня.
+                  {t("Ребаи разрешены до завершения уровня")}{" "}
+                  {settings.rebuy.availableThroughLevel}.{" "}
+                  {t("Они будут закрыты при начале следующего уровня.")}
                 </p>
               )}
             </div>
@@ -1927,8 +1947,8 @@ export default function NewTournamentPage() {
                 </select>
                 <span className="mt-1 block text-[11px] text-[var(--ru-color-text-muted)]">
                   {settings.payouts.auto
-                    ? "Проценты рассчитываются по числу игроков."
-                    : "Распределение можно изменить вручную."}
+                    ? t("Проценты рассчитываются по числу игроков.")
+                    : t("Распределение можно изменить вручную.")}
                 </span>
               </label>
               <div className="rounded-xl bg-[var(--ru-color-surface-muted)] px-4 py-3">
@@ -1936,7 +1956,7 @@ export default function NewTournamentPage() {
                   {t("Текущий призовой фонд")}
                 </p>
                 <p className="mt-1 text-2xl font-black text-[var(--ru-color-text)]">
-                  {formatMoney(prizePool)}
+                  {formatMoney(prizePool, language)}
                 </p>
                 <p className="mt-1 text-[11px] text-[var(--ru-color-text-muted)]">
                   {t(
@@ -1953,7 +1973,7 @@ export default function NewTournamentPage() {
               <span
                 className={`text-xs font-bold ${Math.abs(remainingPercent - 100) < 0.001 ? "text-[var(--ru-color-success)]" : "text-[var(--ru-color-warning)]"}`}
               >
-                Распределено: {remainingPercent}%
+                {t("Распределено:")} {remainingPercent}%
               </span>
             </div>
 
@@ -1964,11 +1984,11 @@ export default function NewTournamentPage() {
                   className="grid grid-cols-[minmax(0,1fr)_auto_36px] items-center gap-2 rounded-xl bg-[var(--ru-color-surface-muted)] p-2 sm:grid-cols-[minmax(0,1fr)_10rem_minmax(0,1fr)_40px]"
                 >
                   <span className="min-w-0 text-sm font-bold text-[var(--ru-color-text)]">
-                    {row.place} место
+                    {row.place} {t("место")}
                   </span>
                   <NumberStepper
                     id={`payout-${row.place}`}
-                    label={`Процент ${row.place} места`}
+                    label={t(`Процент ${row.place} места`)}
                     value={row.percentage}
                     min={0}
                     max={100}
@@ -1984,7 +2004,7 @@ export default function NewTournamentPage() {
                     wrapperClassName="col-span-2 col-start-1 row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1"
                   />
                   <span className="col-start-2 row-start-1 whitespace-nowrap text-right text-sm font-semibold text-[var(--ru-color-text)] sm:col-start-3">
-                    {formatMoney(payoutAmounts[index] ?? 0)}
+                    {formatMoney(payoutAmounts[index] ?? 0, language)}
                   </span>
                   <button
                     type="button"
@@ -2007,14 +2027,14 @@ export default function NewTournamentPage() {
                 onClick={addPayoutPlace}
                 className="rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text-muted)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
               >
-                + Добавить призовое место
+                {t("+ Добавить призовое место")}
               </button>
               <button
                 type="button"
                 onClick={() => changeProfile("home")}
                 className="text-xs font-bold text-[var(--ru-color-accent)] hover:underline"
               >
-                Вернуть автоматическое распределение
+                {t("Вернуть автоматическое распределение")}
               </button>
             </div>
           </section>
@@ -2044,15 +2064,17 @@ export default function NewTournamentPage() {
                     {t("Бай-ин / стартовый стек")}
                   </dt>
                   <dd className="font-semibold">
-                    {formatMoney(settings.buyIn.price)} /{" "}
-                    {formatNumber(settings.buyIn.startingStack)}
+                    {formatMoney(settings.buyIn.price, language)} /{" "}
+                    {formatNumber(settings.buyIn.startingStack, language)}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-[var(--ru-color-text-muted)]">
                     {t("Призовой фонд сейчас")}
                   </dt>
-                  <dd className="font-semibold">{formatMoney(prizePool)}</dd>
+                  <dd className="font-semibold">
+                    {formatMoney(prizePool, language)}
+                  </dd>
                 </div>
               </dl>
             </div>
@@ -2061,24 +2083,29 @@ export default function NewTournamentPage() {
                 {t("Структура блайндов")}
               </h3>
               <p className="mt-2 text-sm text-[var(--ru-color-text-muted)]">
-                {gameLevels.length} уровней,{" "}
+                {gameLevels.length} {t("уровней")},{" "}
                 {
                   settings.blindStructure.rows.filter((row) => row.isBreak)
                     .length
                 }{" "}
-                перерывов. Первый уровень: {settings.blindStructure.rows[0]?.sb}
-                /{settings.blindStructure.rows[0]?.bb}.
+                {
+                  settings.blindStructure.rows.filter((row) => row.isBreak)
+                    .length
+                }{" "}
+                {t("перерывов")}. {t("Первый уровень:")}{" "}
+                {settings.blindStructure.rows[0]?.sb}/
+                {settings.blindStructure.rows[0]?.bb}.
               </p>
               <div className="mt-3 flex flex-wrap gap-2 text-xs">
                 <span className="rounded-lg bg-[var(--ru-color-surface-muted)] px-2 py-1">
-                  Длительность {settings.blindStructure.config.levelDuration}{" "}
-                  мин.
+                  {t("Длительность")}{" "}
+                  {settings.blindStructure.config.levelDuration} {t("мин.")}
                 </span>
                 <span className="rounded-lg bg-[var(--ru-color-surface-muted)] px-2 py-1">
-                  Анте{" "}
+                  {t("Анте")}{" "}
                   {settings.blindStructure.config.useAnte
-                    ? "включено"
-                    : "выключено"}
+                    ? t("включено")
+                    : t("выключено")}
                 </span>
               </div>
             </div>
@@ -2093,8 +2120,8 @@ export default function NewTournamentPage() {
                   </p>
                   <p className="font-semibold">
                     {settings.rebuy.enabled
-                      ? `До уровня ${settings.rebuy.availableThroughLevel}`
-                      : "Не разрешены"}
+                      ? t(`До уровня ${settings.rebuy.availableThroughLevel}`)
+                      : t("Не разрешены")}
                   </p>
                 </div>
                 <div>
@@ -2103,8 +2130,10 @@ export default function NewTournamentPage() {
                   </p>
                   <p className="font-semibold">
                     {settings.addon.enabled
-                      ? `В перерыве после ${settings.addon.availableDuringBreakAfterLevel}`
-                      : "Не разрешён"}
+                      ? t(
+                          `В перерыве после ${settings.addon.availableDuringBreakAfterLevel}`,
+                        )
+                      : t("Не разрешён")}
                   </p>
                 </div>
                 <div>
@@ -2113,8 +2142,10 @@ export default function NewTournamentPage() {
                   </p>
                   <p className="font-semibold">
                     {settings.lateRegistration.enabled
-                      ? `До уровня ${settings.lateRegistration.availableThroughLevel}`
-                      : "Закрыта"}
+                      ? t(
+                          `До уровня ${settings.lateRegistration.availableThroughLevel}`,
+                        )
+                      : t("Закрыта")}
                   </p>
                 </div>
               </div>
@@ -2130,9 +2161,11 @@ export default function NewTournamentPage() {
                     className="flex items-center justify-between py-2 text-sm"
                   >
                     <span>
-                      {row.place} место · {row.percentage}%
+                      {row.place} {t("место")} · {row.percentage}%
                     </span>
-                    <strong>{formatMoney(payoutAmounts[index] ?? 0)}</strong>
+                    <strong>
+                      {formatMoney(payoutAmounts[index] ?? 0, language)}
+                    </strong>
                   </div>
                 ))}
               </div>
@@ -2167,7 +2200,7 @@ export default function NewTournamentPage() {
                 </h3>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--ru-color-warning)]">
                   {validationErrors.map((error) => (
-                    <li key={error}>{error}</li>
+                    <li key={error}>{t(error)}</li>
                   ))}
                 </ul>
                 <button
@@ -2191,7 +2224,7 @@ export default function NewTournamentPage() {
                   }
                   className="mt-3 text-xs font-bold text-[var(--ru-color-accent)] underline"
                 >
-                  Вернуться к настройкам
+                  {t("Вернуться к настройкам")}
                 </button>
               </div>
             )}
@@ -2222,7 +2255,7 @@ export default function NewTournamentPage() {
                 }}
                 className="min-h-11 w-full rounded-xl border border-[var(--ru-color-border)] px-4 py-2.5 text-sm font-bold text-[var(--ru-color-text-muted)] hover:border-[var(--ru-color-accent)] sm:w-auto"
               >
-                ← Назад
+                {t("← Назад")}
               </button>
             ) : null}
             <div className="flex w-full flex-col gap-1 sm:w-auto">
@@ -2232,14 +2265,14 @@ export default function NewTournamentPage() {
                   const templateId = saveTemplate(session.id, session.name);
                   setFeedback(
                     templateId
-                      ? "Шаблон сохранён."
-                      : "Не удалось сохранить шаблон.",
+                      ? t("Шаблон сохранён.")
+                      : t("Не удалось сохранить шаблон."),
                   );
                   setErrors([]);
                 }}
                 className="min-h-11 w-full rounded-xl border border-[var(--ru-color-border)] px-4 py-2.5 text-sm font-bold text-[var(--ru-color-text-muted)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] sm:w-auto"
               >
-                Сохранить как шаблон
+                {t("Сохранить как шаблон")}
               </button>
               {feedback && (
                 <output
@@ -2247,7 +2280,7 @@ export default function NewTournamentPage() {
                   aria-live="polite"
                   className={`text-xs font-medium ${feedback.startsWith("Не удалось") ? "text-[var(--ru-color-danger)]" : "text-[var(--ru-color-success)]"}`}
                 >
-                  {feedback}
+                  {t(feedback)}
                 </output>
               )}
             </div>
@@ -2261,7 +2294,7 @@ export default function NewTournamentPage() {
               onClick={goNext}
               className="min-h-11 w-full rounded-lg bg-[var(--ru-color-accent)] px-5 py-2.5 text-sm font-semibold text-[var(--ru-color-on-accent)] transition-colors hover:bg-[var(--ru-color-accent-hover)] sm:w-auto"
             >
-              Далее: {steps[activeStep + 1]?.title} →
+              {t("Далее:")} {t(steps[activeStep + 1]?.title ?? "")} →
             </button>
           ) : (
             <button
@@ -2270,7 +2303,7 @@ export default function NewTournamentPage() {
               disabled={validationErrors.length > 0}
               className="min-h-11 w-full rounded-xl bg-[var(--ru-color-accent)] px-6 py-2.5 text-sm font-bold text-white hover:bg-[var(--ru-color-accent-hover)] disabled:cursor-not-allowed sm:w-auto disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
             >
-              Начать турнир
+              {t("Начать турнир")}
             </button>
           )}
         </footer>

@@ -671,15 +671,27 @@ const english: Record<string, string> = {
   "Отменить корректировку времени": "Undo time adjustment",
   "Отменить действие": "Undo action",
   "Подключаем мобильный пульт…": "Connecting mobile remote…",
-  // Additional interface coverage for the English locale.
-  "Создавайте турниры, ведите регистрацию и финансы, управляйте блайндами, таймером, участниками и итоговыми отчётами.":
-    "Create tournaments, manage registration and finances, and control blinds, the timer, participants, and final reports.",
-  "Основное рабочее пространство для подготовки, проведения и завершения турниров.":
-    "The main workspace for preparing, running, and completing tournaments.",
-  "Дополнительные таймеры и расчёты для проведения игры.":
-    "Additional timers and tools for running a game.",
-  "Резервные копии, сведения о работе приложения и обратная связь.":
-    "Backups, app information, and feedback.",
+  Инструменты: "Tools",
+  Контакты: "Contacts",
+  Темно: "Dark",
+  Светло: "Light",
+  Онлайн: "Online",
+  Офлайн: "Offline",
+  Русский: "Russian",
+  Английский: "English",
+  Турниры: "Tournaments",
+  Результаты: "Results",
+  Открыть: "Open",
+  Удалить: "Delete",
+  Уровней: "Levels",
+  Переименовать: "Rename",
+  Сохранить: "Save",
+  Отмена: "Cancel",
+  Использовать: "Use",
+  Продолжить: "Continue",
+  Черновик: "Draft",
+  Идёт: "In progress",
+  Завершён: "Completed",
   "Создавайте турниры, ведите участников и взносы, управляйте блайндами, выплатами и итогами.":
     "Create tournaments, manage players and buy-ins, and control blinds, payouts, and results.",
   "Запустите классический таймер блайндов, анте и перерывов.":
@@ -694,7 +706,33 @@ const english: Record<string, string> = {
     "Save settings and tournaments to a file or restore them.",
   "Репозиторий проекта, вопросы, сообщения об ошибках и предложения.":
     "Project repository, questions, bug reports, and suggestions.",
-  Инструменты: "Tools",
+  "Инструменты для расчётов во время подготовки и проведения покерного турнира.":
+    "Tools for calculations while preparing and running a poker tournament.",
+  "Рассчитайте стоимость стеков, распределение призовых и варианты сделки между игроками.":
+    "Calculate chip stack values, prize distributions, and possible deals between players.",
+  "Рассчитайте обмен мелких номиналов на крупные и определите остатки для chip race.":
+    "Exchange smaller chip denominations for larger ones and calculate chip-race remainders.",
+  "Для вопросов, сообщений об ошибках и предложений по развитию TWOSEVENCALL используйте страницы проекта на GitHub.":
+    "For questions, bug reports, and suggestions for TWOSEVENCALL, use the project's GitHub pages.",
+  "Исходный код приложения, история изменений и информация о проекте.":
+    "Application source code, change history, and project information.",
+  "Создайте Issue, чтобы сообщить об ошибке, задать вопрос или предложить улучшение.":
+    "Open an issue to report a bug, ask a question, or suggest an improvement.",
+  "Открыть контакты →": "Open contacts →",
+  "Открыть инструменты →": "Open tools →",
+  "Открыть раздел →": "Open section →",
+  "Закрыть окно подтверждения": "Close confirmation dialog",
+  Закрыть: "Close",
+  "Скачать копию": "Download a copy",
+  "Обнаружена проблема с сохранёнными данными":
+    "A problem was found with saved data",
+  "Данные изменились в другой вкладке": "Data changed in another tab",
+  "Не удалось безопасно сохранить данные": "Could not safely save data",
+  "Резервная копия также сохранена в браузере.":
+    "A backup has also been saved in the browser.",
+  "Для связи": "Contact",
+  Понятно: "Got it",
+  Установить: "Install",
   "Черновики и шаблоны — в чём разница":
     "Drafts and templates — what's the difference",
   Управление: "Controls",
@@ -706,16 +744,45 @@ const english: Record<string, string> = {
     "Open Settings and go to the structure editor.",
   "Сохранение и восстановление данных приложения.":
     "Saving and restoring app data.",
-  Турниры: "Tournaments",
-  Результаты: "Results",
-  Открыть: "Open",
-  Удалить: "Delete",
-  Уровней: "Levels",
-  Переименовать: "Rename",
-  "Укажите новое название сохранённого шаблона.":
-    "Enter a new name for the saved template.",
-  Сохранить: "Save",
-  Отмена: "Cancel",
+  "Файл слишком большой. Максимальный размер — 25 МБ.":
+    "The file is too large. Maximum size: 25 MB.",
+  "Файл проверен. Данные готовы к восстановлению.":
+    "File validated. Data is ready to be restored.",
+  "Один JSON-файл содержит все основные данные приложения:":
+    "One JSON file contains all essential app data:",
+  "Настройки и структуры классического таймера":
+    "Classic timer settings and structures",
+  "Файл формируется прямо в браузере и никуда не отправляется.":
+    "The file is generated in your browser and is not uploaded anywhere.",
+  "Текущие турниры, настройки, прогресс H.O.R.S.E. и списки игроков будут заменены содержимым резервной копии.":
+    "Current tournaments, settings, H.O.R.S.E. progress, and player lists will be replaced with the backup contents.",
+  Восстановить: "Restore",
+  "Все дисциплины текущего уровня завершены.":
+    "All games at the current level are complete.",
+  "Можно продолжить турнир раньше окончания перерыва.":
+    "You can resume the tournament before the break ends.",
+  "Меняется только дисциплина H → O → R → S → E.":
+    "Only the game changes: H → O → R → S → E.",
+  "После завершения всех дисциплин и кругов":
+    "After all games and cycles are complete",
+  Сбросить: "Reset",
+  "Для Razz, Stud и Stud Hi-Lo; по умолчанию 50%.":
+    "For Razz, Stud, and Stud Hi-Lo; defaults to 50%.",
+  "Таймер запускается при начале перерыва":
+    "The timer starts when the break begins",
+  Загрузить: "Load",
+  "Активных турниров пока нет. Можно заполнить данные вручную.":
+    "No active tournaments yet. You can enter the data manually.",
+  игроков: "players",
+  "Введите сумму за каждое оплачиваемое место.":
+    "Enter an amount for each paid place.",
+  Всего: "Total",
+  "Расчёт справочный; условия сделки согласуют сами участники.":
+    "This calculation is for reference only; the participants must agree on the deal terms.",
+  "Завершить турнир и сохранить ICM-выплаты":
+    "Finish the tournament and save the ICM payouts.",
+  "Нет активного турнира. Игроков можно добавить вручную.":
+    "No active tournament. Players can be added manually.",
   Стандартные: "Standard",
   Стандартное: "Standard",
   Уровень: "Level",
@@ -737,38 +804,223 @@ const english: Record<string, string> = {
   Вернуть: "Reinstate",
   Победитель: "Winner",
   Выигрыш: "Winnings",
-  "Все дисциплины текущего уровня завершены.":
-    "All games at the current level are complete.",
-  "Можно продолжить турнир раньше окончания перерыва.":
-    "You can resume the tournament before the break ends.",
-  "Меняется только дисциплина H → O → R → S → E.":
-    "Only the game changes: H → O → R → S → E.",
-  "После завершения всех дисциплин и кругов":
-    "After all games and cycles are complete",
-  Сбросить: "Reset",
-  "Для Razz, Stud и Stud Hi-Lo; по умолчанию 50%.":
-    "For Razz, Stud, and Stud Hi-Lo; defaults to 50%.",
-  "Таймер запускается при начале перерыва":
-    "The timer starts when the break begins",
-  "Нет активного турнира. Игроков можно добавить вручную.":
-    "No active tournament. Players can be added manually.",
-  Всего: "Total",
-  Загрузить: "Load",
-  "Активных турниров пока нет. Можно заполнить данные вручную.":
-    "No active tournaments yet. You can enter the data manually.",
-  игроков: "players",
-  "Введите сумму за каждое оплачиваемое место.":
-    "Enter an amount for each paid place.",
-  Стек: "Stack",
-  "Расчёт справочный; условия сделки согласуют сами участники.":
-    "This calculation is for reference only; the participants must agree on the deal terms.",
-  "Завершить турнир и сохранить ICM-выплаты":
-    "Finish the tournament and save the ICM payouts.",
+  Турнир: "Tournament",
+  Пресеты: "Presets",
+  Настройки: "Settings",
+  "Задайте название турнира, размер бай-ина и стартовый стек. Добавьте участников по именам. Каждый зарегистрированный игрок получает один стартовый бай-ин. При необходимости загрузите сохранённый список имён, обновите его или сохраните новый. Удаление участника из черновика, замена текущего состава сохранённым списком, перезапись активного списка и сохранение под уже существующим названием требуют подтверждения.":
+    "Set the tournament name, buy-in amount, and starting stack. Add players by name. Each registered player receives one starting buy-in. You can load a saved name list, update it, or save a new one. Removing a player from a draft, replacing the current roster with a saved list, overwriting an active list, or saving under an existing name requires confirmation.",
+  "Выберите стандартный или пользовательский пресет либо соберите сетку вручную. Настройте начальный большой блайнд, длительность уровней, правило роста блайндов, анте и перерывы. Каждую строку можно изменить отдельно; уровни и перерывы можно вставлять в нужное место и удалять. При необходимости импортируйте или экспортируйте структуру в JSON. Если генерация сетки или импорт JSON заменит ручные несохранённые изменения, приложение предварительно попросит подтверждение.":
+    "Choose a standard or custom preset, or build the structure manually. Set the starting big blind, level duration, blind progression rule, ante, and breaks. Each row can be edited individually; levels and breaks can be inserted or removed. You can also import or export the structure as JSON. If generating a structure or importing JSON would replace unsaved manual changes, the app asks for confirmation first.",
+  "Включите или отключите дополнительные покупки, задайте их стоимость и количество фишек, ограничение по уровню и правила доступности. Аддон можно привязать к перерыву после выбранного уровня. Здесь же настраивается поздняя регистрация.":
+    "Enable or disable additional purchases, set their cost and chip amounts, specify level limits, and define availability rules. An add-on can be tied to the break after a selected level. Late registration is configured here as well.",
+  "Выберите профиль распределения призового фонда или настройте призовые места вручную. Доли всех мест в сумме должны составлять 100%; рядом отображаются рассчитанные денежные выплаты.":
+    "Choose a prize-pool distribution profile or configure the payout places manually. The percentages for all places must add up to 100%; the calculated cash payouts are shown alongside them.",
+  "Проверьте название, параметры, список участников, структуру блайндов и выплаты. Если всё готово, нажмите «Начать турнир». Если обязательные данные отсутствуют или некорректны, приложение покажет ошибки и не запустит сессию.":
+    "Review the name, settings, player list, blind structure, and payouts. When everything is ready, select “Start tournament”. If required information is missing or invalid, the app displays errors and will not start the session.",
+  "Нового участника можно добавить, пока открыта поздняя регистрация. После её закрытия кнопка регистрации становится недоступной.":
+    "A new player can be added while late registration is open. Once it closes, the registration button becomes unavailable.",
+  "Операции доступны только в соответствии с выбранными правилами: ребай — до указанного предельного уровня, аддон — в перерыве после заданного уровня. Перед записью покупки нужно подтвердить действие; взносы включаются в призовой фонд.":
+    "These actions are available only under the selected rules: rebuys are allowed through the specified level, and add-ons are available during the break after the configured level. Each purchase must be confirmed before it is recorded; buy-ins are included in the prize pool.",
+  "Выбытие и возвращение игрока требуют подтверждения: возврат может изменить места остальных участников, а последнее выбытие из двух оставшихся игроков автоматически завершит турнир. Текущий стек можно вручную корректировать. Средний стек, общее количество фишек и стадия турнира рассчитываются автоматически.":
+    "Player eliminations and reinstatements require confirmation. Reinstating a player can change the places of other participants, while the final elimination with two players remaining ends the tournament automatically. A player's current stack can be adjusted manually. Average stack, total chips in play, and tournament stage are calculated automatically.",
+  "Сетка показывает денежные суммы по текущему призовому фонду. В завершённом турнире доступны места, взносы, выплаты и экспорт итогов в CSV.":
+    "The payout table shows cash amounts based on the current prize pool. Once the tournament is complete, places, buy-ins, payouts, and CSV export are available.",
+  "собраны настройки и структура турнира, результаты и стеки участников, финансовый журнал, выплаты и полная хронология событий. Для каждого события указаны оператор, источник (приложение, мобильный пульт или система) и подпись устройства. Действия с телефона отражаются как выполненные мобильным пультом и его устройством. Имя оператора вводится пользователем и не является проверенной учётной записью. Отчёт можно распечатать или сохранить в PDF.":
+    "includes the tournament settings and structure, results and player stacks, financial ledger, payouts, and full event timeline. Each event identifies the operator, its source (app, mobile remote, or system), and the device label. Actions made from a phone are attributed to the mobile remote and its device. The operator name is user-entered and is not a verified account. The report can be printed or saved as a PDF.",
+  "— запустить, приостановить или продолжить текущий блок.":
+    "— start, pause, or resume the current level or break.",
+  "— вручную перейти к следующему уровню или перерыву.":
+    "— manually move to the next level or break.",
+  "— показать крупную карточку таймера без панелей настроек.":
+    "— show the large timer display without the settings panels.",
+  "— переключить старт и паузу, когда фокус не находится в поле ввода.":
+    "— toggle start and pause when focus is not in an input field.",
+  "задают начальные параметры структуры.":
+    "set the initial structure parameters.",
+  "можно отключить, включить обычный режим или BB Ante и указать порог начала.":
+    "can be disabled, set to standard mode or BB Ante, and given a starting threshold.",
+  "добавляются через заданное количество игровых уровней; их длительность задаётся отдельно.":
+    "are added after the configured number of game levels; their duration is set separately.",
+  "позволяют задать нестандартный стартовый ББ. Последующие значения продолжают стандартную последовательность.":
+    "allow you to set a custom starting big blind. Subsequent values continue the standard sequence.",
+  "Кеш-игра · фиксированный лимит и смена дисциплин":
+    "Cash game · fixed limit, changing games",
+  "Турнирный режим с уровнями лимитов и сменой дисциплин":
+    "Tournament mode with limit levels and changing games",
+  "Обратный отсчёт перерыва": "Break countdown",
+  Круг: "Cycle",
+  из: "of",
+  "Статус турнира": "Tournament status",
+  "Последний уровень": "Final level",
+  "Дисциплина после перерыва": "Game after the break",
+  "Игра продолжится на последнем лимите": "Play continues at the final limit",
+  "После текущего уровня": "After the current level",
+  "Следующий этап": "Next stage",
+  "Остаёмся на последнем лимите": "Stay at the final limit",
+  "После перерыва:": "After the break:",
+  "Начать заново": "Restart",
+  "Начать кеш-игру": "Start cash game",
+  "Турнир завершён. Создайте новый турнир в панели участников.":
+    "Tournament completed. Create a new tournament in the player panel.",
+  "Добавьте игроков и запустите турнир в панели участников ниже.":
+    "Add players and start the tournament in the player panel below.",
+  "Big Bet автоматически равен": "Big Bet is automatically",
+  "Лимит не меняется при переходе между дисциплинами.":
+    "The limit does not change when moving between games.",
+  "В кеш-игре сохраняется один Small Bet / Big Bet лимит. По завершении круга H.O.R.S.E. начинается новая дисциплина Hold’em с тем же лимитом.":
+    "In cash games, the Small Bet / Big Bet limit remains fixed. When the H.O.R.S.E. cycle ends, a new Hold’em game begins at the same limit.",
+  "Количество раздач в текущей дисциплине фиксируется при её начале. Изменение числа игроков применяется со следующей дисциплины.":
+    "The number of hands in the current game is fixed when it begins. Any change in the player count takes effect from the next game.",
+  "Следующий круг на последнем уровне": "Next cycle at the final level",
+  "Сменить режим H.O.R.S.E.?": "Switch H.O.R.S.E. mode?",
+  "Текущий прогресс дисциплин будет сброшен. Настройки лимитов и турнирная структура сохранятся.":
+    "Progress in the current games will be reset. Limit settings and the tournament structure will be preserved.",
+  "Сменить режим": "Switch mode",
+  "Сбросить турнир?": "Reset tournament?",
+  "Текущий прогресс и позиция в структуре будут сброшены до первой раздачи. Настройки и структура Small Bet останутся без изменений.":
+    "Progress and the current position in the structure will be reset to the first hand. Settings and the Small Bet structure will remain unchanged.",
+  "Сбросить турнир": "Reset tournament",
+  "Применить новую структуру?": "Apply the new structure?",
+  "Текущий прогресс будет сброшен, а структура Small Bet заменена новыми значениями. Продолжить?":
+    "Current progress will be reset and the Small Bet structure will be replaced with the new values. Continue?",
+  "Применить и сбросить": "Apply and reset",
+  Этап: "Stage",
+  "Новый турнир": "New tournament",
+  "Основная информация и регистрация": "Basic information and registration",
+  "Выбор и настройка структуры": "Select and configure the structure",
+  "Правила дополнительных покупок": "Additional purchase rules",
+  "Призовой фонд и призовые места": "Prize pool and payout places",
+  "Сводка и запуск турнира": "Summary and tournament launch",
+  "Последний удалённый игрок:": "Last removed player:",
+  Изменить: "Edit",
+  "Скрыть редактор сетки": "Hide structure editor",
+  "Настроить сетку вручную": "Configure structure manually",
+  "Ребаи разрешены до завершения уровня":
+    "Rebuys are available until the end of level",
+  "Они будут закрыты при начале следующего уровня.":
+    "They will close when the next level begins.",
+  "Проценты рассчитываются по числу игроков.":
+    "Percentages are calculated based on the number of players.",
+  "Распределение можно изменить вручную.":
+    "The distribution can be adjusted manually.",
+  "Распределено:": "Distributed:",
+  "Первый уровень:": "First level:",
+  Длительность: "Duration",
+  включено: "enabled",
+  выключено: "disabled",
+  уровней: "levels",
+  перерывов: "breaks",
+  Закрыта: "Closed",
+  "Шаблон сохранён.": "Template saved.",
+  "Не удалось сохранить шаблон.": "Could not save the template.",
+  Настройка: "Settings",
+  "Укажите название турнира.": "Enter a tournament name.",
+  "В структуре должен быть хотя бы один игровой уровень.":
+    "The structure must contain at least one game level.",
+  "Список игроков обновлён.": "Player list updated.",
+  "игровых уровней": "game levels",
+  строк: "rows",
+  место: "place",
+  До: "Through",
+  "в перерыве после": "during the break after",
+  "В разделе": "In the section",
+  Перерыв: "Break",
+  "+ Уровень": "+ Level",
+  "+ Перерыв": "+ Break",
+  "Разрешить нестандартные значения блайндов": "Allow custom blind values",
+  "Всего блоков:": "Total blocks:",
+  "Пересчитать ниже": "Recalculate below",
+  "Добавить уровень в конец списка": "Add level at end of list",
+  "Добавить перерыв в конец списка": "Add break at end of list",
+  "↓ Скачать JSON": "↓ Download JSON",
+  "↑ Загрузить JSON": "↑ Upload JSON",
+  "Сохранить сетку для турнира": "Save structure for tournament",
+  "JSON включает сетку уровней, перерывы, параметры турнира и режим блайндов.":
+    "JSON includes the level structure, breaks, tournament settings, and blind mode.",
+  "JSON-файл подготовлен. В нём сохранены текущая сетка и параметры редактора.":
+    "JSON file prepared. It contains the current structure and editor settings.",
+  "Не удалось подготовить JSON-файл.": "Could not prepare the JSON file.",
+  "Выбери файл с расширением .json.": "Choose a file with a .json extension.",
+  "Файл слишком большой. Максимальный размер — 1 МБ.":
+    "File is too large. The maximum size is 1 MB.",
+  "Файл проверен. Подтвердите замену текущих несохранённых изменений.":
+    "File verified. Confirm replacing the current unsaved changes.",
+  "Не удалось прочитать JSON-файл.": "Could not read the JSON file.",
+  "Сетка пересоздаётся только по нажатию кнопки. Ручные изменения не пересчитываются автоматически.":
+    "The structure is regenerated only when you select the button. Manual changes are not recalculated automatically.",
+  "Настраивай правило роста, количество уровней, длительность, анте и перерывы. Любой пересчёт выполняется только по твоей команде.":
+    "Set the progression rule, number of levels, duration, ante, and breaks. The structure is recalculated only when you request it.",
+  "Добавлять к ББ": "Add to BB",
+  "Рост, %": "Increase, %",
+  "Умножать на": "Multiply by",
+  "Параметр роста": "Growth parameter",
+  "Нестандартные значения": "Custom values",
+  "Стандартная сетка": "Standard structure",
+  "Длительность, Перерыв": "Duration, Break",
+  "Длительность,": "Duration,",
+  "Удалить перерыв": "Remove break",
+  "Удалить строку": "Remove row",
+  "Пересчитать последующие ББ с шагом 1":
+    "Recalculate following BBs in steps of 1",
+  "Пересчитать последующие ББ по стандартной сетке":
+    "Recalculate following BBs using the standard structure",
+  "Импорт заменит черновик сетки и параметры редактора. Для применения нажми «Сохранить сетку для турнира».":
+    "Import replaces the draft structure and editor settings. Select Save structure for tournament to apply it.",
+  "Сохраняется копия всей структуры вместе с параметрами турнира. Текущий таймер не изменяется.":
+    "A copy of the full structure and tournament settings is saved. The current timer is not changed.",
+  "Импортированный JSON заменит текущие изменения в редакторе блайндов. Несохранённая сетка и параметры будут потеряны.":
+    "The imported JSON will replace the current changes in the blind editor. Unsaved structure rows and settings will be lost.",
+  "Текущая сетка будет полностью заменена значениями, рассчитанными из выбранных параметров и правила генерации. Ручные изменения в сетке не сохранятся.":
+    "The current structure will be completely replaced with values calculated from the selected settings and generation rule. Manual changes will not be kept.",
+  "Значения больших блайндов для последующих уровней пересчитаны по выбранному правилу. Автоматические значения малого блайнда и анте обновлены, а вручную заданные значения сохранены.":
+    "Big blind values for subsequent levels were recalculated using the selected rule. Automatic small blind and ante values were updated; manually entered values were preserved.",
+  "Пресет уже выбран": "Preset already selected",
+  "Этот пресет сейчас используется в турнире.":
+    "This preset is currently used in the tournament.",
+  "Предварительный просмотр. Настройки турнира пока не изменены.":
+    "Preview only. Tournament settings have not been changed.",
+  "Выбери пресет, чтобы посмотреть его параметры и полную структуру уровней.":
+    "Choose a preset to view its settings and full level structure.",
+  "В редакторе настроек можно сохранить любую настроенную сетку под своим названием. Сохранение добавляет её в библиотеку, но не меняет текущий таймер. Выберите структуру здесь, чтобы просмотреть её и применить: восстановятся все уровни, блайнды, анте и перерывы, а таймер начнётся с первого блока на паузе.":
+    "You can save any configured structure under its own name in the settings editor. Saving adds it to the library without changing the current timer. Select a structure here to preview and apply it: all levels, blinds, antes, and breaks will be restored, and the timer will start paused at the first block.",
+  "Активное название отображается в таймере. Изменения редактора вступают в силу только после сохранения ручной структуры; чтобы сохранить отдельную версию, добавьте её в библиотеку под новым названием.":
+    "The active name is displayed in the timer. Editor changes take effect only after the manual structure is saved. To keep a separate version, add it to the library under a new name.",
+  "Создай структуру в редакторе настроек и сохрани её под своим названием. Она появится здесь.":
+    "Create a structure in the settings editor and save it under a name. It will appear here.",
+  "Сбросить прогресс таймера?": "Reset timer progress?",
+  "Сменить структуру и сбросить таймер?":
+    "Change structure and reset the timer?",
+  "Применение настроек пересоздаст расписание и вернёт таймер к первому уровню. Текущий игровой прогресс будет потерян.":
+    "Applying these settings will rebuild the schedule and reset the timer to the first level. Current game progress will be lost.",
+  "Выбрать и сбросить": "Select and reset",
+  "Не используется": "Not used",
+  "BB Ante — 1 ББ": "BB Ante — 1 BB",
+  "Обычное — 10% ББ": "Standard — 10% of BB",
+  "начиная с": "starting at",
+  ББ: "BB",
+  Каждые: "Every",
+  уровня: "levels",
+  мин: "min",
+  перерыва: "breaks",
+  За: "At",
+  "сек. до конца уровня": "sec. before the level ends",
+  "Выбрать структуру": "Select structure",
+  "Разрешены любые целые значения": "Any integer values are allowed",
+  "Только значения стандартной сетки": "Standard structure values only",
+  "Выбор пресета": "Select preset",
+  "Настройки турнира": "Tournament settings",
+  Структура: "Structure",
+  "сохранена.": "saved.",
+  "Передаём команду компьютеру организатора.":
+    "Sending the command to the organiser's computer.",
+  Таймер: "Timer",
+  выбыл: "eliminated",
+  Добавить: "Add",
   Создан: "Created",
   Запущен: "Started",
-  Завершён: "Completed",
   Место: "Place",
   Статус: "Status",
+  Стек: "Stack",
   Аддоны: "Add-ons",
   Внесено: "Paid in",
   Итог: "Total",
@@ -776,8 +1028,6 @@ const english: Record<string, string> = {
   Сумма: "Amount",
   Фишки: "Chips",
   Итого: "Total",
-  Этап: "Stage",
-  Длительность: "Duration",
   Доля: "Share",
   Сохранена: "Saved",
   распределено: "distributed",
@@ -785,28 +1035,264 @@ const english: Record<string, string> = {
   "Полная хронология без ограничения количества записей":
     "Full event history with no entry limit",
   событий: "events",
+  "Компенсирующая запись   отменяет событие":
+    "Compensation entry   reverses event",
+  Предыдущий: "Previous",
+  Следующий: "Next",
+  Ребай: "Rebuy",
+  "Удалённая ТВ-трансляция": "Remote TV broadcast",
+  "Показывает текущие уровни, таймер, участников и известные стеки на другом устройстве. Локальный турнир продолжает работать независимо от сети.":
+    "Displays current levels, timer, players, and known stacks on another device. The local tournament continues to run independently of the network.",
+  "Остановить трансляцию": "Stop broadcast",
+  "Включить ТВ-трансляцию": "Start TV broadcast",
+  "QR-код подключения к ТВ-трансляции":
+    "QR code for connecting to the TV broadcast",
+  "QR-код мобильного пульта управления": "Mobile remote control QR code",
+  "Откройте камерой телефона": "Scan with your phone camera",
+  "Ссылка для ТВ-экрана": "TV screen link",
+  "Запросить управление": "Request control",
+  "Любой, у кого есть эта ссылка или QR-код, сможет видеть имя турнира, имена участников и показываемые стеки. Не публикуйте код доступа в открытом доступе.":
+    "Anyone with this link or QR code can see the tournament name, player names, and displayed stacks. Do not share the access code publicly.",
+  "Ссылка для мобильного пульта": "Mobile remote link",
+  "Пульт позволяет управлять таймером и участниками. Статус обновляется автоматически по активной аренде управления. Ссылка содержит ключ доступа — передавайте её только доверенному устройству. QR-код ТВ-экрана выше остаётся доступом только для просмотра.":
+    "The remote lets you control the timer and players. Its status updates automatically while the control lease is active. The link contains an access key — share it only with a trusted device. The TV screen QR code above remains view-only.",
+  "Эта ТВ-трансляция создана старой версией приложения и не содержит ключ мобильного пульта. Остановите её и создайте заново.":
+    "This TV broadcast was created by an older app version and does not include a mobile remote key. Stop it and create a new broadcast.",
+  "Остановить ТВ-трансляцию?": "Stop the TV broadcast?",
+  "Все подключённые ТВ-экраны потеряют доступ к снимку турнира. Сам турнир на этом устройстве продолжит работать.":
+    "All connected TV screens will lose access to the tournament snapshot. The tournament itself will continue running on this device.",
+  "Останавливаем…": "Stopping…",
+  "Продолжить трансляцию": "Keep broadcast running",
+  "Статус мобильного пульта недоступен": "Mobile remote status unavailable",
+  "Мобильный пульт подключён": "Mobile remote connected",
+  "Мобильный пульт не подключён": "Mobile remote disconnected",
+  "Не удалось проверить подключение мобильного пульта":
+    "Could not check the mobile remote connection",
+  "Проверяем подключение мобильного пульта":
+    "Checking mobile remote connection",
+  "Отчёт сформирован из сохранённых данных TWOSEVENCALL. Экспорт не изменяет записи журнала, финансовые операции или результаты турнира.":
+    "This report was generated from saved TWOSEVENCALL data. Exporting does not change the event log, financial operations, or tournament results.",
+  "Не удалось найти сохранённую сессию в локальном хранилище этого браузера.":
+    "Could not find the saved session in this browser's local storage.",
+  "Для PDF откроется окно печати браузера. Выберите «Сохранить как PDF».":
+    "The browser print dialog will open for PDF export. Select “Save as PDF”.",
+  "Черновик · регистрация открыта": "Draft · registration open",
+  "Настройки становятся недоступны после запуска. Для поздней регистрации и ребаев можно выбрать последний доступный уровень; аддон привязан к конкретному перерыву.":
+    "Settings become unavailable after the tournament starts. Late registration and rebuys can be allowed through the selected level; the add-on is tied to a specific break.",
+  "Не удалось записать ребай.": "Could not record the rebuy.",
+  "Не удалось записать аддон.": "Could not record the add-on.",
+  "Не удалось записать выбытие. Проверьте стеки активных участников.":
+    "Could not record the elimination. Check the stacks of active players.",
+  "В сводке и истории отображаются последние 20 полностью завершённых\n          турниров, сохранённых в этом браузере.":
+    "The summary and history show the 20 most recently completed tournaments saved in this browser.",
+  "Пока нет завершённых турниров. Первый результат появится здесь после\n            прохождения всей структуры.":
+    "No completed tournaments yet. The first result will appear here after the full structure has been played.",
+  "Задай параметры построения и проверь получившуюся лестницу Small Bet /\n          Big Bet. Big Bet автоматически равен двум Small Bet.":
+    "Set the generation parameters and review the resulting Small Bet / Big Bet ladder. Big Bet is automatically twice Small Bet.",
+  "Следующие значения берутся из стандартной лестницы\n                    приложения.":
+    "Subsequent values are taken from the app's standard ladder.",
+  "Каждый следующий уровень будет увеличиваться на заданный шаг.":
+    "Each subsequent level will increase by the configured step.",
+  "Проверь стартовое значение и количество уровней: стандартная лестница не содержит столько уровней для выбранного старта.":
+    "Check the starting value and number of levels: the standard ladder does not contain that many levels for the selected starting value.",
+  "Проверь стартовое значение, количество уровней и шаг. Нужны целые положительные числа.":
+    "Check the starting value, number of levels, and increment. All values must be positive integers.",
+  "В черновике нет уровней. Сформируй сетку или добавь уровень\n                  вручную.":
+    "There are no levels in the draft. Generate a structure or add a level manually.",
+  Оператор: "Operator",
+  Время: "Time",
+  МБ: "SB",
+  ПЕРЕРЫВ: "BREAK",
+  Отменено: "Undone",
+  // Coverage for remaining route content.
+  "Создавайте турниры, ведите регистрацию и финансы, управляйте блайндами, таймером, участниками и итоговыми отчётами.":
+    "Create tournaments, manage registration and finances, and control blinds, the timer, participants, and final reports.",
+  "Основное рабочее пространство для подготовки, проведения и завершения турниров.":
+    "The main workspace for preparing, running, and completing tournaments.",
+  "Дополнительные таймеры и расчёты для проведения игры.":
+    "Additional timers and tools for running a game.",
+  "Резервные копии, сведения о работе приложения и обратная связь.":
+    "Backups, app information, and feedback.",
+  "Черновики, текущие турниры, результаты и сохранённые настройки.":
+    "Drafts, active tournaments, results, and saved settings.",
+  "Создайте турнир — настройки будут сохраняться автоматически, и вы сможете вернуться к черновику позже.":
+    "Create a tournament — settings are saved automatically, so you can return to the draft later.",
+  "Здесь появятся настройки, которые вы сохраните при создании турнира.":
+    "Settings you save while creating a tournament will appear here.",
+  Блайнды: "Blinds",
+  "Ребаи и аддоны": "Rebuys and add-ons",
+  Выплаты: "Payouts",
+  Проверка: "Review",
+  "Каждый добавленный игрок получает один стартовый бай-ин.":
+    "Each player you add receives one starting buy-in.",
+  "Список пока пуст. Добавьте участников или продолжите настройку и вернитесь к регистрации позже.":
+    "The list is empty for now. Add participants, or continue with setup and return to registration later.",
+  "Сохраняются только имена. Список можно загрузить в новый турнир и изменить.":
+    "Only names are saved. You can load the list into a new tournament and edit it.",
+  Регулярный: "Regular",
+  "Уровень 1": "Level 1",
+  Старт: "Start",
+  "Возвращает к предыдущей строке структуры, включая перерыв":
+    "Returns to the previous structure row, including a break",
+  "Раздачу отмечает дилер или организатор после её завершения.":
+    "The dealer or organiser marks a hand after it has been completed.",
+  "Всего уровней:": "Total levels:",
+  Действия: "Actions",
+  "Структура совпадает с сохранённой.":
+    "The structure matches the saved version.",
+  "Все изменения настроек применяются только к этому черновику.":
+    "All settings changes apply only to this draft.",
+  "Выбыло:": "Eliminated:",
+  раздач: "hands",
+  "Завершено отрезков:": "Completed segments:",
+  "Рассчитайте денежную долю каждого участника по текущим стекам и распределению призовых мест. Данные можно ввести вручную или загрузить из активного турнира.":
+    "Calculate each player's monetary share using current stacks and the payout structure. Enter the data manually or load it from an active tournament.",
+  "Будут импортированы оставшиеся игроки, их текущие стеки и рассчитанные выплаты.":
+    "The remaining players, their current stacks, and their calculated payouts will be imported.",
+  "Можно оставить часть фонда за первое место. Остаток будет распределён между игроками пропорционально их ICM-эквити.":
+    "You can reserve part of the prize pool for first place. The remainder will be distributed among players in proportion to their ICM equity.",
+  "ICM учитывает вероятности занять каждое оплачиваемое место, а не только долю фишек.":
+    "ICM takes into account the probability of finishing in each paid place, not just each player's share of the chips.",
+  "Точный расчёт · до 15 игроков": "Exact calculation · up to 15 players",
+  "Стек каждого игрока должен быть положительным целым числом.":
+    "Each player's stack must be a positive whole number.",
+  "Рассчитайте обмен всех номиналов ниже выбранного на фишки следующего номинала. Остатки для chip race будут показаны отдельно.":
+    "Calculate the exchange of all denominations below the selected one into chips of the next denomination. Chip-race remainders are shown separately.",
+  "Удаляются все номиналы меньше выбранного. Выбранный и более крупные номиналы остаются в игре.":
+    "All denominations below the selected one are removed. The selected denomination and all higher denominations remain in play.",
+  "Загрузите игроков и их общие стеки из активного турнира, затем вручную укажите количество фишек каждого номинала.":
+    "Load players and their total stacks from the active tournament, then enter the number of chips of each denomination manually.",
+  "Все мелкие номиналы суммируются отдельно у каждого игрока и обмениваются на максимально возможное число фишек номиналом":
+    "Each player's smaller denominations are totalled separately and exchanged for the maximum possible number of chips of the next denomination.",
+  "Остаток для chip race — стоимость мелких фишек, которую нельзя обменять на целую фишку нового номинала. Проведите chip race по правилам вашего турнира и отдельно зафиксируйте, кому достались дополнительные фишки. Калькулятор не назначает победителя race автоматически.":
+    "The chip-race remainder is the value of smaller chips that cannot be exchanged for a full chip of the new denomination. Run the chip race according to your tournament rules and record separately who receives the extra chips. The calculator does not assign the race winner automatically.",
+  "Расчёт справочный; перед выдачей фишек сверяйте фактические стеки.":
+    "This calculation is for reference only; verify the actual stacks before issuing chips.",
+  "TWOSEVENCALL — менеджер для подготовки, проведения и анализа покерных турниров. Здесь описаны работа с участниками, блайндами, взносами, таймером, выплатами, историей и отчётами.":
+    "TWOSEVENCALL is a manager for preparing, running, and reviewing poker tournaments. This guide covers participants, blinds, buy-ins, the timer, payouts, history, and reports.",
+  "Добавьте TWOSEVENCALL на главный экран для быстрого запуска.":
+    "Add TWOSEVENCALL to your home screen for quick access.",
+  "TWOSEVENCALL объединяет два самостоятельных игровых режима. Классический турнирный таймер работает по времени уровней и перерывов. H.O.R.S.E. переключает дисциплины после заданного числа раздач. У режимов отдельные настройки, структуры и сохранённый игровой прогресс.":
+    "TWOSEVENCALL brings together two separate game modes. The classic tournament timer is based on level and break durations. H.O.R.S.E. switches games after a set number of hands. Each mode has its own settings, structures, and saved progress.",
+  "Создание турнира, регистрация участников, учёт взносов и стеков, выплаты, история операций и итоговый отчёт.":
+    "Create tournaments, register participants, track buy-ins and stacks, manage payouts, review the event history, and produce a final report.",
+  "Классический таймер для быстрой игры и H.O.R.S.E. с учётом раздач, сменой дисциплин и структурой Small Bet / Big Bet.":
+    "The classic timer for quick games, and H.O.R.S.E. with hand tracking, game changes, and a Small Bet / Big Bet structure.",
+  "Турнирный менеджер предназначен для подготовки, проведения и завершения турниров. Он хранит настройки, участников, взносы, состояние таймера и результаты конкретной сессии. Откройте раздел «Мои турниры», чтобы создать новый турнир или вернуться к уже начатому.":
+    "The tournament manager is designed for preparing, running, and completing tournaments. It stores settings, participants, buy-ins, timer state, and the results of each session. Open My tournaments to create a new tournament or return to one already in progress.",
+  "Незавершённое создание конкретного турнира. Черновик создаётся автоматически при открытии мастера, а изменения сохраняются по мере ввода. Можно выйти к списку турниров и продолжить настройку позже — отдельная команда сохранения не нужна.":
+    "An unfinished setup for a specific tournament. A draft is created automatically when you open the wizard, and changes are saved as you enter them. You can return to the tournament list and continue setup later; no separate save action is needed.",
+  "Отдельно сохранённая копия настроек для повторного использования. В шаблон входят бай-ин, стартовый стек, структура блайндов, правила ребаев и аддонов, поздняя регистрация и схема выплат. Список участников, таймер и состояние конкретного турнира в шаблон не входят.":
+    "A separately saved copy of settings for reuse. A template includes the buy-in, starting stack, blind structure, rebuy and add-on rules, late registration, and payout structure. The participant list, timer, and state of a specific tournament are not included.",
+  "Чтобы создать шаблон, нажмите «Сохранить как шаблон» в мастере. Позже на странице «Мои турниры» можно создать новый черновик на основе шаблона. При этом исходный шаблон останется доступен для следующих турниров. Команда «К списку турниров» только закрывает мастер: текущий черновик уже сохранён автоматически.":
+    "To create a template, select Save as template in the wizard. Later, on My tournaments, you can create a new draft based on that template. The original template remains available for future tournaments. Back to tournaments simply closes the wizard; the current draft has already been saved automatically.",
+  "В верхней части мастера расположены номера этапов. Нажмите номер, чтобы перейти к нужному разделу напрямую. Возвращаться через кнопку «Назад» для каждого перехода не требуется; уже введённые данные остаются в черновике.":
+    "The wizard displays numbered steps at the top. Select a number to jump directly to that section. You do not need to use Back for every transition; data you have entered remains in the draft.",
+  "В редакторе структуры доступны стандартная лестница, фиксированный шаг, рост в процентах и множитель. Укажите число игровых уровней и правило округления. Нажмите «Сформировать сетку по выбранному правилу», чтобы применить параметры к таблице: изменение параметров само по себе не перезаписывает уже созданные строки. После генерации можно вручную исправить большой и малый блайнды, анте и длительность, а также добавить отдельные уровни и перерывы.":
+    "The structure editor offers a standard ladder, fixed increments, percentage growth, and a multiplier. Set the number of play levels and the rounding rule. Select Generate structure using the selected rule to apply the settings to the table; changing the parameters alone does not overwrite existing rows. After generation, you can manually edit the big and small blinds, ante, and duration, and add or remove individual levels and breaks.",
+  "Кнопка «Пересчитать ниже» обновляет большие блайнды следующих игровых уровней по текущему правилу, сохраняя перерывы на своих местах.":
+    "Recalculate below updates the big blinds for subsequent play levels using the current rule while keeping breaks in their existing positions.",
+  "Включите «Разрешить нестандартные значения блайндов», чтобы использовать собственные значения, шаги, проценты или множители.":
+    "Enable Allow custom blind values to use your own values, increments, percentages, or multipliers.",
+  "«Сохранить как шаблон» сохраняет параметры всего турнира. Если нужно сохранить только сетку для повторного применения в приложении, используйте поле «Сохранить структуру в “Мои структуры”» в редакторе блайндов.":
+    "Save as template stores the settings for the entire tournament. To save only the blind structure for reuse in the app, use Save structure to My structures in the blind editor.",
+  "JSON-файл содержит настройки, правило генерации и таблицу. Если в редакторе есть несохранённые изменения, импорт заменит их только после подтверждения. Для применения изменений к турниру сохраните сетку кнопкой внизу редактора.":
+    "The JSON file contains the settings, generation rule, and table. If the editor has unsaved changes, importing will replace them only after confirmation. To apply changes to the tournament, save the structure using the button at the bottom of the editor.",
+  "После запуска откроется экран с таймером, текущим и следующим уровнем, призовым фондом, статистикой и списком участников. Таймер можно запускать, ставить на паузу и вручную переключать уровни. При переходе между уровнями структура и длительность берутся из сохранённой сетки.":
+    "After the tournament starts, a screen opens with the timer, current and next levels, prize pool, statistics, and participant list. You can start and pause the timer and switch levels manually. When moving between levels, the structure and duration are taken from the saved schedule.",
+  "Когда остаётся один активный игрок, турнир завершается автоматически: последнему участнику присваивается первое место, а таймер останавливается. Ручное завершение возможно только после того, как определены места всех участников.":
+    "When only one active player remains, the tournament ends automatically: the final player is assigned first place and the timer stops. Manual completion is available only after places have been assigned to all participants.",
+  "В истории турнира сохраняются регистрация, покупки, изменения стеков, выбытия и действия таймера. Для некоторых последних операций доступна отмена, если состояние турнира не изменилось после них. Отмена добавляет отдельное компенсирующее событие: исходная запись остаётся в журнале и помечается как отменённая. Ручное завершение и сделку ICM, а также автоматическое завершение после последнего выбытия можно отменить только при наличии полного снимка и пока завершение остаётся последней операцией.":
+    "The tournament history records registrations, purchases, stack changes, eliminations, and timer actions. Some recent operations can be undone if the tournament state has not changed since they occurred. Undo adds a separate compensating event; the original entry remains in the log and is marked as undone. Manual completion and ICM deals, as well as automatic completion after the final elimination, can be undone only when a full snapshot is available and the completion remains the latest operation.",
+  "Для показа текущего турнира на другом устройстве включите удалённую ТВ-трансляцию на странице управления. ТВ-ссылка открывает экран только для просмотра. Отдельная ссылка мобильного пульта позволяет с доверенного телефона управлять таймером, регистрацией, ребаями, аддонами, стеками и выбытием игроков. Не публикуйте эти ссылки открыто: ссылка пульта предоставляет доступ к управлению. Локальный турнир на компьютере организатора продолжает работать без сети. На ТВ-устройстве последний полученный публичный снимок хранится в IndexedDB до 24 часов и может быть показан офлайн с предупреждением «ОФЛАЙН»; он не обновляется без сети и не является текущим состоянием турнира. На мобильном пульте только команда «Пауза» может кратковременно ожидать отправки после восстановления связи — не более 30 секунд и только после подключения пульта. Незавершённая команда и её идентификатор сохраняются в localStorage телефона, поэтому очередь и проверка результата восстанавливаются после перезагрузки страницы; данные доступа в эту запись не входят. Возобновление таймера, смена уровня и все действия с игроками требуют онлайн-подтверждения компьютера организатора. Выбытие, возвращение игрока, ребай и аддон на мобильном пульте также требуют отдельного подтверждения.":
+    "To display the current tournament on another device, enable the remote TV broadcast on the management page. The TV link opens a view-only screen. A separate mobile remote link lets a trusted phone control the timer, registration, rebuys, add-ons, stacks, and player eliminations. Do not share these links publicly: the remote link grants control access. The organiser's local tournament continues to run without a network connection. On the TV device, the latest public snapshot received is stored in IndexedDB for up to 24 hours and can be shown offline with an OFFLINE warning; it is not refreshed without a connection and does not represent the live tournament state. On the mobile remote, only the Pause command can briefly wait for transmission after connectivity is restored — for no more than 30 seconds and only after the remote has connected. The pending command and its ID are saved in the phone's localStorage, so the queue and result check are restored after a page reload; access credentials are not included. Resuming the timer, changing levels, and all player actions require online confirmation from the organiser's computer. Eliminations, reinstatements, rebuys, and add-ons on the mobile remote also require separate confirmation.",
+  "Настройки, черновики, участники, таймер, взносы и история турнира сохраняются локально в браузере организатора. Они не синхронизируются между разными браузерами и устройствами как основное хранилище турнира. Для защиты данных регулярно создавайте резервную копию в разделе «Данные и резервные копии».":
+    "Settings, drafts, participants, the timer, buy-ins, and tournament history are stored locally in the organiser's browser. They are not synchronised between different browsers and devices as the tournament's primary storage. To protect your data, create regular backups in Data and backups.",
+  "Откройте раздел «Быстрая игра». Над карточкой находятся кнопки «Пресеты» и «Настройки». Карточка показывает текущий уровень, блайнды, анте, оставшееся время и следующий блок расписания. Открытие панелей пресетов и настроек скрывает карточку, но не останавливает отсчёт.":
+    "Open Quick game. The Presets and Settings buttons are above the timer card. The card shows the current level, blinds, ante, remaining time, and the next schedule item. Opening the preset or settings panels hides the card but does not stop the countdown.",
+  "По окончании блока таймер автоматически переходит к следующей строке расписания и подаёт звуковой сигнал. На последнем блоке расписание завершается. В полноэкранном режиме для выхода можно использовать экранную кнопку или клавишу Escape.":
+    "When a timer block ends, the timer automatically moves to the next schedule row and plays a sound. The schedule ends after the final block. In full-screen mode, use the on-screen button or press Escape to exit.",
+  "После изменения параметров используйте кнопку применения настроек. Приложение пересчитает структуру и начнёт её с первого блока на паузе. Если таймер уже запущен или в нём есть прогресс, перед сбросом появится подтверждение. Отмена сохраняет текущее состояние.":
+    "After changing the parameters, use the Apply settings button. The app recalculates the structure and resets it to the first block in a paused state. If the timer is running or has progressed, confirmation is required before resetting it. Cancelling keeps the current state.",
+  "Стандартные пресеты позволяют быстро загрузить готовое расписание. При выборе другого пресета структура перестраивается с начала, а таймер ставится на паузу. Если таймер уже запущен или в нём есть прогресс, перед заменой появится подтверждение.":
+    "Standard presets let you load a ready-made schedule quickly. Selecting a different preset rebuilds the structure from the beginning and pauses the timer. If the timer is running or has progressed, confirmation is required before replacing it.",
+  "Настройте уровни, блайнды, анте и перерывы. При необходимости добавьте, удалите или измените строки.":
+    "Configure levels, blinds, ante, and breaks. Add, remove, or edit rows as needed.",
+  "В блоке сохранения в «Мои структуры» укажите название и нажмите «Сохранить пресет».":
+    "In the Save to My structures section, enter a name and select Save preset.",
+  "Откройте «Пресеты» → «Мои структуры», выберите запись, изучите предварительный просмотр и нажмите «Применить структуру».":
+    "Open Presets → My structures, select an entry, review the preview, and select Apply structure.",
+  "Сохранение пресета создаёт копию структуры и параметров, но не меняет текущий таймер. Применение восстанавливает сохранённые уровни и настройки, после чего таймер начинает с первого блока на паузе. Пользовательские записи можно переименовывать и удалять. Название активной структуры отображается в карточке таймера, в том числе в полноэкранном режиме.":
+    "Saving a preset creates a copy of the structure and settings but does not change the current timer. Applying a preset restores its saved levels and settings, then starts the timer from the first block in a paused state. Custom entries can be renamed and deleted. The active structure name is shown on the timer card, including in full-screen mode.",
+  "Изменяйте длительность уровня, большой блайнд и анте непосредственно в строке.":
+    "Edit the level duration, big blind, and ante directly in the row.",
+  "Между строками можно вставлять игровые уровни и перерывы; ненужные строки удаляются.":
+    "You can insert play levels and breaks between rows and remove rows you no longer need.",
+  "Действие «Пересчитать ниже» обновляет последующие значения блайндов, не затрагивая строки выше.":
+    "Recalculate below updates subsequent blind values without changing the rows above.",
+  "«Сформировать сетку по выбранному правилу» заменяет текущую сетку рассчитанной. Если в ней есть ручные изменения, перед заменой появится подтверждение.":
+    "Generate structure using the selected rule replaces the current schedule with the calculated one. If it contains manual changes, confirmation is required before replacement.",
+  "Кнопка «Сохранить ручную структуру» применяет черновик к таймеру, заменяет текущую сетку и сбрасывает отсчёт к первому блоку на паузе. Это отличается от «Сохранить пресет»: последняя команда только добавляет копию в библиотеку и не переключает активную структуру. Несохранённый черновик редактора при выходе из настроек не применяется.":
+    "Save manual structure applies the draft to the timer, replaces the current schedule, and resets the countdown to the first block in a paused state. This differs from Save preset, which only adds a copy to the library and does not switch the active structure. An unsaved editor draft is not applied when you leave Settings.",
+  "В H.O.R.S.E. нет секундного отсчёта игровых уровней: организатор отмечает завершение каждой раздачи кнопкой «Раздача завершена». Дисциплины проходят по кругу H → O → R → S → E: Fixed Limit Hold’em, Fixed Limit Omaha Hi-Lo, Razz, Seven Card Stud и Stud Hi-Lo 8-or-Better.":
+    "H.O.R.S.E. does not use a seconds countdown for play levels: the organiser marks each completed hand using the Hand completed button. Games rotate in this order: H → O → R → S → E — Fixed Limit Hold'em, Fixed Limit Omaha Hi-Lo, Razz, Seven Card Stud, and Stud Hi-Lo 8-or-Better.",
+  "Число раздач в дисциплине определяется количеством игроков на момент её начала.":
+    "The number of hands in a game is determined by the number of players when that game starts.",
+  "Если изменить число игроков во время дисциплины, новое значение применяется со следующей дисциплины.":
+    "If the number of players changes during a game, the new value takes effect from the next game.",
+  "После заданного числа полных кругов H.O.R.S.E. повышается Small Bet; Big Bet равен двум Small Bet.":
+    "After the configured number of full H.O.R.S.E. rounds, the Small Bet increases; the Big Bet is twice the Small Bet.",
+  "После заданного количества уровней может начинаться перерыв. Таймер перерыва запускается автоматически.":
+    "A break can start after the configured number of levels. The break timer starts automatically.",
+  "В полноэкранном режиме видны текущая и следующая дисциплины, ставки и прогресс раздач.":
+    "Full-screen mode shows the current and next games, limits, and hand progress.",
+  "В настройках можно выбрать пресет, задать количество игроков, число кругов на уровне, частоту и длительность перерывов, отредактировать последовательность Small Bet и установить процент Bring-in для дисциплин, где он используется. Big Bet рассчитывается автоматически. Применение новой структуры и сброс текущего турнира требуют подтверждения, потому что обнуляют игровой прогресс.":
+    "In Settings, you can choose a preset, set the number of players and rounds per level, configure break frequency and duration, edit the Small Bet sequence, and set the Bring-in percentage for games that use it. Big Bet is calculated automatically. Applying a new structure and resetting the current tournament require confirmation because they clear game progress.",
+  "Завершённые турниры попадают в историю со сводкой и статистикой дисциплин. Прогресс, история и настройки H.O.R.S.E. сохраняются отдельно от классического таймера в текущем браузере.":
+    "Completed tournaments are added to the history with a summary and game statistics. H.O.R.S.E. progress, history, and settings are stored separately from the classic timer in the current browser.",
+  "Здесь указаны данные именно той сборки приложения, которая сейчас открыта. Номер коммита ведёт к исходному коду этой версии.":
+    "This section shows information about the exact app build currently open. The commit number links to the source code for this version.",
+  "Версия приложения": "App version",
+  Ветка: "Branch",
+  "Дата сборки": "Build date",
+  "28 декабря 2026 г. в 17:01 UTC": "28 December 2026 at 17:01 UTC",
+  Среда: "Environment",
+  "Настройки, пресеты и история хранятся локально в браузере и не синхронизируются между устройствами. Эта справка посвящена функциям турнирного менеджера; покерный справочник и правила дисциплин в TWOSEVENCALL не дублируются.":
+    "Settings, presets, and history are stored locally in the browser and are not synchronised between devices. This guide focuses on the tournament manager; poker reference material and game rules are not duplicated in TWOSEVENCALL.",
+  "Открыть коммит 039f652102b1ec9c0bfd2cf7cef613b356a5989e на GitHub":
+    "Open commit 039f652102b1ec9c0bfd2cf7cef613b356a5989e on GitHub",
+  "Настройки и результаты TWOSEVENCALL хранятся в браузере на этом устройстве. Резервная копия помогает перенести данные на другое устройство или восстановить их после очистки браузера.":
+    "TWOSEVENCALL settings and results are stored in the browser on this device. A backup helps you transfer data to another device or restore it after clearing the browser.",
+  "Выберите ранее скачанный файл TWOSEVENCALL. Перед восстановлением приложение проверит его формат и совместимость.":
+    "Select a previously downloaded TWOSEVENCALL file. The app checks its format and compatibility before restoring it.",
+  "Браузер может защищать данные сайта от автоматической очистки при нехватке места. TWOSEVENCALL автоматически проверяет поддержку постоянного хранилища. Здесь можно повторить запрос вручную — решение принимает сам браузер.":
+    "The browser may protect site data from automatic deletion when storage space is low. TWOSEVENCALL automatically checks whether persistent storage is supported. You can repeat the request manually here; the browser makes the final decision.",
+  "Браузер поддерживает запрос постоянного хранилища, но пока его не предоставил.":
+    "The browser supports persistent storage requests but has not granted one yet.",
+  "Постоянное хранилище не является гарантией сохранности данных и может быть недоступно в некоторых браузерах. Храните резервные копии отдельно от устройства, на котором проводится турнир.":
+    "Persistent storage does not guarantee that data will be preserved and may be unavailable in some browsers. Keep backups separately from the device used to run the tournament.",
+  // H.O.R.S.E. and build metadata coverage.
+  "Количество раздач в текущей дисциплине фиксируется при её начале. Изменение числа игроков применяется со следующей дисциплиной.":
+    "The hand count for the current game is fixed when that game starts. Changes to the number of players take effect from the next game.",
+  "Добавьте не менее двух игроков, чтобы запустить турнир.":
+    "Add at least two players to start the tournament.",
+  "Для запуска требуется минимум два игрока.":
+    "At least two players are required to start.",
+  "Открыть коммит": "Open commit",
+  "на GitHub": "on GitHub",
+
+  // Entries added by the main localization pass.
+  "Укажите новое название сохранённого шаблона.":
+    "Enter a new name for the saved template.",
   "Компенсирующая запись · отменяет событие":
     "Compensating entry · reverses an event",
-  Темно: "Dark",
-  Светло: "Light",
-  Русский: "Russian",
-  Английский: "English",
-  "Резервная копия также сохранена в браузере.":
-    "A backup has also been saved in the browser.",
-  Оператор: "Operator",
   "Открой сайт в Safari, нажми «Поделиться» и выбери «На экран Домой».":
     "Open the site in Safari, tap Share, then choose Add to Home Screen.",
-  Установить: "Install",
-  Понятно: "Got it",
-  раздач: "hands",
-  Отменено: "Undone",
   Предупреждение: "Warning",
-  Время: "Time",
   "Предварительный просмотр сохранённой структуры.":
     "Preview of the saved structure.",
   "Применить настройки и вернуться к таймеру":
     "Apply settings and return to the timer",
-  Действия: "Actions",
   "Проверяем доступ и получаем актуальное состояние турнира.":
     "Checking access and retrieving the latest tournament state.",
   "Нет соединения с сервером трансляции.":
@@ -816,36 +1302,9 @@ const english: Record<string, string> = {
   Пауза: "Pause",
   "Подготавливаем турнирную сетку и список игроков…":
     "Preparing the tournament structure and player list…",
-  "Добавьте не менее двух игроков, чтобы запустить турнир.":
-    "Add at least two players to start the tournament.",
-  "Для запуска требуется минимум два игрока.":
-    "At least two players are required to start.",
   Множитель: "Multiplier",
   "Сформировать сетку по выбранному правилу":
     "Generate the structure using the selected rule.",
-  "Передаём команду компьютеру организатора.":
-    "Sending the command to the organiser's computer.",
-  Таймер: "Timer",
-  Добавить: "Add",
-  МБ: "SB",
-  ББ: "BB",
-  ПЕРЕРЫВ: "BREAK",
-  мин: "min",
-  "Файл слишком большой. Максимальный размер — 25 МБ.":
-    "The file is too large. Maximum size: 25 MB.",
-  "Файл проверен. Данные готовы к восстановлению.":
-    "File validated. Data is ready to be restored.",
-  "Один JSON-файл содержит все основные данные приложения:":
-    "One JSON file contains all essential app data:",
-  "Настройки и структуры классического таймера":
-    "Classic timer settings and structures",
-  "Файл формируется прямо в браузере и никуда не отправляется.":
-    "The file is generated in your browser and is not uploaded anywhere.",
-  "Текущие турниры, настройки, прогресс H.O.R.S.E. и списки игроков будут заменены содержимым резервной копии.":
-    "Current tournaments, settings, H.O.R.S.E. progress, and player lists will be replaced with the backup contents.",
-  Восстановить: "Restore",
-  Ребай: "Rebuy",
-  выбыл: "eliminated",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
@@ -866,6 +1325,10 @@ export function translateText(language: AppLanguage, source: string): string {
   if (placeMatch) return `Place ${placeMatch[1]}`;
   const breakMatch = /^Перерыв после уровня (\d+)$/.exec(source);
   if (breakMatch) return `Break after level ${breakMatch[1]}`;
+  const nextLevelMatch = /^Следующий уровень (\d+): (.+) \/ (.+)$/.exec(source);
+  if (nextLevelMatch) {
+    return `Next level ${nextLevelMatch[1]}: ${nextLevelMatch[2]} / ${nextLevelMatch[3]}`;
+  }
 
   const lateRegistrationUndo = source.match(
     /^Удалить позднюю регистрацию игрока «(.+)» и вернуть её взнос из призового фонда\? В истории появится компенсирующая запись, а исходная регистрация останется без изменений\.$/,
@@ -945,8 +1408,49 @@ export function translateText(language: AppLanguage, source: string): string {
   const removeNamedDenomination = source.match(/^Удалить номинал (\d+)$/);
   if (removeNamedDenomination)
     return `Remove denomination ${removeNamedDenomination[1]}`;
+  const payoutPercentageLabel = source.match(/^Процент (\d+) места$/);
+  if (payoutPercentageLabel)
+    return `Percentage for place ${payoutPercentageLabel[1]}`;
+  const throughLevel = source.match(/^До уровня (\d+)$/);
+  if (throughLevel) return `Through level ${throughLevel[1]}`;
+  const addOnBreakLevel = source.match(/^В перерыве после (\d+)$/);
+  if (addOnBreakLevel)
+    return `During the break after level ${addOnBreakLevel[1]}`;
+  const savedPlayerList = source.match(/^Список «(.+)» сохранён\.$/);
+  if (savedPlayerList) return `List “${savedPlayerList[1]}” saved.`;
+  const updatedPlayerList = source.match(
+    /^Список «(.+)» обновлён текущим составом\.$/,
+  );
+  if (updatedPlayerList)
+    return `List “${updatedPlayerList[1]}” updated with the current roster.`;
+  const loadedPlayerList = source.match(
+    /^Загружен список «(.+)»\. Текущий состав заменён\.$/,
+  );
+  if (loadedPlayerList)
+    return `Loaded list “${loadedPlayerList[1]}”. The current roster has been replaced.`;
+  const editedPlayerList = source.match(
+    /^Сохранённый список «(.+)» изменён\.$/,
+  );
+  if (editedPlayerList) return `Saved list “${editedPlayerList[1]}” updated.`;
+  const deletedPlayerList = source.match(/^Список «(.+)» удалён\.$/);
+  if (deletedPlayerList) return `List “${deletedPlayerList[1]}” deleted.`;
+  const currentPlayerList = source.match(
+    /^Список «(.+)» уже соответствует текущему составу\.$/,
+  );
+  if (currentPlayerList)
+    return `List “${currentPlayerList[1]}” already matches the current roster.`;
   const stepNavigation = source.match(/^Перейти к этапу «(.+)»$/);
-  if (stepNavigation) return `Go to step “${stepNavigation[1]}”`;
+  if (stepNavigation)
+    return `Go to step “${translateText("en", stepNavigation[1])}”`;
+  const stepperAdjustment = source.match(
+    /^(Уменьшить|Увеличить) значение поля (.+)$/,
+  );
+  if (stepperAdjustment) {
+    const action =
+      stepperAdjustment[1] === "Уменьшить" ? "Decrease" : "Increase";
+    const fieldLabel = translateText("en", stepperAdjustment[2]);
+    return `${action} value for field ${fieldLabel}`;
+  }
   const loadNamedList = source.match(/^Загрузить «(.+)»$/);
   if (loadNamedList) return `Load “${loadNamedList[1]}”`;
   const editNamedList = source.match(/^Редактировать «(.+)»$/);
@@ -1142,10 +1646,10 @@ export function translateText(language: AppLanguage, source: string): string {
     );
 
   const ordinalPlace = source.match(/^(\d+)-е место$/);
-  if (ordinalPlace) return "Place " + ordinalPlace[1];
+  if (ordinalPlace) return `Place ${ordinalPlace[1]}`;
   const exactIcmPlayers = source.match(/^Точный расчёт · до (\d+) игроков$/);
   if (exactIcmPlayers)
-    return "Exact calculation · up to " + exactIcmPlayers[1] + " players";
+    return `Exact calculation · up to ${exactIcmPlayers[1]} players`;
 
   const participantRemoteConfirmation = source.match(
     /^(.+) будет отмечен как выбывший\. Изменение применится на компьютере организатора\.$/,
@@ -1252,5 +1756,24 @@ export function translateText(language: AppLanguage, source: string): string {
   if (stackRestoration) return "stack restoration: " + stackRestoration[1];
   const timerUndoByName = source.match(/^Отменить действие (.+)$/);
   if (timerUndoByName) return "Undo action " + timerUndoByName[1];
+  const horseRebuy = source.match(/^Ребай игрока «(.+)» записан\.$/);
+  if (horseRebuy) return `Rebuy for player “${horseRebuy[1]}” recorded.`;
+  const horseAddon = source.match(/^Аддон игрока «(.+)» записан\.$/);
+  if (horseAddon) return `Add-on for player “${horseAddon[1]}” recorded.`;
+  const horseElimination = source.match(/^Выбытие игрока «(.+)» записано\.$/);
+  if (horseElimination)
+    return `Elimination of player “${horseElimination[1]}” recorded.`;
+  const horseStackLabel = source.match(/^Small Bet, уровень (\d+)$/);
+  if (horseStackLabel) return `Small Bet, level ${horseStackLabel[1]}`;
+  const standardHorseLevels = source.match(
+    /^Для этого старта доступно уровней в стандартной лестнице: (\d+)\.$/,
+  );
+  if (standardHorseLevels)
+    return `The standard ladder has ${standardHorseLevels[1]} levels available for this starting value.`;
+  const horseEliminationConfirmation = source.match(
+    /^Игрок «(.+)» будет исключён из активного списка, а его стек распределится между оставшимися участниками\. Операцию можно отменить через историю\.$/,
+  );
+  if (horseEliminationConfirmation)
+    return `Player “${horseEliminationConfirmation[1]}” will be removed from the active list, and their stack will be distributed among the remaining players. This action can be undone in the history.`;
   return source;
 }

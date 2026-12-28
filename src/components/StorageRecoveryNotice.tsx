@@ -63,7 +63,7 @@ export default function StorageRecoveryNotice() {
       className="fixed bottom-4 left-4 right-4 z-[200] mx-auto flex max-w-3xl flex-col gap-3 rounded-xl border border-[var(--ru-color-warning)] bg-[var(--ru-color-surface)] p-4 text-[var(--ru-color-text)] shadow-xl sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="min-w-0">
-        <p className="text-sm font-semibold">{title}</p>
+        <p className="text-sm font-semibold">{t(title)}</p>
         <p className="mt-1 text-sm text-[var(--ru-color-text-muted)]">
           {t(notice.message)}
         </p>
@@ -80,7 +80,7 @@ export default function StorageRecoveryNotice() {
             onClick={() => downloadRecoveryCopy(notice)}
             className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-sm font-semibold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)]"
           >
-            Скачать копию
+            {t("Скачать копию")}
           </button>
         )}
         <button
@@ -89,7 +89,7 @@ export default function StorageRecoveryNotice() {
           aria-label={t("Закрыть уведомление о сохранении")}
           className="inline-flex min-h-9 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-[var(--ru-color-text-muted)] transition-colors hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-text)]"
         >
-          Закрыть
+          {t("Закрыть")}
         </button>
       </div>
     </section>

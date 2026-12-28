@@ -1,5 +1,19 @@
 import { expect, test } from "@playwright/test";
 
+const englishRoutes = [
+  { path: "/", label: "home page" },
+  { path: "/tournaments", label: "tournament manager" },
+  { path: "/tournaments/new", label: "tournament setup wizard" },
+  { path: "/timer", label: "quick game timer" },
+  { path: "/horse", label: "H.O.R.S.E. mode" },
+  { path: "/tools", label: "tools page" },
+  { path: "/calculator", label: "ICM calculator" },
+  { path: "/color-up", label: "chip colour-up" },
+  { path: "/guide", label: "app guide" },
+  { path: "/backup", label: "backup page" },
+  { path: "/contacts", label: "contacts page" },
+] as const;
+
 test.describe("Interface language", () => {
   test("switches between Russian and English and persists across routes and reloads", async ({
     page,
@@ -15,6 +29,7 @@ test.describe("Interface language", () => {
     await expect(
       page.getByRole("heading", { name: "Tournament management" }),
     ).toBeVisible();
+
     await expect(
       page.getByText(
         "Create tournaments, manage registration and finances, and control blinds, the timer, participants, and final reports.",
@@ -75,4 +90,80 @@ test.describe("Interface language", () => {
     ).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "ru");
   });
+});
+
+test.describe("English localization coverage", () => {
+  for (const route of englishRoutes) {
+    test(`${route.label} contains no untranslated Russian UI text`, async ({
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        window.localStorage.setItem("twosevencall:language", "en");
+      });
+      await page.goto(route.path);
+      await expect(page.locator("h1").first()).toBeVisible({
+        timeout: 15_000,
+      });
+      await expect
+        .poll(() => page.locator("html").getAttribute("lang"))
+        .toBe("en");
+
+      const untranslated = await page.evaluate(() => {
+        const findings: Array<{
+          type: string;
+          value: string;
+          element: string;
+        }> = [];
+        const cyrillic = /[А-Яа-яЁё]/u;
+        const ignored =
+          "script, style, noscript, svg, [hidden], [aria-hidden='true']";
+        const walker = document.createTreeWalker(
+          document.body,
+          NodeFilter.SHOW_TEXT,
+        );
+
+        while (walker.nextNode()) {
+          const node = walker.currentNode;
+          const parent = node.parentElement;
+          const value = node.textContent?.replace(/\\s+/g, " ").trim() ?? "";
+          if (!parent || !value || parent.closest(ignored)) continue;
+          if (cyrillic.test(value)) {
+            findings.push({
+              type: "text",
+              value,
+              element: parent.tagName.toLowerCase(),
+            });
+          }
+        }
+
+        const translatedAttributes = [
+          "aria-label",
+          "aria-description",
+          "title",
+          "placeholder",
+          "alt",
+        ];
+        for (const element of document.body.querySelectorAll("*")) {
+          if (element.closest(ignored)) continue;
+          for (const attribute of translatedAttributes) {
+            const value = element.getAttribute(attribute)?.trim();
+            if (value && cyrillic.test(value)) {
+              findings.push({
+                type: attribute,
+                value,
+                element: element.tagName.toLowerCase(),
+              });
+            }
+          }
+        }
+
+        return findings;
+      });
+
+      expect(
+        untranslated,
+        `Russian UI text remains on ${route.path}:\\n${JSON.stringify(untranslated, null, 2)}`,
+      ).toEqual([]);
+    });
+  }
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 interface DraftNumberInputProps {
   id?: string;
@@ -38,6 +39,7 @@ export default function DraftNumberInput({
   className = "",
   disabled = false,
 }: DraftNumberInputProps) {
+  const { t } = useLanguage();
   const effectiveStep = step ?? (allowDecimal ? 0.1 : 1);
   const controlLabel = ariaLabel ?? id ?? "Числовое поле";
   const [draft, setDraft] = useState(String(value));
@@ -116,7 +118,7 @@ export default function DraftNumberInput({
         type="button"
         disabled={disabled || !canDecrease}
         onClick={() => updateByStep(-1)}
-        aria-label={`Уменьшить значение поля ${controlLabel}`}
+        aria-label={t(`Уменьшить значение поля ${controlLabel}`)}
         className={`${buttonBaseClassName} rounded-l-md border-r-0`}
       >
         −
@@ -142,7 +144,7 @@ export default function DraftNumberInput({
         type="button"
         disabled={disabled || !canIncrease}
         onClick={() => updateByStep(1)}
-        aria-label={`Увеличить значение поля ${controlLabel}`}
+        aria-label={t(`Увеличить значение поля ${controlLabel}`)}
         className={`${buttonBaseClassName} rounded-r-md border-l-0`}
       >
         +

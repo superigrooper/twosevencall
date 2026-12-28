@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LanguageProvider } from "@/i18n/LanguageProvider";
 import AppButton, { type AppButtonVariant } from "./AppButton";
 import AppDialog from "./AppDialog";
 
@@ -15,6 +16,12 @@ const variants: [AppButtonVariant, string, string][] = [
   ["secondary", "bg-[var(--ru-color-surface)]", "text-[var(--ru-color-text)]"],
   ["danger", "bg-[var(--ru-color-danger)]", "text-[var(--ru-color-on-danger)]"],
 ];
+
+function renderAppDialog(props: Parameters<typeof AppDialog>[0]) {
+  return render(
+    createElement(LanguageProvider, null, createElement(AppDialog, props)),
+  );
+}
 
 afterEach(() => {
   cleanup();
@@ -72,24 +79,22 @@ describe("AppButton", () => {
 
 describe("AppDialog buttons", () => {
   it("widens and stacks three dialog actions", () => {
-    render(
-      createElement(AppDialog, {
-        title: "Завершить турнир?",
-        description: "Выберите дальнейшее действие.",
-        confirmLabel: "Перейти к ICM",
-        onConfirm: vi.fn(),
-        onCancel: vi.fn(),
-        actions: [
-          { label: "Вернуться в игру", variant: "secondary", onClick: vi.fn() },
-          {
-            label: "Пауза и выйти в меню турниров",
-            variant: "secondary",
-            onClick: vi.fn(),
-          },
-          { label: "Рассчитать выигрыш по ICM", onClick: vi.fn() },
-        ],
-      }),
-    );
+    renderAppDialog({
+      title: "Завершить турнир?",
+      description: "Выберите дальнейшее действие.",
+      confirmLabel: "Перейти к ICM",
+      onConfirm: vi.fn(),
+      onCancel: vi.fn(),
+      actions: [
+        { label: "Вернуться в игру", variant: "secondary", onClick: vi.fn() },
+        {
+          label: "Пауза и выйти в меню турниров",
+          variant: "secondary",
+          onClick: vi.fn(),
+        },
+        { label: "Рассчитать выигрыш по ICM", onClick: vi.fn() },
+      ],
+    });
 
     const dialog = screen.getByRole("dialog");
     expect(dialog.className).toContain("max-w-xl");
@@ -105,16 +110,14 @@ describe("AppDialog buttons", () => {
   it("supports alertdialog semantics and closes on Escape", () => {
     const onCancel = vi.fn();
 
-    render(
-      createElement(AppDialog, {
-        title: "Сбросить турнир?",
-        description: "Прогресс будет сброшен.",
-        confirmLabel: "Сбросить",
-        dialogRole: "alertdialog",
-        onConfirm: vi.fn(),
-        onCancel,
-      }),
-    );
+    renderAppDialog({
+      title: "Сбросить турнир?",
+      description: "Прогресс будет сброшен.",
+      confirmLabel: "Сбросить",
+      dialogRole: "alertdialog",
+      onConfirm: vi.fn(),
+      onCancel,
+    });
 
     expect(screen.getByRole("alertdialog")).toBeTruthy();
     fireEvent.keyDown(window, { key: "Escape" });
@@ -124,16 +127,14 @@ describe("AppDialog buttons", () => {
   it("closes on backdrop when enabled", () => {
     const onCancel = vi.fn();
 
-    render(
-      createElement(AppDialog, {
-        title: "Сбросить турнир?",
-        description: "Прогресс будет сброшен.",
-        confirmLabel: "Сбросить",
-        onConfirm: vi.fn(),
-        onCancel,
-        closeOnBackdrop: true,
-      }),
-    );
+    renderAppDialog({
+      title: "Сбросить турнир?",
+      description: "Прогресс будет сброшен.",
+      confirmLabel: "Сбросить",
+      onConfirm: vi.fn(),
+      onCancel,
+      closeOnBackdrop: true,
+    });
 
     fireEvent.click(
       screen.getByRole("button", { name: "Закрыть окно подтверждения" }),
@@ -142,24 +143,22 @@ describe("AppDialog buttons", () => {
   });
 
   it("uses shared variants for secondary and danger actions", () => {
-    render(
-      createElement(AppDialog, {
-        title: "Удалить турнир?",
-        description: "Действие нельзя отменить.",
-        confirmLabel: "Подтвердить",
-        onConfirm: vi.fn(),
-        onCancel: vi.fn(),
-        actions: [
-          { label: "Отмена", variant: "secondary", onClick: vi.fn() },
-          {
-            label: "Удалить",
-            variant: "danger",
-            disabled: true,
-            onClick: vi.fn(),
-          },
-        ],
-      }),
-    );
+    renderAppDialog({
+      title: "Удалить турнир?",
+      description: "Действие нельзя отменить.",
+      confirmLabel: "Подтвердить",
+      onConfirm: vi.fn(),
+      onCancel: vi.fn(),
+      actions: [
+        { label: "Отмена", variant: "secondary", onClick: vi.fn() },
+        {
+          label: "Удалить",
+          variant: "danger",
+          disabled: true,
+          onClick: vi.fn(),
+        },
+      ],
+    });
 
     const cancelButton = screen.getByRole("button", { name: "Отмена" });
     const deleteButton = screen.getByRole("button", { name: "Удалить" });

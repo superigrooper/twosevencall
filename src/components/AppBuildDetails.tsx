@@ -1,3 +1,6 @@
+"use client";
+
+import { useLanguage } from "@/i18n/LanguageProvider";
 import { appBuildInfo } from "@/lib/appBuildInfo";
 
 const environmentLabels: Record<string, string> = {
@@ -7,11 +10,12 @@ const environmentLabels: Record<string, string> = {
   ci: "CI",
 };
 
-function formatBuildTime(value: string): string {
+function formatBuildTime(value: string, language: "ru" | "en"): string {
   const timestamp = Date.parse(value);
-  if (!Number.isFinite(timestamp)) return "Не указано";
+  if (!Number.isFinite(timestamp))
+    return language === "en" ? "Not specified" : "Не указано";
 
-  return `${new Intl.DateTimeFormat("ru-RU", {
+  return `${new Intl.DateTimeFormat(language === "en" ? "en-GB" : "ru-RU", {
     dateStyle: "long",
     timeStyle: "short",
     timeZone: "UTC",
@@ -25,6 +29,7 @@ const valueClass =
   "mt-2 break-words text-sm font-semibold text-[var(--ru-color-text)]";
 
 export default function AppBuildDetails() {
+  const { language, t } = useLanguage();
   const environment =
     environmentLabels[appBuildInfo.environment.toLowerCase()] ??
     appBuildInfo.environment;
@@ -35,12 +40,12 @@ export default function AppBuildDetails() {
       className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3"
     >
       <div className={detailClass}>
-        <dt className={labelClass}>Версия приложения</dt>
+        <dt className={labelClass}>{t("Версия приложения")}</dt>
         <dd className={valueClass}>v {appBuildInfo.version}</dd>
       </div>
 
       <div className={detailClass}>
-        <dt className={labelClass}>Коммит сборки</dt>
+        <dt className={labelClass}>{t("Коммит сборки")}</dt>
         <dd className={valueClass}>
           {appBuildInfo.commitSha ? (
             <a
@@ -48,28 +53,30 @@ export default function AppBuildDetails() {
               target="_blank"
               rel="noreferrer"
               className="break-all font-mono text-[var(--ru-color-accent)] hover:underline"
-              aria-label={`Открыть коммит ${appBuildInfo.commitSha} на GitHub`}
+              aria-label={`${t("Открыть коммит")} ${appBuildInfo.commitSha} ${t("на GitHub")}`}
             >
               {appBuildInfo.commitSha}
             </a>
           ) : (
-            <span className="font-mono">Не определён</span>
+            <span className="font-mono">{t("Не определён")}</span>
           )}
         </dd>
       </div>
 
       <div className={detailClass}>
-        <dt className={labelClass}>Ветка</dt>
+        <dt className={labelClass}>{t("Ветка")}</dt>
         <dd className={valueClass}>{appBuildInfo.branch}</dd>
       </div>
 
       <div className={detailClass}>
-        <dt className={labelClass}>Дата сборки</dt>
-        <dd className={valueClass}>{formatBuildTime(appBuildInfo.builtAt)}</dd>
+        <dt className={labelClass}>{t("Дата сборки")}</dt>
+        <dd className={valueClass}>
+          {formatBuildTime(appBuildInfo.builtAt, language)}
+        </dd>
       </div>
 
       <div className={detailClass}>
-        <dt className={labelClass}>Среда</dt>
+        <dt className={labelClass}>{t("Среда")}</dt>
         <dd className={valueClass}>{environment}</dd>
       </div>
     </dl>

@@ -369,7 +369,7 @@ function ReportContent() {
             href="/tournaments"
             className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"
           >
-            К списку турниров
+            {t("К списку турниров")}
           </Link>
         </section>
       </main>
@@ -407,7 +407,7 @@ function ReportContent() {
             }}
             className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-500"
           >
-            К турниру
+            {t("К турниру")}
           </Link>
           <div className="flex flex-wrap items-center gap-2">
             <p className="max-w-md text-xs text-slate-500">
@@ -421,7 +421,7 @@ function ReportContent() {
               onClick={() => window.print()}
               className="inline-flex min-h-11 items-center rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500"
             >
-              Сохранить в PDF / печать
+              {t("Сохранить в PDF / печать")}
             </button>
           </div>
         </div>
@@ -860,8 +860,9 @@ function ReportContent() {
         </section>
 
         <footer className="report-muted border-t border-slate-300 py-4 text-[10px]">
-          Отчёт сформирован из сохранённых данных TWOSEVENCALL. Экспорт не
-          изменяет записи журнала, финансовые операции или результаты турнира.
+          {t(
+            "Отчёт сформирован из сохранённых данных TWOSEVENCALL. Экспорт не изменяет записи журнала, финансовые операции или результаты турнира.",
+          )}
         </footer>
       </div>
     </main>

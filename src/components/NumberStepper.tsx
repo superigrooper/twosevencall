@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 interface NumberStepperProps {
   id: string;
@@ -53,6 +54,7 @@ export default function NumberStepper({
   wrapperClassName = "",
   disabled = false,
 }: NumberStepperProps) {
+  const { t } = useLanguage();
   const [draft, setDraft] = useState(
     getDisplayValue(value, displayEmptyWhenZero),
   );
@@ -138,7 +140,7 @@ export default function NumberStepper({
         type="button"
         disabled={disabled || !canDecrease}
         onClick={() => updateByStep(-1)}
-        aria-label={`Уменьшить значение поля ${label}`}
+        aria-label={t(`Уменьшить значение поля ${label}`)}
         className={`${buttonBaseClassName} rounded-l-lg border-r-0`}
       >
         −
@@ -166,7 +168,7 @@ export default function NumberStepper({
         type="button"
         disabled={disabled || !canIncrease}
         onClick={() => updateByStep(1)}
-        aria-label={`Увеличить значение поля ${label}`}
+        aria-label={t(`Увеличить значение поля ${label}`)}
         className={`${buttonBaseClassName} rounded-r-lg border-l-0`}
       >
         +

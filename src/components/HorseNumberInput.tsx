@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 interface HorseNumberInputProps {
   label: string;
@@ -25,6 +26,7 @@ export default function HorseNumberInput({
   className = "",
   disabled = false,
 }: HorseNumberInputProps) {
+  const { t } = useLanguage();
   const [draft, setDraft] = useState(String(value));
 
   useEffect(() => {
@@ -80,7 +82,7 @@ export default function HorseNumberInput({
         type="button"
         disabled={disabled || !hasValidValue || numericValue <= min}
         onClick={() => updateByStep(-1)}
-        aria-label={`Уменьшить значение поля ${label}`}
+        aria-label={t(`Уменьшить значение поля ${label}`)}
         className={`${buttonBaseClassName} rounded-l-lg border-r-0`}
       >
         −
@@ -108,7 +110,7 @@ export default function HorseNumberInput({
           (hasValidValue && max !== undefined && numericValue >= max)
         }
         onClick={() => updateByStep(1)}
-        aria-label={`Увеличить значение поля ${label}`}
+        aria-label={t(`Увеличить значение поля ${label}`)}
         className={`${buttonBaseClassName} rounded-r-lg border-l-0`}
       >
         +

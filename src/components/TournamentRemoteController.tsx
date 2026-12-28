@@ -1397,7 +1397,7 @@ export default function TournamentRemoteController({
             data-testid="tournament-remote-retry"
             onClick={() => window.location.reload()}
           >
-            Повторить подключение
+            {t("Повторить подключение")}
           </AppButton>
         )}
 
@@ -1607,7 +1607,7 @@ export default function TournamentRemoteController({
                         requestParticipantPurchaseConfirmation("rebuy")
                       }
                     >
-                      Ребай
+                      {t("Ребай")}
                     </AppButton>
                     <AppButton
                       variant="secondary"
@@ -1619,7 +1619,7 @@ export default function TournamentRemoteController({
                         requestParticipantPurchaseConfirmation("addon")
                       }
                     >
-                      Аддон
+                      {t("Аддон")}
                     </AppButton>
                   </div>
 
@@ -1651,7 +1651,7 @@ export default function TournamentRemoteController({
                         }
                         onClick={() => void handleStackUpdate()}
                       >
-                        Сохранить
+                        {t("Сохранить")}
                       </AppButton>
                     </div>
                   </div>
@@ -1664,7 +1664,7 @@ export default function TournamentRemoteController({
                         disabled={!canControl}
                         onClick={() => setShowEliminateConfirmation(true)}
                       >
-                        Отметить выбытие
+                        {t("Отметить выбытие")}
                       </AppButton>
                     ) : (
                       <AppButton
@@ -1673,7 +1673,7 @@ export default function TournamentRemoteController({
                         disabled={!canControl || !selectedParticipant}
                         onClick={() => setShowReinstateConfirmation(true)}
                       >
-                        Вернуть в игру
+                        {t("Вернуть в игру")}
                       </AppButton>
                     )}
                   </div>

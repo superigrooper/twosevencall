@@ -4,6 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   getTournamentTvRemoteCommandStaleMessage,
   tournamentTvRemoteCommandEnvelopeSchema,
@@ -140,6 +141,7 @@ export default function TournamentTvPublisher({
 }: {
   session: TournamentSession;
 }) {
+  const { t } = useLanguage();
   const storageKey = `${STORAGE_PREFIX}${session.id}`;
   const identityStorageKey = `twosevencall:tv-stream:v1:${session.id}`;
   const [connection, setConnection] = useState<PublisherConnection | null>(
@@ -904,12 +906,12 @@ export default function TournamentTvPublisher({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold tracking-tight text-[var(--ru-color-text)]">
-              Удалённая ТВ-трансляция
+              {t("Удалённая ТВ-трансляция")}
             </h2>
             <p className="mt-1 max-w-3xl text-xs leading-5 text-[var(--ru-color-text-muted)]">
-              Показывает текущие уровни, таймер, участников и известные стеки на
-              другом устройстве. Локальный турнир продолжает работать независимо
-              от сети.
+              {t(
+                "Показывает текущие уровни, таймер, участников и известные стеки на другом устройстве. Локальный турнир продолжает работать независимо от сети.",
+              )}
             </p>
           </div>
           {connection ? (
@@ -925,7 +927,7 @@ export default function TournamentTvPublisher({
                       : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] text-[var(--ru-color-text-muted)]"
                 }`}
               >
-                {getPublisherStatusLabel(connection.status)}
+                {t(getPublisherStatusLabel(connection.status))}
               </span>
               <AppButton
                 variant="danger"
@@ -933,7 +935,7 @@ export default function TournamentTvPublisher({
                 onClick={() => setShowStopDialog(true)}
                 disabled={isStopping}
               >
-                Остановить трансляцию
+                {t("Остановить трансляцию")}
               </AppButton>
             </div>
           ) : session.status === "running" ? (
@@ -943,7 +945,7 @@ export default function TournamentTvPublisher({
               disabled={isCreating}
               data-testid="tournament-tv-start"
             >
-              Включить ТВ-трансляцию
+              {t("Включить ТВ-трансляцию")}
             </AppButton>
           ) : null}
         </div>
@@ -953,7 +955,7 @@ export default function TournamentTvPublisher({
             data-testid="tournament-tv-publisher-notice"
             className="mt-3 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs leading-5 text-[var(--ru-color-text-muted)]"
           >
-            {notice}
+            {t(notice)}
           </output>
         )}
 
@@ -966,7 +968,7 @@ export default function TournamentTvPublisher({
                   size={176}
                   level="Q"
                   includeMargin
-                  title="QR-код подключения к ТВ-трансляции"
+                  title={t("QR-код подключения к ТВ-трансляции")}
                   data-testid="tournament-tv-qr"
                 />
               ) : (
@@ -1034,7 +1036,7 @@ export default function TournamentTvPublisher({
                 size={176}
                 level="Q"
                 includeMargin
-                title="QR-код мобильного пульта управления"
+                title={t("QR-код мобильного пульта управления")}
                 data-testid="tournament-remote-qr"
               />
               <p className="text-center text-[11px] font-semibold text-slate-700">
@@ -1069,7 +1071,7 @@ export default function TournamentTvPublisher({
                   htmlFor="tournament-remote-share-url"
                   className="text-xs font-semibold text-[var(--ru-color-text)]"
                 >
-                  Ссылка для мобильного пульта
+                  {t("Ссылка для мобильного пульта")}
                 </label>
                 <input
                   id="tournament-remote-share-url"
@@ -1112,10 +1114,14 @@ export default function TournamentTvPublisher({
 
       {showStopDialog && (
         <AppDialog
-          title="Остановить ТВ-трансляцию?"
-          description="Все подключённые ТВ-экраны потеряют доступ к снимку турнира. Сам турнир на этом устройстве продолжит работать."
-          confirmLabel={isStopping ? "Останавливаем…" : "Остановить трансляцию"}
-          cancelLabel="Продолжить трансляцию"
+          title={t("Остановить ТВ-трансляцию?")}
+          description={t(
+            "Все подключённые ТВ-экраны потеряют доступ к снимку турнира. Сам турнир на этом устройстве продолжит работать.",
+          )}
+          confirmLabel={t(
+            isStopping ? "Останавливаем…" : "Остановить трансляцию",
+          )}
+          cancelLabel={t("Продолжить трансляцию")}
           danger
           onConfirm={() => void revokeStream()}
           onCancel={() => setShowStopDialog(false)}
