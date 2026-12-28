@@ -1381,7 +1381,7 @@ export default function TournamentRemoteController({
             aria-live="polite"
             className="rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-sm leading-5 text-[var(--ru-color-text-muted)]"
           >
-            {message}
+            {t(message)}
           </output>
         )}
 
@@ -1774,7 +1774,7 @@ export default function TournamentRemoteController({
           title={t("Отметить выбытие?")}
           description={t(`${selectedParticipant.displayName} будет отмечен как выбывший. Изменение применится на компьютере организатора.`)}
           confirmLabel={t("Подтвердить выбытие")}
-          cancelLabel="Отмена"
+          cancelLabel={t("Отмена")}
           danger
           dialogRole="alertdialog"
           closeOnBackdrop
@@ -1797,7 +1797,7 @@ export default function TournamentRemoteController({
           title={t("Вернуть игрока в игру?")}
           description={t(`${selectedParticipant.displayName} будет возвращён в турнир. Места выбывших участников могут измениться.`)}
           confirmLabel={t("Вернуть в игру")}
-          cancelLabel="Отмена"
+          cancelLabel={t("Отмена")}
           dialogRole="alertdialog"
           closeOnBackdrop
           onConfirm={() => {
