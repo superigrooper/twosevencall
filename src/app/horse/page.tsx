@@ -15,8 +15,8 @@ import {
 } from "@/db/horseMode";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { useHorseStore } from "@/store/useHorseStore";
-import { useTournamentStore } from "@/store/useTournamentStore";
 import { usePokerStore } from "@/store/usePokerStore";
+import { useTournamentStore } from "@/store/useTournamentStore";
 
 function formatNumber(value: number): string {
   return new Intl.NumberFormat("ru-RU").format(value);
@@ -487,8 +487,8 @@ export default function HorsePage() {
                         : willFinishAfterCurrentLevel
                           ? "Последний уровень"
                           : willBreakAfterCurrentLevelNow
-                          ? "Дисциплина после перерыва"
-                          : "Следующая дисциплина"}
+                            ? "Дисциплина после перерыва"
+                            : "Следующая дисциплина"}
                     </p>
                     <p className="horse-detail-title">
                       {isFinished
@@ -520,7 +520,7 @@ export default function HorsePage() {
                     </p>
                     <p className="horse-detail-title">
                       {isLastBlindLevel
-                        ? "Завершение турнира"
+                        ? "Остаёмся на последнем лимите"
                         : shouldBreakAfterCurrentLevel
                           ? `Перерыв после уровня ${currentBlindLevelNumber}`
                           : upcomingSmallBet === undefined
@@ -534,6 +534,7 @@ export default function HorsePage() {
                           {formatNumber(upcomingSmallBet * 2)}
                         </p>
                       )}
+                  </div>
                   )}
                 </div>
 
@@ -614,11 +615,8 @@ export default function HorsePage() {
             <section className="horse-panel horse-settings-panel">
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <h2 className="horse-section-title">Настройки H.O.R.S.E.</h2>
-                <div
-                  className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--horse-border)] bg-[var(--horse-raised)] p-1"
-                  role="group"
-                  aria-label="Режим H.O.R.S.E."
-                >
+                <fieldset className="grid min-w-0 grid-cols-2 gap-1 rounded-xl border border-[var(--horse-border)] bg-[var(--horse-raised)] p-1">
+                  <legend className="sr-only">Режим H.O.R.S.E.</legend>
                   <button
                     type="button"
                     disabled={mode === "tournament" && horseTournamentSession?.status === "running"}
@@ -636,7 +634,7 @@ export default function HorsePage() {
                   >
                     Турнир
                   </button>
-                </div>
+                </fieldset>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">

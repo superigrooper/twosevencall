@@ -71,8 +71,11 @@ export default function HorseTournamentPanel({
   const setTournamentTimer = useTournamentStore((state) => state.setTournamentTimer);
   const isHorseFinished = useHorseStore((state) => state.isFinished);
   const activePlayers = useMemo(
-    () => session?.participants.filter((player) => player.status === "active") ?? [],
-    [session?.participants],
+    () =>
+      session?.status === "completed"
+        ? []
+        : (session?.participants.filter((player) => player.status === "active") ?? []),
+    [session?.participants, session?.status],
   );
   const breakLevels = useMemo(
     () => (session ? getBreakLevels(session) : []),
@@ -155,20 +158,19 @@ export default function HorseTournamentPanel({
     } else if (session.status === "running" && isHorseFinished) {
       useHorseStore.getState().resumeTournament();
     }
-  }, [isHorseFinished, session?.status]);
+  }, [isHorseFinished, session]);
 
   useEffect(() => {
     if (!session) return;
-    setStackDrafts((previous) =>
-      session.participants.reduce((next, participant) => {
-        if (dirtyStackIds.has(participant.id)) return next;
-        return {
-          ...next,
-          [participant.id]: String(participant.currentStack ?? 0),
-        };
-      }, previous),
-    );
-  }, [dirtyStackIds, session?.participants]);
+    setStackDrafts((previous) => {
+      const next = { ...previous };
+      for (const participant of session.participants) {
+        if (dirtyStackIds.has(participant.id)) continue;
+        next[participant.id] = String(participant.currentStack ?? 0);
+      }
+      return next;
+    });
+  }, [dirtyStackIds, session]);
 
   const updateSettings = (
     updates: Partial<TournamentSession["settings"]>,
@@ -442,7 +444,9 @@ export default function HorseTournamentPanel({
       <div className="mb-4 flex flex-wrap gap-3 text-xs text-[var(--horse-muted)]">
         <span>Всего зарегистрировано: {session.participants.length}</span>
         <span>В игре: {activePlayers.length}</span>
-        <span>Выбыло: {session.participants.length - activePlayers.length}</span>
+        <span>
+          Выбыло: {session.participants.filter((participant) => participant.status === "eliminated").length}
+        </span>
       </div>
 
       <div className="divide-y divide-[var(--horse-border)]">
@@ -455,7 +459,11 @@ export default function HorseTournamentPanel({
                 <div className="flex flex-wrap items-center gap-2">
                   <strong className="truncate text-sm">{participant.name}</strong>
                   <span className="rounded-md border border-[var(--horse-border)] px-2 py-0.5 text-[10px] font-semibold">
-                    {participant.status === "active" ? "В игре" : `Выбыл · ${participant.finishPlace ?? "—"} место`}
+                    {session.status === "completed" && participant.finishPlace === 1
+                      ? "Победитель · 1 место"
+                      : participant.status === "active"
+                        ? "В игре"
+                        : `Выбыл · ${participant.finishPlace ?? "—"} место`}
                   </span>
                 </div>
                 <p className="horse-field-help mt-1">
@@ -496,10 +504,14 @@ export default function HorseTournamentPanel({
 
               <div className="flex flex-wrap gap-2">
                 {isDraft ? (
-                  <button type="button" className="horse-button horse-button-secondary" onClick={() => removeDraftParticipant(session.id, participant.id)}>
+                  <button
+                    type="button"
+                    className="horse-button horse-button-secondary"
+                    onClick={() => removeDraftParticipant(session.id, participant.id)}
+                  >
                     Удалить
                   </button>
-                ) : participant.status === "active" ? (
+                ) : isRunning && participant.status === "active" ? (
                   <>
                     {canRebuy && (
                       <button
@@ -544,11 +556,16 @@ export default function HorseTournamentPanel({
                       Выбыл
                     </button>
                   </>
-                ) : (
-                  <button type="button" className="horse-button horse-button-secondary" onClick={() => reinstateParticipant(session.id, participant.id)}>
+                ) : isRunning && participant.status === "eliminated" ? (
+                  <button
+                    type="button"
+                    className="horse-button horse-button-secondary"
+                    disabled={dirtyStackIds.size > 0}
+                    onClick={() => reinstateParticipant(session.id, participant.id)}
+                  >
                     Вернуть в игру
                   </button>
-                )}
+                ) : null}
               </div>
             </article>
           );
