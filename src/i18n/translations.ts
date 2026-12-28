@@ -849,6 +849,13 @@ const english: Record<string, string> = {
   "Укажите название турнира.": "Enter a tournament name.",
   "В структуре должен быть хотя бы один игровой уровень.": "The structure must contain at least one game level.",
   "Список игроков обновлён.": "Player list updated.",
+  "игровых уровней": "game levels",
+  "строк": "rows",
+  "место": "place",
+  "До": "Through",
+  "в перерыве после": "during the break after",
+  "В разделе": "In the section",
+  "Перерыв": "Break",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
@@ -952,6 +959,24 @@ export function translateText(language: AppLanguage, source: string): string {
   const removeNamedDenomination = source.match(/^Удалить номинал (\d+)$/);
   if (removeNamedDenomination)
     return `Remove denomination ${removeNamedDenomination[1]}`;
+  const payoutPercentageLabel = source.match(/^Процент (\d+) места$/);
+  if (payoutPercentageLabel) return `Percentage for place ${payoutPercentageLabel[1]}`;
+  const throughLevel = source.match(/^До уровня (\d+)$/);
+  if (throughLevel) return `Through level ${throughLevel[1]}`;
+  const addOnBreakLevel = source.match(/^В перерыве после (\d+)$/);
+  if (addOnBreakLevel) return `During the break after level ${addOnBreakLevel[1]}`;
+  const savedPlayerList = source.match(/^Список «(.+)» сохранён\.$/);
+  if (savedPlayerList) return `List “${savedPlayerList[1]}” saved.`;
+  const updatedPlayerList = source.match(/^Список «(.+)» обновлён текущим составом\.$/);
+  if (updatedPlayerList) return `List “${updatedPlayerList[1]}” updated with the current roster.`;
+  const loadedPlayerList = source.match(/^Загружен список «(.+)»\. Текущий состав заменён\.$/);
+  if (loadedPlayerList) return `Loaded list “${loadedPlayerList[1]}”. The current roster has been replaced.`;
+  const editedPlayerList = source.match(/^Сохранённый список «(.+)» изменён\.$/);
+  if (editedPlayerList) return `Saved list “${editedPlayerList[1]}” updated.`;
+  const deletedPlayerList = source.match(/^Список «(.+)» удалён\.$/);
+  if (deletedPlayerList) return `List “${deletedPlayerList[1]}” deleted.`;
+  const currentPlayerList = source.match(/^Список «(.+)» уже соответствует текущему составу\.$/);
+  if (currentPlayerList) return `List “${currentPlayerList[1]}” already matches the current roster.`;
   const stepNavigation = source.match(/^Перейти к этапу «(.+)»$/);
   if (stepNavigation) return `Go to step “${stepNavigation[1]}”`;
   const loadNamedList = source.match(/^Загрузить «(.+)»$/);
