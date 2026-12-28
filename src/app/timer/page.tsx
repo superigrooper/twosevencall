@@ -111,7 +111,7 @@ export default function Home() {
             href="/"
             className="inline-flex min-h-9 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)]"
           >
-            {t("На главную")}
+            На главную
           </Link>
           <div className="flex items-center gap-3">
             <ThemeSelector />
@@ -120,7 +120,7 @@ export default function Home() {
               onClick={exitTheaterMode}
               className="inline-flex min-h-9 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)]"
             >
-              {t("↩ Выйти из полноэкранного режима")}
+              ↩ Выйти из полноэкранного режима
             </button>
           </div>
         </div>
@@ -149,7 +149,7 @@ export default function Home() {
                 aria-pressed={activePanel === "presets"}
                 className={`min-h-10 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${activePanel === "presets" ? "border-[var(--ru-color-accent)] bg-[var(--ru-color-accent)] text-[var(--ru-color-on-accent)]" : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)]"}`}
               >
-                {t("Пресеты")}
+                Пресеты
               </button>
               <button
                 ref={settingsButtonRef}
@@ -162,7 +162,7 @@ export default function Home() {
                 aria-pressed={activePanel === "settings"}
                 className={`min-h-10 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${activePanel === "settings" ? "border-[var(--ru-color-accent)] bg-[var(--ru-color-accent)] text-[var(--ru-color-on-accent)]" : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)]"}`}
               >
-                {t("Настройки")}
+                Настройки
               </button>
             </div>
 
