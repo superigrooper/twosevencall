@@ -402,7 +402,7 @@ export default function TournamentSessionPage({
         className={`min-h-[70vh] bg-[var(--ru-color-app-bg)] p-5 md:p-8 ${getThemeClass(theme)}`}
       >
         <p className="mx-auto max-w-5xl text-sm text-[var(--ru-color-text-muted)]">
-          {t("Загружаем турнир…")}
+          Загружаем турнир…
         </p>
       </main>
     );
@@ -413,7 +413,7 @@ export default function TournamentSessionPage({
       <main className={`min-h-[70vh] p-5 md:p-8 ${getThemeClass(theme)}`}>
         <div className="mx-auto flex w-full max-w-[1920px] flex-col gap-4">
           <p className="text-sm text-[var(--ru-color-text-muted)]">
-            {t("Турнир не найден или был удалён.")}
+            Турнир не найден или был удалён.
           </p>
           <div className="flex justify-end">
             <BackToListLink href="/tournaments" label={t("К списку турниров")} />
@@ -747,7 +747,7 @@ export default function TournamentSessionPage({
           >
             <div className="min-w-0">
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ru-color-text-subtle)]">
-                {t("Турнирный менеджер")}
+                Турнирный менеджер
               </p>
               <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
                 <h1 className="min-w-0 truncate text-2xl font-semibold tracking-[-0.03em] text-[var(--ru-color-text)] sm:text-[28px]">
@@ -784,7 +784,7 @@ export default function TournamentSessionPage({
                 data-testid="tournament-report-link"
                 className="inline-flex min-h-11 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2.5 text-xs font-semibold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] sm:px-4 sm:text-sm"
               >
-                {t("Отчёт турнира")}
+                Отчёт турнира
               </Link>
               <button
                 type="button"
@@ -794,7 +794,7 @@ export default function TournamentSessionPage({
                 onClick={enterTvMode}
                 className="inline-flex min-h-11 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2.5 text-xs font-semibold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] sm:px-4 sm:text-sm"
               >
-                {t("ТВ-режим")}
+                ТВ-режим
               </button>
               {session.status === "running" && (
                 <button
@@ -802,7 +802,7 @@ export default function TournamentSessionPage({
                   onClick={finish}
                   className="min-h-11 rounded-lg border border-[var(--ru-color-danger)]/40 bg-[var(--ru-color-danger)]/5 px-3 py-2.5 text-xs font-semibold text-[var(--ru-color-danger)] transition-colors hover:bg-[var(--ru-color-danger)]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] sm:px-4 sm:text-sm"
                 >
-                  {t("Завершить турнир")}
+                  Завершить турнир
                 </button>
               )}
             </div>
@@ -846,7 +846,7 @@ export default function TournamentSessionPage({
                     isWakeLockActive ? "visible" : "invisible"
                   }`}
                 >
-                  {t("Экран не засыпает")}
+                  Экран не засыпает
                 </output>
                 {isTvMode && (
                   <button
@@ -856,7 +856,7 @@ export default function TournamentSessionPage({
                     onClick={exitTvMode}
                     className="inline-flex shrink-0 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] sm:px-4"
                   >
-                    {t("Выйти из ТВ-режима")}
+                    Выйти из ТВ-режима
                   </button>
                 )}
               </div>
@@ -895,7 +895,7 @@ export default function TournamentSessionPage({
                       : "text-sm"
                   }`}
                 >
-                  {t("Малый блайнд")}
+                  Малый блайнд
                 </span>
                 <span
                   className={`mt-2 font-black leading-none tracking-tight text-[var(--ru-color-text)]  ${
@@ -980,7 +980,7 @@ export default function TournamentSessionPage({
                       : "text-sm"
                   }`}
                 >
-                  {t("Большой блайнд")}
+                  Большой блайнд
                 </span>
                 <span
                   className={`mt-2 font-black leading-none tracking-tight text-[var(--ru-color-text)]  ${
@@ -1020,7 +1020,7 @@ export default function TournamentSessionPage({
                       : "text-sm"
                   }`}
                 >
-                  {t("Следующий уровень:")}
+                  Следующий уровень:
                 </span>
                 <span
                   className={`text-right font-extrabold text-[var(--ru-color-text)] transition-all  ${
@@ -1093,7 +1093,7 @@ export default function TournamentSessionPage({
                 onClick={() => previousTournamentRow(session.id)}
                 className="min-h-11 min-w-0 flex-1 whitespace-nowrap rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-1 py-2.5 text-xs font-semibold uppercase tracking-wide text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[7rem] sm:flex-none sm:px-4 md:text-sm"
               >
-                {t("Пред. Ур.")}
+                Пред. Ур.
               </button>
               <button
                 type="button"
@@ -1118,7 +1118,7 @@ export default function TournamentSessionPage({
                 onClick={() => advanceTournamentRow(session.id)}
                 className="min-h-11 min-w-0 flex-1 whitespace-nowrap rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-1 py-2.5 text-xs font-semibold uppercase tracking-wide text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[7rem] sm:flex-none sm:px-3 md:text-sm"
               >
-                {t("След. Ур.")}
+                След. Ур.
               </button>
             </div>
           </section>
@@ -1141,7 +1141,7 @@ export default function TournamentSessionPage({
             >
               <div className={isTvMode ? tvPanelClass : panelClass}>
                 <p className="text-[11px] text-[var(--ru-color-text-muted)]">
-                  {t("Призовой фонд")}
+                  Призовой фонд
                 </p>
                 <p className="mt-1 break-words text-xl font-black text-[var(--ru-color-text)]">
                   {formatNumber(exactPrizePool)}
@@ -1149,7 +1149,7 @@ export default function TournamentSessionPage({
               </div>
               <div className={isTvMode ? tvPanelClass : panelClass}>
                 <p className="text-[11px] text-[var(--ru-color-text-muted)]">
-                  {t("Осталось игроков")}
+                  Осталось игроков
                 </p>
                 <p className="mt-1 text-xl font-black text-[var(--ru-color-text)]">
                   {activePlayers.length}/{session.participants.length}
@@ -1160,7 +1160,7 @@ export default function TournamentSessionPage({
                 className={isTvMode ? tvPanelClass : panelClass}
               >
                 <p className="text-[11px] text-[var(--ru-color-text-muted)]">
-                  {t("Средний стек")}
+                  Средний стек
                 </p>
                 <p className="mt-1 text-lg font-black text-[var(--ru-color-text)]">
                   {averageStack === null
@@ -1190,7 +1190,7 @@ export default function TournamentSessionPage({
               </div>
               <div className={isTvMode ? tvPanelClass : panelClass}>
                 <p className="text-[11px] text-[var(--ru-color-text-muted)]">
-                  {t("Фишек в турнире")}
+                  Фишек в турнире
                 </p>
                 <p className="mt-1 text-xl font-black text-[var(--ru-color-text)]">
                   {formatNumber(totalChips)}
@@ -1202,7 +1202,7 @@ export default function TournamentSessionPage({
                 className={`${isTvMode ? tvPanelClass : panelClass} ${isBubble ? "border-[var(--ru-color-danger)]/30 bg-[var(--ru-color-surface-muted)]  " : isInTheMoney ? "border-[var(--ru-color-success)]/30 bg-[var(--ru-color-surface-muted)]  " : ""}`}
               >
                 <p className="text-[11px] text-[var(--ru-color-text-muted)]">
-                  {t("Стадия турнира")}
+                  Стадия турнира
                 </p>
                 <p className="mt-1 text-base font-black text-[var(--ru-color-text)]">
                   {tournamentStageLabel}
@@ -1212,7 +1212,7 @@ export default function TournamentSessionPage({
                     data-testid="tournament-final-table-indicator"
                     className="mt-1 inline-flex rounded-full bg-[var(--ru-color-accent)]/10 px-2 py-0.5 text-[10px] font-bold text-[var(--ru-color-accent)]"
                   >
-                    {t("Финальный стол · 9 игроков или меньше")}
+                    Финальный стол · 9 игроков или меньше
                   </span>
                 )}
               </div>
@@ -1223,7 +1223,7 @@ export default function TournamentSessionPage({
               className={isTvMode ? tvPanelClass : panelClass}
             >
               <h2 className="font-bold text-[var(--ru-color-text)]">
-                {t("Призовые места")}
+                Призовые места
               </h2>
               <div
                 className={`mt-2 divide-y divide-[var(--ru-color-border)]  ${isTvMode ? "grid grid-cols-2 gap-x-4" : ""}`}
@@ -1251,7 +1251,7 @@ export default function TournamentSessionPage({
             {availability.canRegisterLate && (
               <section className={panelClass}>
                 <h2 className="font-bold text-[var(--ru-color-text)]">
-                  {t("Поздняя регистрация")}
+                  Поздняя регистрация
                 </h2>
                 <form
                   className="mt-3 flex gap-2"
@@ -1288,7 +1288,7 @@ export default function TournamentSessionPage({
             >
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-bold text-[var(--ru-color-text)]">
-                  {t("Участники")}
+                  Участники
                 </h2>
                 <span className="text-xs text-[var(--ru-color-text-muted)]">
                   {session.participants.length} зарегистрировано
@@ -1474,7 +1474,7 @@ export default function TournamentSessionPage({
                                   type="submit"
                                   className="min-h-10 rounded-lg bg-[var(--ru-color-accent)] px-3 py-2 text-[11px] font-semibold text-[var(--ru-color-on-accent)] transition-colors hover:bg-[var(--ru-color-accent-hover)]"
                                 >
-                                  {t("Сохранить стек")}
+                                  Сохранить стек
                                 </button>
                                 <button
                                   type="button"
@@ -1484,10 +1484,12 @@ export default function TournamentSessionPage({
                                   }}
                                   className="min-h-10 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-text-muted)]"
                                 >
-                                  {t("Отмена")}
+                                  Отмена
                                 </button>
                                 <p className="basis-full text-[10px] leading-relaxed text-[var(--ru-color-text-muted)]">
-                                  {t("При уменьшении разница перейдёт остальным\n                                  активным игрокам, при увеличении она будет\n                                  списана с них поровну.")}
+                                  При уменьшении разница перейдёт остальным
+                                  активным игрокам, при увеличении она будет
+                                  списана с них поровну.
                                 </p>
                               </form>
                             ) : (
@@ -1540,7 +1542,7 @@ export default function TournamentSessionPage({
                             }
                             className="min-h-10 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
                           >
-                            {t("+ Ребай")}
+                            + Ребай
                           </button>
                         )}
                         {canAddon && (
@@ -1555,7 +1557,7 @@ export default function TournamentSessionPage({
                             }
                             className="min-h-10 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
                           >
-                            {t("+ Аддон")}
+                            + Аддон
                           </button>
                         )}
                         {session.status === "running" &&
@@ -1572,7 +1574,7 @@ export default function TournamentSessionPage({
                               }
                               className="min-h-10 rounded-lg border border-[var(--ru-color-danger)]/30 px-3 py-2 text-[11px] font-bold text-[var(--ru-color-danger)] hover:bg-[var(--ru-color-surface-muted)]"
                             >
-                              {t("Выбыл")}
+                              Выбыл
                             </button>
                           )}
                         {session.status === "running" &&
@@ -1588,7 +1590,7 @@ export default function TournamentSessionPage({
                               }
                               className="min-h-10 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-text-muted)]"
                             >
-                              {t("Вернуть")}
+                              Вернуть
                             </button>
                           )}
                       </div>
@@ -1621,7 +1623,7 @@ export default function TournamentSessionPage({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-black text-[var(--ru-color-text)]">
-                  {t("Итоги турнира")}
+                  Итоги турнира
                 </h2>
                 <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
                   Призовой фонд: {formatNumber(exactPrizePool)}
@@ -1652,7 +1654,7 @@ export default function TournamentSessionPage({
                   }}
                   className="inline-flex min-h-10 items-center rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text)] transition hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
                 >
-                  {t("Скачать CSV")}
+                  Скачать CSV
                 </button>
                 {winner && (
                   <div
@@ -1660,7 +1662,7 @@ export default function TournamentSessionPage({
                     className="rounded-xl bg-[var(--ru-color-surface-muted)] px-3 py-2 text-sm"
                   >
                     <span className="block text-[10px] font-bold uppercase tracking-wide text-[var(--ru-color-success)]">
-                      {t("Победитель")}
+                      Победитель
                     </span>
                     <strong className="text-[var(--ru-color-success)]">
                       {winner.name}
@@ -1708,13 +1710,13 @@ export default function TournamentSessionPage({
                       </p>
                       {player.finishPlace === null && !hasIcmPayout && (
                         <p className="mt-0.5 text-[10px] font-semibold text-[var(--ru-color-warning)]">
-                          {t("Место не определено")}
+                          Место не определено
                         </p>
                       )}
                     </div>
                     <div className="text-right">
                       <span className="block text-[10px] text-[var(--ru-color-text-muted)]">
-                        {t("Выигрыш")}
+                        Выигрыш
                       </span>
                       <strong className="text-sm tabular-nums text-[var(--ru-color-text)]">
                         {payout === null ? "—" : formatNumber(payout)}
@@ -1727,7 +1729,8 @@ export default function TournamentSessionPage({
 
             {hasUnassignedResults && (
               <p className="mt-3 rounded-lg bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs text-[var(--ru-color-text-muted)]">
-                {t("Турнир завершён досрочно. Места оставшихся игроков не\n                определены, поэтому выплаты им не рассчитаны.")}
+                Турнир завершён досрочно. Места оставшихся игроков не
+                определены, поэтому выплаты им не рассчитаны.
               </p>
             )}
           </section>
