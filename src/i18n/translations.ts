@@ -781,6 +781,9 @@ const english: Record<string, string> = {
   "игроков": "players",
   "всего фишек:": "total chips:",
   "Всего фишек:": "Total chips:",
+  "зарегистрировано": "registered",
+  "Игрок 1": "Player 1",
+  "Игрок 2": "Player 2",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
