@@ -189,15 +189,15 @@ export default function HorsePage() {
     HORSE_DISCIPLINES[(currentDisciplineIndex + 1) % HORSE_DISCIPLINES.length];
   const advanceButtonLabel =
     mode === "cash"
-      ? "Следующая дисциплина"
+      ? t("Следующая дисциплина")
       : currentDisciplineIndex < HORSE_DISCIPLINES.length - 1 ||
           !isFinalCycleAtLevel
-        ? "Следующая дисциплина"
+        ? t("Следующая дисциплина")
         : isLastBlindLevel
-          ? "Следующий круг на последнем уровне"
+          ? t("Следующий круг на последнем уровне")
           : shouldBreakAfterCurrentLevel
-            ? "Начать перерыв"
-            : "Следующий уровень";
+            ? t("Начать перерыв")
+            : t("Следующий уровень");
 
   const handleTvModeToggle = () => {
     setIsTvMode(true);
@@ -316,8 +316,8 @@ export default function HorsePage() {
             {!isTvMode && (
               <p className="horse-page-subtitle">
                 {mode === "cash"
-                  ? "Кеш-игра · фиксированный лимит и смена дисциплин"
-                  : "Турнирный режим с уровнями лимитов и сменой дисциплин"}
+                  ? t("Кеш-игра · фиксированный лимит и смена дисциплин")
+                  : t("Турнирный режим с уровнями лимитов и сменой дисциплин")}
               </p>
             )}
           </div>
@@ -356,24 +356,24 @@ export default function HorsePage() {
               <div>
                 <p className="horse-overline">
                   {isFinished
-                    ? "Турнир завершён"
+                    ? t("Турнир завершён")
                     : isOnBreak
-                      ? "Перерыв"
-                      : "Текущая дисциплина"}
+                      ? t("Перерыв")
+                      : t("Текущая дисциплина")}
                 </p>
                 <h2 className="horse-current-title">
                   {isOnBreak
-                    ? `Перерыв после уровня ${currentBlindLevelNumber}`
+                    ? t(`Перерыв после уровня ${currentBlindLevelNumber}`)
                     : currentDiscipline.name}
                 </h2>
               </div>
               <div className="horse-level-card">
                 <div className="horse-level-label">
                   {mode === "cash"
-                    ? "Фиксированный лимит"
+                    ? t("Фиксированный лимит")
                     : isOnBreak
-                      ? "Следующий уровень"
-                      : "Уровень ставок"}
+                      ? t("Следующий уровень")
+                      : t("Уровень ставок")}
                 </div>
                 <div className="horse-level-value">
                   {mode === "cash"
@@ -392,8 +392,8 @@ export default function HorsePage() {
                 </p>
                 <p className="mt-2 text-lg font-bold text-gray-900 navy:text-slate-100">
                   {nextSmallBet === undefined
-                    ? "Структура завершена"
-                    : `Следующий уровень ${currentBlindLevelNumber + 1}: ${formatNumber(nextSmallBet)} / ${formatNumber(nextSmallBet * 2)}`}
+                    ? t("Структура завершена")
+                    : t(`Следующий уровень ${currentBlindLevelNumber + 1}: ${formatNumber(nextSmallBet)} / ${formatNumber(nextSmallBet * 2)}`)}
                 </p>
                 <div className="horse-break-clock">
                   <p className="horse-overline">{t("До конца перерыва")}</p>
@@ -401,8 +401,8 @@ export default function HorsePage() {
                     role="timer"
                     aria-label={
                       breakSecondsLeft === 0
-                        ? "Перерыв завершён"
-                        : "Обратный отсчёт перерыва"
+                        ? t("Перерыв завершён")
+                        : t("Обратный отсчёт перерыва")
                     }
                     className="horse-clock-value"
                   >
@@ -410,8 +410,8 @@ export default function HorsePage() {
                   </p>
                   <p className="text-xs font-semibold text-gray-500 navy:text-slate-400">
                     {breakSecondsLeft === 0
-                      ? "Перерыв завершён"
-                      : "Таймер запущен автоматически"}
+                      ? t("Перерыв завершён")
+                      : t("Таймер запущен автоматически")}
                   </p>
                 </div>
                 <button
@@ -481,7 +481,7 @@ export default function HorsePage() {
                   <div className="horse-facts-row">
                     {mode === "tournament" && (
                       <span>
-                        Круг {currentCycleNumber} из{" "}
+                        {t("Круг")} {currentCycleNumber} {t("из")}{" "}
                         {config.cyclesPerBlindLevel}
                       </span>
                     )}
@@ -496,18 +496,18 @@ export default function HorsePage() {
                   <div className="horse-detail-card">
                     <p className="horse-overline">
                       {isFinished
-                        ? "Статус турнира"
+                        ? t("Статус турнира")
                         : willFinishAfterCurrentLevel
-                          ? "Последний уровень"
+                          ? t("Последний уровень")
                           : willBreakAfterCurrentLevelNow
-                            ? "Дисциплина после перерыва"
-                            : "Следующая дисциплина"}
+                            ? t("Дисциплина после перерыва")
+                            : t("Следующая дисциплина")}
                     </p>
                     <p className="horse-detail-title">
                       {isFinished
-                        ? "Турнир завершён"
+                        ? t("Турнир завершён")
                         : willFinishAfterCurrentLevel
-                          ? "Игра продолжится на последнем лимите"
+                          ? t("Игра продолжится на последнем лимите")
                           : nextDisciplineForDisplay.name}
                     </p>
                   </div>
@@ -527,27 +527,27 @@ export default function HorsePage() {
                     >
                       <p className="horse-overline">
                         {isLastBlindLevel
-                          ? "После текущего уровня"
+                          ? t("После текущего уровня")
                           : shouldBreakAfterCurrentLevel
-                            ? "Следующий этап"
-                            : "Следующий уровень ставок"}
+                            ? t("Следующий этап")
+                            : t("Следующий уровень ставок")}
                       </p>
                       <p className="horse-muted horse-detail-caption">
                         {t("После завершения всех дисциплин и кругов")}
                       </p>
                       <p className="horse-detail-title">
                         {isLastBlindLevel
-                          ? "Остаёмся на последнем лимите"
+                          ? t("Остаёмся на последнем лимите")
                           : shouldBreakAfterCurrentLevel
-                            ? `Перерыв после уровня ${currentBlindLevelNumber}`
+                            ? t(`Перерыв после уровня ${currentBlindLevelNumber}`)
                             : upcomingSmallBet === undefined
-                              ? "Структура завершена"
+                              ? t("Структура завершена")
                               : `${formatNumber(upcomingSmallBet)} / ${formatNumber(upcomingSmallBet * 2)}`}
                       </p>
                       {shouldBreakAfterCurrentLevel &&
                         upcomingSmallBet !== undefined && (
                           <p className="horse-detail-note">
-                            После перерыва: {formatNumber(upcomingSmallBet)} /{" "}
+                            {t("После перерыва:")} {formatNumber(upcomingSmallBet)} /{" "}
                             {formatNumber(upcomingSmallBet * 2)}
                           </p>
                         )}
@@ -591,8 +591,8 @@ export default function HorsePage() {
                   ) : mode === "tournament" && !isStarted ? (
                     <p className="horse-footnote self-center">
                       {isFinished
-                        ? "Турнир завершён. Создайте новый турнир в панели участников."
-                        : "Добавьте игроков и запустите турнир в панели участников ниже."}
+                        ? t("Турнир завершён. Создайте новый турнир в панели участников.")
+                        : t("Добавьте игроков и запустите турнир в панели участников ниже.")}
                     </p>
                   ) : !isStarted ? (
                     <button
@@ -600,7 +600,7 @@ export default function HorsePage() {
                       onClick={startTournament}
                       className="horse-button horse-button-primary horse-primary-action"
                     >
-                      {isFinished ? "Начать заново" : "Начать кеш-игру"}
+                      {isFinished ? t("Начать заново") : t("Начать кеш-игру")}
                     </button>
                   ) : (
                     <button
@@ -648,7 +648,7 @@ export default function HorsePage() {
                     aria-pressed={mode === "cash"}
                     className="horse-segmented-option rounded-lg border px-4 py-2.5 text-xs font-bold transition-colors"
                   >
-                    Кеш-игра
+                    {t("Кеш-игра")}
                   </button>
                   <button
                     type="button"
@@ -656,7 +656,7 @@ export default function HorsePage() {
                     aria-pressed={mode === "tournament"}
                     className="horse-segmented-option rounded-lg border px-4 py-2.5 text-xs font-bold transition-colors"
                   >
-                    Турнир
+                    {t("Турнир")}
                   </button>
                 </fieldset>
               </div>
@@ -704,9 +704,8 @@ export default function HorsePage() {
                       onChange={(value) => setCashSmallBet(Number(value))}
                     />
                     <span className="horse-field-help">
-                      Big Bet автоматически равен{" "}
-                      {formatNumber(config.cashSmallBet * 2)}. Лимит не меняется
-                      при переходе между дисциплинами.
+                      {t("Big Bet автоматически равен")}{" "}
+                      {formatNumber(config.cashSmallBet * 2)}. {t("Лимит не меняется при переходе между дисциплинами.")}
                     </span>
                   </div>
                 ) : (
@@ -770,8 +769,8 @@ export default function HorsePage() {
 
               <p className="horse-settings-note mt-5">
                 {mode === "cash"
-                  ? "В кеш-игре сохраняется один Small Bet / Big Bet лимит. По завершении круга H.O.R.S.E. начинается новая дисциплина Hold’em с тем же лимитом."
-                  : "Количество раздач в текущей дисциплине фиксируется при её начале. Изменение числа игроков применяется со следующей дисциплины."}
+                  ? t("В кеш-игре сохраняется один Small Bet / Big Bet лимит. По завершении круга H.O.R.S.E. начинается новая дисциплина Hold’em с тем же лимитом.")
+                  : t("Количество раздач в текущей дисциплине фиксируется при её начале. Изменение числа игроков применяется со следующей дисциплиной.")}
               </p>
             </section>
           )}
