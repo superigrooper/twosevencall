@@ -1120,31 +1120,31 @@ const english: Record<string, string> = {
     "Create a tournament — settings are saved automatically, so you can return to the draft later.",
   "Здесь появятся настройки, которые вы сохраните при создании турнира.":
     "Settings you save while creating a tournament will appear here.",
-  "Блайнды": "Blinds",
+  Блайнды: "Blinds",
   "Ребаи и аддоны": "Rebuys and add-ons",
-  "Выплаты": "Payouts",
-  "Проверка": "Review",
+  Выплаты: "Payouts",
+  Проверка: "Review",
   "Каждый добавленный игрок получает один стартовый бай-ин.":
     "Each player you add receives one starting buy-in.",
   "Список пока пуст. Добавьте участников или продолжите настройку и вернитесь к регистрации позже.":
     "The list is empty for now. Add participants, or continue with setup and return to registration later.",
   "Сохраняются только имена. Список можно загрузить в новый турнир и изменить.":
     "Only names are saved. You can load the list into a new tournament and edit it.",
-  "Регулярный": "Regular",
+  Регулярный: "Regular",
   "Уровень 1": "Level 1",
-  "Старт": "Start",
+  Старт: "Start",
   "Возвращает к предыдущей строке структуры, включая перерыв":
     "Returns to the previous structure row, including a break",
   "Раздачу отмечает дилер или организатор после её завершения.":
     "The dealer or organiser marks a hand after it has been completed.",
   "Всего уровней:": "Total levels:",
-  "Действия": "Actions",
+  Действия: "Actions",
   "Структура совпадает с сохранённой.":
     "The structure matches the saved version.",
   "Все изменения настроек применяются только к этому черновику.":
     "All settings changes apply only to this draft.",
   "Выбыло:": "Eliminated:",
-  "раздач": "hands",
+  раздач: "hands",
   "Завершено отрезков:": "Completed segments:",
   "Рассчитайте денежную долю каждого участника по текущим стекам и распределению призовых мест. Данные можно ввести вручную или загрузить из активного турнира.":
     "Calculate each player's monetary share using current stacks and the payout structure. Enter the data manually or load it from an active tournament.",
@@ -1254,10 +1254,10 @@ const english: Record<string, string> = {
   "Здесь указаны данные именно той сборки приложения, которая сейчас открыта. Номер коммита ведёт к исходному коду этой версии.":
     "This section shows information about the exact app build currently open. The commit number links to the source code for this version.",
   "Версия приложения": "App version",
-  "Ветка": "Branch",
+  Ветка: "Branch",
   "Дата сборки": "Build date",
   "28 декабря 2026 г. в 17:01 UTC": "28 December 2026 at 17:01 UTC",
-  "Среда": "Environment",
+  Среда: "Environment",
   "Настройки, пресеты и история хранятся локально в браузере и не синхронизируются между устройствами. Эта справка посвящена функциям турнирного менеджера; покерный справочник и правила дисциплин в TWOSEVENCALL не дублируются.":
     "Settings, presets, and history are stored locally in the browser and are not synchronised between devices. This guide focuses on the tournament manager; poker reference material and game rules are not duplicated in TWOSEVENCALL.",
   "Открыть коммит 039f652102b1ec9c0bfd2cf7cef613b356a5989e на GitHub":
@@ -1413,7 +1413,8 @@ export function translateText(language: AppLanguage, source: string): string {
     /^(Уменьшить|Увеличить) значение поля (.+)$/,
   );
   if (stepperAdjustment) {
-    const action = stepperAdjustment[1] === "Уменьшить" ? "Decrease" : "Increase";
+    const action =
+      stepperAdjustment[1] === "Уменьшить" ? "Decrease" : "Increase";
     const fieldLabel = translateText("en", stepperAdjustment[2]);
     return `${action} value for field ${fieldLabel}`;
   }
