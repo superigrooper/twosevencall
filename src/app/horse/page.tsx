@@ -1,7 +1,5 @@
 "use client";
 
-import { useLanguage } from "@/i18n/LanguageProvider";
-
 import { useEffect, useRef, useState } from "react";
 import AppDialog from "@/components/AppDialog";
 import Footer from "@/components/Footer";
@@ -16,6 +14,7 @@ import {
   isBringInDiscipline,
 } from "@/db/horseMode";
 import { useWakeLock } from "@/hooks/useWakeLock";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import { useHorseStore } from "@/store/useHorseStore";
 import { usePokerStore } from "@/store/usePokerStore";
 import { useTournamentStore } from "@/store/useTournamentStore";
@@ -310,7 +309,9 @@ export default function HorsePage() {
               <output
                 aria-label={t("Блокировка засыпания экрана активна")}
                 className="horse-live-status"
-              >{t("Экран не засыпает")}</output>
+              >
+                {t("Экран не засыпает")}
+              </output>
             )}
             {!isTvMode && (
               <p className="horse-page-subtitle">
@@ -328,7 +329,9 @@ export default function HorsePage() {
                   type="button"
                   onClick={handleTvModeExit}
                   className="horse-button horse-button-secondary"
-                >{t("Выйти из ТВ-режима")}</button>
+                >
+                  {t("Выйти из ТВ-режима")}
+                </button>
               </>
             ) : (
               <button
@@ -336,7 +339,9 @@ export default function HorsePage() {
                 onClick={handleTvModeToggle}
                 title={t("Открыть экран H.O.R.S.E. для телевизора")}
                 className="horse-button horse-button-secondary"
-              >{t("ТВ-режим")}</button>
+              >
+                {t("ТВ-режим")}
+              </button>
             )}
           </div>
         </header>
@@ -382,7 +387,9 @@ export default function HorsePage() {
 
             {isOnBreak ? (
               <div className="horse-break-panel">
-                <p className="text-sm text-gray-600 navy:text-slate-300">{t("Все дисциплины текущего уровня завершены.")}</p>
+                <p className="text-sm text-gray-600 navy:text-slate-300">
+                  {t("Все дисциплины текущего уровня завершены.")}
+                </p>
                 <p className="mt-2 text-lg font-bold text-gray-900 navy:text-slate-100">
                   {nextSmallBet === undefined
                     ? "Структура завершена"
@@ -411,8 +418,12 @@ export default function HorsePage() {
                   type="button"
                   onClick={continueFromBreak}
                   className="horse-button horse-button-primary mt-5"
-                >{t("Продолжить турнир")}</button>
-                <p className="mt-2 text-xs text-gray-400 navy:text-slate-500">{t("Можно продолжить турнир раньше окончания перерыва.")}</p>
+                >
+                  {t("Продолжить турнир")}
+                </button>
+                <p className="mt-2 text-xs text-gray-400 navy:text-slate-500">
+                  {t("Можно продолжить турнир раньше окончания перерыва.")}
+                </p>
               </div>
             ) : (
               <>
@@ -503,8 +514,12 @@ export default function HorsePage() {
                   {mode === "cash" ? (
                     <div className="horse-detail-card">
                       <p className="horse-overline">{t("Условия кеш-игры")}</p>
-                      <p className="horse-detail-title">{t("Лимит остаётся прежним")}</p>
-                      <p className="horse-muted mt-1 text-xs">{t("Меняется только дисциплина H → O → R → S → E.")}</p>
+                      <p className="horse-detail-title">
+                        {t("Лимит остаётся прежним")}
+                      </p>
+                      <p className="horse-muted mt-1 text-xs">
+                        {t("Меняется только дисциплина H → O → R → S → E.")}
+                      </p>
                     </div>
                   ) : (
                     <div
@@ -517,7 +532,9 @@ export default function HorsePage() {
                             ? "Следующий этап"
                             : "Следующий уровень ставок"}
                       </p>
-                      <p className="horse-muted horse-detail-caption">{t("После завершения всех дисциплин и кругов")}</p>
+                      <p className="horse-muted horse-detail-caption">
+                        {t("После завершения всех дисциплин и кругов")}
+                      </p>
                       <p className="horse-detail-title">
                         {isLastBlindLevel
                           ? "Остаёмся на последнем лимите"
@@ -540,7 +557,9 @@ export default function HorsePage() {
 
                 <div className="horse-progress-wrapper mt-5">
                   <div className="horse-progress-heading mb-2 flex items-center justify-between gap-3 text-sm">
-                    <span className="font-semibold text-gray-600 navy:text-slate-300">{t("Завершено раздач")}</span>
+                    <span className="font-semibold text-gray-600 navy:text-slate-300">
+                      {t("Завершено раздач")}
+                    </span>
                     <span className="horse-progress-count">
                       {handsCompleted} / {handsTarget}
                     </span>
@@ -588,17 +607,25 @@ export default function HorsePage() {
                       type="button"
                       onClick={completeHand}
                       className="horse-button horse-button-primary horse-primary-action"
-                    >{t("Раздача завершена")}</button>
+                    >
+                      {t("Раздача завершена")}
+                    </button>
                   )}
                   {!isTvMode && mode === "cash" && (
                     <button
                       type="button"
                       onClick={handleResetClick}
                       className="horse-button horse-button-secondary"
-                    >{t("Сбросить")}</button>
+                    >
+                      {t("Сбросить")}
+                    </button>
                   )}
                 </div>
-                <p className="horse-footnote mt-3 text-center">{t("Раздачу отмечает дилер или организатор после её завершения.")}</p>
+                <p className="horse-footnote mt-3 text-center">
+                  {t(
+                    "Раздачу отмечает дилер или организатор после её завершения.",
+                  )}
+                </p>
               </>
             )}
           </section>
@@ -606,7 +633,9 @@ export default function HorsePage() {
           {!isTvMode && (
             <section className="horse-panel horse-settings-panel">
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h2 className="horse-section-title">{t("Настройки H.O.R.S.E.")}</h2>
+                <h2 className="horse-section-title">
+                  {t("Настройки H.O.R.S.E.")}
+                </h2>
                 <fieldset className="grid min-w-0 grid-cols-2 gap-1 rounded-xl border border-[var(--horse-border)] bg-[var(--horse-raised)] p-1">
                   <legend className="sr-only">{t("Режим H.O.R.S.E.")}</legend>
                   <button
@@ -635,7 +664,9 @@ export default function HorsePage() {
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 {mode === "cash" && (
                   <div className="block">
-                    <span className="horse-field-label">{t("Игроков за столом")}</span>
+                    <span className="horse-field-label">
+                      {t("Игроков за столом")}
+                    </span>
                     <HorseNumberInput
                       label={t("Игроков за столом")}
                       value={config.playersCount}
@@ -656,11 +687,15 @@ export default function HorsePage() {
                     max={99}
                     onChange={(value) => setBringInPercent(Number(value))}
                   />
-                  <span className="horse-field-help">{t("Для Razz, Stud и Stud Hi-Lo; по умолчанию 50%.")}</span>
+                  <span className="horse-field-help">
+                    {t("Для Razz, Stud и Stud Hi-Lo; по умолчанию 50%.")}
+                  </span>
                 </div>
                 {mode === "cash" ? (
                   <div className="block">
-                    <span className="mb-2 block text-xs font-bold text-gray-500 navy:text-slate-400">{t("Small Bet кеш-игры")}</span>
+                    <span className="mb-2 block text-xs font-bold text-gray-500 navy:text-slate-400">
+                      {t("Small Bet кеш-игры")}
+                    </span>
                     <HorseNumberInput
                       label={t("Small Bet кеш-игры")}
                       value={config.cashSmallBet}
@@ -677,7 +712,9 @@ export default function HorsePage() {
                 ) : (
                   <>
                     <div className="block">
-                      <span className="mb-2 block text-xs font-bold text-gray-500 navy:text-slate-400">{t("Кругов на уровень")}</span>
+                      <span className="mb-2 block text-xs font-bold text-gray-500 navy:text-slate-400">
+                        {t("Кругов на уровень")}
+                      </span>
                       <HorseNumberInput
                         label={t("Кругов на уровень")}
                         value={config.cyclesPerBlindLevel}
@@ -689,7 +726,9 @@ export default function HorsePage() {
                       />
                     </div>
                     <div className="block">
-                      <span className="mb-2 block text-xs font-bold text-gray-500 navy:text-slate-400">{t("Перерыв каждые N уровней")}</span>
+                      <span className="mb-2 block text-xs font-bold text-gray-500 navy:text-slate-400">
+                        {t("Перерыв каждые N уровней")}
+                      </span>
                       <HorseNumberInput
                         label={t("Перерыв каждые N уровней")}
                         value={config.breakEveryLevels}
@@ -697,10 +736,14 @@ export default function HorsePage() {
                         max={50}
                         onChange={(value) => setBreakEveryLevels(Number(value))}
                       />
-                      <span className="mt-1 block text-[10px] text-gray-400">{t("0 — без автоматических перерывов")}</span>
+                      <span className="mt-1 block text-[10px] text-gray-400">
+                        {t("0 — без автоматических перерывов")}
+                      </span>
                     </div>
                     <div className="block">
-                      <span className="mb-2 block text-xs font-bold text-gray-500 navy:text-slate-400">{t("Длительность перерыва (мин)")}</span>
+                      <span className="mb-2 block text-xs font-bold text-gray-500 navy:text-slate-400">
+                        {t("Длительность перерыва (мин)")}
+                      </span>
                       <HorseNumberInput
                         label={t("Длительность перерыва (мин)")}
                         value={config.breakDurationMinutes}
@@ -710,7 +753,9 @@ export default function HorsePage() {
                           setBreakDurationMinutes(Number(value))
                         }
                       />
-                      <span className="mt-1 block text-[10px] text-gray-400">{t("Таймер запускается при начале перерыва")}</span>
+                      <span className="mt-1 block text-[10px] text-gray-400">
+                        {t("Таймер запускается при начале перерыва")}
+                      </span>
                     </div>
                   </>
                 )}

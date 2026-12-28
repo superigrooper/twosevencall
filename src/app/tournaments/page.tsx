@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import AppDialog from "@/components/AppDialog";
 import Footer from "@/components/Footer";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import { calculateTournamentPrizePool } from "@/lib/tournamentModel";
 import { usePokerStore } from "@/store/usePokerStore";
 import { useTournamentStore } from "@/store/useTournamentStore";
 import getThemeClass from "@/utils/getThemeClass";
-import { useLanguage } from "@/i18n/LanguageProvider";
 
 const statusLabels = {
   draft: "Черновик",
@@ -107,7 +107,9 @@ export default function TournamentsPage() {
               {t("Мои турниры")}
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-[var(--ru-color-text-muted)]">
-              {t("Черновики, текущие турниры, результаты и сохранённые настройки.")}
+              {t(
+                "Черновики, текущие турниры, результаты и сохранённые настройки.",
+              )}
             </p>
             <Link
               href="/guide#tournament-manager"
@@ -147,7 +149,9 @@ export default function TournamentsPage() {
                   {t("Пока нет сохранённых турниров")}
                 </p>
                 <p className="mt-1 max-w-2xl text-sm text-[var(--ru-color-text-muted)]">
-                  {t("Создайте турнир — настройки будут сохраняться автоматически, и вы сможете вернуться к черновику позже.")}
+                  {t(
+                    "Создайте турнир — настройки будут сохраняться автоматически, и вы сможете вернуться к черновику позже.",
+                  )}
                 </p>
               </div>
               <Link
@@ -182,9 +186,12 @@ export default function TournamentsPage() {
                       </span>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--ru-color-text-muted)]">
-                      <span>{t("Игроков:")} {session.participants.length}</span>
                       <span>
-                        Бай-ин: {formatNumber(session.settings.buyIn.price, language)}
+                        {t("Игроков:")} {session.participants.length}
+                      </span>
+                      <span>
+                        Бай-ин:{" "}
+                        {formatNumber(session.settings.buyIn.price, language)}
                       </span>
                     </div>
                     {session.status === "completed" && (
@@ -195,7 +202,10 @@ export default function TournamentsPage() {
                         {session.icmSettlement ? (
                           <>
                             {t("Завершён по ICM · Выплачено:")}{" "}
-                            {formatNumber(session.icmSettlement.totalPayout, language)}
+                            {formatNumber(
+                              session.icmSettlement.totalPayout,
+                              language,
+                            )}
                           </>
                         ) : (
                           <>
@@ -203,7 +213,8 @@ export default function TournamentsPage() {
                             {session.participants.find(
                               (participant) => participant.finishPlace === 1,
                             )?.name ?? t("не определён")}
-                            {" · "}{t("Призовой фонд:")}{" "}
+                            {" · "}
+                            {t("Призовой фонд:")}{" "}
                             {formatNumber(
                               calculateTournamentPrizePool(
                                 session.participants,
@@ -271,7 +282,9 @@ export default function TournamentsPage() {
               data-testid="tournament-templates-empty"
               className="rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-4 py-4 text-sm text-[var(--ru-color-text-muted)]"
             >
-              {t("Здесь появятся настройки, которые вы сохраните при создании турнира.")}
+              {t(
+                "Здесь появятся настройки, которые вы сохраните при создании турнира.",
+              )}
             </p>
           ) : (
             <div
@@ -287,7 +300,8 @@ export default function TournamentsPage() {
                     {template.name}
                   </h3>
                   <p className="mt-2 text-xs text-[var(--ru-color-text-muted)]">
-                    {t("Бай-ин:")} {formatNumber(template.settings.buyIn.price, language)}
+                    {t("Бай-ин:")}{" "}
+                    {formatNumber(template.settings.buyIn.price, language)}
                     <span aria-hidden="true"> · </span>
                     {t("Структура:")}{" "}
                     {
@@ -346,9 +360,13 @@ export default function TournamentsPage() {
           }
           description={
             dialog.kind === "delete-session"
-              ? t("Турнир и все связанные с ним результаты будут удалены без возможности восстановления.")
+              ? t(
+                  "Турнир и все связанные с ним результаты будут удалены без возможности восстановления.",
+                )
               : dialog.kind === "delete-template"
-                ? t("Сохранённый шаблон будет удалён. Уже созданные турниры не изменятся.")
+                ? t(
+                    "Сохранённый шаблон будет удалён. Уже созданные турниры не изменятся.",
+                  )
                 : t("Укажите новое название сохранённого шаблона.")
           }
           confirmLabel={

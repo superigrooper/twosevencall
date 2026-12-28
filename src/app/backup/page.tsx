@@ -1,11 +1,10 @@
 "use client";
 
-import { useLanguage } from "@/i18n/LanguageProvider";
-
 import { type ChangeEvent, useEffect, useState } from "react";
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
 import Footer from "@/components/Footer";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   type AppBackup,
   createAppBackup,
@@ -153,7 +152,10 @@ export default function BackupPage() {
       const backup = parseAppBackup(await file.text());
       setBackupPreview(backup);
       setBackupFileName(file.name);
-      showMessage(t("Файл проверен. Данные готовы к восстановлению."), "success");
+      showMessage(
+        t("Файл проверен. Данные готовы к восстановлению."),
+        "success",
+      );
     } catch (error) {
       showMessage(t(getErrorMessage(error)), "danger");
     } finally {
@@ -222,7 +224,9 @@ export default function BackupPage() {
             {t("Данные и резервные копии")}
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--ru-color-text-muted)]">
-            {t("Настройки и результаты TWOSEVENCALL хранятся в браузере на этом устройстве. Резервная копия помогает перенести данные на другое устройство или восстановить их после очистки браузера.")}
+            {t(
+              "Настройки и результаты TWOSEVENCALL хранятся в браузере на этом устройстве. Резервная копия помогает перенести данные на другое устройство или восстановить их после очистки браузера.",
+            )}
           </p>
         </header>
 
@@ -297,7 +301,9 @@ export default function BackupPage() {
               {t("Восстановить данные")}
             </h2>
             <p className="mt-2 text-sm leading-6 text-[var(--ru-color-text-muted)]">
-              {t("Выберите ранее скачанный файл TWOSEVENCALL. Перед восстановлением приложение проверит его формат и совместимость.")}
+              {t(
+                "Выберите ранее скачанный файл TWOSEVENCALL. Перед восстановлением приложение проверит его формат и совместимость.",
+              )}
             </p>
 
             <label htmlFor="backup-file" className={`mt-4 ${fieldLabelClass}`}>
@@ -337,13 +343,18 @@ export default function BackupPage() {
                 </div>
                 <p className="mt-3 text-xs leading-5 text-[var(--ru-color-text-muted)]">
                   {t("Создана:")}{" "}
-                  {new Intl.DateTimeFormat(language === "en" ? "en-US" : "ru-RU", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  }).format(new Date(backupPreview.createdAt))}
+                  {new Intl.DateTimeFormat(
+                    language === "en" ? "en-US" : "ru-RU",
+                    {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    },
+                  ).format(new Date(backupPreview.createdAt))}
                 </p>
                 <p className="mt-1 text-xs leading-5 text-[var(--ru-color-text-muted)]">
-                  {t("При восстановлении отсутствующие в копии хранилища будут очищены.")}
+                  {t(
+                    "При восстановлении отсутствующие в копии хранилища будут очищены.",
+                  )}
                 </p>
               </div>
             )}
@@ -376,7 +387,9 @@ export default function BackupPage() {
                   {t("Постоянное хранилище браузера")}
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-[var(--ru-color-text-muted)]">
-                  {t("Браузер может защищать данные сайта от автоматической очистки при нехватке места. TWOSEVENCALL автоматически проверяет поддержку постоянного хранилища. Здесь можно повторить запрос вручную — решение принимает сам браузер.")}
+                  {t(
+                    "Браузер может защищать данные сайта от автоматической очистки при нехватке места. TWOSEVENCALL автоматически проверяет поддержку постоянного хранилища. Здесь можно повторить запрос вручную — решение принимает сам браузер.",
+                  )}
                 </p>
                 <p
                   data-testid="storage-persistence-status"
@@ -413,7 +426,9 @@ export default function BackupPage() {
         )}
 
         <p className="mt-4 max-w-4xl text-xs leading-5 text-[var(--ru-color-text-subtle)]">
-          {t("Постоянное хранилище не является гарантией сохранности данных и может быть недоступно в некоторых браузерах. Храните резервные копии отдельно от устройства, на котором проводится турнир.")}
+          {t(
+            "Постоянное хранилище не является гарантией сохранности данных и может быть недоступно в некоторых браузерах. Храните резервные копии отдельно от устройства, на котором проводится турнир.",
+          )}
         </p>
 
         <Footer />

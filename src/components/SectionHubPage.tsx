@@ -4,10 +4,10 @@ import type { ReactNode } from "react";
 import type { AppIconName } from "@/components/AppIcon";
 import Footer from "@/components/Footer";
 import SectionNavigationCard from "@/components/SectionNavigationCard";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import { usePokerStore } from "@/store/usePokerStore";
 import type { Theme } from "@/types/poker";
 import getThemeClass from "@/utils/getThemeClass";
-import { useLanguage } from "@/i18n/LanguageProvider";
 
 export interface SectionHubItem {
   title: string;

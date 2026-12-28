@@ -1364,15 +1364,17 @@ export default function TournamentRemoteController({
             <p className="text-[10px] font-bold tracking-[0.2em] text-[var(--ru-color-text-muted)]">
               TWOSEVENCALL
             </p>
-            <h1 className="mt-1 text-xl font-semibold tracking-tight">{t("Мобильный пульт")}</h1>
+            <h1 className="mt-1 text-xl font-semibold tracking-tight">
+              {t("Мобильный пульт")}
+            </h1>
           </div>
           <div className="flex items-center gap-2">
             <LanguageSelector />
             <span
-            data-testid="tournament-remote-status"
-            className={`inline-flex min-h-8 items-center rounded-md border px-2.5 text-xs font-semibold ${statusTone}`}
-          >
-            {t(getRemoteStatusLabel(status))}
+              data-testid="tournament-remote-status"
+              className={`inline-flex min-h-8 items-center rounded-md border px-2.5 text-xs font-semibold ${statusTone}`}
+            >
+              {t(getRemoteStatusLabel(status))}
             </span>
           </div>
         </header>
@@ -1403,7 +1405,9 @@ export default function TournamentRemoteController({
           <section className="rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-medium text-[var(--ru-color-text-muted)]">{t("Текущий турнир")}</p>
+                <p className="text-xs font-medium text-[var(--ru-color-text-muted)]">
+                  {t("Текущий турнир")}
+                </p>
                 <h2 className="mt-1 truncate text-base font-semibold">
                   {snapshot.tournament.name}
                 </h2>
@@ -1423,7 +1427,9 @@ export default function TournamentRemoteController({
 
             <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--ru-color-border)] pt-3">
               <div>
-                <p className="text-[11px] text-[var(--ru-color-text-muted)]">{t("Текущий уровень")}</p>
+                <p className="text-[11px] text-[var(--ru-color-text-muted)]">
+                  {t("Текущий уровень")}
+                </p>
                 <p className="mt-1 text-sm font-semibold">
                   {t(snapshot.currentLevel?.label ?? "Не определён")}
                 </p>
@@ -1438,13 +1444,16 @@ export default function TournamentRemoteController({
                 )}
               </div>
               <div className="text-right">
-                <p className="text-[11px] text-[var(--ru-color-text-muted)]">{t("Игроки в игре")}</p>
+                <p className="text-[11px] text-[var(--ru-color-text-muted)]">
+                  {t("Игроки в игре")}
+                </p>
                 <p className="mt-1 text-sm font-semibold tabular-nums">
                   {snapshot.stats.activePlayers} /{" "}
                   {snapshot.stats.registeredPlayers}
                 </p>
                 <p className="text-xs text-[var(--ru-color-text-muted)]">
-                  {t("Средний стек")}: {formatNumber(snapshot.stats.averageStack, language)}
+                  {t("Средний стек")}:{" "}
+                  {formatNumber(snapshot.stats.averageStack, language)}
                 </p>
               </div>
             </div>
@@ -1483,15 +1492,19 @@ export default function TournamentRemoteController({
                   );
                 }}
               >
-                {t(snapshot.timer.isPaused
-                  ? "Продолжить таймер"
-                  : "Поставить на паузу")}
+                {t(
+                  snapshot.timer.isPaused
+                    ? "Продолжить таймер"
+                    : "Поставить на паузу",
+                )}
               </AppButton>
             </section>
 
             <section className="rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-4">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold">{t("Уровень блайндов")}</h2>
+                <h2 className="text-sm font-semibold">
+                  {t("Уровень блайндов")}
+                </h2>
                 <span className="text-xs tabular-nums text-[var(--ru-color-text-muted)]">
                   {typeof currentRowIndex === "number" &&
                   typeof levelCount === "number"
@@ -1542,7 +1555,9 @@ export default function TournamentRemoteController({
                   <label
                     htmlFor="tournament-remote-player"
                     className="mt-3 block text-xs font-medium text-[var(--ru-color-text-muted)]"
-                  >{t("Выберите игрока")}</label>
+                  >
+                    {t("Выберите игрока")}
+                  </label>
                   <select
                     id="tournament-remote-player"
                     data-testid="tournament-remote-player"
@@ -1575,7 +1590,8 @@ export default function TournamentRemoteController({
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                        {t("Стек:")} {formatNumber(selectedParticipant.stack, language)}
+                        {t("Стек:")}{" "}
+                        {formatNumber(selectedParticipant.stack, language)}
                       </p>
                     </div>
                   )}
@@ -1611,7 +1627,9 @@ export default function TournamentRemoteController({
                     <label
                       htmlFor="tournament-remote-stack"
                       className="block text-xs font-medium text-[var(--ru-color-text-muted)]"
-                    >{t("Изменить стек")}</label>
+                    >
+                      {t("Изменить стек")}
+                    </label>
                     <div className="mt-1 flex gap-2">
                       <input
                         id="tournament-remote-stack"
@@ -1661,14 +1679,18 @@ export default function TournamentRemoteController({
                   </div>
                 </>
               ) : (
-                <p className="mt-3 text-sm text-[var(--ru-color-text-muted)]">{t("В турнире пока нет участников.")}</p>
+                <p className="mt-3 text-sm text-[var(--ru-color-text-muted)]">
+                  {t("В турнире пока нет участников.")}
+                </p>
               )}
 
               <div className="mt-4 border-t border-[var(--ru-color-border)] pt-3">
                 <label
                   htmlFor="tournament-remote-late-name"
                   className="block text-xs font-medium text-[var(--ru-color-text-muted)]"
-                >{t("Поздняя регистрация")}</label>
+                >
+                  {t("Поздняя регистрация")}
+                </label>
                 <div className="mt-1 flex gap-2">
                   <input
                     id="tournament-remote-late-name"
@@ -1701,7 +1723,9 @@ export default function TournamentRemoteController({
             aria-live="polite"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold">{t(commandNotice.label)}</h2>
+              <h2 className="text-sm font-semibold">
+                {t(commandNotice.label)}
+              </h2>
               <span className="text-xs font-semibold text-[var(--ru-color-text-muted)]">
                 {t(getCommandStatusLabel(commandNotice.status))}
               </span>
@@ -1744,11 +1768,19 @@ export default function TournamentRemoteController({
             >
               {t(isReleasing ? "Освобождаем пульт…" : "Освободить пульт")}
             </AppButton>
-            <p className="mt-2 text-center text-[11px] leading-5 text-[var(--ru-color-text-muted)]">{t("Передать управление другому устройству без ожидания окончания аренды.")}</p>
+            <p className="mt-2 text-center text-[11px] leading-5 text-[var(--ru-color-text-muted)]">
+              {t(
+                "Передать управление другому устройству без ожидания окончания аренды.",
+              )}
+            </p>
           </section>
         )}
 
-        <p className="px-1 text-center text-[11px] leading-5 text-[var(--ru-color-text-muted)]">{t("Компьютер организатора остаётся источником данных. Если телефон отключится без освобождения пульта, аренда завершится автоматически.")}</p>
+        <p className="px-1 text-center text-[11px] leading-5 text-[var(--ru-color-text-muted)]">
+          {t(
+            "Компьютер организатора остаётся источником данных. Если телефон отключится без освобождения пульта, аренда завершится автоматически.",
+          )}
+        </p>
       </div>
 
       {participantPurchaseConfirmation && (
@@ -1758,7 +1790,9 @@ export default function TournamentRemoteController({
               ? "Подтвердить ребай?"
               : "Подтвердить аддон?",
           )}
-          description={t(`${participantPurchaseConfirmation.participantName}: действие будет передано компьютеру организатора и учтено в турнире.`)}
+          description={t(
+            `${participantPurchaseConfirmation.participantName}: действие будет передано компьютеру организатора и учтено в турнире.`,
+          )}
           confirmLabel={t(
             participantPurchaseConfirmation.type === "rebuy"
               ? "Подтвердить ребай"
@@ -1775,7 +1809,9 @@ export default function TournamentRemoteController({
       {showEliminateConfirmation && selectedParticipant && (
         <AppDialog
           title={t("Отметить выбытие?")}
-          description={t(`${selectedParticipant.displayName} будет отмечен как выбывший. Изменение применится на компьютере организатора.`)}
+          description={t(
+            `${selectedParticipant.displayName} будет отмечен как выбывший. Изменение применится на компьютере организатора.`,
+          )}
           confirmLabel={t("Подтвердить выбытие")}
           cancelLabel={t("Отмена")}
           danger
@@ -1798,7 +1834,9 @@ export default function TournamentRemoteController({
       {showReinstateConfirmation && selectedParticipant && (
         <AppDialog
           title={t("Вернуть игрока в игру?")}
-          description={t(`${selectedParticipant.displayName} будет возвращён в турнир. Места выбывших участников могут измениться.`)}
+          description={t(
+            `${selectedParticipant.displayName} будет возвращён в турнир. Места выбывших участников могут измениться.`,
+          )}
           confirmLabel={t("Вернуть в игру")}
           cancelLabel={t("Отмена")}
           dialogRole="alertdialog"

@@ -3,8 +3,8 @@ import { Inter } from "next/font/google";
 import "@/app/styles/globals.css";
 import AppTopBar from "@/components/AppTopBar";
 import { HydrationProvider } from "@/components/HydrationProvider";
-import { LanguageProvider } from "@/i18n/LanguageProvider";
 import SkipToContent from "@/components/SkipToContent";
+import { LanguageProvider } from "@/i18n/LanguageProvider";
 
 const inter = Inter({ subsets: ["latin", "cyrillic"] });
 

@@ -1,8 +1,7 @@
 "use client";
 
-import { useLanguage } from "@/i18n/LanguageProvider";
-
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   getStoredTournamentOperatorName,
   setStoredTournamentOperatorName,

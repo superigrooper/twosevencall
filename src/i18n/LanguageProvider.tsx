@@ -2,17 +2,14 @@
 
 import {
   createContext,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useState,
-  type ReactNode,
 } from "react";
-import {
-  translateText,
-  type AppLanguage,
-} from "@/i18n/translations";
+import { type AppLanguage, translateText } from "@/i18n/translations";
 
 const LANGUAGE_STORAGE_KEY = "twosevencall:language";
 
@@ -30,9 +27,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      const storedLanguage = window.localStorage.getItem(
-        LANGUAGE_STORAGE_KEY,
-      );
+      const storedLanguage = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
       if (storedLanguage === "ru" || storedLanguage === "en") {
         setLanguageState(storedLanguage);
       }

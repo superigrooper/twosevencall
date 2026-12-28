@@ -1,8 +1,7 @@
 "use client";
 
-import { useLanguage } from "@/i18n/LanguageProvider";
-
 import { useState } from "react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   canUndoTournamentEvent,
   getTournamentEventPresentation,
@@ -122,7 +121,9 @@ export default function TournamentHistoryPanel({
         className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left transition-colors hover:bg-[var(--ru-color-surface-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
       >
         <span className="min-w-0">
-          <span className="block font-bold text-[var(--ru-color-text)]">{t("История операций")}</span>
+          <span className="block font-bold text-[var(--ru-color-text)]">
+            {t("История операций")}
+          </span>
           <span className="mt-0.5 block text-xs text-[var(--ru-color-text-muted)]">
             {session.events.length} записей · новые сверху
           </span>
@@ -139,7 +140,9 @@ export default function TournamentHistoryPanel({
           className="border-t border-[var(--ru-color-border)] px-3 py-2 sm:px-4"
         >
           {visibleEvents.length === 0 ? (
-            <p className="py-4 text-sm text-[var(--ru-color-text-muted)]">{t("Операций пока нет.")}</p>
+            <p className="py-4 text-sm text-[var(--ru-color-text-muted)]">
+              {t("Операций пока нет.")}
+            </p>
           ) : (
             <ol className="divide-y divide-[var(--ru-color-border)]">
               {visibleEvents.map((event) => {
@@ -183,7 +186,9 @@ export default function TournamentHistoryPanel({
                           <span
                             data-testid="tournament-event-undone"
                             className="rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ru-color-text-muted)]"
-                          >{t("Отменено")}</span>
+                          >
+                            {t("Отменено")}
+                          </span>
                         )}
                       </div>
                     </div>

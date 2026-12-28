@@ -1,16 +1,15 @@
 "use client";
 
-import { useLanguage } from "@/i18n/LanguageProvider";
-
 import { useMemo, useState } from "react";
 import BackToListLink from "@/components/BackToListLink";
 import DraftNumberInput from "@/components/DraftNumberInput";
 import Footer from "@/components/Footer";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import type { AppLanguage } from "@/i18n/translations";
 import { type ColorUpPlayer, calculateColorUp } from "@/lib/colorUp";
 import { usePokerStore } from "@/store/usePokerStore";
 import { useTournamentStore } from "@/store/useTournamentStore";
 import getThemeClass from "@/utils/getThemeClass";
-import type { AppLanguage } from "@/i18n/translations";
 
 const DEFAULT_DENOMINATIONS = [5, 25, 100, 500, 1000, 5000];
 
@@ -79,7 +78,8 @@ function createId(): string {
 
 export default function ColorUpPage() {
   const { t, language } = useLanguage();
-  const formatNumber = (value: number) => formatNumberWithLocale(value, language);
+  const formatNumber = (value: number) =>
+    formatNumberWithLocale(value, language);
   const theme = usePokerStore((state) => state.theme);
   const activeTournament = useTournamentStore(
     (state) =>
@@ -229,23 +229,39 @@ export default function ColorUpPage() {
       >
         <header className="flex flex-col gap-3 border-b border-[var(--ru-color-border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ru-color-text-subtle)]">{t("Инструменты турнира")}</p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[var(--ru-color-text)] sm:text-[28px]">{t("Убрать мелкие фишки")}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--ru-color-text-muted)]">{t("Рассчитайте обмен всех номиналов ниже выбранного на фишки следующего номинала. Остатки для chip race будут показаны отдельно.")}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ru-color-text-subtle)]">
+              {t("Инструменты турнира")}
+            </p>
+            <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[var(--ru-color-text)] sm:text-[28px]">
+              {t("Убрать мелкие фишки")}
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--ru-color-text-muted)]">
+              {t(
+                "Рассчитайте обмен всех номиналов ниже выбранного на фишки следующего номинала. Остатки для chip race будут показаны отдельно.",
+              )}
+            </p>
           </div>
         </header>
 
         <section className={panelClass}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="text-base font-semibold text-[var(--ru-color-text)]">{t("Номиналы фишек")}</h2>
-              <p className="mt-1 text-sm leading-6 text-[var(--ru-color-text-muted)]">{t("Удаляются все номиналы меньше выбранного. Выбранный и более крупные номиналы остаются в игре.")}</p>
+              <h2 className="text-base font-semibold text-[var(--ru-color-text)]">
+                {t("Номиналы фишек")}
+              </h2>
+              <p className="mt-1 text-sm leading-6 text-[var(--ru-color-text-muted)]">
+                {t(
+                  "Удаляются все номиналы меньше выбранного. Выбранный и более крупные номиналы остаются в игре.",
+                )}
+              </p>
             </div>
             <button
               type="button"
               className={secondaryButtonClass}
               onClick={addDenomination}
-            >{t("+ Добавить следующий номинал")}</button>
+            >
+              {t("+ Добавить следующий номинал")}
+            </button>
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
@@ -273,7 +289,9 @@ export default function ColorUpPage() {
           </div>
 
           <label className="mt-5 block max-w-sm">
-            <span className="mb-1.5 block text-sm font-semibold text-[var(--ru-color-text)]">{t("Самый маленький остающийся номинал")}</span>
+            <span className="mb-1.5 block text-sm font-semibold text-[var(--ru-color-text)]">
+              {t("Самый маленький остающийся номинал")}
+            </span>
             <select
               aria-label={t("Самый маленький остающийся номинал")}
               className={inputClass}
@@ -294,8 +312,14 @@ export default function ColorUpPage() {
         <section className={panelClass}>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-[var(--ru-color-text)]">{t("Стеки игроков")}</h2>
-              <p className="mt-1 text-sm leading-6 text-[var(--ru-color-text-muted)]">{t("Загрузите игроков и их общие стеки из активного турнира, затем вручную укажите количество фишек каждого номинала.")}</p>
+              <h2 className="text-base font-semibold text-[var(--ru-color-text)]">
+                {t("Стеки игроков")}
+              </h2>
+              <p className="mt-1 text-sm leading-6 text-[var(--ru-color-text-muted)]">
+                {t(
+                  "Загрузите игроков и их общие стеки из активного турнира, затем вручную укажите количество фишек каждого номинала.",
+                )}
+              </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button
@@ -304,21 +328,29 @@ export default function ColorUpPage() {
                 onClick={importTournamentPlayers}
                 disabled={!activeTournament}
                 data-testid="color-up-import-tournament"
-              >{t("Загрузить из текущего турнира")}</button>
+              >
+                {t("Загрузить из текущего турнира")}
+              </button>
               <button
                 type="button"
                 className={secondaryButtonClass}
                 onClick={addPlayer}
-              >{t("+ Добавить игрока")}</button>
+              >
+                {t("+ Добавить игрока")}
+              </button>
             </div>
           </div>
 
           {!activeTournament ? (
-            <p className="mb-3 text-xs text-[var(--ru-color-text-muted)]">{t("Нет активного турнира. Игроков можно добавить вручную.")}</p>
+            <p className="mb-3 text-xs text-[var(--ru-color-text-muted)]">
+              {t("Нет активного турнира. Игроков можно добавить вручную.")}
+            </p>
           ) : (
             <p className="mb-3 text-xs text-[var(--ru-color-text-muted)]">
               {t("Источник:")} {activeTournament.name}.{" "}
-              {t("При загрузке список игроков будет заменён; количество фишек по номиналам нужно заполнить вручную.")}
+              {t(
+                "При загрузке список игроков будет заменён; количество фишек по номиналам нужно заполнить вручную.",
+              )}
             </p>
           )}
 
@@ -329,8 +361,12 @@ export default function ColorUpPage() {
             <table className="w-full min-w-[820px] border-collapse text-sm">
               <thead>
                 <tr className={tableHeaderClass}>
-                  <th className="sticky left-0 z-20 min-w-40 border-r border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-2 py-3 font-semibold">{t("Игрок")}</th>
-                  <th className="px-2 py-3 text-right font-semibold">{t("Стек в турнире")}</th>
+                  <th className="sticky left-0 z-20 min-w-40 border-r border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-2 py-3 font-semibold">
+                    {t("Игрок")}
+                  </th>
+                  <th className="px-2 py-3 text-right font-semibold">
+                    {t("Стек в турнире")}
+                  </th>
                   {sortedDenominations.map((denomination) => (
                     <th
                       key={denomination}
@@ -375,7 +411,9 @@ export default function ColorUpPage() {
                     {sortedDenominations.map((denomination) => (
                       <td key={denomination} className="min-w-32 px-2 py-2">
                         <DraftNumberInput
-                          ariaLabel={t(`Количество фишек ${denomination} у игрока ${index + 1}`)}
+                          ariaLabel={t(
+                            `Количество фишек ${denomination} у игрока ${index + 1}`,
+                          )}
                           className={[
                             inputClass,
                             "text-right tabular-nums",
@@ -408,9 +446,13 @@ export default function ColorUpPage() {
 
         <section className={panelClass}>
           <div className="mb-4">
-            <h2 className="text-base font-semibold text-[var(--ru-color-text)]">{t("Результат обмена")}</h2>
+            <h2 className="text-base font-semibold text-[var(--ru-color-text)]">
+              {t("Результат обмена")}
+            </h2>
             <p className="mt-1 text-sm leading-6 text-[var(--ru-color-text-muted)]">
-              {t("Все мелкие номиналы суммируются отдельно у каждого игрока и обмениваются на максимально возможное число фишек номиналом")}{" "}
+              {t(
+                "Все мелкие номиналы суммируются отдельно у каждого игрока и обмениваются на максимально возможное число фишек номиналом",
+              )}{" "}
               {formatNumber(targetDenomination)}.
             </p>
           </div>
@@ -432,14 +474,24 @@ export default function ColorUpPage() {
                 <table className="w-full min-w-[680px] border-collapse text-left text-sm">
                   <thead>
                     <tr className={tableHeaderClass}>
-                      <th className="sticky left-0 z-20 min-w-36 border-r border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-2 py-3 font-semibold">{t("Игрок")}</th>
-                      <th className="px-2 py-3 text-right font-semibold">{t("Стек до")}</th>
-                      <th className="px-2 py-3 text-right font-semibold">{t("Стоимость снятых")}</th>
+                      <th className="sticky left-0 z-20 min-w-36 border-r border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-2 py-3 font-semibold">
+                        {t("Игрок")}
+                      </th>
+                      <th className="px-2 py-3 text-right font-semibold">
+                        {t("Стек до")}
+                      </th>
+                      <th className="px-2 py-3 text-right font-semibold">
+                        {t("Стоимость снятых")}
+                      </th>
                       <th className="px-2 py-3 text-right font-semibold">
                         {t("Выдать фишек")} {formatNumber(targetDenomination)}
                       </th>
-                      <th className="px-2 py-3 text-right font-semibold">{t("Остаток для race")}</th>
-                      <th className="px-2 py-3 text-right font-semibold">{t("Стек после обмена")}</th>
+                      <th className="px-2 py-3 text-right font-semibold">
+                        {t("Остаток для race")}
+                      </th>
+                      <th className="px-2 py-3 text-right font-semibold">
+                        {t("Стек после обмена")}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -471,7 +523,9 @@ export default function ColorUpPage() {
                   </tbody>
                   <tfoot>
                     <tr className="border-t border-[var(--ru-color-border)]">
-                      <th className="sticky left-0 z-10 min-w-36 border-r border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-2 py-3 font-bold text-[var(--ru-color-text)]">{t("Всего")}</th>
+                      <th className="sticky left-0 z-10 min-w-36 border-r border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-2 py-3 font-bold text-[var(--ru-color-text)]">
+                        {t("Всего")}
+                      </th>
                       <td className="px-2 py-3 text-right font-bold tabular-nums">
                         {formatNumber(
                           calculation.result.totalOriginalStackValue,
@@ -499,13 +553,21 @@ export default function ColorUpPage() {
                 </table>
               </div>
 
-              <p className="mt-4 rounded-lg border border-[var(--ru-color-warning)]/30 bg-[var(--ru-color-surface-muted)] px-3 py-3 text-sm leading-6 text-[var(--ru-color-text-muted)]">{t("Остаток для chip race — стоимость мелких фишек, которую нельзя обменять на целую фишку нового номинала. Проведите chip race по правилам вашего турнира и отдельно зафиксируйте, кому достались дополнительные фишки. Калькулятор не назначает победителя race автоматически.")}</p>
+              <p className="mt-4 rounded-lg border border-[var(--ru-color-warning)]/30 bg-[var(--ru-color-surface-muted)] px-3 py-3 text-sm leading-6 text-[var(--ru-color-text-muted)]">
+                {t(
+                  "Остаток для chip race — стоимость мелких фишек, которую нельзя обменять на целую фишку нового номинала. Проведите chip race по правилам вашего турнира и отдельно зафиксируйте, кому достались дополнительные фишки. Калькулятор не назначает победителя race автоматически.",
+                )}
+              </p>
             </>
           ) : null}
         </section>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs text-[var(--ru-color-text-subtle)]">{t("Расчёт справочный; перед выдачей фишек сверяйте фактические стеки.")}</span>
+          <span className="text-xs text-[var(--ru-color-text-subtle)]">
+            {t(
+              "Расчёт справочный; перед выдачей фишек сверяйте фактические стеки.",
+            )}
+          </span>
           <BackToListLink href="/tournaments" label={t("К списку турниров")} />
         </div>
       </main>

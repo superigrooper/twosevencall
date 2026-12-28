@@ -1,9 +1,9 @@
 "use client";
 
 import AppIcon from "@/components/AppIcon";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import { usePokerStore } from "@/store/usePokerStore";
 import type { Theme } from "@/types/poker";
-import { useLanguage } from "@/i18n/LanguageProvider";
 
 export function ThemeSelector() {
   const { theme, setTheme } = usePokerStore();
@@ -24,14 +24,19 @@ export function ThemeSelector() {
           key={themeChoice.id}
           type="button"
           aria-label={
-            themeChoice.id === "navy" ? t("Темно: темная тема") : t("Светло: светлая тема")
+            themeChoice.id === "navy"
+              ? t("Темно: темная тема")
+              : t("Светло: светлая тема")
           }
           aria-pressed={theme === themeChoice.id}
           data-theme-choice={themeChoice.id}
           onClick={() => setTheme(themeChoice.id)}
           className={`theme-choice flex min-h-8 items-center justify-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${theme === themeChoice.id ? "border-[var(--ru-color-accent)] bg-[var(--ru-color-accent)] text-[var(--ru-color-on-accent)]" : "border-transparent bg-transparent text-[var(--ru-color-text-muted)] hover:text-[var(--ru-color-text)]"}`}
         >
-          <AppIcon name={themeChoice.id === "navy" ? "moon" : "sun"} size={14} />
+          <AppIcon
+            name={themeChoice.id === "navy" ? "moon" : "sun"}
+            size={14}
+          />
           <span className="hidden lg:inline">{themeChoice.name}</span>
         </button>
       ))}

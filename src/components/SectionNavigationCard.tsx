@@ -63,7 +63,9 @@ function CardContent({
         </div>
       </div>
       <span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-[var(--ru-color-text-subtle)] transition-colors group-hover:text-[var(--ru-color-accent)]">
-        {t(actionLabel ?? (isPrimary ? "Перейти к созданию" : "Открыть раздел"))}
+        {t(
+          actionLabel ?? (isPrimary ? "Перейти к созданию" : "Открыть раздел"),
+        )}
         <span aria-hidden="true">→</span>
       </span>
     </>

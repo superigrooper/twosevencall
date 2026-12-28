@@ -1,8 +1,7 @@
 "use client";
 
-import { useLanguage } from "@/i18n/LanguageProvider";
-
 import { HORSE_DISCIPLINES } from "@/db/horseMode";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import type {
   HorseDisciplineStats,
   HorseTournamentHistoryEntry,
@@ -68,9 +67,13 @@ export default function HorseHistoryPanel({
   return (
     <section className="horse-panel horse-history-panel">
       <div className="mb-5">
-        <h2 className="horse-section-title">{t("История и статистика H.O.R.S.E.")}</h2>
+        <h2 className="horse-section-title">
+          {t("История и статистика H.O.R.S.E.")}
+        </h2>
         <p className="horse-muted mt-1 text-xs">
-          {t("В сводке и истории отображаются последние 20 полностью завершённых\n          турниров, сохранённых в этом браузере.")}
+          {t(
+            "В сводке и истории отображаются последние 20 полностью завершённых\n          турниров, сохранённых в этом браузере.",
+          )}
         </p>
       </div>
 
@@ -163,7 +166,9 @@ export default function HorseHistoryPanel({
         </h3>
         {history.length === 0 ? (
           <p className="horse-empty-state rounded-xl px-4 py-6 text-center text-sm">
-            {t("Пока нет завершённых турниров. Первый результат появится здесь после\n            прохождения всей структуры.")}
+            {t(
+              "Пока нет завершённых турниров. Первый результат появится здесь после\n            прохождения всей структуры.",
+            )}
           </p>
         ) : (
           <div className="space-y-2">

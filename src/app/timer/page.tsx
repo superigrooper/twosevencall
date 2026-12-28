@@ -1,13 +1,12 @@
 "use client";
 
-import { useLanguage } from "@/i18n/LanguageProvider";
-
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ConfigForm from "@/components/ConfigForm";
 import Footer from "@/components/Footer";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import { TimerDisplay } from "@/components/TimerDisplay";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import { usePokerStore } from "@/store/usePokerStore";
 import type { Theme } from "@/types/poker";
 import getThemeClass from "@/utils/getThemeClass";
@@ -119,7 +118,9 @@ export default function Home() {
               type="button"
               onClick={exitTheaterMode}
               className="inline-flex min-h-9 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)]"
-            >{t("↩ Выйти из полноэкранного режима")}</button>
+            >
+              {t("↩ Выйти из полноэкранного режима")}
+            </button>
           </div>
         </div>
       )}

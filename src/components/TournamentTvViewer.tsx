@@ -1,11 +1,10 @@
 "use client";
 
+import { useEffect, useMemo, useRef, useState } from "react";
+import LanguageSelector from "@/components/LanguageSelector";
+import { ThemeSelector } from "@/components/ThemeSelector";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import type { AppLanguage } from "@/i18n/translations";
-import LanguageSelector from "@/components/LanguageSelector";
-
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ThemeSelector } from "@/components/ThemeSelector";
 import type { TournamentTvServerSnapshot } from "@/lib/tournamentTvRepository";
 import {
   deleteTournamentTvViewerSnapshot,
@@ -71,7 +70,8 @@ async function parseResponse(
 
 export default function TournamentTvViewer({ streamId }: { streamId: string }) {
   const { t, language } = useLanguage();
-  const formatNumber = (value: number) => formatNumberWithLocale(value, language);
+  const formatNumber = (value: number) =>
+    formatNumberWithLocale(value, language);
   const formatRatio = (value: number) => formatRatioWithLocale(value, language);
   const [status, setStatus] = useState<ViewerStatus>("loading");
   const [snapshot, setSnapshot] = useState<TournamentTvServerSnapshot | null>(
@@ -405,7 +405,9 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--ru-color-text-muted)]">
             {t("TWOSEVENCALL · ТВ-ЭКРАН")}
           </p>
-          <h1 className="mt-4 text-2xl font-semibold">{t("Подключаем трансляцию")}</h1>
+          <h1 className="mt-4 text-2xl font-semibold">
+            {t("Подключаем трансляцию")}
+          </h1>
           <p className="mt-2 text-sm text-[var(--ru-color-text-muted)]">
             {t("Проверяем доступ и получаем актуальное состояние турнира.")}
           </p>
@@ -423,7 +425,9 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-[var(--ru-color-app-bg)] px-5 py-10 text-[var(--ru-color-text)]">
         <div className="w-full max-w-xl rounded-2xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-8 text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--ru-color-text-muted)]">{t("TWOSEVENCALL · ТВ-ЭКРАН")}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--ru-color-text-muted)]">
+            {t("TWOSEVENCALL · ТВ-ЭКРАН")}
+          </p>
           <h1 className="mt-4 text-2xl font-semibold">
             {status === "invalid"
               ? t("Не удалось подключиться")
@@ -431,8 +435,12 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
           </h1>
           <p className="mt-2 text-sm leading-6 text-[var(--ru-color-text-muted)]">
             {status === "invalid"
-              ? t("Ссылка недействительна или доступ отозван. Попросите организатора показать новый QR-код.")
-              : t("Организатор остановил трансляцию или срок её действия истёк. Попросите организатора включить её заново.")}
+              ? t(
+                  "Ссылка недействительна или доступ отозван. Попросите организатора показать новый QR-код.",
+                )
+              : t(
+                  "Организатор остановил трансляцию или срок её действия истёк. Попросите организатора включить её заново.",
+                )}
           </p>
         </div>
       </main>
@@ -460,7 +468,9 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
       <div className="mx-auto flex min-h-[calc(100dvh-1.5rem)] w-full max-w-[1920px] flex-col gap-3 sm:gap-4">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ru-color-border)] pb-3">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ru-color-text-subtle)] sm:text-xs">{t("TWOSEVENCALL · ТВ-ЭКРАН")}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ru-color-text-subtle)] sm:text-xs">
+              {t("TWOSEVENCALL · ТВ-ЭКРАН")}
+            </p>
             <h1
               data-testid="tournament-tv-name"
               className="mt-1 truncate text-xl font-semibold tracking-tight sm:text-2xl lg:text-3xl"
@@ -509,7 +519,8 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
             {t(connectionWarning)}
             {lastHeartbeatAt && (
               <span className="ml-2 text-[var(--ru-color-warning)]/70">
-                {t("Последний сигнал:")} {formatLastHeartbeat(lastHeartbeatAt, language)}
+                {t("Последний сигнал:")}{" "}
+                {formatLastHeartbeat(lastHeartbeatAt, language)}
               </span>
             )}
           </output>
@@ -518,7 +529,9 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
         <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(340px,0.8fr)]">
           <section className="flex min-h-[500px] min-w-0 flex-col gap-4 rounded-2xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-3 sm:min-h-[600px] sm:p-5 lg:p-6">
             <div className="text-center">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--ru-color-text-subtle)] sm:text-xs">{t("Текущий уровень")}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--ru-color-text-subtle)] sm:text-xs">
+                {t("Текущий уровень")}
+              </p>
               <h2
                 data-testid="tournament-tv-current-level"
                 className="mt-1 text-lg font-semibold text-[var(--ru-color-text)] sm:text-2xl"
@@ -534,7 +547,9 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                 data-testid="tournament-tv-small-blind-panel"
                 className="order-1 flex min-w-0 flex-col items-center justify-center text-center sm:order-none"
               >
-                <span className="text-[clamp(0.6rem,0.9vw,1.1rem)] font-bold uppercase tracking-[0.12em] text-[var(--ru-color-text-muted)] sm:tracking-[0.16em]">{t("Малый блайнд")}</span>
+                <span className="text-[clamp(0.6rem,0.9vw,1.1rem)] font-bold uppercase tracking-[0.12em] text-[var(--ru-color-text-muted)] sm:tracking-[0.16em]">
+                  {t("Малый блайнд")}
+                </span>
                 <span
                   data-testid="tournament-tv-small-blind"
                   className="mt-2 whitespace-nowrap text-[clamp(2rem,min(4.5vw,9vh),9rem)] font-black leading-none tracking-tight text-[var(--ru-color-text)] tabular-nums"
@@ -575,7 +590,9 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                 data-testid="tournament-tv-big-blind-panel"
                 className="order-2 flex min-w-0 flex-col items-center justify-center text-center sm:order-none"
               >
-                <span className="text-[clamp(0.6rem,0.9vw,1.1rem)] font-bold uppercase tracking-[0.12em] text-[var(--ru-color-text-muted)] sm:tracking-[0.16em]">{t("Большой блайнд")}</span>
+                <span className="text-[clamp(0.6rem,0.9vw,1.1rem)] font-bold uppercase tracking-[0.12em] text-[var(--ru-color-text-muted)] sm:tracking-[0.16em]">
+                  {t("Большой блайнд")}
+                </span>
                 <span
                   data-testid="tournament-tv-big-blind"
                   className="mt-2 whitespace-nowrap text-[clamp(2rem,min(4.5vw,9vh),9rem)] font-black leading-none tracking-tight text-[var(--ru-color-text)] tabular-nums"
@@ -592,7 +609,9 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
               className="grid grid-cols-1 items-center gap-3 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-4 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-5 lg:px-6"
             >
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--ru-color-text-subtle)] sm:text-xs">{t("Следующий уровень")}</p>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--ru-color-text-subtle)] sm:text-xs">
+                  {t("Следующий уровень")}
+                </p>
                 <p
                   data-testid="tournament-tv-next-level"
                   className="mt-1 text-base font-semibold text-[var(--ru-color-text)] sm:text-lg"

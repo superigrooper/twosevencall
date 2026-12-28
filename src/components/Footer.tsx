@@ -1,7 +1,7 @@
 "use client";
 
-import { appBuildInfo } from "@/lib/appBuildInfo";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { appBuildInfo } from "@/lib/appBuildInfo";
 
 export default function Footer() {
   const { t } = useLanguage();

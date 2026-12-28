@@ -8,7 +8,9 @@ describe("English translations", () => {
 
   it("translates shared navigation and tournament labels", () => {
     expect(translateText("en", "Мои турниры")).toBe("My tournaments");
-    expect(translateText("en", "Турнирный менеджер")).toBe("Tournament manager");
+    expect(translateText("en", "Турнирный менеджер")).toBe(
+      "Tournament manager",
+    );
     expect(translateText("en", "Фиксированный лимит")).toBe("Fixed limit");
   });
 
@@ -23,13 +25,18 @@ describe("English translations", () => {
 
   it("translates dynamic ICM limit messages", () => {
     expect(
-      translateText("en", "Точный расчёт ICM поддерживает не более 12 игроков."),
+      translateText(
+        "en",
+        "Точный расчёт ICM поддерживает не более 12 игроков.",
+      ),
     ).toBe("Exact ICM calculations support up to 12 players.");
   });
 
   it("translates generated accessibility labels", () => {
     expect(translateText("en", "Имя игрока 3")).toBe("Player name 3");
-    expect(translateText("en", "Удалить игрока Alex")).toBe("Remove player Alex");
+    expect(translateText("en", "Удалить игрока Alex")).toBe(
+      "Remove player Alex",
+    );
     expect(translateText("en", "Количество фишек 500 у игрока 2")).toBe(
       "Number of 500 chips for player 2",
     );

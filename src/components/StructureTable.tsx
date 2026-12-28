@@ -2,8 +2,8 @@
 
 import type React from "react";
 import { useEffect, useRef } from "react";
-import { usePokerStore } from "@/store/usePokerStore";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { usePokerStore } from "@/store/usePokerStore";
 import type { TournamentRow } from "@/types/poker";
 
 export const StructureTable: React.FC = () => {

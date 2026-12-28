@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AppIcon from "@/components/AppIcon";
+import LanguageSelector from "@/components/LanguageSelector";
 import PwaControls from "@/components/PwaControls";
 import { ThemeSelector } from "@/components/ThemeSelector";
-import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function AppTopBar() {

@@ -1,11 +1,10 @@
 "use client";
 
-import { useLanguage } from "@/i18n/LanguageProvider";
-
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import AppDialog from "@/components/AppDialog";
 import NumberStepper from "@/components/NumberStepper";
 import TournamentHistoryPanel from "@/components/TournamentHistoryPanel";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   createHorseTournamentSettings,
   getHorseTournamentLevelRowIndex,
@@ -343,7 +342,9 @@ export default function HorseTournamentPanel({
           <div className="sm:col-span-2">
             <h3 className="text-sm font-bold">{t("Правила регистрации")}</h3>
             <p className="horse-footnote">
-              {t("Все изменения настроек применяются только к этому черновику.")}
+              {t(
+                "Все изменения настроек применяются только к этому черновику.",
+              )}
             </p>
           </div>
           <div>
@@ -617,7 +618,9 @@ export default function HorseTournamentPanel({
             </select>
           </div>
           <p className="horse-field-help sm:col-span-2">
-            {t("Настройки становятся недоступны после запуска. Для поздней\n            регистрации и ребаев можно выбрать последний доступный уровень;\n            аддон привязан к конкретному перерыву.")}
+            {t(
+              "Настройки становятся недоступны после запуска. Для поздней\n            регистрации и ребаев можно выбрать последний доступный уровень;\n            аддон привязан к конкретному перерыву.",
+            )}
           </p>
         </div>
       )}
@@ -674,7 +677,9 @@ export default function HorseTournamentPanel({
         </form>
       )}
       {isRunning && !availability.canRegisterLate && (
-        <p className="horse-field-help mb-4">{t("Поздняя регистрация закрыта.")}</p>
+        <p className="horse-field-help mb-4">
+          {t("Поздняя регистрация закрыта.")}
+        </p>
       )}
 
       <div className="mb-4 flex flex-wrap gap-3 text-xs text-[var(--horse-muted)]">
@@ -757,7 +762,9 @@ export default function HorseTournamentPanel({
                 </p>
                 {isRunning && participant.status === "active" && (
                   <div className="mt-2 flex max-w-sm items-center gap-2">
-                    <span className="shrink-0 text-xs font-semibold">{t("Стек")}</span>
+                    <span className="shrink-0 text-xs font-semibold">
+                      {t("Стек")}
+                    </span>
                     <NumberStepper
                       id={`horse-stack-${participant.id}`}
                       label={`Стек игрока ${participant.name}`}
