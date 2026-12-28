@@ -66,12 +66,23 @@ function formatMoney(value: number, language: "ru" | "en"): string {
   return formatNumber(value, language);
 }
 
-function formatTournamentPlayerCount(count: number, language: "ru" | "en"): string {
-  const formattedCount = new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU").format(count);
-  if (language === "en") return `${formattedCount} ${count === 1 ? "player" : "players"}`;
+function formatTournamentPlayerCount(
+  count: number,
+  language: "ru" | "en",
+): string {
+  const formattedCount = new Intl.NumberFormat(
+    language === "en" ? "en-US" : "ru-RU",
+  ).format(count);
+  if (language === "en")
+    return `${formattedCount} ${count === 1 ? "player" : "players"}`;
   const mod10 = count % 10;
   const mod100 = count % 100;
-  const noun = mod10 === 1 && mod100 !== 11 ? "игрок" : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? "игрока" : "игроков";
+  const noun =
+    mod10 === 1 && mod100 !== 11
+      ? "игрок"
+      : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+        ? "игрока"
+        : "игроков";
   return `${formattedCount} ${noun}`;
 }
 
@@ -1741,7 +1752,8 @@ export default function NewTournamentPage() {
               {settings.rebuy.enabled && (
                 <p className="mt-3 text-xs text-[var(--ru-color-text-muted)]">
                   {t("Ребаи разрешены до завершения уровня")}{" "}
-                  {settings.rebuy.availableThroughLevel}. {t("Они будут закрыты при начале следующего уровня.")}
+                  {settings.rebuy.availableThroughLevel}.{" "}
+                  {t("Они будут закрыты при начале следующего уровня.")}
                 </p>
               )}
             </div>
@@ -2061,7 +2073,9 @@ export default function NewTournamentPage() {
                   <dt className="text-xs text-[var(--ru-color-text-muted)]">
                     {t("Призовой фонд сейчас")}
                   </dt>
-                  <dd className="font-semibold">{formatMoney(prizePool, language)}</dd>
+                  <dd className="font-semibold">
+                    {formatMoney(prizePool, language)}
+                  </dd>
                 </div>
               </dl>
             </div>
@@ -2075,13 +2089,18 @@ export default function NewTournamentPage() {
                   settings.blindStructure.rows.filter((row) => row.isBreak)
                     .length
                 }{" "}
-                {settings.blindStructure.rows.filter((row) => row.isBreak).length} {t("перерывов")}. {t("Первый уровень:")} {settings.blindStructure.rows[0]?.sb}
-                /{settings.blindStructure.rows[0]?.bb}.
+                {
+                  settings.blindStructure.rows.filter((row) => row.isBreak)
+                    .length
+                }{" "}
+                {t("перерывов")}. {t("Первый уровень:")}{" "}
+                {settings.blindStructure.rows[0]?.sb}/
+                {settings.blindStructure.rows[0]?.bb}.
               </p>
               <div className="mt-3 flex flex-wrap gap-2 text-xs">
                 <span className="rounded-lg bg-[var(--ru-color-surface-muted)] px-2 py-1">
-                  {t("Длительность")} {settings.blindStructure.config.levelDuration}{" "}
-                  {t("мин.")}
+                  {t("Длительность")}{" "}
+                  {settings.blindStructure.config.levelDuration} {t("мин.")}
                 </span>
                 <span className="rounded-lg bg-[var(--ru-color-surface-muted)] px-2 py-1">
                   {t("Анте")}{" "}
@@ -2112,7 +2131,9 @@ export default function NewTournamentPage() {
                   </p>
                   <p className="font-semibold">
                     {settings.addon.enabled
-                      ? t(`В перерыве после ${settings.addon.availableDuringBreakAfterLevel}`)
+                      ? t(
+                          `В перерыве после ${settings.addon.availableDuringBreakAfterLevel}`,
+                        )
                       : t("Не разрешён")}
                   </p>
                 </div>
@@ -2122,7 +2143,9 @@ export default function NewTournamentPage() {
                   </p>
                   <p className="font-semibold">
                     {settings.lateRegistration.enabled
-                      ? t(`До уровня ${settings.lateRegistration.availableThroughLevel}`)
+                      ? t(
+                          `До уровня ${settings.lateRegistration.availableThroughLevel}`,
+                        )
                       : t("Закрыта")}
                   </p>
                 </div>
@@ -2141,7 +2164,9 @@ export default function NewTournamentPage() {
                     <span>
                       {row.place} {t("место")} · {row.percentage}%
                     </span>
-                    <strong>{formatMoney(payoutAmounts[index] ?? 0, language)}</strong>
+                    <strong>
+                          {formatMoney(payoutAmounts[index] ?? 0, language)}
+                        </strong>
                   </div>
                 ))}
               </div>

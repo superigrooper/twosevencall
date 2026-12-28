@@ -20,7 +20,9 @@ import { usePokerStore } from "@/store/usePokerStore";
 import { useTournamentStore } from "@/store/useTournamentStore";
 
 function formatNumber(value: number, language: "ru" | "en"): string {
-  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU").format(value);
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU").format(
+    value,
+  );
 }
 
 type PendingHorseAction =
@@ -363,7 +365,9 @@ export default function HorsePage() {
                 </p>
                 <h2 className="horse-current-title">
                   {isOnBreak
-                    ? t(`Перерыв после уровня ${currentBlindLevelNumber}`)
+                    ? t(
+                                `Перерыв после уровня ${currentBlindLevelNumber}`,
+                              )
                     : currentDiscipline.name}
                 </h2>
               </div>
@@ -393,7 +397,9 @@ export default function HorsePage() {
                 <p className="mt-2 text-lg font-bold text-gray-900 navy:text-slate-100">
                   {nextSmallBet === undefined
                     ? t("Структура завершена")
-                    : t(`Следующий уровень ${currentBlindLevelNumber + 1}: ${formatNumber(nextSmallBet, language)} / ${formatNumber(nextSmallBet * 2, language)}`)}
+                    : t(
+                          `Следующий уровень ${currentBlindLevelNumber + 1}: ${formatNumber(nextSmallBet, language)} / ${formatNumber(nextSmallBet * 2, language)}`,
+                        )}
                 </p>
                 <div className="horse-break-clock">
                   <p className="horse-overline">{t("До конца перерыва")}</p>
@@ -547,7 +553,8 @@ export default function HorsePage() {
                       {shouldBreakAfterCurrentLevel &&
                         upcomingSmallBet !== undefined && (
                           <p className="horse-detail-note">
-                            {t("После перерыва:")} {formatNumber(upcomingSmallBet, language)} /{" "}
+                            {t("После перерыва:")}{" "}
+                              {formatNumber(upcomingSmallBet, language)} /{" "}
                             {formatNumber(upcomingSmallBet * 2, language)}
                           </p>
                         )}

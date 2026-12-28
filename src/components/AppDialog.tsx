@@ -157,7 +157,9 @@ export default function AppDialog({
             data-dialog-initial-focus="true"
             value={inputValue}
             onChange={(event) => onInputChange?.(event.target.value)}
-            placeholder={inputPlaceholder ? t(inputPlaceholder) : inputPlaceholder}
+            placeholder={
+                inputPlaceholder ? t(inputPlaceholder) : inputPlaceholder
+              }
             className="mt-1 min-h-11 w-full rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none transition focus:border-[var(--ru-color-focus)] focus:ring-2 focus:ring-[var(--ru-color-focus)]/15"
           />
         </label>
