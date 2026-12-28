@@ -261,7 +261,7 @@ export default function ColorUpPage() {
                 {formatNumber(denomination)}
                 <button
                   type="button"
-                  aria-label={`Удалить номинал ${String(denomination)}`}
+                  aria-label={t(`Удалить номинал ${String(denomination)}`)}
                   disabled={denominations.length <= 2}
                   onClick={() => removeDenomination(denomination)}
                   className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-base font-semibold text-[var(--ru-color-text-subtle)] transition-colors hover:border-[var(--ru-color-danger)] hover:text-[var(--ru-color-danger)] disabled:cursor-not-allowed disabled:text-[var(--ru-color-text-subtle)] disabled:opacity-100"
@@ -317,9 +317,8 @@ export default function ColorUpPage() {
             <p className="mb-3 text-xs text-[var(--ru-color-text-muted)]">{t("Нет активного турнира. Игроков можно добавить вручную.")}</p>
           ) : (
             <p className="mb-3 text-xs text-[var(--ru-color-text-muted)]">
-              Источник: {activeTournament.name}. При загрузке список игроков
-              будет заменён; количество фишек по номиналам нужно заполнить
-              вручную.
+              {t("Источник:")} {activeTournament.name}.{" "}
+              {t("При загрузке список игроков будет заменён; количество фишек по номиналам нужно заполнить вручную.")}
             </p>
           )}
 
@@ -359,13 +358,13 @@ export default function ColorUpPage() {
                   <tr key={player.id} className={tableRowClass}>
                     <th className="sticky left-0 z-10 min-w-40 border-r border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-2 py-2 text-left font-medium">
                       <input
-                        aria-label={["Имя игрока ", String(index + 1)].join("")}
+                        aria-label={t(`Имя игрока ${String(index + 1)}`)}
                         className={inputClass}
                         value={player.name}
                         onChange={(event) =>
                           updatePlayerName(player.id, event.target.value)
                         }
-                        placeholder={["Игрок ", String(index + 1)].join("")}
+                        placeholder={t(`Игрок ${String(index + 1)}`)}
                       />
                     </th>
                     <td className="px-2 py-2 text-right tabular-nums text-[var(--ru-color-text-muted)]">
@@ -376,12 +375,7 @@ export default function ColorUpPage() {
                     {sortedDenominations.map((denomination) => (
                       <td key={denomination} className="min-w-32 px-2 py-2">
                         <DraftNumberInput
-                          ariaLabel={[
-                            "Количество фишек ",
-                            String(denomination),
-                            " у игрока ",
-                            String(index + 1),
-                          ].join("")}
+                          ariaLabel={t(`Количество фишек ${denomination} у игрока ${index + 1}`)}
                           className={[
                             inputClass,
                             "text-right tabular-nums",
@@ -397,9 +391,7 @@ export default function ColorUpPage() {
                     <td className="px-2 py-2">
                       <button
                         type="button"
-                        aria-label={["Удалить игрока ", String(index + 1)].join(
-                          "",
-                        )}
+                        aria-label={t(`Удалить игрока ${String(index + 1)}`)}
                         disabled={players.length <= 1}
                         onClick={() => removePlayer(player.id)}
                         className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--ru-color-border)] text-lg font-semibold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-danger)] hover:text-[var(--ru-color-danger)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-subtle)] disabled:border-[var(--ru-color-border)] disabled:opacity-100"
@@ -418,8 +410,7 @@ export default function ColorUpPage() {
           <div className="mb-4">
             <h2 className="text-base font-semibold text-[var(--ru-color-text)]">{t("Результат обмена")}</h2>
             <p className="mt-1 text-sm leading-6 text-[var(--ru-color-text-muted)]">
-              Все мелкие номиналы суммируются отдельно у каждого игрока и
-              обмениваются на максимально возможное число фишек номиналом{" "}
+              {t("Все мелкие номиналы суммируются отдельно у каждого игрока и обмениваются на максимально возможное число фишек номиналом")}{" "}
               {formatNumber(targetDenomination)}.
             </p>
           </div>
