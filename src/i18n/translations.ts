@@ -979,6 +979,11 @@ const english: Record<string, string> = {
   "Параметр роста": "Growth parameter",
   "Нестандартные значения": "Custom values",
   "Стандартная сетка": "Standard structure",
+  "BB Ante:": "BB Ante:",
+  "перед первым блоком": "before the first block",
+  "после последнего блока": "after the last block",
+  "следующим блоком": "the next block",
+  "Импорт отменён. Текущие изменения остались в редакторе.": "Import was cancelled. The current changes remain in the editor.",
   "Длительность, Перерыв": "Duration, Break",
   "Длительность,": "Duration,",
   "Удалить перерыв": "Remove break",
@@ -1537,6 +1542,40 @@ export function translateText(language: AppLanguage, source: string): string {
   );
   if (playersReadySummary)
     return `${playersReadySummary[1]} players are ready to import.`;
+
+  const addLevelPosition = source.match(/^Добавить уровень (.+)$/);
+  if (addLevelPosition)
+    return `Add level ${translateText("en", addLevelPosition[1])}`;
+  const addBreakPosition = source.match(/^Добавить перерыв (.+)$/);
+  if (addBreakPosition)
+    return `Add break ${translateText("en", addBreakPosition[1])}`;
+  const insertionBeforePosition = source.match(/^перед (.+)$/);
+  if (insertionBeforePosition)
+    return `before ${translateText("en", insertionBeforePosition[1])}`;
+  const insertionAfterPosition = source.match(/^после (.+)$/);
+  if (insertionAfterPosition)
+    return `after ${translateText("en", insertionAfterPosition[1])}`;
+  const breakDurationControl = source.match(/^Длительность, Перерыв (\d+)$/);
+  if (breakDurationControl)
+    return `Duration, break ${breakDurationControl[1]}`;
+  const rowDurationControl = source.match(/^Длительность, (.+)$/);
+  if (rowDurationControl)
+    return `Duration, ${translateText("en", rowDurationControl[1])}`;
+  const removeBreakControl = source.match(/^Удалить перерыв (\d+)$/);
+  if (removeBreakControl)
+    return `Remove break ${removeBreakControl[1]}`;
+  const removeRowControl = source.match(/^Удалить строку (.+)$/);
+  if (removeRowControl)
+    return `Remove row ${translateText("en", removeRowControl[1])}`;
+  const bigBlindControl = source.match(/^Большой блайнд, (.+)$/);
+  if (bigBlindControl)
+    return `Big blind, ${translateText("en", bigBlindControl[1])}`;
+  const smallBlindControl = source.match(/^Малый блайнд, (.+)$/);
+  if (smallBlindControl)
+    return `Small blind, ${translateText("en", smallBlindControl[1])}`;
+  const anteControl = source.match(/^Анте, (.+)$/);
+  if (anteControl)
+    return `Ante, ${translateText("en", anteControl[1])}`;
 
   const bubble = source.match(/^(\d+) до баббла$/);
   if (bubble) return bubble[1] + " to bubble";
