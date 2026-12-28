@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { translateText } from "@/i18n/translations";
+import { translateText } from "./translations";
 
 describe("English translations", () => {
   it("keeps Russian text unchanged for the default language", () => {
