@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/i18n/LanguageProvider";
+
 import { useMemo, useState } from "react";
 import BackToListLink from "@/components/BackToListLink";
 import DraftNumberInput from "@/components/DraftNumberInput";
@@ -75,6 +77,7 @@ function createId(): string {
 }
 
 export default function ColorUpPage() {
+  const { t } = useLanguage();
   const theme = usePokerStore((state) => state.theme);
   const activeTournament = useTournamentStore(
     (state) =>
@@ -287,7 +290,7 @@ export default function ColorUpPage() {
               Самый маленький остающийся номинал
             </span>
             <select
-              aria-label="Самый маленький остающийся номинал"
+              aria-label={t("Самый маленький остающийся номинал")}
               className={inputClass}
               value={targetDenomination}
               onChange={(event) =>
@@ -564,7 +567,7 @@ export default function ColorUpPage() {
           <span className="text-xs text-[var(--ru-color-text-subtle)]">
             Расчёт справочный; перед выдачей фишек сверяйте фактические стеки.
           </span>
-          <BackToListLink href="/tournaments" label="К списку турниров" />
+          <BackToListLink href="/tournaments" label={t("К списку турниров")} />
         </div>
       </main>
       <Footer />
