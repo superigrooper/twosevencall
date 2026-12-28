@@ -21,6 +21,12 @@ describe("English translations", () => {
     );
   });
 
+  it("translates dynamic ICM limit messages", () => {
+    expect(
+      translateText("en", "Точный расчёт ICM поддерживает не более 12 игроков."),
+    ).toBe("Exact ICM calculations support up to 12 players.");
+  });
+
   it("translates generated accessibility labels", () => {
     expect(translateText("en", "Имя игрока 3")).toBe("Player name 3");
     expect(translateText("en", "Удалить игрока Alex")).toBe("Remove player Alex");
