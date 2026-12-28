@@ -19,8 +19,8 @@ import { useHorseStore } from "@/store/useHorseStore";
 import { usePokerStore } from "@/store/usePokerStore";
 import { useTournamentStore } from "@/store/useTournamentStore";
 
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("ru-RU").format(value);
+function formatNumber(value: number, language: "ru" | "en", language): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU").format(value);
 }
 
 type PendingHorseAction =
@@ -29,7 +29,7 @@ type PendingHorseAction =
   | { type: "applySmallBetLevels"; levels: number[] };
 
 export default function HorsePage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const theme = usePokerStore((state) => state.theme);
   const hasThemeHydrated = usePokerStore((state) => state._hasHydrated);
 
@@ -393,7 +393,7 @@ export default function HorsePage() {
                 <p className="mt-2 text-lg font-bold text-gray-900 navy:text-slate-100">
                   {nextSmallBet === undefined
                     ? t("Структура завершена")
-                    : t(`Следующий уровень ${currentBlindLevelNumber + 1}: ${formatNumber(nextSmallBet)} / ${formatNumber(nextSmallBet * 2)}`)}
+                    : t(`Следующий уровень ${currentBlindLevelNumber + 1}: ${formatNumber(nextSmallBet, language)} / ${formatNumber(nextSmallBet * 2, language)}`)}
                 </p>
                 <div className="horse-break-clock">
                   <p className="horse-overline">{t("До конца перерыва")}</p>
@@ -476,7 +476,7 @@ export default function HorsePage() {
                   <div className="horse-stakes-value">
                     {smallBet === undefined || bigBet === null
                       ? "—"
-                      : `${formatNumber(smallBet)} / ${formatNumber(bigBet)}`}
+                      : `${formatNumber(smallBet, language)} / ${formatNumber(bigBet, language)}`}
                   </div>
                   <div className="horse-facts-row">
                     {mode === "tournament" && (
@@ -486,7 +486,7 @@ export default function HorsePage() {
                       </span>
                     )}
                     {bringIn !== null && (
-                      <span>Bring-in: {formatNumber(bringIn)}</span>
+                      <span>Bring-in: {formatNumber(bringIn, language)}</span>
                     )}
                     {mode === "cash" && <span>{t("Лимит не меняется")}</span>}
                   </div>
@@ -542,13 +542,13 @@ export default function HorsePage() {
                             ? t(`Перерыв после уровня ${currentBlindLevelNumber}`)
                             : upcomingSmallBet === undefined
                               ? t("Структура завершена")
-                              : `${formatNumber(upcomingSmallBet)} / ${formatNumber(upcomingSmallBet * 2)}`}
+                              : `${formatNumber(upcomingSmallBet, language)} / ${formatNumber(upcomingSmallBet * 2, language)}`}
                       </p>
                       {shouldBreakAfterCurrentLevel &&
                         upcomingSmallBet !== undefined && (
                           <p className="horse-detail-note">
-                            {t("После перерыва:")} {formatNumber(upcomingSmallBet)} /{" "}
-                            {formatNumber(upcomingSmallBet * 2)}
+                            {t("После перерыва:")} {formatNumber(upcomingSmallBet, language)} /{" "}
+                            {formatNumber(upcomingSmallBet * 2, language)}
                           </p>
                         )}
                     </div>
@@ -705,7 +705,7 @@ export default function HorsePage() {
                     />
                     <span className="horse-field-help">
                       {t("Big Bet автоматически равен")}{" "}
-                      {formatNumber(config.cashSmallBet * 2)}. {t("Лимит не меняется при переходе между дисциплинами.")}
+                      {formatNumber(config.cashSmallBet * 2, language)}. {t("Лимит не меняется при переходе между дисциплинами.")}
                     </span>
                   </div>
                 ) : (
