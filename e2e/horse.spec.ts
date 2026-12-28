@@ -57,7 +57,9 @@ async function registerHorsePlayers(
 ) {
   for (let index = 0; index < count; index += 1) {
     await page.getByLabel("Имя игрока").fill(`Игрок ${index + 1}`);
-    await page.getByRole("button", { name: "Добавить игрока", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Добавить игрока", exact: true })
+      .click();
   }
 }
 
@@ -183,7 +185,10 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
 
       if (index < disciplines.length - 1) {
         await expect(
-          page.getByRole("heading", { name: disciplines[index + 1], exact: true }),
+          page.getByRole("heading", {
+            name: disciplines[index + 1],
+            exact: true,
+          }),
         ).toBeVisible();
       }
     }
@@ -192,7 +197,9 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
       page.getByRole("heading", { name: disciplines[0], exact: true }),
     ).toBeVisible();
     await expect(page.getByText("10 / 20", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Раздача завершена" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Раздача завершена" }),
+    ).toBeVisible();
   });
 
   test("редактор строит и проверяет лестницу, позволяет удалить и добавить уровень", async ({
@@ -312,13 +319,14 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
     await expect(page.getByTestId("horse-history-count")).toHaveText("0");
     await page.getByRole("button", { name: "Начать турнир" }).click();
 
-    for (const [index, discipline] of disciplines.entries()) {
+    for (const [index] of disciplines.entries()) {
       await completeHands(page, 2);
       await page
         .getByRole("button", {
-          name: index === disciplines.length - 1
-            ? "Следующий круг на последнем уровне"
-            : "Следующая дисциплина",
+          name:
+            index === disciplines.length - 1
+              ? "Следующий круг на последнем уровне"
+              : "Следующая дисциплина",
         })
         .click();
     }
@@ -338,7 +346,9 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
 
     await expect(page.getByText("Турнир завершён")).toBeVisible();
     await expect(page.getByTestId("horse-history-count")).toHaveText("1");
-    await expect(page.getByTestId("horse-history-total-hands")).toHaveText("10");
+    await expect(page.getByTestId("horse-history-total-hands")).toHaveText(
+      "10",
+    );
     await expect(page.getByTestId("horse-history-total-runs")).toHaveText("5");
 
     const historyEntry = page.getByTestId("horse-history-entry").first();
@@ -346,12 +356,18 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
     await expect(historyEntry).toContainText("10 раздач");
     await expect(historyEntry).toContainText("2 игроков");
     await historyEntry.locator("summary").click();
-    await expect(historyEntry.getByText("2 раздач", { exact: true })).toHaveCount(5);
-    await expect(historyEntry.getByText("1 отрезков", { exact: true })).toHaveCount(5);
+    await expect(
+      historyEntry.getByText("2 раздач", { exact: true }),
+    ).toHaveCount(5);
+    await expect(
+      historyEntry.getByText("1 отрезков", { exact: true }),
+    ).toHaveCount(5);
 
     await page.reload();
     await expect(page.getByTestId("horse-history-count")).toHaveText("1");
-    await expect(page.getByTestId("horse-history-total-hands")).toHaveText("10");
+    await expect(page.getByTestId("horse-history-total-hands")).toHaveText(
+      "10",
+    );
     await expect(page.getByTestId("horse-history-total-runs")).toHaveText("5");
     await expect(page.getByTestId("horse-history-entry").first()).toContainText(
       "Турнирная структура",
@@ -445,7 +461,9 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
     await expect(progress).toHaveAttribute("aria-valuemax", "2");
 
     await page.getByLabel("Имя для поздней регистрации").fill("Игрок 3");
-    await page.getByRole("button", { name: "Поздняя регистрация", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Поздняя регистрация", exact: true })
+      .click();
     await expect(page.getByTestId("horse-tournament-player")).toHaveCount(3);
     await expect(progress).toHaveAttribute("aria-valuenow", "1");
     await expect(progress).toHaveAttribute("aria-valuemax", "2");
