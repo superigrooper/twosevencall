@@ -577,7 +577,7 @@ describe("useHorseStore — cycles and blind levels", () => {
     expect(state.isFinished).toBe(false);
   });
 
-  it("completes after the last cycle of the last Small Bet level", () => {
+  it("continues on the final Small Bet level until the participant ledger finishes the tournament", () => {
     configureTournament({
       playersCount: 2,
       cyclesPerBlindLevel: 2,
@@ -585,14 +585,23 @@ describe("useHorseStore — cycles and blind levels", () => {
     });
     useHorseStore.getState().startTournament();
     completeCycle();
-    completeCycle();
 
-    const state = useHorseStore.getState();
-    expect(state.isFinished).toBe(true);
-    expect(state.isStarted).toBe(false);
+    let state = useHorseStore.getState();
+    expect(state.isFinished).toBe(false);
+    expect(state.isStarted).toBe(true);
     expect(state.isAwaitingNextDiscipline).toBe(false);
-    expect(state.currentDisciplineIndex).toBe(4);
+    expect(state.currentDisciplineIndex).toBe(0);
     expect(state.currentBlindLevelIndex).toBe(0);
+    expect(state.completedCyclesAtBlindLevel).toBe(1);
+
+    completeCycle();
+    state = useHorseStore.getState();
+    expect(state.isFinished).toBe(false);
+    expect(state.isStarted).toBe(true);
+    expect(state.isAwaitingNextDiscipline).toBe(false);
+    expect(state.currentDisciplineIndex).toBe(0);
+    expect(state.currentBlindLevelIndex).toBe(0);
+    expect(state.completedCyclesAtBlindLevel).toBe(2);
     expect(state.disciplineStats.holdem).toEqual({
       hands: 4,
       completedRuns: 2,
@@ -668,6 +677,8 @@ describe("useHorseStore — history, reset and persistence", () => {
     vi.setSystemTime(new Date(NOW.getTime() + 125_000));
 
     completeCycle();
+    useHorseStore.getState().setTournamentSessionId("horse-session-1");
+    useHorseStore.getState().finishTournament();
 
     const state = useHorseStore.getState();
     const entry = state.tournamentHistory[0];
@@ -676,6 +687,7 @@ describe("useHorseStore — history, reset and persistence", () => {
     expect(state.tournamentHistory).toHaveLength(1);
     expect(entry).toMatchObject({
       id: `${NOW.getTime() + 125_000}-${NOW.getTime()}`,
+      sessionId: "horse-session-1",
       startedAt: NOW.getTime(),
       completedAt: NOW.getTime() + 125_000,
       durationMs: 125_000,
@@ -695,6 +707,22 @@ describe("useHorseStore — history, reset and persistence", () => {
     });
   });
 
+  it("does not duplicate history when a completed linked session is restored", () => {
+    configureTournament({ playersCount: 2, smallBetLevels: [2] });
+    useHorseStore.getState().setTournamentSessionId("horse-session-1");
+    useHorseStore.getState().startTournament();
+    useHorseStore.getState().finishTournament();
+
+    useHorseStore.getState().setMode("cash");
+    useHorseStore.getState().setMode("tournament");
+    useHorseStore.getState().finishTournament();
+
+    const state = useHorseStore.getState();
+    expect(state.isFinished).toBe(true);
+    expect(state.tournamentHistory).toHaveLength(1);
+    expect(state.tournamentHistory[0].sessionId).toBe("horse-session-1");
+  });
+
   it("caps tournament history at the 20 most recent entries", () => {
     const oldHistory = Array.from({ length: 20 }, (_, index) =>
       createHistoryEntry(index),
@@ -704,6 +732,7 @@ describe("useHorseStore — history, reset and persistence", () => {
     useHorseStore.getState().startTournament();
 
     completeCycle();
+    useHorseStore.getState().finishTournament();
 
     const history = useHorseStore.getState().tournamentHistory;
     expect(history).toHaveLength(20);

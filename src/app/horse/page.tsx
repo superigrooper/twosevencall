@@ -593,7 +593,7 @@ export default function HorsePage() {
                       Раздача завершена
                     </button>
                   )}
-                  {!isTvMode && !(mode === "tournament" && horseTournamentSession?.status === "running") && (
+                  {!isTvMode && mode === "cash" && (
                     <button
                       type="button"
                       onClick={handleResetClick}

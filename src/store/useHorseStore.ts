@@ -356,6 +356,23 @@ export const useHorseStore = create<HorseStore>()(
       finishTournament: () => {
         const state = get();
         if (state.isFinished) return;
+
+        const hasRecordedSession =
+          state.tournamentSessionId !== null &&
+          state.tournamentHistory.some(
+            (entry) => entry.sessionId === state.tournamentSessionId,
+          );
+        if (hasRecordedSession) {
+          set({
+            isStarted: false,
+            isFinished: true,
+            isOnBreak: false,
+            breakEndsAt: null,
+            isAwaitingNextDiscipline: false,
+          });
+          return;
+        }
+
         const completedAt = Date.now();
         const startedAt = state.tournamentStartedAt ?? completedAt;
         const totalHands = HORSE_DISCIPLINES.reduce(
@@ -364,6 +381,9 @@ export const useHorseStore = create<HorseStore>()(
         );
         const historyEntry: HorseTournamentHistoryEntry = {
           id: `${completedAt}-${startedAt}`,
+          ...(state.tournamentSessionId
+            ? { sessionId: state.tournamentSessionId }
+            : {}),
           startedAt,
           completedAt,
           durationMs: Math.max(0, completedAt - startedAt),
@@ -392,7 +412,9 @@ export const useHorseStore = create<HorseStore>()(
           isStarted: true,
           isFinished: false,
           tournamentHistory: state.tournamentHistory.filter(
-            (entry) => entry.startedAt !== state.tournamentStartedAt,
+            (entry) =>
+              entry.sessionId !== state.tournamentSessionId &&
+              entry.startedAt !== state.tournamentStartedAt,
           ),
         });
       },

@@ -36,6 +36,8 @@ export type HorseDisciplineStats = Record<HorseDiscipline, HorseDisciplineStat>;
 
 export interface HorseTournamentHistoryEntry {
   id: string;
+  /** HORSE tournament session that produced this history entry. */
+  sessionId?: string;
   startedAt: number;
   completedAt: number;
   durationMs: number;

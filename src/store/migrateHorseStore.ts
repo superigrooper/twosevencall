@@ -158,6 +158,7 @@ function normalizeHistoryEntry(
     typeof value.id !== "string" ||
     typeof value.presetId !== "string" ||
     typeof value.presetName !== "string" ||
+    (value.sessionId !== undefined && typeof value.sessionId !== "string") ||
     !isFiniteNumber(value.startedAt) ||
     !isFiniteNumber(value.completedAt) ||
     !isFiniteNumber(value.durationMs) ||
@@ -176,6 +177,9 @@ function normalizeHistoryEntry(
 
   return {
     id: value.id,
+    ...(typeof value.sessionId === "string" && value.sessionId.trim()
+      ? { sessionId: value.sessionId.trim() }
+      : {}),
     startedAt: value.startedAt,
     completedAt: value.completedAt,
     durationMs: value.durationMs,
