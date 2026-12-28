@@ -788,6 +788,7 @@ const english: Record<string, string> = {
   Уровень: "Level",
   Стоимость: "Cost",
   Пользовательская: "Custom",
+  "Пользовательская структура": "Custom structure",
   Название: "Name",
   Игроки: "Players",
   Ребаи: "Rebuys",
