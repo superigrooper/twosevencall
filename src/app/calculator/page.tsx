@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/i18n/LanguageProvider";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -166,6 +168,7 @@ function getSessionImportPreview(session: TournamentSession | undefined) {
 }
 
 export default function CalculatorPage() {
+  const { t } = useLanguage();
   const router = useRouter();
   const theme = usePokerStore((state) => state.theme);
   const settleTournamentByIcm = useTournamentStore(
@@ -474,7 +477,7 @@ export default function CalculatorPage() {
             </div>
             <div className="flex flex-col gap-2 sm:min-w-72 sm:flex-row">
               <select
-                aria-label="Активный турнир"
+                aria-label={t("Активный турнир")}
                 className={inputClass}
                 value={effectiveSessionId}
                 disabled={!hasHydrated || availableSessions.length === 0}
@@ -485,7 +488,7 @@ export default function CalculatorPage() {
                 }}
               >
                 {availableSessions.length === 0 ? (
-                  <option value="">Нет активных турниров</option>
+                  <option value="">{t("Нет активных турниров")}</option>
                 ) : (
                   availableSessions.map((session) => (
                     <option key={session.id} value={session.id}>
@@ -579,8 +582,8 @@ export default function CalculatorPage() {
 
             <div className="grid max-w-[40rem] gap-3">
               <div className="hidden max-w-[40rem] grid-cols-[minmax(0,1fr)_14rem_2.5rem] gap-2 px-1 text-xs font-semibold text-[var(--ru-color-text-subtle)] sm:grid">
-                <span>Имя игрока</span>
-                <span>Текущий стек</span>
+                <span>{t("Имя игрока")}</span>
+                <span>{t("Текущий стек")}</span>
                 <span />
               </div>
               {players.map((player, index) => (
@@ -724,7 +727,7 @@ export default function CalculatorPage() {
               </span>
               <NumberStepper
                 id="reserve-for-winner"
-                label="Резерв победителю"
+                label={t("Резерв победителю")}
                 className={`${inputClass} w-full rounded-none border-x-0 text-right tabular-nums`}
                 value={reserveForWinner}
                 min={0}
@@ -873,7 +876,7 @@ export default function CalculatorPage() {
           <span className="text-xs text-[var(--ru-color-text-subtle)]">
             Расчёт справочный; условия сделки согласуют сами участники.
           </span>
-          <BackToListLink href="/tournaments" label="К списку турниров" />
+          <BackToListLink href="/tournaments" label={t("К списку турниров")} />
         </div>
         {importedTournamentId && importedSession && (
           <section
