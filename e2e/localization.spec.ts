@@ -14,6 +14,13 @@ const englishRoutes = [
   { path: "/contacts", label: "contacts page" },
 ] as const;
 
+const englishDeepLinkRoutes = [
+  { path: "/tournaments/session?id=missing", label: "tournament session deep link" },
+  { path: "/tournaments/report?id=missing", label: "tournament report deep link" },
+  { path: "/tournaments/tv?id=invalid", label: "TV viewer deep link" },
+  { path: "/tournaments/remote?id=invalid", label: "mobile remote deep link" },
+] as const;
+
 async function expectNoRussianUiText(page: Page, context: string) {
   const untranslated = await page.evaluate(() => {
     const findings: Array<{
@@ -170,6 +177,61 @@ test.describe("English localization coverage", () => {
       await expectNoRussianUiText(page, route.path);
     });
   }
+});
+
+test.describe("English localization in deep-link states", () => {
+  for (const route of englishDeepLinkRoutes) {
+    test(`${route.label} contains no untranslated Russian UI text`, async ({
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        window.localStorage.setItem("twosevencall:language", "en");
+      });
+      await page.goto(route.path);
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      await expectNoRussianUiText(page, route.path);
+    });
+  }
+});
+
+test.describe("Active TV publisher localization", () => {
+  test("keeps the active TV and mobile remote sharing panel in English", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("twosevencall:language", "en");
+    });
+    await page.goto("/tournaments/new");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+    await page.getByLabel("Tournament name").fill("TV localization test");
+    const addPlayer = page.getByRole("button", { name: /Add player/ }).first();
+    await page.getByLabel("New player name").fill("Anna");
+    await addPlayer.click();
+    await page.getByLabel("New player name").fill("Boris");
+    await addPlayer.click();
+
+    for (let step = 0; step < 4; step += 1) {
+      await page.getByRole("button", { name: /^Next:/ }).click();
+    }
+
+    await page
+      .getByRole("button", { name: "Start tournament", exact: true })
+      .click();
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+    await expect(page.getByTestId("tournament-tv-publisher")).toBeVisible();
+
+    await page
+      .getByRole("button", { name: "Enable TV broadcast", exact: true })
+      .click();
+    await expect(page.getByTestId("tournament-tv-share-url")).toHaveValue(
+      /\/tournaments\/tv\?id=/,
+    );
+    await expect(page.getByTestId("tournament-remote-share-url")).toHaveValue(
+      /\/tournaments\/remote\?id=/,
+    );
+    await expectNoRussianUiText(page, "active TV publisher and mobile remote sharing");
+  });
 });
 
 test.describe("Quick game interactive localization", () => {
