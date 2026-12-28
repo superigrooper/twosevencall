@@ -3,9 +3,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LanguageProvider } from "@/i18n/LanguageProvider";
 import AppButton, { type AppButtonVariant } from "./AppButton";
 import AppDialog from "./AppDialog";
-import { LanguageProvider } from "@/i18n/LanguageProvider";
 
 const variants: [AppButtonVariant, string, string][] = [
   [
@@ -80,21 +80,21 @@ describe("AppButton", () => {
 describe("AppDialog buttons", () => {
   it("widens and stacks three dialog actions", () => {
     renderAppDialog({
-        title: "Завершить турнир?",
-        description: "Выберите дальнейшее действие.",
-        confirmLabel: "Перейти к ICM",
-        onConfirm: vi.fn(),
-        onCancel: vi.fn(),
-        actions: [
-          { label: "Вернуться в игру", variant: "secondary", onClick: vi.fn() },
-          {
-            label: "Пауза и выйти в меню турниров",
-            variant: "secondary",
-            onClick: vi.fn(),
-          },
-          { label: "Рассчитать выигрыш по ICM", onClick: vi.fn() },
-        ],
-      });
+      title: "Завершить турнир?",
+      description: "Выберите дальнейшее действие.",
+      confirmLabel: "Перейти к ICM",
+      onConfirm: vi.fn(),
+      onCancel: vi.fn(),
+      actions: [
+        { label: "Вернуться в игру", variant: "secondary", onClick: vi.fn() },
+        {
+          label: "Пауза и выйти в меню турниров",
+          variant: "secondary",
+          onClick: vi.fn(),
+        },
+        { label: "Рассчитать выигрыш по ICM", onClick: vi.fn() },
+      ],
+    });
 
     const dialog = screen.getByRole("dialog");
     expect(dialog.className).toContain("max-w-xl");
@@ -111,13 +111,13 @@ describe("AppDialog buttons", () => {
     const onCancel = vi.fn();
 
     renderAppDialog({
-        title: "Сбросить турнир?",
-        description: "Прогресс будет сброшен.",
-        confirmLabel: "Сбросить",
-        dialogRole: "alertdialog",
-        onConfirm: vi.fn(),
-        onCancel,
-      });
+      title: "Сбросить турнир?",
+      description: "Прогресс будет сброшен.",
+      confirmLabel: "Сбросить",
+      dialogRole: "alertdialog",
+      onConfirm: vi.fn(),
+      onCancel,
+    });
 
     expect(screen.getByRole("alertdialog")).toBeTruthy();
     fireEvent.keyDown(window, { key: "Escape" });
@@ -128,13 +128,13 @@ describe("AppDialog buttons", () => {
     const onCancel = vi.fn();
 
     renderAppDialog({
-        title: "Сбросить турнир?",
-        description: "Прогресс будет сброшен.",
-        confirmLabel: "Сбросить",
-        onConfirm: vi.fn(),
-        onCancel,
-        closeOnBackdrop: true,
-      });
+      title: "Сбросить турнир?",
+      description: "Прогресс будет сброшен.",
+      confirmLabel: "Сбросить",
+      onConfirm: vi.fn(),
+      onCancel,
+      closeOnBackdrop: true,
+    });
 
     fireEvent.click(
       screen.getByRole("button", { name: "Закрыть окно подтверждения" }),
@@ -144,21 +144,21 @@ describe("AppDialog buttons", () => {
 
   it("uses shared variants for secondary and danger actions", () => {
     renderAppDialog({
-        title: "Удалить турнир?",
-        description: "Действие нельзя отменить.",
-        confirmLabel: "Подтвердить",
-        onConfirm: vi.fn(),
-        onCancel: vi.fn(),
-        actions: [
-          { label: "Отмена", variant: "secondary", onClick: vi.fn() },
-          {
-            label: "Удалить",
-            variant: "danger",
-            disabled: true,
-            onClick: vi.fn(),
-          },
-        ],
-      });
+      title: "Удалить турнир?",
+      description: "Действие нельзя отменить.",
+      confirmLabel: "Подтвердить",
+      onConfirm: vi.fn(),
+      onCancel: vi.fn(),
+      actions: [
+        { label: "Отмена", variant: "secondary", onClick: vi.fn() },
+        {
+          label: "Удалить",
+          variant: "danger",
+          disabled: true,
+          onClick: vi.fn(),
+        },
+      ],
+    });
 
     const cancelButton = screen.getByRole("button", { name: "Отмена" });
     const deleteButton = screen.getByRole("button", { name: "Удалить" });
