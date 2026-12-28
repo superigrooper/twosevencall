@@ -1,7 +1,11 @@
+export type HorseGameMode = "cash" | "tournament";
+
 export type HorseDiscipline =
   "holdem" | "omahaHiLo" | "razz" | "stud" | "studHiLo";
 
 export interface HorseConfig {
+  /** Fixed Small Bet used only in cash-game mode. */
+  cashSmallBet: number;
   /** Number of players. Applied when the next discipline begins. */
   playersCount: number;
   /** Bring-in as a percentage of Small Bet in Razz and Stud disciplines. */
@@ -32,6 +36,8 @@ export type HorseDisciplineStats = Record<HorseDiscipline, HorseDisciplineStat>;
 
 export interface HorseTournamentHistoryEntry {
   id: string;
+  /** HORSE tournament session that produced this history entry. */
+  sessionId?: string;
   startedAt: number;
   completedAt: number;
   durationMs: number;
@@ -45,6 +51,8 @@ export interface HorseTournamentHistoryEntry {
 }
 
 export interface HorseStore {
+  mode: HorseGameMode;
+  tournamentSessionId: string | null;
   config: HorseConfig;
   activePresetId: string;
   currentDisciplineIndex: number;
@@ -70,6 +78,9 @@ export interface HorseStore {
   isFinished: boolean;
   _hasHydrated: boolean;
 
+  setMode: (mode: HorseGameMode) => void;
+  setTournamentSessionId: (sessionId: string | null) => void;
+  setCashSmallBet: (value: number) => void;
   selectPreset: (presetId: string) => void;
   setPlayersCount: (count: number) => void;
   setBringInPercent: (percent: number) => void;
@@ -81,6 +92,8 @@ export interface HorseStore {
   completeHand: () => void;
   advanceDiscipline: () => void;
   continueFromBreak: () => void;
+  finishTournament: () => void;
+  resumeTournament: () => void;
   resetTournament: () => void;
   setHasHydrated: (value: boolean) => void;
 }

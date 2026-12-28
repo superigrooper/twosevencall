@@ -153,8 +153,9 @@ test.describe("Адаптивность интерфейса", () => {
       await pauseButton.click();
 
       await page.goto("/horse");
+      await page.getByRole("button", { name: "Кеш-игра", exact: true }).click();
       const startTournamentButton = page.getByRole("button", {
-        name: "Начать турнир",
+        name: "Начать кеш-игру",
         exact: true,
       });
       await expect(startTournamentButton).toBeVisible();
@@ -265,10 +266,11 @@ test.describe("Адаптивность интерфейса", () => {
         height: viewport.height,
       });
       await page.goto("/horse");
+      await page.getByRole("button", { name: "Кеш-игра", exact: true }).click();
       await page
         .getByRole("spinbutton", { name: "Игроков за столом" })
         .fill("2");
-      await page.getByRole("button", { name: "Начать турнир" }).click();
+      await page.getByRole("button", { name: "Начать кеш-игру" }).click();
       await page.getByRole("button", { name: /Раздача завершена/ }).click();
 
       const resetButton = page.getByRole("button", {

@@ -19,6 +19,8 @@ const DISCIPLINE_IDS = [
 
 type MigratedHorseState = Pick<
   HorseStore,
+  | "mode"
+  | "tournamentSessionId"
   | "config"
   | "activePresetId"
   | "currentDisciplineIndex"
@@ -85,6 +87,7 @@ function normalizeHorseConfig(value: unknown): HorseConfig {
   const defaults = DEFAULT_PRESET.config;
 
   return {
+    cashSmallBet: boundedInteger(persisted.cashSmallBet, 1, 1_000_000_000, 2),
     playersCount: boundedInteger(
       persisted.playersCount,
       2,
@@ -150,6 +153,7 @@ function normalizeHistoryEntry(
     typeof value.id !== "string" ||
     typeof value.presetId !== "string" ||
     typeof value.presetName !== "string" ||
+    (value.sessionId !== undefined && typeof value.sessionId !== "string") ||
     !isFiniteNumber(value.startedAt) ||
     !isFiniteNumber(value.completedAt) ||
     !isFiniteNumber(value.durationMs) ||
@@ -168,6 +172,9 @@ function normalizeHistoryEntry(
 
   return {
     id: value.id,
+    ...(typeof value.sessionId === "string" && value.sessionId.trim()
+      ? { sessionId: value.sessionId.trim() }
+      : {}),
     startedAt: value.startedAt,
     completedAt: value.completedAt,
     durationMs: value.durationMs,
@@ -231,6 +238,12 @@ export default function migrateHorseStore(
   const hasTournamentProgress = isStarted || isOnBreak || handsCompleted > 0;
 
   return {
+    mode: persisted.mode === "cash" ? "cash" : "tournament",
+    tournamentSessionId:
+      typeof persisted.tournamentSessionId === "string" &&
+      persisted.tournamentSessionId.trim()
+        ? persisted.tournamentSessionId.trim()
+        : null,
     config,
     activePresetId:
       typeof persisted.activePresetId === "string"

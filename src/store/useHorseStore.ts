@@ -11,7 +11,7 @@ import type {
 import createSafeJSONStorage from "@/utils/createSafeJSONStorage";
 
 const STORE_NAME = "horse-mode";
-const STORE_VERSION = 5;
+const STORE_VERSION = 6;
 const DEFAULT_PRESET = defaultHorsePresets[0];
 const MAX_HISTORY_ENTRIES = 20;
 
@@ -59,11 +59,39 @@ function isValidSmallBetLevels(levels: number[]): boolean {
 export const useHorseStore = create<HorseStore>()(
   persist(
     (set, get) => ({
-      config: { ...DEFAULT_PRESET.config },
+      mode: "tournament",
+      tournamentSessionId: null,
+      config: { ...DEFAULT_PRESET.config, cashSmallBet: 2 },
       activePresetId: DEFAULT_PRESET.id,
       ...initialProgress(DEFAULT_PRESET.config.playersCount),
       tournamentHistory: [],
       _hasHydrated: false,
+
+      setTournamentSessionId: (sessionId) => {
+        set({
+          tournamentSessionId:
+            typeof sessionId === "string" && sessionId.trim()
+              ? sessionId.trim()
+              : null,
+        });
+      },
+
+      setMode: (mode) => {
+        if (mode !== "cash" && mode !== "tournament") return;
+        set((state) =>
+          state.mode === mode
+            ? state
+            : { mode, ...initialProgress(state.config.playersCount) },
+        );
+      },
+
+      setCashSmallBet: (value) => {
+        if (!Number.isSafeInteger(value) || value < 1 || value > 1_000_000_000)
+          return;
+        set((state) => ({
+          config: { ...state.config, cashSmallBet: value },
+        }));
+      },
 
       selectPreset: (presetId) => {
         const preset = getHorsePreset(presetId);
@@ -233,6 +261,18 @@ export const useHorseStore = create<HorseStore>()(
           return;
         }
 
+        if (state.mode === "cash") {
+          set({
+            disciplineStats: updatedDisciplineStats,
+            currentDisciplineIndex: 0,
+            completedCyclesAtBlindLevel: state.completedCyclesAtBlindLevel + 1,
+            handsCompleted: 0,
+            handsTarget: state.config.playersCount,
+            isAwaitingNextDiscipline: false,
+          });
+          return;
+        }
+
         const nextCompletedCycles = state.completedCyclesAtBlindLevel + 1;
         if (nextCompletedCycles < state.config.cyclesPerBlindLevel) {
           set({
@@ -251,38 +291,15 @@ export const useHorseStore = create<HorseStore>()(
           state.config.smallBetLevels.length - 1;
 
         if (isLastBlindLevel) {
-          const completedAt = Date.now();
-          const totalHands = HORSE_DISCIPLINES.reduce(
-            (total, discipline) =>
-              total + updatedDisciplineStats[discipline.id].hands,
-            0,
-          );
-          const startedAt = state.tournamentStartedAt ?? completedAt;
-          const preset = getHorsePreset(state.activePresetId);
-          const historyEntry: HorseTournamentHistoryEntry = {
-            id: `${completedAt}-${startedAt}`,
-            startedAt,
-            completedAt,
-            durationMs: Math.max(0, completedAt - startedAt),
-            presetId: state.activePresetId,
-            presetName: preset?.name ?? "Пользовательская структура",
-            playersCountAtStart:
-              state.tournamentPlayersCount ?? state.config.playersCount,
-            cyclesPerBlindLevel: state.config.cyclesPerBlindLevel,
-            smallBetLevels: [...state.config.smallBetLevels],
-            totalHands,
-            disciplineStats: updatedDisciplineStats,
-          };
-          const tournamentHistory = [
-            historyEntry,
-            ...state.tournamentHistory,
-          ].slice(0, MAX_HISTORY_ENTRIES);
-
+          // A tournament does not end when the ladder ends. Play continues
+          // at the final fixed limit until the shared player ledger records
+          // the final elimination.
           set({
             disciplineStats: updatedDisciplineStats,
-            tournamentHistory,
-            isStarted: false,
-            isFinished: true,
+            currentDisciplineIndex: 0,
+            completedCyclesAtBlindLevel: nextCompletedCycles,
+            handsCompleted: 0,
+            handsTarget: state.config.playersCount,
             isAwaitingNextDiscipline: false,
           });
           return;
@@ -337,6 +354,78 @@ export const useHorseStore = create<HorseStore>()(
         });
       },
 
+      finishTournament: () => {
+        const state = get();
+        if (state.isFinished) return;
+
+        const hasRecordedSession =
+          state.tournamentSessionId !== null &&
+          state.tournamentHistory.some(
+            (entry) => entry.sessionId === state.tournamentSessionId,
+          );
+        if (hasRecordedSession) {
+          set({
+            isStarted: false,
+            isFinished: true,
+            isOnBreak: false,
+            breakEndsAt: null,
+            isAwaitingNextDiscipline: false,
+          });
+          return;
+        }
+
+        const completedAt = Date.now();
+        const startedAt = state.tournamentStartedAt ?? completedAt;
+        const totalHands = HORSE_DISCIPLINES.reduce(
+          (total, discipline) =>
+            total + state.disciplineStats[discipline.id].hands,
+          0,
+        );
+        const historyEntry: HorseTournamentHistoryEntry = {
+          id: `${completedAt}-${startedAt}`,
+          ...(state.tournamentSessionId
+            ? { sessionId: state.tournamentSessionId }
+            : {}),
+          startedAt,
+          completedAt,
+          durationMs: Math.max(0, completedAt - startedAt),
+          presetId: state.mode === "cash" ? "cash" : "tournament",
+          presetName:
+            state.mode === "cash" ? "Кеш-игра" : "Турнирная структура",
+          playersCountAtStart:
+            state.tournamentPlayersCount ?? state.config.playersCount,
+          cyclesPerBlindLevel: state.config.cyclesPerBlindLevel,
+          smallBetLevels: [...state.config.smallBetLevels],
+          totalHands,
+          disciplineStats: state.disciplineStats,
+        };
+        set({
+          tournamentHistory: [historyEntry, ...state.tournamentHistory].slice(
+            0,
+            MAX_HISTORY_ENTRIES,
+          ),
+          isStarted: false,
+          isFinished: true,
+          isOnBreak: false,
+          breakEndsAt: null,
+          isAwaitingNextDiscipline: false,
+        });
+      },
+
+      resumeTournament: () => {
+        const state = get();
+        if (!state.isFinished) return;
+        set({
+          isStarted: true,
+          isFinished: false,
+          tournamentHistory: state.tournamentHistory.filter(
+            (entry) =>
+              entry.sessionId !== state.tournamentSessionId &&
+              entry.startedAt !== state.tournamentStartedAt,
+          ),
+        });
+      },
+
       resetTournament: () => {
         set((state) => ({
           ...initialProgress(state.config.playersCount),
@@ -351,6 +440,8 @@ export const useHorseStore = create<HorseStore>()(
       storage: createSafeJSONStorage<ReturnType<typeof migrateHorseStore>>(),
       skipHydration: true,
       partialize: (state) => ({
+        mode: state.mode,
+        tournamentSessionId: state.tournamentSessionId,
         config: state.config,
         activePresetId: state.activePresetId,
         currentDisciplineIndex: state.currentDisciplineIndex,

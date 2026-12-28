@@ -473,6 +473,7 @@ test.describe("Базовая дизайн-система", () => {
     }) => {
       await page.goto("/horse");
       await page.getByRole("button", { name: theme.button }).click();
+      await page.getByRole("button", { name: "Кеш-игра", exact: true }).click();
       await page.getByRole("button", { name: "Сбросить", exact: true }).click();
 
       const confirmation = page.getByRole("alertdialog");

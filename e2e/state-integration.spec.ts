@@ -80,8 +80,9 @@ test.describe("Интеграция интерфейса и сохранённо
       page.getByRole("heading", { name: disciplines[0], exact: true }),
     ).toBeVisible();
 
+    await page.getByRole("button", { name: "Кеш-игра", exact: true }).click();
     await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
-    await page.getByRole("button", { name: "Начать турнир" }).click();
+    await page.getByRole("button", { name: "Начать кеш-игру" }).click();
     await page.getByRole("button", { name: /Раздача завершена/ }).click();
 
     const progress = page.getByRole("progressbar", {
@@ -101,8 +102,9 @@ test.describe("Интеграция интерфейса и сохранённо
       const raw = window.localStorage.getItem("horse-mode");
       return raw ? JSON.parse(raw) : null;
     });
-    expect(persistedDuringDiscipline?.version).toBe(5);
+    expect(persistedDuringDiscipline?.version).toBe(6);
     expect(persistedDuringDiscipline?.state).toMatchObject({
+      mode: "cash",
       config: { playersCount: 2 },
       currentDisciplineIndex: 0,
       handsCompleted: 1,

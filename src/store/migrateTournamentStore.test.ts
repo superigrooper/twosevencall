@@ -190,6 +190,21 @@ describe("migrateTournamentStore", () => {
     });
   });
 
+  it("preserves the game type of isolated HORSE sessions", () => {
+    const session = createSession();
+    const migrated = migrateTournamentStore(
+      {
+        templates: [],
+        sessions: [{ ...session, gameType: "horse" }],
+        activeSessionId: null,
+      },
+      1,
+    );
+
+    expect(migrated.sessions).toHaveLength(1);
+    expect(migrated.sessions[0].gameType).toBe("horse");
+  });
+
   it("preserves operator and device attribution when restoring event history", () => {
     const session = createSession();
     const appActor = {

@@ -193,8 +193,9 @@ test.describe("Резервная копия данных", () => {
     await expect(
       page.getByRole("heading", { name: "H.O.R.S.E.", exact: true }),
     ).toBeVisible();
+    await page.getByRole("button", { name: "Кеш-игра", exact: true }).click();
     await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
-    await page.getByRole("button", { name: "Начать турнир" }).click();
+    await page.getByRole("button", { name: "Начать кеш-игру" }).click();
     await expect(
       page.getByRole("button", { name: /Раздача завершена/ }),
     ).toBeVisible();

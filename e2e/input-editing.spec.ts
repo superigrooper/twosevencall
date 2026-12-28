@@ -31,6 +31,7 @@ test.describe("Редактирование числовых полей", () => 
     page,
   }) => {
     await page.goto("/horse");
+    await page.getByRole("button", { name: "Кеш-игра", exact: true }).click();
 
     const players = page.getByRole("spinbutton", { name: "Игроков за столом" });
     await players.fill("");

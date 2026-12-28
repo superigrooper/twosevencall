@@ -1270,6 +1270,7 @@ function normalizeSession(value: unknown): TournamentSession | null {
   return {
     format: "raise-up-tournament-session",
     schemaVersion: 1,
+    ...(value.gameType === "horse" ? { gameType: "horse" as const } : {}),
     id: value.id,
     templateId: value.templateId,
     name: value.name.trim().slice(0, 80),

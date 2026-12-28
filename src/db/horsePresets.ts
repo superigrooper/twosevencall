@@ -11,6 +11,7 @@ export const defaultHorsePresets: HorsePreset[] = [
     name: "Регулярный",
     description: "Плавное повышение лимитов с перерывом после двух уровней.",
     config: {
+      cashSmallBet: 2,
       playersCount: 4,
       bringInPercent: 50,
       cyclesPerBlindLevel: 1,
@@ -24,6 +25,7 @@ export const defaultHorsePresets: HorsePreset[] = [
     name: "Турбо",
     description: "Более быстрый рост лимитов.",
     config: {
+      cashSmallBet: 2,
       playersCount: 4,
       bringInPercent: 50,
       cyclesPerBlindLevel: 1,
@@ -37,6 +39,7 @@ export const defaultHorsePresets: HorsePreset[] = [
     name: "Гипер",
     description: "Старт с повышенного Small Bet.",
     config: {
+      cashSmallBet: 2,
       playersCount: 4,
       bringInPercent: 50,
       cyclesPerBlindLevel: 1,
@@ -50,6 +53,7 @@ export const defaultHorsePresets: HorsePreset[] = [
     name: "Гипер-турбо",
     description: "Высокий стартовый Small Bet и короткая структура.",
     config: {
+      cashSmallBet: 2,
       playersCount: 4,
       bringInPercent: 50,
       cyclesPerBlindLevel: 1,
