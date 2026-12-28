@@ -869,6 +869,8 @@ function ReportContent() {
 }
 
 export default function TournamentReportRoutePage() {
+  const { t } = useLanguage();
+
   return (
     <Suspense
       fallback={
