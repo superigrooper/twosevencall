@@ -473,7 +473,7 @@ test.describe("Восстановление после закрытия брау
     expect(persistedValue?.version).toBe(6);
     expect(persistedValue?.state).toMatchObject({
       config: {
-        playersCount: 3,
+        playersCount: 2,
         bringInPercent: 50,
         breakDurationMinutes: 7,
       },
