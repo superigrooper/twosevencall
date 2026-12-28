@@ -15,7 +15,7 @@ export default function LanguageSelector() {
       <button
         type="button"
         data-testid="language-ru"
-        aria-label={t("Русский")}
+        aria-label={`RU — ${t("Русский")}`}
         aria-pressed={language === "ru"}
         onClick={() => setLanguage("ru")}
         className={`min-h-8 min-w-8 rounded-md px-1 text-xs font-bold transition-colors ${
@@ -29,7 +29,7 @@ export default function LanguageSelector() {
       <button
         type="button"
         data-testid="language-en"
-        aria-label={t("Английский")}
+        aria-label={`EN — ${t("Английский")}`}
         aria-pressed={language === "en"}
         onClick={() => setLanguage("en")}
         className={`min-h-8 min-w-8 rounded-md px-1 text-xs font-bold transition-colors ${
