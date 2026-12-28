@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   getNextStandardBigBlind,
   getPreviousStandardBigBlind,
@@ -38,6 +39,7 @@ export default function ValidatedNumberInput({
   inputRef,
   disabled = false,
 }: ValidatedNumberInputProps) {
+  const { t } = useLanguage();
   const [draft, setDraft] = useState(String(value));
 
   useEffect(() => {
@@ -91,8 +93,8 @@ export default function ValidatedNumberInput({
         className="shrink-0 rounded-l-md border border-r-0 border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-2 text-sm font-bold text-[var(--ru-color-text-muted)] transition-colors hover:bg-[var(--ru-color-surface)] hover:text-[var(--ru-color-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] disabled:cursor-not-allowed disabled:opacity-40"
         aria-label={
           controlLabel
-            ? `Уменьшить значение поля ${controlLabel}`
-            : "Уменьшить значение"
+            ? t(`Уменьшить значение поля ${controlLabel}`)
+            : t("Уменьшить значение")
         }
       >
         −
@@ -122,8 +124,8 @@ export default function ValidatedNumberInput({
         className="shrink-0 rounded-r-md border border-l-0 border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-2 text-sm font-bold text-[var(--ru-color-text-muted)] transition-colors hover:bg-[var(--ru-color-surface)] hover:text-[var(--ru-color-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] disabled:cursor-not-allowed disabled:opacity-40"
         aria-label={
           controlLabel
-            ? `Увеличить значение поля ${controlLabel}`
-            : "Увеличить значение"
+            ? t(`Увеличить значение поля ${controlLabel}`)
+            : t("Увеличить значение")
         }
       >
         +
