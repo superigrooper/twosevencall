@@ -454,8 +454,8 @@ export default function CalculatorPage() {
             <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[var(--ru-color-text)] sm:text-[28px]">{t("ICM-калькулятор")}</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--ru-color-text-muted)]">
               {importedSession
-                ? `Данные турнира «${importedSession.name}» загружены автоматически. Таймер приостановлен. После расчёта можно сохранить ICM-сделку или вернуться к турниру.`
-                : "Рассчитайте денежную долю каждого участника по текущим стекам и распределению призовых мест. Данные можно ввести вручную или загрузить из активного турнира."}
+                ? t(`Данные турнира «${importedSession.name}» загружены автоматически. Таймер приостановлен. После расчёта можно сохранить ICM-сделку или вернуться к турниру.`)
+                : t("Рассчитайте денежную долю каждого участника по текущим стекам и распределению призовых мест. Данные можно ввести вручную или загрузить из активного турнира.")}
             </p>
           </div>
           {importedTournamentId ? (
@@ -509,7 +509,7 @@ export default function CalculatorPage() {
               role="alert"
               className="mt-3 rounded-xl bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs text-[var(--ru-color-warning)]"
             >
-              {entryImportError}
+              {t(entryImportError)}
             </p>
           ) : !hasHydrated ? (
             <p className="mt-3 text-xs text-[var(--ru-color-text-muted)]">{t("Загружаем сохранённые турниры…")}</p>
@@ -522,8 +522,8 @@ export default function CalculatorPage() {
           ) : (
             <p className="mt-3 text-xs text-[var(--ru-color-success)]">
               {importedSession
-                ? `Загружено: ${importPreview.players.length} игроков. Данные можно проверить и при необходимости изменить.`
-                : `${importPreview.players.length} игроков готовы к импорту.`}
+                ? t(`Загружено: ${importPreview.players.length} игроков. Данные можно проверить и при необходимости изменить.`)
+                : t(`${importPreview.players.length} игроков готовы к импорту.`)}
             </p>
           )}
         </section>
@@ -737,7 +737,7 @@ export default function CalculatorPage() {
               role="alert"
               data-testid="icm-error"
             >
-              {finalError}
+              {t(finalError)}
             </p>
           ) : (
             <>
@@ -848,7 +848,7 @@ export default function CalculatorPage() {
                 className="mt-3 rounded-xl bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs leading-5 text-[var(--ru-color-warning)]"
                 data-testid="icm-settlement-block-reason"
               >
-                {importedSettlementBlockReason}
+                {t(importedSettlementBlockReason)}
               </p>
             ) : null}
           </section>
