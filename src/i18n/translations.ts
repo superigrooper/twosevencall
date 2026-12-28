@@ -791,6 +791,16 @@ const english: Record<string, string> = {
   "ББ": "BB",
   "ПЕРЕРЫВ": "BREAK",
   "мин": "min",
+  // Remaining interface coverage found in the route audit.
+  "Файл слишком большой. Максимальный размер — 25 МБ.": "The file is too large. Maximum size: 25 MB.",
+  "Файл проверен. Данные готовы к восстановлению.": "File validated. Data is ready to be restored.",
+  "Один JSON-файл содержит все основные данные приложения:": "One JSON file contains all essential app data:",
+  "Настройки и структуры классического таймера": "Classic timer settings and structures",
+  "Файл формируется прямо в браузере и никуда не отправляется.": "The file is generated in your browser and is not uploaded anywhere.",
+  "Текущие турниры, настройки, прогресс H.O.R.S.E. и списки игроков будут заменены содержимым резервной копии.": "Current tournaments, settings, H.O.R.S.E. progress, and player lists will be replaced with the backup contents.",
+  "Восстановить": "Restore",
+  "Ребай": "Rebuy",
+  "выбыл": "eliminated",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
