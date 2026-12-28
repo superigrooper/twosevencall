@@ -328,7 +328,7 @@ export function TimerDisplay({
             </div>
             <div className="mt-3 text-xs font-bold uppercase tracking-[0.16em] text-[var(--ru-color-text-muted)]  sm:text-sm lg:text-base">
               {currentData.isBreak
-                ? t(`Перерыв · ${currentData.duration} мин`)
+                ? `${t("Перерыв")} · ${currentData.duration} ${t("мин")}`
                 : typeof currentData.ante === "number" && currentData.ante > 0
                   ? config.anteMode === "bb"
                     ? `BB ANTE: ${currentData.ante}`
