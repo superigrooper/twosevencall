@@ -155,7 +155,7 @@ export default function BackupPage() {
       setBackupFileName(file.name);
       showMessage(t("Файл проверен. Данные готовы к восстановлению."), "success");
     } catch (error) {
-      showMessage(getErrorMessage(error), "danger");
+      showMessage(t(getErrorMessage(error)), "danger");
     } finally {
       event.target.value = "";
     }
@@ -175,7 +175,7 @@ export default function BackupPage() {
       window.location.reload();
     } catch (error) {
       setIsRestoreDialogOpen(false);
-      showMessage(getErrorMessage(error), "danger");
+      showMessage(t(getErrorMessage(error)), "danger");
     }
   };
 
