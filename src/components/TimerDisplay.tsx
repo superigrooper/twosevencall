@@ -333,7 +333,7 @@ export function TimerDisplay({
                   ? config.anteMode === "bb"
                     ? `BB ANTE: ${currentData.ante}`
                     : `АНТЕ: ${currentData.ante}`
-                  : "БЕЗ АНТЕ"}
+                  : t("Без анте")}
             </div>
           </div>
 
@@ -554,7 +554,7 @@ export function TimerDisplay({
             text-xs md:text-sm text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)]`}
           onClick={() => nextLevel(false)}
         >
-          След. Ур.
+          {t("След. Ур.")}
         </button>
       </div>
 
