@@ -24,7 +24,7 @@ export default function TournamentOperatorIdentityField({
     <label className="inline-flex max-w-full items-center gap-2 text-xs text-[var(--ru-color-text-muted)]">
       <span className="shrink-0">{t("Оператор")}</span>
       <input
-        aria-label="Имя оператора"
+        aria-label={t("Имя оператора")}
         autoComplete="name"
         maxLength={80}
         value={name}
