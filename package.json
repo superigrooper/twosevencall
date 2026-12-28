@@ -34,7 +34,7 @@
     "@redis/client": "6.4.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "axe-core": "4.14.1",
     "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "^4",
