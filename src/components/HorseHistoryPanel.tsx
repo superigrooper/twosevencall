@@ -14,7 +14,9 @@ interface HorseHistoryPanelProps {
 }
 
 function formatNumber(value: number, language: "ru" | "en"): string {
-  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU").format(value);
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU").format(
+    value,
+  );
 }
 
 function formatDuration(durationMs: number, language: "ru" | "en"): string {
@@ -145,7 +147,8 @@ export default function HorseHistoryPanel({
                   </span>
                 </p>
                 <p className="text-[10px] text-gray-500 navy:text-slate-400">
-                  {t("Завершено отрезков:")} {formatNumber(stat.completedRuns, language)}
+                  {t("Завершено отрезков:")}{" "}
+                  {formatNumber(stat.completedRuns, language)}
                 </p>
               </div>
             );
@@ -159,8 +162,11 @@ export default function HorseHistoryPanel({
             {t("Текущий незавершённый турнир")}
           </p>
           <p className="mt-1 text-xs text-gray-500 navy:text-slate-400">
-            {t("Уже отмечено раздач:")} {formatNumber(currentTotalHands, language)}.{" "}
-            {t("Они попадут в историю только после полного завершения турнира.")}
+            {t("Уже отмечено раздач:")}{" "}
+            {formatNumber(currentTotalHands, language)}.{" "}
+            {t(
+              "Они попадут в историю только после полного завершения турнира.",
+            )}
           </p>
         </div>
       )}
@@ -219,7 +225,8 @@ export default function HorseHistoryPanel({
                             {formatNumber(stat.hands, language)} {t("раздач")}
                           </p>
                           <p className="text-[10px] text-gray-500 navy:text-slate-400">
-                            {formatNumber(stat.completedRuns, language)} {t("отрезков")}
+                            {formatNumber(stat.completedRuns, language)}{" "}
+                            {t("отрезков")}
                           </p>
                         </div>
                       );
