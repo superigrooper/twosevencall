@@ -980,6 +980,19 @@ const english: Record<string, string> = {
   "Нет связи с устройством организатора. Показаны последние полученные данные.": "No connection to the organiser's device. Showing the latest data received.",
   "Выйти из полного экрана": "Exit full screen",
   "На весь экран": "Full screen",
+  "Удалить эту строку": "Remove this row",
+  "Файл JSON структуры турнира": "Tournament structure JSON file",
+  "Название структуры": "Structure name",
+  "Заменить несохранённую структуру?": "Replace the unsaved structure?",
+  "Импортированный JSON заменит текущие изменения в редакторе блайндов. Несохранённая сетка и параметры будут потеряны.": "The imported JSON will replace the current changes in the blind editor. Unsaved structure rows and settings will be lost.",
+  "Заменить структуру": "Replace structure",
+  "Оставить текущую": "Keep current",
+  "Пересоздать сетку блайндов?": "Regenerate blind structure?",
+  "Текущая сетка будет полностью заменена значениями, рассчитанными из выбранных параметров и правила генерации. Ручные изменения в сетке не сохранятся.": "The current structure will be fully replaced with values calculated from the selected settings and generation rule. Manual changes will not be preserved.",
+  "Пересоздать сетку": "Regenerate structure",
+  "Блайнды пересчитаны": "Blinds recalculated",
+  "Значения больших блайндов для последующих уровней пересчитаны по выбранному правилу. Автоматические значения малого блайнда и анте обновлены, а вручную заданные значения сохранены.": "Big blind values for subsequent levels have been recalculated using the selected rule. Automatically generated small blind and ante values have been updated, while manually entered values have been preserved.",
+  "Закрыть уведомление о сохранении": "Dismiss storage notification",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
