@@ -1279,10 +1279,8 @@ const english: Record<string, string> = {
     "Add at least two players to start the tournament.",
   "Для запуска требуется минимум два игрока.":
     "At least two players are required to start.",
-  "Открыть коммит":
-    "Open commit",
-  "на GitHub":
-    "on GitHub",
+  "Открыть коммит": "Open commit",
+  "на GitHub": "on GitHub",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
