@@ -220,6 +220,12 @@ const english: Record<string, string> = {
   "Имя для поздней регистрации": "Name for late registration",
   "Вернуть в игру": "Reinstate",
   "Новый турнир H.O.R.S.E.": "New H.O.R.S.E. tournament",
+  "Не удалось добавить игрока. Проверьте имя и лимит списка.": "Could not add the player. Check the name and player limit.",
+  "Поздняя регистрация сейчас недоступна.": "Late registration is currently unavailable.",
+  "Стек должен быть целым неотрицательным числом.": "The stack must be a non-negative integer.",
+  "Не удалось обновить стек. Проверьте доступность фишек у остальных игроков.": "Could not update the stack. Check chip availability for the other players.",
+  "Турнир H.O.R.S.E. запущен.": "H.O.R.S.E. tournament started.",
+  "Создан новый черновик турнира H.O.R.S.E.": "New H.O.R.S.E. tournament draft created.",
   "Турниров в истории": "Tournaments in history",
   "Всего раздач": "Total hands",
   "Завершено отрезков": "Completed rounds",
@@ -1555,6 +1561,18 @@ export function translateText(language: AppLanguage, source: string): string {
     );
   const addonDetails = source.match(/^\+(\d+) фишек · один раз на игрока$/);
   if (addonDetails) return "+" + addonDetails[1] + " chips · once per player";
+  const playerRegistered = source.match(/^Игрок «(.+)» зарегистрирован\.$/);
+  if (playerRegistered)
+    return `Player “${playerRegistered[1]}” registered.`;
+  const horseStackUpdated = source.match(/^Стек игрока «(.+)» обновлён\.$/);
+  if (horseStackUpdated)
+    return `Stack for “${horseStackUpdated[1]}” updated.`;
+  const horseRebuyRecorded = source.match(/^Ребай игрока «(.+)» записан\.$/);
+  if (horseRebuyRecorded)
+    return `Rebuy for “${horseRebuyRecorded[1]}” recorded.`;
+  const horseAddonRecorded = source.match(/^Аддон игрока «(.+)» записан\.$/);
+  if (horseAddonRecorded)
+    return `Add-on for “${horseAddonRecorded[1]}” recorded.`;
   const playerAdded = source.match(/^Игрок «(.+)» добавлен\.$/);
   if (playerAdded) return "Player “" + playerAdded[1] + "” added.";
   const eliminatedPlayer = source.match(
