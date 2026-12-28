@@ -2053,7 +2053,7 @@ export default function NewTournamentPage() {
                     {t("Бай-ин / стартовый стек")}
                   </dt>
                   <dd className="font-semibold">
-                    {formatMoney(settings.buyIn.price)} /{" "}
+                    {formatMoney(settings.buyIn.price, language)} /{" "}
                     {formatNumber(settings.buyIn.startingStack, language)}
                   </dd>
                 </div>
@@ -2061,7 +2061,7 @@ export default function NewTournamentPage() {
                   <dt className="text-xs text-[var(--ru-color-text-muted)]">
                     {t("Призовой фонд сейчас")}
                   </dt>
-                  <dd className="font-semibold">{formatMoney(prizePool)}</dd>
+                  <dd className="font-semibold">{formatMoney(prizePool, language)}</dd>
                 </div>
               </dl>
             </div>
@@ -2070,7 +2070,7 @@ export default function NewTournamentPage() {
                 {t("Структура блайндов")}
               </h3>
               <p className="mt-2 text-sm text-[var(--ru-color-text-muted)]">
-                {gameLevels.length} уровней,{" "}
+                {gameLevels.length} {t("уровней")},{" "}
                 {
                   settings.blindStructure.rows.filter((row) => row.isBreak)
                     .length
@@ -2141,7 +2141,7 @@ export default function NewTournamentPage() {
                     <span>
                       {row.place} {t("место")} · {row.percentage}%
                     </span>
-                    <strong>{formatMoney(payoutAmounts[index] ?? 0)}</strong>
+                    <strong>{formatMoney(payoutAmounts[index] ?? 0, language)}</strong>
                   </div>
                 ))}
               </div>
