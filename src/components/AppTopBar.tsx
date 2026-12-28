@@ -12,7 +12,7 @@ export default function AppTopBar() {
   const pathname = usePathname();
   const { t } = useLanguage();
 
-  if (pathname === "/tournaments/tv") return null;
+  if (pathname === "/tournaments/tv" || pathname === "/tournaments/remote") return null;
 
   return (
     <div
