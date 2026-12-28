@@ -3,8 +3,8 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
-import { useLanguage } from "@/i18n/LanguageProvider";
 import AppDialog from "@/components/AppDialog";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   getTournamentTvRemoteCommandStaleMessage,
   tournamentTvRemoteCommandEnvelopeSchema,
