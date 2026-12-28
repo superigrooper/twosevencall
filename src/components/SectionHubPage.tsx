@@ -7,6 +7,7 @@ import SectionNavigationCard from "@/components/SectionNavigationCard";
 import { usePokerStore } from "@/store/usePokerStore";
 import type { Theme } from "@/types/poker";
 import getThemeClass from "@/utils/getThemeClass";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export interface SectionHubItem {
   title: string;
@@ -33,6 +34,7 @@ export default function SectionHubPage({
   beforeItems,
 }: SectionHubPageProps) {
   const theme: Theme = usePokerStore((state) => state.theme);
+  const { t } = useLanguage();
 
   return (
     <div
@@ -47,13 +49,13 @@ export default function SectionHubPage({
           className="mb-6 border-b border-[var(--ru-color-border)] pb-5 sm:mb-7 sm:pb-6"
         >
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ru-color-text-subtle)]">
-            {eyebrow}
+            {t(eyebrow)}
           </p>
           <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[var(--ru-color-text)] sm:text-[28px]">
-            {title}
+            {t(title)}
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--ru-color-text-muted)]">
-            {description}
+            {t(description)}
           </p>
         </header>
 
