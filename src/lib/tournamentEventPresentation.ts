@@ -25,7 +25,7 @@ function getParticipantName(
     snapshot ??
     session.participants.find((participant) => participant.id === participantId)
       ?.name ??
-    language === "en" ? "Player" : "Игрок"
+    (language === "en" ? "Player" : "Игрок")
   );
 }
 
@@ -134,8 +134,8 @@ export function getTournamentEventPresentation(
             : "Отмена покупки аддона",
         details: [
           event.participantName,
-          `возврат взноса ${formatNumber(event.amount)}`,
-          `−${formatNumber(event.chips)} фишек`,
+          `возврат взноса ${formatNumber(event.amount, language)}`,
+          `−${formatNumber(event.chips, language)} фишек`,
           event.levelNumber === null ? null : `уровень ${event.levelNumber}`,
         ]
           .filter((item): item is string => item !== null)
@@ -153,7 +153,7 @@ export function getTournamentEventPresentation(
           `уровень ${event.levelNumber}`,
           event.finishPlace === null
             ? "место не определено"
-            : `${formatNumber(event.finishPlace)} место`,
+            : `${formatNumber(event.finishPlace, language)} место`,
           event.stackChanges?.length
             ? `распределение стеков: ${formatStackChanges(event.stackChanges, language)}`
             : null,
