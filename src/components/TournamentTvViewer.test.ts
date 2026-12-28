@@ -18,6 +18,16 @@ function renderWithLanguage(ui: ReactNode) {
   return render(createElement(LanguageProvider, null, ui));
 }
 
+function renderWithStrictLanguage(ui: ReactNode) {
+  return render(
+    createElement(
+      StrictMode,
+      null,
+      createElement(LanguageProvider, null, ui),
+    ),
+  );
+}
+
 const STREAM_ID = "S".repeat(32);
 const VIEWER_TOKEN = "V".repeat(43);
 const STREAM_PATH = `/api/tournament-tv/streams/${STREAM_ID}`;
@@ -262,12 +272,8 @@ describe("TournamentTvViewer initial connection", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    renderWithLanguage(
-      createElement(
-        StrictMode,
-        null,
-        createElement(TournamentTvViewer, { streamId: STREAM_ID }),
-      ),
+    renderWithStrictLanguage(
+      createElement(TournamentTvViewer, { streamId: STREAM_ID }),
     );
 
     await waitFor(() => expect(claimRequests).toBe(2));
