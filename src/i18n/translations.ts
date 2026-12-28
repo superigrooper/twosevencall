@@ -220,12 +220,17 @@ const english: Record<string, string> = {
   "Имя для поздней регистрации": "Name for late registration",
   "Вернуть в игру": "Reinstate",
   "Новый турнир H.O.R.S.E.": "New H.O.R.S.E. tournament",
-  "Не удалось добавить игрока. Проверьте имя и лимит списка.": "Could not add the player. Check the name and player limit.",
-  "Поздняя регистрация сейчас недоступна.": "Late registration is currently unavailable.",
-  "Стек должен быть целым неотрицательным числом.": "The stack must be a non-negative integer.",
-  "Не удалось обновить стек. Проверьте доступность фишек у остальных игроков.": "Could not update the stack. Check chip availability for the other players.",
+  "Не удалось добавить игрока. Проверьте имя и лимит списка.":
+    "Could not add the player. Check the name and player limit.",
+  "Поздняя регистрация сейчас недоступна.":
+    "Late registration is currently unavailable.",
+  "Стек должен быть целым неотрицательным числом.":
+    "The stack must be a non-negative integer.",
+  "Не удалось обновить стек. Проверьте доступность фишек у остальных игроков.":
+    "Could not update the stack. Check chip availability for the other players.",
   "Турнир H.O.R.S.E. запущен.": "H.O.R.S.E. tournament started.",
-  "Создан новый черновик турнира H.O.R.S.E.": "New H.O.R.S.E. tournament draft created.",
+  "Создан новый черновик турнира H.O.R.S.E.":
+    "New H.O.R.S.E. tournament draft created.",
   "Турниров в истории": "Tournaments in history",
   "Всего раздач": "Total hands",
   "Завершено отрезков": "Completed rounds",
@@ -959,21 +964,36 @@ const english: Record<string, string> = {
   "↑ Загрузить JSON": "↑ Upload JSON",
   "Сохранить сетку для турнира": "Save structure for tournament",
   "JSON-файл слишком большой.": "The JSON file is too large.",
-  "Не удалось прочитать файл: это некорректный JSON.": "Could not read the file: it is not valid JSON.",
-  "JSON-файл должен содержать объект структуры RAISE-UP.": "The JSON file must contain a RAISE-UP structure object.",
-  "Это не JSON-файл структуры турнира RAISE-UP.": "This is not a RAISE-UP tournament structure JSON file.",
-  "Название структуры в JSON должно содержать от 1 до 50 символов.": "The structure name in the JSON file must contain between 1 and 50 characters.",
-  "В JSON отсутствует корректная дата экспорта.": "The JSON file does not contain a valid export date.",
-  "В JSON не указан режим кастомных значений блайндов.": "The JSON file does not specify whether custom blind values are enabled.",
-  "В настройках используются нестандартные ББ, но кастомные значения блайндов выключены.": "The settings use non-standard BB values, but custom blind values are disabled.",
-  "В JSON указано некорректное правило генерации блайндов.": "The JSON file contains an invalid blind generation rule.",
-  "В JSON указана некорректная спецификация структуры блайндов.": "The JSON file contains an invalid blind structure specification.",
-  "Сетка уровней в JSON не соответствует спецификации структуры.": "The level structure in the JSON file does not match its structure specification.",
-  "В JSON отсутствуют параметры турнира.": "Tournament settings are missing from the JSON file.",
-  "Параметр «Использовать анте» должен быть логическим значением.": "The “Use ante” setting must be a boolean value.",
-  "Неизвестный режим анте в JSON-файле.": "The JSON file contains an unknown ante mode.",
-  "В JSON должна быть непустая сетка уровней.": "The JSON file must contain a non-empty level structure.",
-  "В сетке должен быть хотя бы один игровой уровень.": "The structure must contain at least one game level.",
+  "Не удалось прочитать файл: это некорректный JSON.":
+    "Could not read the file: it is not valid JSON.",
+  "JSON-файл должен содержать объект структуры RAISE-UP.":
+    "The JSON file must contain a RAISE-UP structure object.",
+  "Это не JSON-файл структуры турнира RAISE-UP.":
+    "This is not a RAISE-UP tournament structure JSON file.",
+  "Название структуры в JSON должно содержать от 1 до 50 символов.":
+    "The structure name in the JSON file must contain between 1 and 50 characters.",
+  "В JSON отсутствует корректная дата экспорта.":
+    "The JSON file does not contain a valid export date.",
+  "В JSON не указан режим кастомных значений блайндов.":
+    "The JSON file does not specify whether custom blind values are enabled.",
+  "В настройках используются нестандартные ББ, но кастомные значения блайндов выключены.":
+    "The settings use non-standard BB values, but custom blind values are disabled.",
+  "В JSON указано некорректное правило генерации блайндов.":
+    "The JSON file contains an invalid blind generation rule.",
+  "В JSON указана некорректная спецификация структуры блайндов.":
+    "The JSON file contains an invalid blind structure specification.",
+  "Сетка уровней в JSON не соответствует спецификации структуры.":
+    "The level structure in the JSON file does not match its structure specification.",
+  "В JSON отсутствуют параметры турнира.":
+    "Tournament settings are missing from the JSON file.",
+  "Параметр «Использовать анте» должен быть логическим значением.":
+    "The “Use ante” setting must be a boolean value.",
+  "Неизвестный режим анте в JSON-файле.":
+    "The JSON file contains an unknown ante mode.",
+  "В JSON должна быть непустая сетка уровней.":
+    "The JSON file must contain a non-empty level structure.",
+  "В сетке должен быть хотя бы один игровой уровень.":
+    "The structure must contain at least one game level.",
   "JSON включает сетку уровней, перерывы, параметры турнира и режим блайндов.":
     "JSON includes the level structure, breaks, tournament settings, and blind mode.",
   "JSON-файл подготовлен. В нём сохранены текущая сетка и параметры редактора.":
@@ -999,7 +1019,8 @@ const english: Record<string, string> = {
   "перед первым блоком": "before the first block",
   "после последнего блока": "after the last block",
   "следующим блоком": "the next block",
-  "Импорт отменён. Текущие изменения остались в редакторе.": "Import was cancelled. The current changes remain in the editor.",
+  "Импорт отменён. Текущие изменения остались в редакторе.":
+    "Import was cancelled. The current changes remain in the editor.",
   "Длительность, Перерыв": "Duration, Break",
   "Длительность,": "Duration,",
   "Удалить перерыв": "Remove break",
@@ -1572,14 +1593,12 @@ export function translateText(language: AppLanguage, source: string): string {
   if (insertionAfterPosition)
     return `after ${translateText("en", insertionAfterPosition[1])}`;
   const breakDurationControl = source.match(/^Длительность, Перерыв (\d+)$/);
-  if (breakDurationControl)
-    return `Duration, break ${breakDurationControl[1]}`;
+  if (breakDurationControl) return `Duration, break ${breakDurationControl[1]}`;
   const rowDurationControl = source.match(/^Длительность, (.+)$/);
   if (rowDurationControl)
     return `Duration, ${translateText("en", rowDurationControl[1])}`;
   const removeBreakControl = source.match(/^Удалить перерыв (\d+)$/);
-  if (removeBreakControl)
-    return `Remove break ${removeBreakControl[1]}`;
+  if (removeBreakControl) return `Remove break ${removeBreakControl[1]}`;
   const removeRowControl = source.match(/^Удалить строку (.+)$/);
   if (removeRowControl)
     return `Remove row ${translateText("en", removeRowControl[1])}`;
@@ -1590,10 +1609,11 @@ export function translateText(language: AppLanguage, source: string): string {
   if (smallBlindControl)
     return `Small blind, ${translateText("en", smallBlindControl[1])}`;
   const anteControl = source.match(/^Анте, (.+)$/);
-  if (anteControl)
-    return `Ante, ${translateText("en", anteControl[1])}`;
+  if (anteControl) return `Ante, ${translateText("en", anteControl[1])}`;
 
-  const jsonPositiveField = source.match(/^В поле «(.+)» должно быть положительное число\.$/);
+  const jsonPositiveField = source.match(
+    /^В поле «(.+)» должно быть положительное число\.$/,
+  );
   if (jsonPositiveField)
     return `The “${jsonPositiveField[1]}” field must be a positive number.`;
   const jsonIntegerField = source.match(
@@ -1606,15 +1626,19 @@ export function translateText(language: AppLanguage, source: string): string {
   );
   if (tooManyStructureBlocks)
     return `There are too many blocks in the structure. Maximum: ${tooManyStructureBlocks[1]}.`;
-  const invalidStructureBlock = source.match(/^Блок №(\d+) имеет неверный формат\.$/);
+  const invalidStructureBlock = source.match(
+    /^Блок №(\d+) имеет неверный формат\.$/,
+  );
   if (invalidStructureBlock)
     return `Block #${invalidStructureBlock[1]} has an invalid format.`;
-  const unnamedBreakBlock = source.match(/^В блоке №(\d+) не указано название перерыва\.$/);
-  if (unnamedBreakBlock)
-    return `Break #${unnamedBreakBlock[1]} has no name.`;
-  const unnamedLevelBlock = source.match(/^В блоке №(\d+) не указано название уровня\.$/);
-  if (unnamedLevelBlock)
-    return `Level #${unnamedLevelBlock[1]} has no name.`;
+  const unnamedBreakBlock = source.match(
+    /^В блоке №(\d+) не указано название перерыва\.$/,
+  );
+  if (unnamedBreakBlock) return `Break #${unnamedBreakBlock[1]} has no name.`;
+  const unnamedLevelBlock = source.match(
+    /^В блоке №(\d+) не указано название уровня\.$/,
+  );
+  if (unnamedLevelBlock) return `Level #${unnamedLevelBlock[1]} has no name.`;
   const customBlindMismatch = source.match(
     /^В блоке №(\d+) используется нестандартный ББ, но в файле выключены кастомные значения блайндов\.$/,
   );
@@ -1645,11 +1669,9 @@ export function translateText(language: AppLanguage, source: string): string {
   const addonDetails = source.match(/^\+(\d+) фишек · один раз на игрока$/);
   if (addonDetails) return "+" + addonDetails[1] + " chips · once per player";
   const playerRegistered = source.match(/^Игрок «(.+)» зарегистрирован\.$/);
-  if (playerRegistered)
-    return `Player “${playerRegistered[1]}” registered.`;
+  if (playerRegistered) return `Player “${playerRegistered[1]}” registered.`;
   const horseStackUpdated = source.match(/^Стек игрока «(.+)» обновлён\.$/);
-  if (horseStackUpdated)
-    return `Stack for “${horseStackUpdated[1]}” updated.`;
+  if (horseStackUpdated) return `Stack for “${horseStackUpdated[1]}” updated.`;
   const horseRebuyRecorded = source.match(/^Ребай игрока «(.+)» записан\.$/);
   if (horseRebuyRecorded)
     return `Rebuy for “${horseRebuyRecorded[1]}” recorded.`;
