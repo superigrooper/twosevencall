@@ -70,9 +70,9 @@ test.describe("English localization coverage", () => {
       await expect(page.locator("h1").first()).toBeVisible({
         timeout: 15_000,
       });
-      await expect.poll(() =>
-        page.locator("html").getAttribute("lang"),
-      ).toBe("en");
+      await expect
+        .poll(() => page.locator("html").getAttribute("lang"))
+        .toBe("en");
 
       const untranslated = await page.evaluate(() => {
         const findings: Array<{
