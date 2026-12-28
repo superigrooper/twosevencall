@@ -762,13 +762,13 @@ export default function TournamentSessionPage({
                 >
                   {session.status === "running"
                     ? session.timer.isPaused
-                      ? "На паузе"
-                      : "Турнир идёт"
-                    : "Турнир завершён"}
+                      ? t("На паузе")
+                      : t("Турнир идёт")
+                    : t("Турнир завершён")}
                 </span>
               </div>
               <div className="mt-3">
-                <TournamentOperatorIdentityField defaultName="Организатор" />
+                <TournamentOperatorIdentityField defaultName={t("Организатор")} />
               </div>
             </div>
             <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
@@ -781,7 +781,7 @@ export default function TournamentSessionPage({
                 data-testid="tournament-report-link"
                 className="inline-flex min-h-11 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2.5 text-xs font-semibold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] sm:px-4 sm:text-sm"
               >
-                Отчёт турнира
+                {t("Отчёт турнира")}
               </Link>
               <button
                 type="button"
@@ -855,13 +855,13 @@ export default function TournamentSessionPage({
               data-testid="timer-level"
               className={`shrink-0 text-center text-sm font-bold uppercase tracking-widest text-[var(--ru-color-text-subtle)]  ${isTvMode ? "text-lg sm:text-xl lg:text-2xl" : ""}`}
             >
-              {session.status === "completed"
+              {t(session.status === "completed"
                 ? "ТУРНИР ЗАВЕРШЁН"
                 : currentRow
                   ? currentRow.isBreak
                     ? "СЕЙЧАС ПЕРЕРЫВ"
                     : `Уровень ${currentRow.levelNum}`
-                  : "СТРУКТУРА ЗАВЕРШЕНА"}
+                  : "СТРУКТУРА ЗАВЕРШЕНА")}
             </div>
 
             <div
@@ -908,7 +908,7 @@ export default function TournamentSessionPage({
                 >
                   {currentRow
                     ? currentRow.isBreak
-                      ? "ОТДЫХ"
+                      ? t("ОТДЫХ")
                       : `${formatNumber(Number(currentRow.sb))} / ${formatNumber(Number(currentRow.bb))}`
                     : "—"}
                 </div>
@@ -921,10 +921,10 @@ export default function TournamentSessionPage({
                   <span className="text-[var(--ru-color-warning)] 2xl:text-lg">
                     {currentRow
                       ? currentRow.isBreak
-                        ? `Длительность: ${currentRow.duration} мин`
+                        ? t(`Длительность: ${currentRow.duration} мин`)
                         : Number(currentRow.ante) > 0
-                          ? `Анте: ${formatNumber(Number(currentRow.ante))}`
-                          : "Без анте"
+                          ? t(`Анте: ${formatNumber(Number(currentRow.ante))}`)
+                          : t("Без анте")
                       : ""}
                   </span>
                 </div>
@@ -1032,12 +1032,12 @@ export default function TournamentSessionPage({
                   <p
                     className={`font-black tracking-wide ${isTvMode ? "text-sm sm:text-base lg:text-lg" : "text-xs sm:text-sm"}`}
                   >
-                    {rebuyStatus}
+                    {t(rebuyStatus)}
                   </p>
                   <p
                     className={`mt-1 opacity-80 ${isTvMode ? "text-sm lg:text-base" : "text-[11px] sm:text-xs"}`}
                   >
-                    {rebuyDetails}
+                    {t(rebuyDetails)}
                   </p>
                 </div>
 
@@ -1054,12 +1054,12 @@ export default function TournamentSessionPage({
                   <p
                     className={`font-black tracking-wide ${isTvMode ? "text-sm sm:text-base lg:text-lg" : "text-xs sm:text-sm"}`}
                   >
-                    {addonStatus}
+                    {t(addonStatus)}
                   </p>
                   <p
                     className={`mt-1 opacity-80 ${isTvMode ? "text-sm lg:text-base" : "text-[11px] sm:text-xs"}`}
                   >
-                    {addonDetails}
+                    {t(addonDetails)}
                   </p>
                 </div>
               </div>
@@ -1076,7 +1076,7 @@ export default function TournamentSessionPage({
                 onClick={() => previousTournamentRow(session.id)}
                 className="min-h-11 min-w-0 flex-1 whitespace-nowrap rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-1 py-2.5 text-xs font-semibold uppercase tracking-wide text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[7rem] sm:flex-none sm:px-4 md:text-sm"
               >
-                Пред. Ур.
+                {t("Пред. Ур.")}
               </button>
               <button
                 type="button"
@@ -1092,7 +1092,7 @@ export default function TournamentSessionPage({
                     : "bg-[var(--ru-color-warning)] hover:brightness-95 "
                 }`}
               >
-                {session.timer.isPaused ? "Старт" : "Пауза"}
+                {t(session.timer.isPaused ? "Старт" : "Пауза")}
               </button>
               <button
                 type="button"
@@ -1101,7 +1101,7 @@ export default function TournamentSessionPage({
                 onClick={() => advanceTournamentRow(session.id)}
                 className="min-h-11 min-w-0 flex-1 whitespace-nowrap rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-1 py-2.5 text-xs font-semibold uppercase tracking-wide text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[7rem] sm:flex-none sm:px-3 md:text-sm"
               >
-                След. Ур.
+                {t("След. Ур.")}
               </button>
             </div>
           </section>
@@ -1142,7 +1142,7 @@ export default function TournamentSessionPage({
                 <p className="mt-1 text-lg font-black text-[var(--ru-color-text)]">
                   {averageStack === null
                     ? "—"
-                    : `${formatNumber(averageStack)} фишек`}
+                    : `${formatNumber(averageStack)} ${t("фишек")}`}
                 </p>
                 <p
                   data-testid="tournament-average-stack-bb"
@@ -1178,7 +1178,7 @@ export default function TournamentSessionPage({
               >
                 <p className="text-[11px] text-[var(--ru-color-text-muted)]">{t("Стадия турнира")}</p>
                 <p className="mt-1 text-base font-black text-[var(--ru-color-text)]">
-                  {tournamentStageLabel}
+                  {t(tournamentStageLabel)}
                 </p>
                 {isFinalTable && (
                   <span
@@ -1207,7 +1207,7 @@ export default function TournamentSessionPage({
                     }
                   >
                     <span>
-                      {row.place} место · {row.percentage}%
+                      {t(`${row.place} место`)} · {row.percentage}%
                     </span>
                     <strong className="tabular-nums">
                       {formatNumber(payoutAmounts[index] ?? 0)}
@@ -1256,7 +1256,7 @@ export default function TournamentSessionPage({
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-bold text-[var(--ru-color-text)]">{t("Участники")}</h2>
                 <span className="text-xs text-[var(--ru-color-text-muted)]">
-                  {session.participants.length} зарегистрировано
+                  {session.participants.length} {t("зарегистрировано")}
                 </span>
               </div>
               <div
@@ -1344,7 +1344,7 @@ export default function TournamentSessionPage({
                               : "bg-[var(--ru-color-surface-muted)] text-[var(--ru-color-text-muted)]  "
                           }`}
                         >
-                          {participantStatusLabel}
+                          {t(participantStatusLabel)}
                         </span>
                       </div>
                       <div
@@ -1361,7 +1361,7 @@ export default function TournamentSessionPage({
                               : "text-[11px] text-[var(--ru-color-text-muted)] "
                           }
                         >
-                          Ребаи: {rebuyCount} · Аддон: {hasAddon ? "да" : "нет"}
+                          {t(`Ребаи: ${rebuyCount} · Аддон: ${hasAddon ? "да" : "нет"}`)}
                         </p>
                         <div className="flex flex-wrap items-center gap-2">
                           <span
@@ -1371,10 +1371,10 @@ export default function TournamentSessionPage({
                                 : "text-xs text-[var(--ru-color-text-muted)] "
                             }
                           >
-                            Стек:{" "}
+                            {t("Стек:")}{" "}
                             {typeof player.currentStack === "number"
                               ? formatNumber(player.currentStack)
-                              : "не указан"}
+                              : t("не указан")}
                           </span>
                           {isInPlay &&
                             (editingStackParticipantId === player.id ? (
@@ -1390,7 +1390,7 @@ export default function TournamentSessionPage({
                                     stack < 0
                                   ) {
                                     setMessage(
-                                      "Укажите целое неотрицательное количество фишек.",
+                                      t("Укажите целое неотрицательное количество фишек."),
                                     );
                                     return;
                                   }
@@ -1405,16 +1405,16 @@ export default function TournamentSessionPage({
                                     setMessage(
                                       typeof previousStack === "number" &&
                                         previousStack !== stack
-                                        ? `Стек игрока «${player.name}» обновлён; разница распределена между активными игроками.`
+                                        ? t(`Стек игрока «${player.name}» обновлён; разница распределена между активными игроками.`)
                                         : typeof previousStack === "number"
-                                          ? `Стек игрока «${player.name}» не изменился.`
-                                          : `Первый известный стек игрока «${player.name}» сохранён.`,
+                                          ? t(`Стек игрока «${player.name}» не изменился.`)
+                                          : t(`Первый известный стек игрока «${player.name}» сохранён.`),
                                     );
                                     setEditingStackParticipantId(null);
                                     setStackDraft("");
                                   } else {
                                     setMessage(
-                                      "Не удалось обновить стек. Проверьте, что стеки остальных активных игроков известны и при увеличении у них достаточно фишек.",
+                                      t("Не удалось обновить стек. Проверьте, что стеки остальных активных игроков известны и при увеличении у них достаточно фишек."),
                                     );
                                   }
                                 }}
@@ -1423,11 +1423,11 @@ export default function TournamentSessionPage({
                                   className="sr-only"
                                   htmlFor={`stack-${player.id}`}
                                 >
-                                  Стек игрока {player.name}
+                                  {t(`Стек игрока ${player.name}`)}
                                 </label>
                                 <NumberStepper
                                   id={`stack-${player.id}`}
-                                  label={`Стек игрока ${player.name}`}
+                                  label={t(`Стек игрока ${player.name}`)}
                                   className={`${fieldClass} w-full rounded-none border-x-0`}
                                   wrapperClassName="w-52"
                                   value={stackDraft}
@@ -1447,7 +1447,7 @@ export default function TournamentSessionPage({
                                   }}
                                   className="min-h-10 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-text-muted)]"
                                 >
-                                  Отмена
+                                  {t("Отмена")}
                                 </button>
                                 <p className="basis-full text-[10px] leading-relaxed text-[var(--ru-color-text-muted)]">{t("При уменьшении разница перейдёт остальным активным игрокам, при увеличении она будет списана с них поровну.")}</p>
                               </form>
@@ -1466,8 +1466,8 @@ export default function TournamentSessionPage({
                                 className="min-h-9 rounded-lg border border-[var(--ru-color-border)] px-3 py-1.5 text-[11px] font-bold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
                               >
                                 {typeof player.currentStack === "number"
-                                  ? "Изменить стек"
-                                  : "Указать стек"}
+                                  ? t("Изменить стек")
+                                  : t("Указать стек")}
                               </button>
                             ))}
                         </div>
@@ -1501,7 +1501,7 @@ export default function TournamentSessionPage({
                             }
                             className="min-h-10 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
                           >
-                            + Ребай
+                            {t("+ Ребай")}
                           </button>
                         )}
                         {canAddon && (
@@ -1516,7 +1516,7 @@ export default function TournamentSessionPage({
                             }
                             className="min-h-10 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
                           >
-                            + Аддон
+                            {t("+ Аддон")}
                           </button>
                         )}
                         {session.status === "running" &&
@@ -1533,7 +1533,7 @@ export default function TournamentSessionPage({
                               }
                               className="min-h-10 rounded-lg border border-[var(--ru-color-danger)]/30 px-3 py-2 text-[11px] font-bold text-[var(--ru-color-danger)] hover:bg-[var(--ru-color-surface-muted)]"
                             >
-                              Выбыл
+                              {t("Выбыл")}
                             </button>
                           )}
                         {session.status === "running" &&
@@ -1549,7 +1549,7 @@ export default function TournamentSessionPage({
                               }
                               className="min-h-10 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-text-muted)]"
                             >
-                              Вернуть
+                              {t("Вернуть")}
                             </button>
                           )}
                       </div>
@@ -1561,7 +1561,7 @@ export default function TournamentSessionPage({
 
             {message && (
               <output className="rounded-xl bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs text-[var(--ru-color-success)]">
-                {message}
+                {t(message)}
               </output>
             )}
           </aside>
@@ -1583,14 +1583,14 @@ export default function TournamentSessionPage({
               <div>
                 <h2 className="text-lg font-black text-[var(--ru-color-text)]">{t("Итоги турнира")}</h2>
                 <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                  Призовой фонд: {formatNumber(exactPrizePool)}
+                  {t("Призовой фонд:")} {formatNumber(exactPrizePool)}
                 </p>
                 {session.icmSettlement && (
                   <p
                     data-testid="tournament-icm-settlement-summary"
                     className="mt-1 text-xs font-semibold text-[var(--ru-color-success)]"
                   >
-                    Сделка по ICM · распределено:{" "}
+                    {t("Сделка по ICM · распределено:")}{" "}
                     {formatNumber(session.icmSettlement.totalPayout)}
                   </p>
                 )}
@@ -1611,7 +1611,7 @@ export default function TournamentSessionPage({
                   }}
                   className="inline-flex min-h-10 items-center rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text)] transition hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
                 >
-                  Скачать CSV
+                  {t("Скачать CSV")}
                 </button>
                 {winner && (
                   <div
@@ -1660,8 +1660,8 @@ export default function TournamentSessionPage({
                         {player.name}
                       </p>
                       <p className="mt-0.5 text-[10px] text-[var(--ru-color-text-muted)]">
-                        Внесено: {formatNumber(investment)} · Ребаи:{" "}
-                        {rebuyCount} · Аддон: {hasAddon ? "да" : "нет"}
+                        {t("Внесено:")} {formatNumber(investment)} · {t("Ребаи:")}{" "}
+                        {rebuyCount} · {t("Аддон:")} {t(hasAddon ? "да" : "нет")}
                       </p>
                       {player.finishPlace === null && !hasIcmPayout && (
                         <p className="mt-0.5 text-[10px] font-semibold text-[var(--ru-color-warning)]">{t("Место не определено")}</p>
@@ -1741,17 +1741,17 @@ export default function TournamentSessionPage({
             wide
             actions={[
               {
-                label: "Вернуться в игру",
+                label: t("Вернуться в игру"),
                 variant: "secondary",
                 onClick: () => setFinishDialog(false),
               },
               {
-                label: "Пауза и выйти в меню турниров",
+                label: t("Пауза и выйти в меню турниров"),
                 variant: "secondary",
                 onClick: pauseAndExit,
               },
               {
-                label: "Рассчитать выигрыш по ICM",
+                label: t("Рассчитать выигрыш по ICM"),
                 variant: "primary",
                 onClick: openIcmCalculator,
               },
@@ -1762,33 +1762,33 @@ export default function TournamentSessionPage({
         {participantActionConfirmation && (
           <AppDialog
             dialogRole="alertdialog"
-            title={
+            title={t(
               participantActionConfirmation.type === "eliminate"
                 ? "Подтвердить выбытие игрока?"
                 : participantActionConfirmation.type === "reinstate"
                   ? "Вернуть игрока в игру?"
                   : participantActionConfirmation.type === "rebuy"
                     ? "Подтвердить ребай?"
-                    : "Подтвердить аддон?"
-            }
-            description={
+                    : "Подтвердить аддон?",
+            )}
+            description={t(
               participantActionConfirmation.type === "eliminate"
                 ? `Игрок «${participantActionConfirmation.participantName}» будет отмечен как выбывший, а его оставшийся стек поровну распределится между остальными активными игроками. Если это последнее выбытие из двух оставшихся игроков, весь стек перейдёт победителю, а турнир завершится автоматически. Для операции должны быть известны стеки всех активных игроков.`
                 : participantActionConfirmation.type === "reinstate"
                   ? `Игрок «${participantActionConfirmation.participantName}» вернётся в игру. Места уже выбывших участников будут пересчитаны.`
                   : participantActionConfirmation.type === "rebuy"
                     ? `Записать ребай игроку «${participantActionConfirmation.participantName}»? Взнос будет добавлен в журнал турнира и призовой фонд.`
-                    : `Записать аддон игроку «${participantActionConfirmation.participantName}»? Взнос будет добавлен в журнал турнира и призовой фонд.`
-            }
-            confirmLabel={
+                    : `Записать аддон игроку «${participantActionConfirmation.participantName}»? Взнос будет добавлен в журнал турнира и призовой фонд.`,
+            )}
+            confirmLabel={t(
               participantActionConfirmation.type === "eliminate"
                 ? "Подтвердить выбытие"
                 : participantActionConfirmation.type === "reinstate"
                   ? "Вернуть в игру"
                   : participantActionConfirmation.type === "rebuy"
                     ? "Записать ребай"
-                    : "Записать аддон"
-            }
+                    : "Записать аддон",
+            )}
             cancelLabel={t("Отмена")}
             danger={participantActionConfirmation.type === "eliminate"}
             onCancel={() => setParticipantActionConfirmation(null)}
