@@ -756,7 +756,7 @@ export default function NewTournamentPage() {
                 setErrors([]);
                 setActiveStep(index);
               }}
-              title={`Перейти к этапу «${step.title}»`}
+              title={t(`Перейти к этапу «${step.title}»`)}
               aria-current={index === activeStep ? "step" : undefined}
               className={`flex min-h-11 min-w-0 cursor-pointer flex-col items-center justify-center rounded-lg border px-1.5 py-2 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] sm:items-start sm:px-3 sm:text-left ${index === activeStep ? "border-[var(--ru-color-accent)] bg-[var(--ru-color-accent)]/10 text-[var(--ru-color-accent)]" : index < activeStep ? "border-[var(--ru-color-success)]/40 bg-[var(--ru-color-success)]/10 text-[var(--ru-color-success)]" : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] text-[var(--ru-color-text-subtle)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-accent)]"}`}
             >
@@ -893,7 +893,7 @@ export default function NewTournamentPage() {
                         value={
                           draftParticipantNameEdits[player.id] ?? player.name
                         }
-                        aria-label={`Имя игрока ${index + 1}`}
+                        aria-label={t(`Имя игрока ${index + 1}`)}
                         onChange={(event) =>
                           setDraftParticipantNameEdits((current) => ({
                             ...current,
@@ -918,7 +918,7 @@ export default function NewTournamentPage() {
                       </span>
                       <button
                         type="button"
-                        aria-label={`Удалить игрока ${player.name}`}
+                        aria-label={t(`Удалить игрока ${player.name}`)}
                         onClick={() =>
                           setDraftParticipantToRemove({
                             id: player.id,
@@ -950,7 +950,7 @@ export default function NewTournamentPage() {
                 </div>
                 <button
                   type="button"
-                  aria-label={`Восстановить игрока ${restorableDraftRemoval.participantName}`}
+                  aria-label={t(`Восстановить игрока ${restorableDraftRemoval.participantName}`)}
                   onClick={() => {
                     if (!session) return;
                     restoreDraftParticipantRemoval(
@@ -1106,7 +1106,7 @@ export default function NewTournamentPage() {
                       <div className="mt-3 flex flex-wrap gap-1.5">
                         <button
                           type="button"
-                          aria-label={`Загрузить «${list.name}»`}
+                          aria-label={t(`Загрузить «${list.name}»`)}
                           onClick={() => requestSavedPlayerListLoad(list)}
                           className="min-h-9 rounded-lg bg-[var(--ru-color-accent)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-on-accent)] hover:bg-[var(--ru-color-accent-hover)]"
                         >
@@ -1114,7 +1114,7 @@ export default function NewTournamentPage() {
                         </button>
                         <button
                           type="button"
-                          aria-label={`Редактировать «${list.name}»`}
+                          aria-label={t(`Редактировать «${list.name}»`)}
                           disabled={!canPersistSavedPlayerLists}
                           onClick={() => startEditingSavedPlayerList(list)}
                           className="min-h-9 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-[11px] font-bold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] disabled:cursor-not-allowed disabled:opacity-40"
@@ -1123,7 +1123,7 @@ export default function NewTournamentPage() {
                         </button>
                         <button
                           type="button"
-                          aria-label={`Удалить «${list.name}»`}
+                          aria-label={t(`Удалить «${list.name}»`)}
                           disabled={!canPersistSavedPlayerLists}
                           onClick={() => setSavedPlayerListToDelete(list)}
                           className="min-h-9 rounded-lg border border-[var(--ru-color-danger)]/40 px-3 py-2 text-[11px] font-bold text-[var(--ru-color-danger)] hover:bg-[var(--ru-color-surface-muted)] disabled:cursor-not-allowed disabled:opacity-40"
@@ -1183,12 +1183,12 @@ export default function NewTournamentPage() {
                                 : current,
                             )
                           }
-                          aria-label={`Имя игрока в списке ${index + 1}`}
+                          aria-label={t(`Имя игрока в списке ${index + 1}`)}
                         />
                         <button
                           type="button"
                           disabled={editingSavedPlayerList.players.length <= 1}
-                          aria-label={`Удалить игрока ${index + 1} из редактируемого списка`}
+                          aria-label={t(`Удалить игрока ${index + 1} из редактируемого списка`)}
                           onClick={() =>
                             setEditingSavedPlayerList((current) =>
                               current
@@ -1880,7 +1880,7 @@ export default function NewTournamentPage() {
                     type="button"
                     disabled={settings.payouts.rows.length <= 1}
                     onClick={() => removePayoutPlace(index)}
-                    aria-label={`Удалить ${row.place} место из выплат`}
+                    aria-label={t(`Удалить призовое место ${row.place}`)}
                     className="col-start-3 row-span-2 h-10 w-9 rounded-lg border border-[var(--ru-color-border)] text-[var(--ru-color-text-muted)] hover:text-[var(--ru-color-danger)] disabled:opacity-30 sm:col-start-4 sm:row-span-1"
                   >
                     ×
@@ -2138,7 +2138,7 @@ export default function NewTournamentPage() {
       </main>
       {savedPlayerListToDelete && (
         <AppDialog
-          title={`Удалить список «${savedPlayerListToDelete.name}»?`}
+          title={t(`Удалить список «${savedPlayerListToDelete.name}»?`)}
           description={t("Список будет удалён из локального хранилища браузера. Это не повлияет на уже созданные турниры.")}
           confirmLabel={t("Удалить")}
           danger
@@ -2149,7 +2149,7 @@ export default function NewTournamentPage() {
       {draftParticipantToRemove && (
         <AppDialog
           dialogRole="alertdialog"
-          title={`Удалить игрока «${draftParticipantToRemove.name}» из турнира?`}
+          title={t(`Удалить игрока «${draftParticipantToRemove.name}» из турнира?`)}
           description={t("Участник будет удалён из текущего черновика. До запуска турнира можно восстановить его исходную регистрацию и стартовый бай-ин.")}
           confirmLabel={t("Удалить игрока")}
           danger
@@ -2160,7 +2160,7 @@ export default function NewTournamentPage() {
       {savedPlayerListToUpdate && (
         <AppDialog
           dialogRole="alertdialog"
-          title={`Заменить сохранённый список «${savedPlayerListToUpdate.name}»?`}
+          title={t(`Заменить сохранённый список «${savedPlayerListToUpdate.name}»?`)}
           description={`Сохранённый состав из ${savedPlayerListToUpdate.players.length} игроков будет заменён текущими ${players.length} игроками. Прежняя версия списка будет потеряна.`}
           confirmLabel={t("Обновить список")}
           danger
@@ -2174,7 +2174,7 @@ export default function NewTournamentPage() {
       {savedPlayerListToReplaceByName && (
         <AppDialog
           dialogRole="alertdialog"
-          title={`Перезаписать сохранённый список «${savedPlayerListToReplaceByName.name}»?`}
+          title={t(`Перезаписать сохранённый список «${savedPlayerListToReplaceByName.name}»?`)}
           description={`Список с таким названием уже существует. Его прежний состав из ${savedPlayerLists.find((list) => list.id === savedPlayerListToReplaceByName.id)?.players.length ?? 0} игроков будет заменён текущими ${savedPlayerListToReplaceByName.players.length} игроками.`}
           confirmLabel={t("Перезаписать список")}
           danger
@@ -2197,7 +2197,7 @@ export default function NewTournamentPage() {
       {savedPlayerListToLoad && (
         <AppDialog
           dialogRole="alertdialog"
-          title={`Заменить текущий состав списком «${savedPlayerListToLoad.name}»?`}
+          title={t(`Заменить текущий состав списком «${savedPlayerListToLoad.name}»?`)}
           description={`Текущий состав из ${players.length} игроков будет заменён списком из ${savedPlayerListToLoad.players.length} игроков. Это удалит текущие имена из черновика.`}
           confirmLabel={t("Заменить состав")}
           danger
