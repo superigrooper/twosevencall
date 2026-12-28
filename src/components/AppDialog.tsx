@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import AppButton from "@/components/AppButton";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 interface AppDialogAction {
   label: string;
@@ -47,6 +48,7 @@ export default function AppDialog({
   dialogRole = "dialog",
   closeOnBackdrop = false,
 }: AppDialogProps) {
+  const { t } = useLanguage();
   const titleId = useId();
   const descriptionId = useId();
   const dialogRef = useRef<HTMLElement | null>(null);
@@ -139,23 +141,23 @@ export default function AppDialog({
         id={titleId}
         className="text-lg font-semibold tracking-tight text-[var(--ru-color-text)]"
       >
-        {title}
+        {t(title)}
       </h2>
       <p
         id={descriptionId}
         className="mt-2 text-sm leading-6 text-[var(--ru-color-text-muted)]"
       >
-        {description}
+        {t(description)}
       </p>
       {children}
       {inputValue !== undefined && (
         <label className="mt-4 block text-sm font-semibold text-[var(--ru-color-text)]">
-          {inputLabel}
+          {inputLabel ? t(inputLabel) : inputLabel}
           <input
             data-dialog-initial-focus="true"
             value={inputValue}
             onChange={(event) => onInputChange?.(event.target.value)}
-            placeholder={inputPlaceholder}
+            placeholder={inputPlaceholder ? t(inputPlaceholder) : inputPlaceholder}
             className="mt-1 min-h-11 w-full rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none transition focus:border-[var(--ru-color-focus)] focus:ring-2 focus:ring-[var(--ru-color-focus)]/15"
           />
         </label>
@@ -171,7 +173,7 @@ export default function AppDialog({
         >
           {actions.map((action, index) => (
             <AppButton
-              key={action.label}
+              key={t(action.label)}
               variant={action.variant ?? "primary"}
               onClick={action.onClick}
               disabled={action.disabled}
@@ -198,7 +200,7 @@ export default function AppDialog({
               data-dialog-initial-focus="true"
               className="w-full sm:w-auto"
             >
-              {cancelLabel}
+              {t(cancelLabel)}
             </AppButton>
           )}
           <AppButton
@@ -208,7 +210,7 @@ export default function AppDialog({
             disabled={inputValue !== undefined && !inputValue.trim()}
             className="w-full sm:w-auto"
           >
-            {confirmLabel}
+            {t(confirmLabel)}
           </AppButton>
         </div>
       )}
@@ -220,7 +222,7 @@ export default function AppDialog({
       {closeOnBackdrop && (
         <button
           type="button"
-          aria-label="Закрыть окно подтверждения"
+          aria-label={t("Закрыть окно подтверждения")}
           className="absolute inset-0 h-full w-full cursor-default"
           onClick={onCancel}
         />
