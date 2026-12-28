@@ -10,6 +10,8 @@ const englishRoutes = [
   { path: "/calculator", label: "ICM calculator" },
   { path: "/color-up", label: "chip colour-up" },
   { path: "/guide", label: "app guide" },
+  { path: "/info", label: "legacy info redirect" },
+  { path: "/timer/constructor", label: "legacy structure constructor redirect" },
   { path: "/backup", label: "backup page" },
   { path: "/contacts", label: "contacts page" },
 ] as const;
@@ -23,6 +25,7 @@ const englishDeepLinkRoutes = [
     path: "/tournaments/report?id=missing",
     label: "tournament report deep link",
   },
+  { path: "/tournaments/missing", label: "legacy tournament session deep link" },
   { path: "/tournaments/tv?id=invalid", label: "TV viewer deep link" },
   { path: "/tournaments/remote?id=invalid", label: "mobile remote deep link" },
 ] as const;
