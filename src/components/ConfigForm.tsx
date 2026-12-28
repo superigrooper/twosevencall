@@ -182,8 +182,12 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
       }
       description={
         pendingTimerAction.type === "apply-settings"
-          ? t("Применение настроек пересоздаст расписание и вернёт таймер к первому уровню. Текущий игровой прогресс будет потерян.")
-          : t(`Выбор структуры «${pendingTimerAction.presetName}» заменит текущую сетку и сбросит таймер к первому уровню. Текущий игровой прогресс будет потерян.`)
+          ? t(
+              "Применение настроек пересоздаст расписание и вернёт таймер к первому уровню. Текущий игровой прогресс будет потерян.",
+            )
+          : t(
+              `Выбор структуры «${pendingTimerAction.presetName}» заменит текущую сетку и сбросит таймер к первому уровню. Текущий игровой прогресс будет потерян.`,
+            )
       }
       confirmLabel={
         pendingTimerAction.type === "apply-settings"
@@ -314,7 +318,9 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                     <p className="mt-1 text-xs text-[var(--ru-color-text-muted)] ">
                       {previewIsActive
                         ? t("Этот пресет сейчас используется в турнире.")
-                        : t("Предварительный просмотр. Настройки турнира пока не изменены.")}
+                        : t(
+                            "Предварительный просмотр. Настройки турнира пока не изменены.",
+                          )}
                     </p>
                   </div>
                   <button
@@ -329,7 +335,9 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                     disabled={previewIsActive}
                     className="rounded-lg bg-[var(--ru-color-accent)] px-4 py-2.5 text-xs font-bold text-[var(--ru-color-on-accent)] transition-colors hover:bg-[var(--ru-color-accent-hover)] disabled:cursor-default disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)]  "
                   >
-                    {previewIsActive ? t("Пресет уже выбран") : t("Выбрать пресет")}
+                    {previewIsActive
+                        ? t("Пресет уже выбран")
+                        : t("Выбрать пресет")}
                   </button>
                 </div>
 
@@ -525,7 +533,9 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                               <input
                                 ref={editingCustomPresetInputRef}
                                 type="text"
-                                aria-label={t(`Название структуры «${preset.name}»`)}
+                                aria-label={t(
+                                  `Название структуры «${preset.name}»`,
+                                )}
                                 value={editingCustomPresetName}
                                 maxLength={50}
                                 onChange={(event) =>
