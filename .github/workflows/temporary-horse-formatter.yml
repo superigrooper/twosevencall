@@ -1,0 +1,45 @@
+name: Temporary HORSE formatter
+on:
+  push:
+    branches:
+      - feature/horse-cash-and-tournament
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.0.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Format changed HORSE files
+        run: |
+          pnpm exec biome check --write \
+            biome.json \
+            e2e/horse.spec.ts \
+            src/app/horse/page.tsx \
+            src/components/HorseTournamentPanel.tsx \
+            src/lib/horseTournament.ts \
+            src/lib/horseTournament.test.ts \
+            src/store/migrateHorseStore.ts \
+            src/store/migrateHorseStore.test.ts \
+            src/store/useHorseStore.ts \
+            src/store/useHorseStore.test.ts
+      - name: Commit formatted files
+        run: |
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add biome.json e2e/horse.spec.ts src/app/horse/page.tsx src/components/HorseTournamentPanel.tsx src/lib/horseTournament.ts src/lib/horseTournament.test.ts src/store/migrateHorseStore.ts src/store/migrateHorseStore.test.ts src/store/useHorseStore.ts src/store/useHorseStore.test.ts
+            git commit -m "style(horse): apply Biome formatting"
+            git push
+          fi
