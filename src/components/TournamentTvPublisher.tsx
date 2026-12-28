@@ -1115,8 +1115,12 @@ export default function TournamentTvPublisher({
       {showStopDialog && (
         <AppDialog
           title={t("Остановить ТВ-трансляцию?")}
-          description={t("Все подключённые ТВ-экраны потеряют доступ к снимку турнира. Сам турнир на этом устройстве продолжит работать.")}
-          confirmLabel={t(isStopping ? "Останавливаем…" : "Остановить трансляцию")}
+          description={t(
+            "Все подключённые ТВ-экраны потеряют доступ к снимку турнира. Сам турнир на этом устройстве продолжит работать.",
+          )}
+          confirmLabel={t(
+            isStopping ? "Останавливаем…" : "Остановить трансляцию",
+          )}
           cancelLabel={t("Продолжить трансляцию")}
           danger
           onConfirm={() => void revokeStream()}

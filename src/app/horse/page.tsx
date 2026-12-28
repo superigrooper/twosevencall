@@ -396,8 +396,8 @@ export default function HorsePage() {
                   {nextSmallBet === undefined
                     ? t("Структура завершена")
                     : t(
-                          `Следующий уровень ${currentBlindLevelNumber + 1}: ${formatNumber(nextSmallBet, language)} / ${formatNumber(nextSmallBet * 2, language)}`,
-                        )}
+                        `Следующий уровень ${currentBlindLevelNumber + 1}: ${formatNumber(nextSmallBet, language)} / ${formatNumber(nextSmallBet * 2, language)}`,
+                      )}
                 </p>
                 <div className="horse-break-clock">
                   <p className="horse-overline">{t("До конца перерыва")}</p>
