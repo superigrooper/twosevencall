@@ -1561,7 +1561,7 @@ export function translateText(language: AppLanguage, source: string): string {
   if (standardHorseLevels)
     return `The standard ladder has ${standardHorseLevels[1]} levels available for this starting value.`;
   const horseEliminationConfirmation = source.match(
-    /^Игрок «(.+)» будет исключён из активного списка, а его стек распределится между оставшимися участниками\\. Операцию можно отменить через историю\\.$/,
+    /^Игрок «(.+)» будет исключён из активного списка, а его стек распределится между оставшимися участниками\. Операцию можно отменить через историю\.$/,
   );
   if (horseEliminationConfirmation)
     return `Player “${horseEliminationConfirmation[1]}” will be removed from the active list, and their stack will be distributed among the remaining players. This action can be undone in the history.`;
