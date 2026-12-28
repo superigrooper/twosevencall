@@ -1072,7 +1072,7 @@ export function translateText(language: AppLanguage, source: string): string {
   if (overwriteSavedList) return `Overwrite saved list “${overwriteSavedList[1]}”?`;
   const replaceRoster = source.match(/^Заменить текущий состав списком «(.+)»\?$/);
   if (replaceRoster) return `Replace the current roster with list “${replaceRoster[1]}”?`;
-  const exactIcmLimit = source.match(/^Точный расчёт ICM поддерживает не более (\d+) игроков\\.$/);
+  const exactIcmLimit = source.match(/^Точный расчёт ICM поддерживает не более (\d+) игроков\.$/);
   if (exactIcmLimit) return `Exact ICM calculations support up to ${exactIcmLimit[1]} players.`;
   const missingStack = source.match(/^Не заполнен текущий стек игрока «(.+)»\. Укажите стеки на экране турнира и повторите импорт\.$/);
   if (missingStack) return `The current stack is missing for player “${missingStack[1]}”. Enter the stacks on the tournament screen and import again.`;
