@@ -41,15 +41,16 @@ import { useTournamentStore } from "@/store/useTournamentStore";
 import type { TournamentEvent } from "@/types/tournament";
 import downloadBlob from "@/utils/downloadBlob";
 import getThemeClass from "@/utils/getThemeClass";
+import type { AppLanguage } from "@/i18n/translations";
 
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(
+function formatNumberWithLocale(value: number, language: AppLanguage): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", { maximumFractionDigits: 0 }).format(
     value,
   );
 }
 
-function formatRatio(value: number): string {
-  return new Intl.NumberFormat("ru-RU", {
+function formatRatioWithLocale(value: number, language: AppLanguage): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   }).format(value);
@@ -247,7 +248,9 @@ export default function TournamentSessionPage({
 }: {
   sessionId: string;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const formatNumber = (value: number) => formatNumberWithLocale(value, language);
+  const formatRatio = (value: number) => formatRatioWithLocale(value, language);
   const router = useRouter();
   const theme = usePokerStore((state) => state.theme);
   const hasHydrated = useTournamentStore((state) => state._hasHydrated);
@@ -1697,12 +1700,12 @@ export default function TournamentSessionPage({
           pendingUndoEvent?.type === "timer-adjusted") && (
           <AppDialog
             dialogRole="alertdialog"
-            title={getUndoConfirmationTitle(pendingUndoEvent)}
-            description={getUndoConfirmationDescription(
+            title={t(getUndoConfirmationTitle(pendingUndoEvent))}
+            description={t(getUndoConfirmationDescription(
               pendingUndoEvent,
               session.name,
             )}
-            confirmLabel={getUndoConfirmationLabel(pendingUndoEvent)}
+            confirmLabel={t(getUndoConfirmationLabel(pendingUndoEvent))}
             cancelLabel={t("Оставить как есть")}
             onCancel={() => setUndoEventConfirmation(null)}
             onConfirm={() => {
@@ -1719,7 +1722,7 @@ export default function TournamentSessionPage({
               }
               setMessage(
                 didUndo
-                  ? getUndoSuccessMessage(pendingUndoEvent)
+                  ? t(getUndoSuccessMessage(pendingUndoEvent))
                   : "Это действие уже нельзя отменить в текущем состоянии турнира.",
               );
               setUndoEventConfirmation(null);
