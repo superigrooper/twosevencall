@@ -131,8 +131,9 @@ export default function HorseTournamentPanel({
   }, [config, session, updateDraft]);
 
   useEffect(() => {
+    if (!session) return;
     onActivePlayersChange(Math.max(2, activePlayers.length));
-  }, [activePlayers.length, onActivePlayersChange]);
+  }, [activePlayers.length, onActivePlayersChange, session]);
 
   useEffect(() => {
     if (!session || session.status !== "running") return;
@@ -558,5 +559,3 @@ export default function HorseTournamentPanel({
   );
 }
 
-function awaitPayoutRows(count: number) {
-}

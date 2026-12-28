@@ -516,6 +516,7 @@ describe("useHorseStore — cycles and blind levels", () => {
   it("keeps the fixed cash-game limit and rotates H.O.R.S.E. disciplines indefinitely", () => {
     useHorseStore.getState().setMode("cash");
     useHorseStore.getState().setPlayersCount(2);
+    useHorseStore.getState().setCyclesPerBlindLevel(3);
     useHorseStore.getState().setCashSmallBet(10);
     useHorseStore.getState().startTournament();
 

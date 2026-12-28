@@ -260,6 +260,18 @@ export const useHorseStore = create<HorseStore>()(
           return;
         }
 
+        if (state.mode === "cash") {
+          set({
+            disciplineStats: updatedDisciplineStats,
+            currentDisciplineIndex: 0,
+            completedCyclesAtBlindLevel: state.completedCyclesAtBlindLevel + 1,
+            handsCompleted: 0,
+            handsTarget: state.config.playersCount,
+            isAwaitingNextDiscipline: false,
+          });
+          return;
+        }
+
         const nextCompletedCycles = state.completedCyclesAtBlindLevel + 1;
         if (nextCompletedCycles < state.config.cyclesPerBlindLevel) {
           set({
@@ -276,18 +288,6 @@ export const useHorseStore = create<HorseStore>()(
         const isLastBlindLevel =
           state.currentBlindLevelIndex >=
           state.config.smallBetLevels.length - 1;
-
-        if (state.mode === "cash") {
-          set({
-            disciplineStats: updatedDisciplineStats,
-            currentDisciplineIndex: 0,
-            completedCyclesAtBlindLevel: state.completedCyclesAtBlindLevel + 1,
-            handsCompleted: 0,
-            handsTarget: state.config.playersCount,
-            isAwaitingNextDiscipline: false,
-          });
-          return;
-        }
 
         if (isLastBlindLevel) {
           // A tournament does not end when the ladder ends. Play continues

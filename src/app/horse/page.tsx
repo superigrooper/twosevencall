@@ -184,7 +184,7 @@ export default function HorsePage() {
           !isFinalCycleAtLevel
       ? "Следующая дисциплина"
       : isLastBlindLevel
-        ? "Завершить турнир"
+        ? "Следующий круг на последнем уровне"
         : shouldBreakAfterCurrentLevel
           ? "Начать перерыв"
           : "Следующий уровень";
@@ -482,16 +482,20 @@ export default function HorsePage() {
                 <div className="horse-next-grid">
                   <div className="horse-detail-card">
                     <p className="horse-overline">
-                      {isFinished || willFinishAfterCurrentLevel
+                      {isFinished
                         ? "Статус турнира"
-                        : willBreakAfterCurrentLevelNow
+                        : willFinishAfterCurrentLevel
+                          ? "Последний уровень"
+                          : willBreakAfterCurrentLevelNow
                           ? "Дисциплина после перерыва"
                           : "Следующая дисциплина"}
                     </p>
                     <p className="horse-detail-title">
-                      {isFinished || willFinishAfterCurrentLevel
-                        ? "Турнир будет завершён"
-                        : nextDisciplineForDisplay.name}
+                      {isFinished
+                        ? "Турнир завершён"
+                        : willFinishAfterCurrentLevel
+                          ? "Игра продолжится на последнем лимите"
+                          : nextDisciplineForDisplay.name}
                     </p>
                   </div>
                   {mode === "cash" ? (
