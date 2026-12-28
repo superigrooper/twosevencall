@@ -20,11 +20,7 @@ function renderWithLanguage(ui: ReactNode) {
 
 function renderWithStrictLanguage(ui: ReactNode) {
   return render(
-    createElement(
-      StrictMode,
-      null,
-      createElement(LanguageProvider, null, ui),
-    ),
+    createElement(StrictMode, null, createElement(LanguageProvider, null, ui)),
   );
 }
 
