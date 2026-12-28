@@ -326,7 +326,7 @@ export default function HorseTournamentPanel({
               ? t("Черновик · регистрация открыта")
               : isRunning
                 ? t("Турнир идёт")
-                : t("Турнир завершён")
+                : t("Турнир завершён")}
           </p>
         </div>
         <div className="rounded-lg border border-[var(--horse-border)] bg-[var(--horse-raised)] px-3 py-2 text-right">

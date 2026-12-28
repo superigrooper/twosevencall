@@ -1064,6 +1064,34 @@ const english: Record<string, string> = {
     "Could not find the saved session in this browser's local storage.",
   "Для PDF откроется окно печати браузера. Выберите «Сохранить как PDF».":
     "The browser print dialog will open for PDF export. Select “Save as PDF”.",
+  "Черновик · регистрация открыта": "Draft · registration open",
+  "Настройки становятся недоступны после запуска. Для поздней регистрации и ребаев можно выбрать последний доступный уровень; аддон привязан к конкретному перерыву.":
+    "Settings become unavailable after the tournament starts. Late registration and rebuys can be allowed through the selected level; the add-on is tied to a specific break.",
+  "Не удалось записать ребай.": "Could not record the rebuy.",
+  "Не удалось записать аддон.": "Could not record the add-on.",
+  "Не удалось записать выбытие. Проверьте стеки активных участников.":
+    "Could not record the elimination. Check the stacks of active players.",
+  "В сводке и истории отображаются последние 20 полностью завершённых\n          турниров, сохранённых в этом браузере.":
+    "The summary and history show the 20 most recently completed tournaments saved in this browser.",
+  "Пока нет завершённых турниров. Первый результат появится здесь после\n            прохождения всей структуры.":
+    "No completed tournaments yet. The first result will appear here after the full structure has been played.",
+  "Задай параметры построения и проверь получившуюся лестницу Small Bet /\n          Big Bet. Big Bet автоматически равен двум Small Bet.":
+    "Set the generation parameters and review the resulting Small Bet / Big Bet ladder. Big Bet is automatically twice Small Bet.",
+  "Следующие значения берутся из стандартной лестницы\n                    приложения.":
+    "Subsequent values are taken from the app's standard ladder.",
+  "Каждый следующий уровень будет увеличиваться на заданный шаг.":
+    "Each subsequent level will increase by the configured step.",
+  "Проверь стартовое значение и количество уровней: стандартная лестница не содержит столько уровней для выбранного старта.":
+    "Check the starting value and number of levels: the standard ladder does not contain that many levels for the selected starting value.",
+  "Проверь стартовое значение, количество уровней и шаг. Нужны целые положительные числа.":
+    "Check the starting value, number of levels, and increment. All values must be positive integers.",
+  "В черновике нет уровней. Сформируй сетку или добавь уровень\n                  вручную.":
+    "There are no levels in the draft. Generate a structure or add a level manually.",
+  Оператор: "Operator",
+  Время: "Time",
+  МБ: "SB",
+  ПЕРЕРЫВ: "BREAK",
+  Отменено: "Undone",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
@@ -1492,5 +1520,17 @@ export function translateText(language: AppLanguage, source: string): string {
   if (stackRestoration) return "stack restoration: " + stackRestoration[1];
   const timerUndoByName = source.match(/^Отменить действие (.+)$/);
   if (timerUndoByName) return "Undo action " + timerUndoByName[1];
+  const horseRebuy = source.match(/^Ребай игрока «(.+)» записан\.$/);
+  if (horseRebuy) return `Rebuy for player “${horseRebuy[1]}” recorded.`;
+  const horseAddon = source.match(/^Аддон игрока «(.+)» записан\.$/);
+  if (horseAddon) return `Add-on for player “${horseAddon[1]}” recorded.`;
+  const horseElimination = source.match(/^Выбытие игрока «(.+)» записано\.$/);
+  if (horseElimination) return `Elimination of player “${horseElimination[1]}” recorded.`;
+  const horseStackLabel = source.match(/^Small Bet, уровень (\d+)$/);
+  if (horseStackLabel) return `Small Bet, level ${horseStackLabel[1]}`;
+  const standardHorseLevels = source.match(/^Для этого старта доступно уровней в стандартной лестнице: (\d+)\.$/);
+  if (standardHorseLevels) return `The standard ladder has ${standardHorseLevels[1]} levels available for this starting value.`;
+  const horseEliminationConfirmation = source.match(/^Игрок «(.+)» будет исключён из активного списка, а его стек распределится между оставшимися участниками\. Операцию можно отменить через историю\.$/);
+  if (horseEliminationConfirmation) return `Player “${horseEliminationConfirmation[1]}” will be removed from the active list, and their stack will be distributed among the remaining players. This action can be undone in the history.`;
   return source;
 }
