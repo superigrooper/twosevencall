@@ -320,7 +320,7 @@ const english: Record<string, string> = {
   "Имя для поздней регистрации": "Name for late registration",
   "Ребай": "Rebuy",
   "Выбыл": "Eliminated",
-  "Вернуть в игру": "Return to game",
+  "Вернуть в игру": "Reinstate",
   "Добавьте не менее двух игроков, чтобы запустить турнир.": "Add at least two players to start the tournament.",
   "Для запуска требуется минимум два игрока.": "At least two players are required to start.",
   "Новый турнир H.O.R.S.E.": "New H.O.R.S.E. tournament",
@@ -385,7 +385,7 @@ const english: Record<string, string> = {
   "При уменьшении разница перейдёт остальным\n                                  активным игрокам, при увеличении она будет\n                                  списана с них поровну.": "When reduced, the difference is distributed among the other active players. When increased, the extra chips are deducted from them equally.",
   "+ Ребай": "+ Rebuy",
   "+ Аддон": "+ Add-on",
-  "Вернуть": "Restore",
+  "Вернуть": "Reinstate",
   "Итоги турнира": "Tournament results",
   "Скачать CSV": "Download CSV",
   "Победитель": "Winner",
@@ -713,6 +713,71 @@ const english: Record<string, string> = {
   "Удалить позднюю регистрацию игрока": "Remove late registration for player",
   "Удалить покупку ребая игрока": "Remove rebuy purchase for player",
   "Удалить покупку аддона игрока": "Remove add-on purchase for player",
+  "Призовые места не заданы": "Payout places are not set",
+  "Баббл": "Bubble",
+  "В призах": "In the money",
+  "ДО КОНЦА ТУРНИРА": "UNTIL THE END OF THE TOURNAMENT",
+  "РЕБАИ НЕ ПРЕДУСМОТРЕНЫ": "REBUYS NOT AVAILABLE",
+  "РЕБАЕВ НЕТ": "NO REBUYS",
+  "РЕБАИ НЕДОСТУПНЫ · ТУРНИР ЗАВЕРШЁН": "REBUYS UNAVAILABLE · TOURNAMENT COMPLETED",
+  "АДДОН НЕ ПРЕДУСМОТРЕН": "ADD-ON NOT AVAILABLE",
+  "АДДОН ДОСТУПЕН": "ADD-ON AVAILABLE",
+  "АДДОН УЖЕ НЕДОСТУПЕН": "ADD-ON NO LONGER AVAILABLE",
+  "АДДОН НЕДОСТУПЕН": "ADD-ON UNAVAILABLE",
+  "Дополнительные фишки не предусмотрены": "No additional chips",
+  "без лимита на игрока": "no per-player limit",
+  "один раз на игрока": "once per player",
+  "Поздняя регистрация уже закрыта.": "Late registration is already closed.",
+  "Состояние турнира изменилось. Обновите страницу и повторите действие.": "The tournament state has changed. Refresh the page and try again.",
+  "Игрок уже не находится в игре.": "The player is no longer in the game.",
+  "Выбытие не выполнено. Укажите текущие стеки всех активных игроков, чтобы можно было распределить фишки.": "Elimination failed. Enter current stacks for all active players so chips can be distributed.",
+  "Игрок уже находится в игре.": "The player is already in the game.",
+  "Ребай недоступен.": "Rebuy is unavailable.",
+  "Аддон недоступен.": "Add-on is unavailable.",
+  "Турнир идёт": "Tournament running",
+  "Организатор": "Organiser",
+  "ТУРНИР ЗАВЕРШЁН": "TOURNAMENT COMPLETED",
+  "СЕЙЧАС ПЕРЕРЫВ": "ON BREAK",
+  "СТРУКТУРА ЗАВЕРШЕНА": "STRUCTURE COMPLETED",
+  "ОТДЫХ": "BREAK",
+  "Без анте": "No ante",
+  "ПЕРЕРЫВ": "BREAK",
+  "Финальный раунд": "Final round",
+  "Старт": "Start",
+  "Пауза": "Pause",
+  "фишек": "chips",
+  "Выплата по ICM": "ICM payout",
+  "Победитель · 1 место": "Winner · 1st place",
+  "В игре": "In play",
+  "да": "yes",
+  "нет": "no",
+  "Стек:": "Stack:",
+  "не указан": "not set",
+  "Укажите целое неотрицательное количество фишек.": "Enter a whole, non-negative number of chips.",
+  "Не удалось обновить стек. Проверьте, что стеки остальных активных игроков известны и при увеличении у них достаточно фишек.": "Could not update the stack. Make sure other active players' stacks are known and that they have enough chips when increasing the stack.",
+  "Изменить стек": "Edit stack",
+  "Указать стек": "Set stack",
+  "Сделка по ICM · распределено:": "ICM deal · distributed:",
+  "Внесено:": "Invested:",
+  "Ребаи:": "Rebuys:",
+  "Аддон:": "Add-on:",
+  "Вернуться в игру": "Return to game",
+  "Пауза и выйти в меню турниров": "Pause and return to tournaments",
+  "Рассчитать выигрыш по ICM": "Calculate ICM payout",
+  "Подтвердить выбытие игрока?": "Confirm player elimination?",
+  "Вернуть игрока в игру?": "Reinstate player?",
+  "Подтвердить ребай?": "Confirm rebuy?",
+  "Подтвердить аддон?": "Confirm add-on?",
+  "Записать ребай": "Record rebuy",
+  "Записать аддон": "Record add-on",
+  "Анте:": "Ante:",
+  "Длительность:": "Duration:",
+  "ДО УРОВНЯ": "UNTIL LEVEL",
+  "РЕБАИ ДОСТУПНЫ": "REBUYS AVAILABLE",
+  "АДДОН В ПЕРЕРЫВЕ ПОСЛЕ УРОВНЯ": "ADD-ON DURING BREAK AFTER LEVEL",
+  "Игрок добавлен.": "Player added.",
+  "Стек игрока": "Player stack",
+  "Зарегистрировано": "Registered",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
@@ -804,5 +869,56 @@ export function translateText(language: AppLanguage, source: string): string {
   if (importedPlayersSummary) return `Imported: ${importedPlayersSummary[1]} players. You can review and edit the data if needed.`;
   const playersReadySummary = source.match(/^(\d+) игроков готовы к импорту\.$/);
   if (playersReadySummary) return `${playersReadySummary[1]} players are ready to import.`;
+
+  const bubble = source.match(/^(\d+) до баббла$/);
+  if (bubble) return bubble[1] + " to bubble";
+  const rebuyLevel = source.match(/^ДО УРОВНЯ (\d+)$/);
+  if (rebuyLevel) return "UNTIL LEVEL " + rebuyLevel[1];
+  const rebuyAvailable = source.match(/^РЕБАИ ДОСТУПНЫ ДО УРОВНЯ (\d+)$/);
+  if (rebuyAvailable) return "REBUYS AVAILABLE UNTIL LEVEL " + rebuyAvailable[1];
+  const addonBreak = source.match(/^АДДОН В ПЕРЕРЫВЕ ПОСЛЕ УРОВНЯ (\d+)$/);
+  if (addonBreak) return "ADD-ON DURING BREAK AFTER LEVEL " + addonBreak[1];
+  const rebuyDetails = source.match(/^\+(\d+) фишек · (без лимита на игрока|до (\d+) на игрока)$/);
+  if (rebuyDetails) return "+" + rebuyDetails[1] + " chips · " + (rebuyDetails[2] === "без лимита на игрока" ? "no per-player limit" : "up to " + rebuyDetails[3] + " per player");
+  const addonDetails = source.match(/^\+(\d+) фишек · один раз на игрока$/);
+  if (addonDetails) return "+" + addonDetails[1] + " chips · once per player";
+  const playerAdded = source.match(/^Игрок «(.+)» добавлен\.$/);
+  if (playerAdded) return "Player “" + playerAdded[1] + "” added.";
+  const eliminatedPlayer = source.match(/^Выбытие: (.+)\. Остаток стека распределён между активными игроками\.$/);
+  if (eliminatedPlayer) return "Eliminated: " + eliminatedPlayer[1] + ". Remaining chips were distributed among active players.";
+  const reinstatedPlayer = source.match(/^Игрок (.+) возвращён в игру\.$/);
+  if (reinstatedPlayer) return "Player " + reinstatedPlayer[1] + " returned to the game.";
+  const rebuyRecorded = source.match(/^Ребай записан: (.+)\.$/);
+  if (rebuyRecorded) return "Rebuy recorded: " + rebuyRecorded[1] + ".";
+  const addonRecorded = source.match(/^Аддон записан: (.+)\.$/);
+  if (addonRecorded) return "Add-on recorded: " + addonRecorded[1] + ".";
+  const stackUpdated = source.match(/^Стек игрока «(.+)» обновлён; разница распределена между активными игроками\.$/);
+  if (stackUpdated) return "Stack for “" + stackUpdated[1] + "” updated; the difference was distributed among active players.";
+  const stackUnchanged = source.match(/^Стек игрока «(.+)» не изменился\.$/);
+  if (stackUnchanged) return "Stack for “" + stackUnchanged[1] + "” has not changed.";
+  const stackSaved = source.match(/^Первый известный стек игрока «(.+)» сохранён\.$/);
+  if (stackSaved) return "First known stack for “" + stackSaved[1] + "” saved.";
+  const finishPlace = source.match(/^Выбыл · (\d+) место$/);
+  if (finishPlace) return "Eliminated · place " + finishPlace[1];
+  const placeLabel = source.match(/^(\d+) место · (\d+)%$/);
+  if (placeLabel) return "Place " + placeLabel[1] + " · " + placeLabel[2] + "%";
+  const anteLabel = source.match(/^Анте: (.+)$/);
+  if (anteLabel) return "Ante: " + anteLabel[1];
+  const durationLabel = source.match(/^Длительность: (.+) мин$/);
+  if (durationLabel) return "Duration: " + durationLabel[1] + " min";
+  const levelLabel = source.match(/^Уровень (\d+)$/);
+  if (levelLabel) return "Level " + levelLabel[1];
+  const totalRegistered = source.match(/^(\d+) зарегистрировано$/);
+  if (totalRegistered) return totalRegistered[1] + " registered";
+  const registeredPlaces = source.match(/^(\d+) место$/);
+  if (registeredPlaces) return "Place " + registeredPlaces[1];
+  const participantStackAction = source.match(/^Стек игрока (.+)$/);
+  if (participantStackAction) return "Stack for player " + participantStackAction[1];
+  const playerEntries = source.match(/^Ребаи: (\d+) · Аддон: (да|нет)$/);
+  if (playerEntries) return "Rebuys: " + playerEntries[1] + " · Add-on: " + (playerEntries[2] === "да" ? "yes" : "no");
+  const chipsStack = source.match(/^Стек: (.+)$/);
+  if (chipsStack) return "Stack: " + chipsStack[1];
+  const investedSummary = source.match(/^Внесено: (.+) · Ребаи: (.+) · Аддон: (да|нет)$/);
+  if (investedSummary) return "Invested: " + investedSummary[1] + " · Rebuys: " + investedSummary[2] + " · Add-on: " + (investedSummary[3] === "да" ? "yes" : "no");
   return source;
 }
