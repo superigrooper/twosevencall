@@ -60,7 +60,10 @@ export default function TournamentsPage() {
   const [templateName, setTemplateName] = useState("");
 
   const sortedSessions = useMemo(
-    () => [...sessions].sort((a, b) => b.updatedAt - a.updatedAt),
+    () =>
+      sessions
+        .filter((session) => session.gameType !== "horse")
+        .sort((a, b) => b.updatedAt - a.updatedAt),
     [sessions],
   );
 
@@ -128,7 +131,7 @@ export default function TournamentsPage() {
               Турниры
             </h2>
             <span className="inline-flex min-w-8 items-center justify-center rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-2 py-1 text-xs font-semibold tabular-nums text-[var(--ru-color-text-muted)]">
-              {sessions.length}
+              {sortedSessions.length}
             </span>
           </div>
 

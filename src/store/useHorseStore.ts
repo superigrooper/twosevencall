@@ -60,11 +60,21 @@ export const useHorseStore = create<HorseStore>()(
   persist(
     (set, get) => ({
       mode: "tournament",
+      tournamentSessionId: null,
       config: { ...DEFAULT_PRESET.config, cashSmallBet: 2 },
       activePresetId: DEFAULT_PRESET.id,
       ...initialProgress(DEFAULT_PRESET.config.playersCount),
       tournamentHistory: [],
       _hasHydrated: false,
+
+      setTournamentSessionId: (sessionId) => {
+        set({
+          tournamentSessionId:
+            typeof sessionId === "string" && sessionId.trim()
+              ? sessionId.trim()
+              : null,
+        });
+      },
 
       setMode: (mode) => {
         if (mode !== "cash" && mode !== "tournament") return;
@@ -381,6 +391,7 @@ export const useHorseStore = create<HorseStore>()(
       skipHydration: true,
       partialize: (state) => ({
         mode: state.mode,
+        tournamentSessionId: state.tournamentSessionId,
         config: state.config,
         activePresetId: state.activePresetId,
         currentDisciplineIndex: state.currentDisciplineIndex,

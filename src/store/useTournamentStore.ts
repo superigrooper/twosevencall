@@ -1035,6 +1035,7 @@ export const useTournamentStore = create<TournamentStore>()(
         const session: TournamentSession = {
           format: "raise-up-tournament-session",
           schemaVersion: 1,
+          ...(input.gameType === "horse" ? { gameType: "horse" as const } : {}),
           id: sessionId,
           templateId: input.templateId ?? null,
           name,
@@ -1059,7 +1060,8 @@ export const useTournamentStore = create<TournamentStore>()(
 
         set((state) => ({
           sessions: [session, ...state.sessions],
-          activeSessionId: sessionId,
+          activeSessionId:
+            input.gameType === "horse" ? state.activeSessionId : sessionId,
         }));
         return sessionId;
       },

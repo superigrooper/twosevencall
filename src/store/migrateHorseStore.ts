@@ -20,6 +20,7 @@ const DISCIPLINE_IDS = [
 type MigratedHorseState = Pick<
   HorseStore,
   | "mode"
+  | "tournamentSessionId"
   | "config"
   | "activePresetId"
   | "currentDisciplineIndex"
@@ -239,6 +240,10 @@ export default function migrateHorseStore(
 
   return {
     mode: persisted.mode === "cash" ? "cash" : "tournament",
+    tournamentSessionId:
+      typeof persisted.tournamentSessionId === "string" && persisted.tournamentSessionId.trim()
+        ? persisted.tournamentSessionId.trim()
+        : null,
     config,
     activePresetId:
       typeof persisted.activePresetId === "string"

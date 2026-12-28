@@ -16,6 +16,7 @@ export interface PayoutRow {
 }
 
 export type TournamentStatus = "draft" | "running" | "completed";
+export type TournamentGameType = "standard" | "horse";
 export type TournamentParticipantStatus = "active" | "eliminated";
 export type TournamentEntryKind = "buy-in" | "rebuy" | "addon";
 
@@ -420,6 +421,8 @@ export interface TournamentRemoteCommandApplicationResult {
 
 export interface TournamentSession {
   format: "raise-up-tournament-session";
+  /** HORSE sessions share the participant ledger but stay outside the regular tournament list. */
+  gameType?: TournamentGameType;
   schemaVersion: 1;
   id: string;
   templateId: string | null;
@@ -453,6 +456,7 @@ export type NewTournamentEvent = WithoutEventMetadata<TournamentEvent>;
 
 export interface CreateTournamentDraftInput {
   name: string;
+  gameType?: TournamentGameType;
   settings: TournamentSettings;
   /** Initial roster. Each non-empty name receives one buy-in ledger entry. */
   players?: string[];

@@ -50,6 +50,7 @@ export interface HorseTournamentHistoryEntry {
 
 export interface HorseStore {
   mode: HorseGameMode;
+  tournamentSessionId: string | null;
   config: HorseConfig;
   activePresetId: string;
   currentDisciplineIndex: number;
@@ -76,6 +77,7 @@ export interface HorseStore {
   _hasHydrated: boolean;
 
   setMode: (mode: HorseGameMode) => void;
+  setTournamentSessionId: (sessionId: string | null) => void;
   setCashSmallBet: (value: number) => void;
   selectPreset: (presetId: string) => void;
   setPlayersCount: (count: number) => void;
