@@ -396,11 +396,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                     <p className="mt-1 text-xs text-[var(--ru-color-text-muted)] ">
                       {t("Каждые")} {previewConfig.breakEvery} {t("уровня")} ·{" "}
                       {previewConfig.breakDuration} {t("мин")} · {breakCount}{" "}
-                      {breakCount === 1
-                        ? t("перерыв")
-                        : breakCount >= 2 && breakCount <= 4
-                          ? "перерыва"
-                          : t("перерывов")}
+                      {t(breakCount === 1 ? "перерыв" : "перерывов")}
                     </p>
                   </div>
                   <div className="rounded-lg bg-[var(--ru-color-surface)] p-3 ">
