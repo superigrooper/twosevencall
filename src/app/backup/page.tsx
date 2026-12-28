@@ -28,14 +28,14 @@ const fieldLabelClass =
   "mb-2 block text-sm font-semibold text-[var(--ru-color-text)]";
 
 const persistenceText: Record<PersistenceStatus, string> = {
-  checking: t("Проверяем настройки браузера…"),
-  granted: t("Браузер предоставил постоянное хранилище для данных сайта."),
+  checking: "Проверяем настройки браузера…",
+  granted: "Браузер предоставил постоянное хранилище для данных сайта.",
   available:
-    t("Браузер поддерживает запрос постоянного хранилища, но пока его не предоставил."),
-  denied: t("Браузер не предоставил постоянное хранилище."),
+    "Браузер поддерживает запрос постоянного хранилища, но пока его не предоставил.",
+  denied: "Браузер не предоставил постоянное хранилище.",
   unsupported:
-    t("Этот браузер не поддерживает запрос постоянного хранилища. Регулярно сохраняйте резервные копии."),
-  error: t("Не удалось проверить разрешение браузера."),
+    "Этот браузер не поддерживает запрос постоянного хранилища. Регулярно сохраняйте резервные копии.",
+  error: "Не удалось проверить разрешение браузера.",
 };
 
 const persistenceStatusClass: Record<PersistenceStatus, string> = {
@@ -64,7 +64,7 @@ const messageClass: Record<MessageTone, string> = {
 function getErrorMessage(error: unknown): string {
   return error instanceof Error
     ? error.message
-    : t("Произошла неизвестная ошибка.");
+    : "Произошла неизвестная ошибка.";
 }
 
 export default function BackupPage() {
