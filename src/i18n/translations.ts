@@ -1000,6 +1000,68 @@ const english: Record<string, string> = {
   "Настройки турнира": "Tournament settings",
   Структура: "Structure",
   "сохранена.": "saved.",
+  "Передаём команду компьютеру организатора.":
+    "Sending the command to the organiser's computer.",
+  Таймер: "Timer",
+  выбыл: "eliminated",
+  Добавить: "Add",
+  Создан: "Created",
+  Запущен: "Started",
+  Место: "Place",
+  Статус: "Status",
+  Стек: "Stack",
+  Аддоны: "Add-ons",
+  Внесено: "Invested",
+  Итог: "Total",
+  Операция: "Operation",
+  Сумма: "Amount",
+  Фишки: "Chips",
+  Итого: "Total",
+  Доля: "Share",
+  Сохранена: "Saved",
+  распределено: "distributed",
+  Выплата: "Payout",
+  "Полная хронология без ограничения количества записей":
+    "Full event timeline with no record limit",
+  событий: "events",
+  "Компенсирующая запись · отменяет событие": "Compensation entry · reverses event",
+  Предыдущий: "Previous",
+  Следующий: "Next",
+  Ребай: "Rebuy",
+  "Удалённая ТВ-трансляция": "Remote TV broadcast",
+  "Показывает текущие уровни, таймер, участников и известные стеки на другом устройстве. Локальный турнир продолжает работать независимо от сети.":
+    "Displays current levels, timer, players, and known stacks on another device. The local tournament continues to run independently of the network.",
+  "Остановить трансляцию": "Stop broadcast",
+  "Включить ТВ-трансляцию": "Start TV broadcast",
+  "QR-код подключения к ТВ-трансляции": "QR code for connecting to the TV broadcast",
+  "QR-код мобильного пульта управления": "Mobile remote control QR code",
+  "Откройте камерой телефона": "Scan with your phone camera",
+  "Ссылка для ТВ-экрана": "TV screen link",
+  "Запросить управление": "Request control",
+  "Любой, у кого есть эта ссылка или QR-код, сможет видеть имя турнира, имена участников и показываемые стеки. Не публикуйте код доступа в открытом доступе.":
+    "Anyone with this link or QR code can see the tournament name, player names, and displayed stacks. Do not share the access code publicly.",
+  "Ссылка для мобильного пульта": "Mobile remote link",
+  "Пульт позволяет управлять таймером и участниками. Статус обновляется автоматически по активной аренде управления. Ссылка содержит ключ доступа — передавайте её только доверенному устройству. QR-код ТВ-экрана выше остаётся доступом только для просмотра.":
+    "The remote lets you control the timer and players. Its status updates automatically while the control lease is active. The link contains an access key — share it only with a trusted device. The TV screen QR code above remains view-only.",
+  "Эта ТВ-трансляция создана старой версией приложения и не содержит ключ мобильного пульта. Остановите её и создайте заново.":
+    "This TV broadcast was created by an older app version and does not include a mobile remote key. Stop it and create a new broadcast.",
+  "Остановить ТВ-трансляцию?": "Stop the TV broadcast?",
+  "Все подключённые ТВ-экраны потеряют доступ к снимку турнира. Сам турнир на этом устройстве продолжит работать.":
+    "All connected TV screens will lose access to the tournament snapshot. The tournament itself will continue running on this device.",
+  "Останавливаем…": "Stopping…",
+  "Продолжить трансляцию": "Keep broadcast running",
+  "Статус мобильного пульта недоступен": "Mobile remote status unavailable",
+  "Мобильный пульт подключён": "Mobile remote connected",
+  "Мобильный пульт не подключён": "Mobile remote disconnected",
+  "Не удалось проверить подключение мобильного пульта":
+    "Could not check the mobile remote connection",
+  "Проверяем подключение мобильного пульта": "Checking mobile remote connection",
+  "Отчёт сформирован из сохранённых данных TWOSEVENCALL. Экспорт не изменяет записи журнала, финансовые операции или результаты турнира.":
+    "This report was generated from saved TWOSEVENCALL data. Exporting does not change the event log, financial operations, or tournament results.",
+  "Не удалось найти сохранённую сессию в локальном хранилище этого браузера.":
+    "Could not find the saved session in this browser's local storage.",
+  "Для PDF откроется окно печати браузера. Выберите «Сохранить как PDF».":
+    "The browser print dialog will open for PDF export. Select “Save as PDF”.",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
