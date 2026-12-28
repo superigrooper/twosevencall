@@ -482,7 +482,7 @@ test.describe("Восстановление после закрытия брау
       currentBlindLevelIndex: 0,
       completedCyclesAtBlindLevel: 0,
       handsCompleted: 0,
-      handsTarget: 3,
+      handsTarget: 2,
       isStarted: false,
       isOnBreak: false,
       disciplineStats: {
@@ -930,7 +930,7 @@ test.describe("Восстановление после закрытия брау
     });
     expect(persistedValue?.version).toBe(6);
     expect(persistedValue?.state).toMatchObject({
-      config,
+      config: { ...config, playersCount: 2 },
       activePresetId: "custom",
       currentDisciplineIndex: 2,
       currentBlindLevelIndex: 1,
