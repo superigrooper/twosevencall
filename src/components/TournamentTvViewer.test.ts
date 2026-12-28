@@ -14,6 +14,7 @@ import { LanguageProvider } from "@/i18n/LanguageProvider";
 import { usePokerStore } from "@/store/usePokerStore";
 
 function renderWithLanguage(ui: ReactNode) {
+  // TV controls use the same persistent language context as the root layout.
   return render(createElement(LanguageProvider, null, ui));
 }
 
