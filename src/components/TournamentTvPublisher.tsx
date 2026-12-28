@@ -1055,15 +1055,17 @@ export default function TournamentTvPublisher({
                     : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] text-[var(--ru-color-text-muted)]"
                 }`}
               >
-                {t(connection.status !== "connected"
-                  ? "Статус мобильного пульта недоступен"
-                  : remoteControlPresence === "connected"
-                    ? "Мобильный пульт подключён"
-                    : remoteControlPresence === "disconnected"
-                      ? "Мобильный пульт не подключён"
-                      : remoteControlPresence === "unavailable"
-                        ? "Не удалось проверить подключение мобильного пульта"
-                        : "Проверяем подключение мобильного пульта")}
+                {t(
+                  connection.status !== "connected"
+                    ? "Статус мобильного пульта недоступен"
+                    : remoteControlPresence === "connected"
+                      ? "Мобильный пульт подключён"
+                      : remoteControlPresence === "disconnected"
+                        ? "Мобильный пульт не подключён"
+                        : remoteControlPresence === "unavailable"
+                          ? "Не удалось проверить подключение мобильного пульта"
+                          : "Проверяем подключение мобильного пульта",
+                )}
               </div>
 
               <div>
