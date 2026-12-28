@@ -1,12 +1,11 @@
 import { getTournamentRemainingSeconds } from "@/lib/tournamentTimer";
+import type { AppLanguage } from "@/i18n/translations";
 import type { TournamentEvent, TournamentSession } from "@/types/tournament";
 
-const numberFormatter = new Intl.NumberFormat("ru-RU", {
-  maximumFractionDigits: 0,
-});
-
-function formatNumber(value: number): string {
-  return numberFormatter.format(value);
+function formatNumber(value: number, language: AppLanguage = "ru"): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", {
+    maximumFractionDigits: 0,
+  }).format(value);
 }
 
 function formatTimerTime(seconds: number): string {
@@ -20,19 +19,25 @@ function getParticipantName(
   session: TournamentSession,
   participantId: string,
   snapshot?: string,
+  language: AppLanguage = "ru",
 ): string {
   return (
     snapshot ??
     session.participants.find((participant) => participant.id === participantId)
       ?.name ??
-    "Игрок"
+    language === "en" ? "Player" : "Игрок"
   );
 }
 
-function getRowLabel(session: TournamentSession, rowIndex: number): string {
+function getRowLabel(
+  session: TournamentSession,
+  rowIndex: number,
+  language: AppLanguage = "ru",
+): string {
   const row = session.settings.blindStructure.rows[rowIndex];
-  if (!row) return `строка ${rowIndex + 1}`;
-  return row.isBreak ? "перерыв" : `уровень ${row.levelNum}`;
+  if (!row) return language === "en" ? `row ${rowIndex + 1}` : `строка ${rowIndex + 1}`;
+  if (row.isBreak) return language === "en" ? "break" : "перерыв";
+  return language === "en" ? `level ${row.levelNum}` : `уровень ${row.levelNum}`;
 }
 
 export interface TournamentEventPresentation {
@@ -43,6 +48,7 @@ export interface TournamentEventPresentation {
 export function getTournamentEventPresentation(
   event: TournamentEvent,
   session: TournamentSession,
+  language: AppLanguage = "ru",
 ): TournamentEventPresentation {
   switch (event.type) {
     case "participant-registered":
@@ -56,13 +62,14 @@ export function getTournamentEventPresentation(
             session,
             event.participantId,
             event.participantName,
+            language,
           ),
           event.amount === undefined
             ? null
-            : `взнос ${formatNumber(event.amount)}`,
+            : `взнос ${formatNumber(event.amount, language)}`,
           event.chips === undefined
             ? null
-            : `+${formatNumber(event.chips)} фишек`,
+            : `+${formatNumber(event.chips, language)} фишек`,
         ]
           .filter((item): item is string => item !== null)
           .join(" · "),
@@ -72,8 +79,8 @@ export function getTournamentEventPresentation(
         title: "Отмена поздней регистрации игрока",
         details: [
           event.participantName,
-          `возврат взноса ${formatNumber(event.amount)}`,
-          `−${formatNumber(event.chips)} фишек`,
+          `возврат взноса ${formatNumber(event.amount, language)}`,
+          `−${formatNumber(event.chips, language)} фишек`,
         ].join(" · "),
       };
     case "participant-removed":
@@ -107,9 +114,9 @@ export function getTournamentEventPresentation(
       const amount = event.amount ?? entry?.amount;
       const chips = event.chips ?? entry?.chips;
       const details = [
-        getParticipantName(session, event.participantId, event.participantName),
-        amount === undefined ? null : `взнос ${formatNumber(amount)}`,
-        chips === undefined ? null : `+${formatNumber(chips)} фишек`,
+        getParticipantName(session, event.participantId, event.participantName, language),
+        amount === undefined ? null : `взнос ${formatNumber(amount, language)}`,
+        chips === undefined ? null : `+${formatNumber(chips, language)} фишек`,
         event.levelNumber === null ? null : `уровень ${event.levelNumber}`,
       ].filter((item): item is string => item !== null);
 
@@ -148,7 +155,7 @@ export function getTournamentEventPresentation(
             ? "место не определено"
             : `${formatNumber(event.finishPlace)} место`,
           event.stackChanges?.length
-            ? `распределение стеков: ${formatStackChanges(event.stackChanges)}`
+            ? `распределение стеков: ${formatStackChanges(event.stackChanges, language)}`
             : null,
         ]
           .filter((item): item is string => item !== null)
@@ -159,10 +166,10 @@ export function getTournamentEventPresentation(
         title: "Отмена выбытия игрока",
         details: [
           event.participantName,
-          `восстановлено ${formatNumber(event.finishPlace)} место`,
+          `восстановлено ${formatNumber(event.finishPlace, language)} место`,
           `уровень ${event.levelNumber}`,
           event.stackChanges?.length
-            ? `восстановление стеков: ${formatStackChanges(event.stackChanges)}`
+            ? `восстановление стеков: ${formatStackChanges(event.stackChanges, language)}`
             : null,
         ]
           .filter((item): item is string => item !== null)
@@ -181,7 +188,7 @@ export function getTournamentEventPresentation(
             ? null
             : event.previousFinishPlace === null
               ? "прежнее место не определено"
-              : `прежнее место ${formatNumber(event.previousFinishPlace)}`,
+              : `прежнее место ${formatNumber(event.previousFinishPlace, language)}`,
         ]
           .filter((item): item is string => item !== null)
           .join(" · "),
@@ -193,7 +200,7 @@ export function getTournamentEventPresentation(
           event.participantName,
           event.previousFinishPlace === null
             ? "восстановлено без определённого места"
-            : `восстановлено ${formatNumber(event.previousFinishPlace)} место`,
+            : `восстановлено ${formatNumber(event.previousFinishPlace, language)} место`,
           event.shiftedPlacements.length > 0
             ? `восстановлено мест: ${event.shiftedPlacements.length}`
             : null,
@@ -207,15 +214,15 @@ export function getTournamentEventPresentation(
           ? "Отмена изменения стека"
           : "Изменён стек игрока",
         details: event.stackChanges?.length
-          ? formatStackChanges(event.stackChanges)
-          : `${event.participantName}: ${event.previousStack === null ? "не указан" : formatNumber(event.previousStack)} → ${formatNumber(event.stack)} фишек`,
+          ? formatStackChanges(event.stackChanges, language)
+          : `${event.participantName}: ${event.previousStack === null ? "не указан" : formatNumber(event.previousStack, language)} → ${formatNumber(event.stack, language)} фишек`,
       };
     case "timer-paused":
       return {
         title: event.undoesEventId
           ? "Отмена возобновления таймера"
           : "Таймер приостановлен",
-        details: `${getRowLabel(session, event.rowIndex)} · осталось ${formatTimerTime(event.secondsRemaining)}`,
+        details: `${getRowLabel(session, event.rowIndex, language)} · осталось ${formatTimerTime(event.secondsRemaining)}`,
       };
     case "timer-resumed":
       return {
@@ -226,18 +233,18 @@ export function getTournamentEventPresentation(
       };
     case "timer-level-changed": {
       const sourceLabels = {
-        automatic: "автоматически",
-        manual: "вручную",
-        next: "оператором · следующий уровень",
-        previous: "оператором · предыдущий уровень",
-        remote: "с пульта",
+        automatic: language === "en" ? "automatically" : "автоматически",
+        manual: language === "en" ? "manually" : "вручную",
+        next: language === "en" ? "by operator · next level" : "оператором · следующий уровень",
+        previous: language === "en" ? "by operator · previous level" : "оператором · предыдущий уровень",
+        remote: language === "en" ? "via remote control" : "с пульта",
       } satisfies Record<typeof event.source, string>;
 
       return {
         title: event.undoesEventId
           ? "Отмена перехода уровня таймера"
           : "Смена уровня таймера",
-        details: `${getRowLabel(session, event.previousRowIndex)} → ${getRowLabel(session, event.rowIndex)} · ${formatTimerTime(event.previousSecondsRemaining)} → ${formatTimerTime(event.secondsRemaining)} · ${sourceLabels[event.source]}`,
+        details: `${getRowLabel(session, event.previousRowIndex, language)} → ${getRowLabel(session, event.rowIndex)} · ${formatTimerTime(event.previousSecondsRemaining)} → ${formatTimerTime(event.secondsRemaining)} · ${sourceLabels[event.source]}`,
       };
     }
     case "timer-adjusted":
@@ -274,15 +281,15 @@ export function getTournamentEventPresentation(
       };
     case "tournament-completed": {
       const methodLabels = {
-        manual: "вручную",
-        "last-player": "после выбытия предпоследнего игрока",
-        icm: "по соглашению ICM",
+        manual: language === "en" ? "manually" : "вручную",
+        "last-player": language === "en" ? "after the penultimate player was eliminated" : "после выбытия предпоследнего игрока",
+        icm: language === "en" ? "by ICM agreement" : "по соглашению ICM",
       };
       const stackChanges = event.stackChanges?.length
         ? `Стеки перед ICM: ${event.stackChanges
             .map(
               (change) =>
-                `${change.participantName} ${formatNumber(change.previousStack)} → ${formatNumber(change.stack)}`,
+                `${change.participantName} ${formatNumber(change.previousStack, language)} → ${formatNumber(change.stack, language)}`,
             )
             .join("; ")}`
         : null;
@@ -444,11 +451,12 @@ function formatStackChanges(
     previousStack: number;
     stack: number;
   }>,
+  language: AppLanguage = "ru",
 ): string {
   return changes
     .map(
       (change) =>
-        `${change.participantName}: ${formatNumber(change.previousStack)} → ${formatNumber(change.stack)}`,
+        `${change.participantName}: ${formatNumber(change.previousStack, language)} → ${formatNumber(change.stack, language)}`,
     )
     .join(" · ");
 }
