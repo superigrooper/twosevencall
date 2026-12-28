@@ -42,8 +42,9 @@ function getBreakLevels(session: TournamentSession): number[] {
   return session.settings.blindStructure.rows.flatMap((row, index, rows) => {
     if (!row.isBreak) return [];
     for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
-      if (!rows[cursor].isBreak && typeof rows[cursor].levelNum === "number") {
-        return [rows[cursor].levelNum];
+      const previousLevel = rows[cursor].levelNum;
+      if (!rows[cursor].isBreak && typeof previousLevel === "number") {
+        return [previousLevel];
       }
     }
     return [];
