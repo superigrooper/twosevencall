@@ -683,7 +683,7 @@ const english: Record<string, string> = {
   Результаты: "Results",
   Открыть: "Open",
   Удалить: "Delete",
-  Уровней: "levels",
+  Уровней: "Levels",
   Переименовать: "Rename",
   Сохранить: "Save",
   Отмена: "Cancel",
@@ -693,17 +693,17 @@ const english: Record<string, string> = {
   Идёт: "In progress",
   Завершён: "Completed",
   "Создавайте турниры, ведите участников и взносы, управляйте блайндами, выплатами и итогами.":
-    "Create tournaments, manage players and buy-ins, and track blinds, payouts, and results.",
+    "Create tournaments, manage players and buy-ins, and control blinds, payouts, and results.",
   "Запустите классический таймер блайндов, анте и перерывов.":
     "Run the classic timer for blinds, antes, and breaks.",
   "Отдельный режим на пять дисциплин, раздачи и структуру лимитов.":
-    "A dedicated five-game mode with hand tracking and limit structures.",
+    "A dedicated mode for five games, hand tracking, and limit structures.",
   "Калькулятор ICM и расчёт разделения мелких фишек.":
-    "ICM calculations and small-chip colour-up.",
+    "ICM calculator and chip colour-up calculation.",
   "Руководство по турнирному менеджеру, режимам игры, настройкам и данным.":
-    "A guide to the tournament manager, game modes, settings, and data.",
+    "Guide to the tournament manager, game modes, settings, and data.",
   "Сохраните настройки и турниры в файл или восстановите их.":
-    "Back up settings and tournaments to a file, or restore them.",
+    "Save settings and tournaments to a file or restore them.",
   "Репозиторий проекта, вопросы, сообщения об ошибках и предложения.":
     "Project repository, questions, bug reports, and suggestions.",
   "Инструменты для расчётов во время подготовки и проведения покерного турнира.":
@@ -729,7 +729,7 @@ const english: Record<string, string> = {
   "Данные изменились в другой вкладке": "Data changed in another tab",
   "Не удалось безопасно сохранить данные": "Could not safely save data",
   "Резервная копия также сохранена в браузере.":
-    "A backup copy was also saved in the browser.",
+    "A backup has also been saved in the browser.",
   "Для связи": "Contact",
   Понятно: "Got it",
   Установить: "Install",
@@ -743,22 +743,22 @@ const english: Record<string, string> = {
   "Откройте «Настройки» и перейдите к редактору структуры.":
     "Open Settings and go to the structure editor.",
   "Сохранение и восстановление данных приложения.":
-    "Backing up and restoring app data.",
+    "Saving and restoring app data.",
   "Файл слишком большой. Максимальный размер — 25 МБ.":
-    "File is too large. The maximum size is 25 MB.",
+    "The file is too large. Maximum size: 25 MB.",
   "Файл проверен. Данные готовы к восстановлению.":
-    "File verified. Data is ready to be restored.",
+    "File validated. Data is ready to be restored.",
   "Один JSON-файл содержит все основные данные приложения:":
-    "A single JSON file contains all essential app data:",
+    "One JSON file contains all essential app data:",
   "Настройки и структуры классического таймера":
     "Classic timer settings and structures",
   "Файл формируется прямо в браузере и никуда не отправляется.":
-    "The file is created in your browser and is not sent anywhere.",
+    "The file is generated in your browser and is not uploaded anywhere.",
   "Текущие турниры, настройки, прогресс H.O.R.S.E. и списки игроков будут заменены содержимым резервной копии.":
-    "Current tournaments, settings, H.O.R.S.E. progress, and player lists will be replaced with the contents of the backup.",
+    "Current tournaments, settings, H.O.R.S.E. progress, and player lists will be replaced with the backup contents.",
   Восстановить: "Restore",
   "Все дисциплины текущего уровня завершены.":
-    "All games in the current level are complete.",
+    "All games at the current level are complete.",
   "Можно продолжить турнир раньше окончания перерыва.":
     "You can resume the tournament before the break ends.",
   "Меняется только дисциплина H → O → R → S → E.":
@@ -767,22 +767,22 @@ const english: Record<string, string> = {
     "After all games and cycles are complete",
   Сбросить: "Reset",
   "Для Razz, Stud и Stud Hi-Lo; по умолчанию 50%.":
-    "For Razz, Stud, and Stud Hi-Lo; 50% by default.",
+    "For Razz, Stud, and Stud Hi-Lo; defaults to 50%.",
   "Таймер запускается при начале перерыва":
     "The timer starts when the break begins",
   Загрузить: "Load",
   "Активных турниров пока нет. Можно заполнить данные вручную.":
-    "There are no active tournaments yet. You can enter the data manually.",
+    "No active tournaments yet. You can enter the data manually.",
   игроков: "players",
   "Введите сумму за каждое оплачиваемое место.":
     "Enter an amount for each paid place.",
   Всего: "Total",
   "Расчёт справочный; условия сделки согласуют сами участники.":
-    "This calculation is for reference only; the players agree on the terms of the deal themselves.",
+    "This calculation is for reference only; the participants must agree on the deal terms.",
   "Завершить турнир и сохранить ICM-выплаты":
-    "Finish tournament and save ICM payouts",
+    "Finish the tournament and save the ICM payouts.",
   "Нет активного турнира. Игроков можно добавить вручную.":
-    "There is no active tournament. You can add players manually.",
+    "No active tournament. Players can be added manually.",
   Стандартные: "Standard",
   Стандартное: "Standard",
   Уровень: "Level",
@@ -794,8 +794,7 @@ const english: Record<string, string> = {
   Аддон: "Add-on",
   "Шаблон сохраняет настройки турнира, но не список игроков.":
     "The template saves tournament settings, but not the player list.",
-  "Турнир не найден или был удалён.":
-    "Tournament not found or has been deleted.",
+  "Турнир не найден или был удалён.": "Tournament not found or was deleted.",
   Организатор: "Organiser",
   ОТДЫХ: "BREAK",
   фишек: "chips",
@@ -885,7 +884,7 @@ const english: Record<string, string> = {
   "Текущий прогресс будет сброшен, а структура Small Bet заменена новыми значениями. Продолжить?":
     "Current progress will be reset and the Small Bet structure will be replaced with the new values. Continue?",
   "Применить и сбросить": "Apply and reset",
-  Этап: "Step",
+  Этап: "Stage",
   "Новый турнир": "New tournament",
   "Основная информация и регистрация": "Basic information and registration",
   "Выбор и настройка структуры": "Select and configure the structure",
@@ -1023,7 +1022,7 @@ const english: Record<string, string> = {
   Статус: "Status",
   Стек: "Stack",
   Аддоны: "Add-ons",
-  Внесено: "Invested",
+  Внесено: "Paid in",
   Итог: "Total",
   Операция: "Operation",
   Сумма: "Amount",
@@ -1034,7 +1033,7 @@ const english: Record<string, string> = {
   распределено: "distributed",
   Выплата: "Payout",
   "Полная хронология без ограничения количества записей":
-    "Full event timeline with no record limit",
+    "Full event history with no entry limit",
   событий: "events",
   "Компенсирующая запись   отменяет событие":
     "Compensation entry   reverses event",
@@ -1281,6 +1280,31 @@ const english: Record<string, string> = {
     "At least two players are required to start.",
   "Открыть коммит": "Open commit",
   "на GitHub": "on GitHub",
+
+  // Entries added by the main localization pass.
+  "Укажите новое название сохранённого шаблона.":
+    "Enter a new name for the saved template.",
+  "Компенсирующая запись · отменяет событие":
+    "Compensating entry · reverses an event",
+  "Открой сайт в Safari, нажми «Поделиться» и выбери «На экран Домой».":
+    "Open the site in Safari, tap Share, then choose Add to Home Screen.",
+  Предупреждение: "Warning",
+  "Предварительный просмотр сохранённой структуры.":
+    "Preview of the saved structure.",
+  "Применить настройки и вернуться к таймеру":
+    "Apply settings and return to the timer",
+  "Проверяем доступ и получаем актуальное состояние турнира.":
+    "Checking access and retrieving the latest tournament state.",
+  "Нет соединения с сервером трансляции.":
+    "No connection to the broadcast server.",
+  Выбыли: "Eliminated",
+  Состояние: "Status",
+  Пауза: "Pause",
+  "Подготавливаем турнирную сетку и список игроков…":
+    "Preparing the tournament structure and player list…",
+  Множитель: "Multiplier",
+  "Сформировать сетку по выбранному правилу":
+    "Generate the structure using the selected rule.",
 };
 
 export function translateText(language: AppLanguage, source: string): string {

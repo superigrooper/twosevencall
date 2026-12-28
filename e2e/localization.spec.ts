@@ -29,6 +29,40 @@ test.describe("Interface language", () => {
     await expect(
       page.getByRole("heading", { name: "Tournament management" }),
     ).toBeVisible();
+
+    await expect(
+      page.getByText(
+        "Create tournaments, manage registration and finances, and control blinds, the timer, participants, and final reports.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "The main workspace for preparing, running, and completing tournaments.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Additional timers and tools for running a game.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Backups, app information, and feedback.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "Create tournaments, manage players and buy-ins, and control blinds, payouts, and results.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Run the classic timer for blinds, antes, and breaks.", {
+        exact: true,
+      }),
+    ).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByTestId("language-en")).toHaveAttribute(
       "aria-pressed",
