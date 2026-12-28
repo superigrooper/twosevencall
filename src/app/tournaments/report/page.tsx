@@ -785,6 +785,7 @@ function ReportContent() {
                 const presentation = getTournamentEventPresentation(
                   event,
                   session,
+                  language,
                 );
                 const compensation = compensationByEventId.get(event.id);
                 const undoTarget = getEventUndoTarget(event);
