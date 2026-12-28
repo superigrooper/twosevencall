@@ -436,7 +436,7 @@ export default function ColorUpPage() {
                       <th className="px-2 py-3 text-right font-semibold">{t("Стек до")}</th>
                       <th className="px-2 py-3 text-right font-semibold">{t("Стоимость снятых")}</th>
                       <th className="px-2 py-3 text-right font-semibold">
-                        Выдать фишек {formatNumber(targetDenomination)}
+                        {t("Выдать фишек")} {formatNumber(targetDenomination)}
                       </th>
                       <th className="px-2 py-3 text-right font-semibold">{t("Остаток для race")}</th>
                       <th className="px-2 py-3 text-right font-semibold">{t("Стек после обмена")}</th>
