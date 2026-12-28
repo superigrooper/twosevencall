@@ -221,8 +221,7 @@ test.describe("Tournament structure editor localization", () => {
 
     await page
       .getByRole("button", {
-        name: "Select and configure the structure",
-        exact: true,
+        name: /Select and configure the structure/,
       })
       .click();
     await page
@@ -301,7 +300,7 @@ test.describe("H.O.R.S.E. active tournament localization", () => {
     ).toBeVisible();
     await expectNoRussianUiText(page, "H.O.R.S.E. running tournament");
 
-    await page.getByLabel("Name for late registration").fill("Charlie");
+    await page.getByPlaceholder("Name for late registration").fill("Charlie");
     await page
       .getByRole("button", { name: "Late registration", exact: true })
       .click();
