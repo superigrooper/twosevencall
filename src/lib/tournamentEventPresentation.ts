@@ -253,7 +253,7 @@ export function getTournamentEventPresentation(
         title: event.undoesEventId
           ? "Отмена корректировки времени"
           : "Корректировка времени",
-        details: `${getRowLabel(session, event.rowIndex)} · ${formatTimerTime(event.previousSecondsRemaining)} → ${formatTimerTime(event.secondsRemaining)}`,
+        details: `${getRowLabel(session, event.rowIndex, language)} · ${formatTimerTime(event.previousSecondsRemaining)} → ${formatTimerTime(event.secondsRemaining)}`,
       };
     case "timer-finished":
       return {
