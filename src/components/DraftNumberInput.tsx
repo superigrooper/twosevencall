@@ -137,7 +137,7 @@ export default function DraftNumberInput({
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
         }}
-        aria-label={ariaLabel}
+        aria-label={t(ariaLabel ?? controlLabel)}
         className={`min-w-0 flex-1 rounded-none border-y border-x-0 border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-2 py-2 text-center text-sm text-[var(--ru-color-text)] outline-none transition-colors focus:border-[var(--ru-color-focus)] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${className}`}
       />
       <button
