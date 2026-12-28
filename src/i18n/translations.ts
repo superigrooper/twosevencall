@@ -763,20 +763,24 @@ const english: Record<string, string> = {
     "You can resume the tournament before the break ends.",
   "Меняется только дисциплина H → O → R → S → E.":
     "Only the game changes: H → O → R → S → E.",
-  "После завершения всех дисциплин и кругов": "After all games and cycles are complete",
+  "После завершения всех дисциплин и кругов":
+    "After all games and cycles are complete",
   Сбросить: "Reset",
   "Для Razz, Stud и Stud Hi-Lo; по умолчанию 50%.":
     "For Razz, Stud, and Stud Hi-Lo; 50% by default.",
-  "Таймер запускается при начале перерыва": "The timer starts when the break begins",
+  "Таймер запускается при начале перерыва":
+    "The timer starts when the break begins",
   Загрузить: "Load",
   "Активных турниров пока нет. Можно заполнить данные вручную.":
     "There are no active tournaments yet. You can enter the data manually.",
   игроков: "players",
-  "Введите сумму за каждое оплачиваемое место.": "Enter an amount for each paid place.",
+  "Введите сумму за каждое оплачиваемое место.":
+    "Enter an amount for each paid place.",
   Всего: "Total",
   "Расчёт справочный; условия сделки согласуют сами участники.":
     "This calculation is for reference only; the players agree on the terms of the deal themselves.",
-  "Завершить турнир и сохранить ICM-выплаты": "Finish tournament and save ICM payouts",
+  "Завершить турнир и сохранить ICM-выплаты":
+    "Finish tournament and save ICM payouts",
   "Нет активного турнира. Игроков можно добавить вручную.":
     "There is no active tournament. You can add players manually.",
   Стандартные: "Standard",
@@ -790,7 +794,8 @@ const english: Record<string, string> = {
   Аддон: "Add-on",
   "Шаблон сохраняет настройки турнира, но не список игроков.":
     "The template saves tournament settings, but not the player list.",
-  "Турнир не найден или был удалён.": "Tournament not found or has been deleted.",
+  "Турнир не найден или был удалён.":
+    "Tournament not found or has been deleted.",
   Организатор: "Organiser",
   ОТДЫХ: "BREAK",
   фишек: "chips",
@@ -831,7 +836,8 @@ const english: Record<string, string> = {
     "— show the large timer display without the settings panels.",
   "— переключить старт и паузу, когда фокус не находится в поле ввода.":
     "— toggle start and pause when focus is not in an input field.",
-  "задают начальные параметры структуры.": "set the initial structure parameters.",
+  "задают начальные параметры структуры.":
+    "set the initial structure parameters.",
   "можно отключить, включить обычный режим или BB Ante и указать порог начала.":
     "can be disabled, set to standard mode or BB Ante, and given a starting threshold.",
   "добавляются через заданное количество игровых уровней; их длительность задаётся отдельно.":
@@ -890,12 +896,14 @@ const english: Record<string, string> = {
   Изменить: "Edit",
   "Скрыть редактор сетки": "Hide structure editor",
   "Настроить сетку вручную": "Configure structure manually",
-  "Ребаи разрешены до завершения уровня": "Rebuys are available until the end of level",
+  "Ребаи разрешены до завершения уровня":
+    "Rebuys are available until the end of level",
   "Они будут закрыты при начале следующего уровня.":
     "They will close when the next level begins.",
   "Проценты рассчитываются по числу игроков.":
     "Percentages are calculated based on the number of players.",
-  "Распределение можно изменить вручную.": "The distribution can be adjusted manually.",
+  "Распределение можно изменить вручную.":
+    "The distribution can be adjusted manually.",
   "Распределено:": "Distributed:",
   "Первый уровень:": "First level:",
   Длительность: "Duration",
@@ -953,7 +961,8 @@ const english: Record<string, string> = {
   "Длительность,": "Duration,",
   "Удалить перерыв": "Remove break",
   "Удалить строку": "Remove row",
-  "Пересчитать последующие ББ с шагом 1": "Recalculate following BBs in steps of 1",
+  "Пересчитать последующие ББ с шагом 1":
+    "Recalculate following BBs in steps of 1",
   "Пересчитать последующие ББ по стандартной сетке":
     "Recalculate following BBs using the standard structure",
   "Импорт заменит черновик сетки и параметры редактора. Для применения нажми «Сохранить сетку для турнира».":
@@ -980,7 +989,8 @@ const english: Record<string, string> = {
   "Создай структуру в редакторе настроек и сохрани её под своим названием. Она появится здесь.":
     "Create a structure in the settings editor and save it under a name. It will appear here.",
   "Сбросить прогресс таймера?": "Reset timer progress?",
-  "Сменить структуру и сбросить таймер?": "Change structure and reset the timer?",
+  "Сменить структуру и сбросить таймер?":
+    "Change structure and reset the timer?",
   "Применение настроек пересоздаст расписание и вернёт таймер к первому уровню. Текущий игровой прогресс будет потерян.":
     "Applying these settings will rebuild the schedule and reset the timer to the first level. Current game progress will be lost.",
   "Выбрать и сбросить": "Select and reset",
@@ -1026,7 +1036,8 @@ const english: Record<string, string> = {
   "Полная хронология без ограничения количества записей":
     "Full event timeline with no record limit",
   событий: "events",
-  "Компенсирующая запись · отменяет событие": "Compensation entry · reverses event",
+  "Компенсирующая запись   отменяет событие":
+    "Compensation entry   reverses event",
   Предыдущий: "Previous",
   Следующий: "Next",
   Ребай: "Rebuy",
@@ -1035,7 +1046,8 @@ const english: Record<string, string> = {
     "Displays current levels, timer, players, and known stacks on another device. The local tournament continues to run independently of the network.",
   "Остановить трансляцию": "Stop broadcast",
   "Включить ТВ-трансляцию": "Start TV broadcast",
-  "QR-код подключения к ТВ-трансляции": "QR code for connecting to the TV broadcast",
+  "QR-код подключения к ТВ-трансляции":
+    "QR code for connecting to the TV broadcast",
   "QR-код мобильного пульта управления": "Mobile remote control QR code",
   "Откройте камерой телефона": "Scan with your phone camera",
   "Ссылка для ТВ-экрана": "TV screen link",
@@ -1057,7 +1069,8 @@ const english: Record<string, string> = {
   "Мобильный пульт не подключён": "Mobile remote disconnected",
   "Не удалось проверить подключение мобильного пульта":
     "Could not check the mobile remote connection",
-  "Проверяем подключение мобильного пульта": "Checking mobile remote connection",
+  "Проверяем подключение мобильного пульта":
+    "Checking mobile remote connection",
   "Отчёт сформирован из сохранённых данных TWOSEVENCALL. Экспорт не изменяет записи журнала, финансовые операции или результаты турнира.":
     "This report was generated from saved TWOSEVENCALL data. Exporting does not change the event log, financial operations, or tournament results.",
   "Не удалось найти сохранённую сессию в локальном хранилище этого браузера.":
@@ -1196,23 +1209,36 @@ export function translateText(language: AppLanguage, source: string): string {
   if (removeNamedDenomination)
     return `Remove denomination ${removeNamedDenomination[1]}`;
   const payoutPercentageLabel = source.match(/^Процент (\d+) места$/);
-  if (payoutPercentageLabel) return `Percentage for place ${payoutPercentageLabel[1]}`;
+  if (payoutPercentageLabel)
+    return `Percentage for place ${payoutPercentageLabel[1]}`;
   const throughLevel = source.match(/^До уровня (\d+)$/);
   if (throughLevel) return `Through level ${throughLevel[1]}`;
   const addOnBreakLevel = source.match(/^В перерыве после (\d+)$/);
-  if (addOnBreakLevel) return `During the break after level ${addOnBreakLevel[1]}`;
+  if (addOnBreakLevel)
+    return `During the break after level ${addOnBreakLevel[1]}`;
   const savedPlayerList = source.match(/^Список «(.+)» сохранён\.$/);
   if (savedPlayerList) return `List “${savedPlayerList[1]}” saved.`;
-  const updatedPlayerList = source.match(/^Список «(.+)» обновлён текущим составом\.$/);
-  if (updatedPlayerList) return `List “${updatedPlayerList[1]}” updated with the current roster.`;
-  const loadedPlayerList = source.match(/^Загружен список «(.+)»\. Текущий состав заменён\.$/);
-  if (loadedPlayerList) return `Loaded list “${loadedPlayerList[1]}”. The current roster has been replaced.`;
-  const editedPlayerList = source.match(/^Сохранённый список «(.+)» изменён\.$/);
+  const updatedPlayerList = source.match(
+    /^Список «(.+)» обновлён текущим составом\.$/,
+  );
+  if (updatedPlayerList)
+    return `List “${updatedPlayerList[1]}” updated with the current roster.`;
+  const loadedPlayerList = source.match(
+    /^Загружен список «(.+)»\. Текущий состав заменён\.$/,
+  );
+  if (loadedPlayerList)
+    return `Loaded list “${loadedPlayerList[1]}”. The current roster has been replaced.`;
+  const editedPlayerList = source.match(
+    /^Сохранённый список «(.+)» изменён\.$/,
+  );
   if (editedPlayerList) return `Saved list “${editedPlayerList[1]}” updated.`;
   const deletedPlayerList = source.match(/^Список «(.+)» удалён\.$/);
   if (deletedPlayerList) return `List “${deletedPlayerList[1]}” deleted.`;
-  const currentPlayerList = source.match(/^Список «(.+)» уже соответствует текущему составу\.$/);
-  if (currentPlayerList) return `List “${currentPlayerList[1]}” already matches the current roster.`;
+  const currentPlayerList = source.match(
+    /^Список «(.+)» уже соответствует текущему составу\.$/,
+  );
+  if (currentPlayerList)
+    return `List “${currentPlayerList[1]}” already matches the current roster.`;
   const stepNavigation = source.match(/^Перейти к этапу «(.+)»$/);
   if (stepNavigation) return `Go to step “${stepNavigation[1]}”`;
   const loadNamedList = source.match(/^Загрузить «(.+)»$/);
@@ -1525,12 +1551,16 @@ export function translateText(language: AppLanguage, source: string): string {
   const horseAddon = source.match(/^Аддон игрока «(.+)» записан\.$/);
   if (horseAddon) return `Add-on for player “${horseAddon[1]}” recorded.`;
   const horseElimination = source.match(/^Выбытие игрока «(.+)» записано\.$/);
-  if (horseElimination) return `Elimination of player “${horseElimination[1]}” recorded.`;
+  if (horseElimination)
+    return `Elimination of player “${horseElimination[1]}” recorded.`;
   const horseStackLabel = source.match(/^Small Bet, уровень (\d+)$/);
   if (horseStackLabel) return `Small Bet, level ${horseStackLabel[1]}`;
-  const standardHorseLevels = source.match(/^Для этого старта доступно уровней в стандартной лестнице: (\d+)\.$/);
-  if (standardHorseLevels) return `The standard ladder has ${standardHorseLevels[1]} levels available for this starting value.`;
-  const horseEliminationConfirmation = source.match(/^Игрок «(.+)» будет исключён из активного списка, а его стек распределится между оставшимися участниками\. Операцию можно отменить через историю\.$/);
-  if (horseEliminationConfirmation) return `Player “${horseEliminationConfirmation[1]}” will be removed from the active list, and their stack will be distributed among the remaining players. This action can be undone in the history.`;
+  const standardHorseLevels = source.match(
+    /^Для этого старта доступно уровней в стандартной лестнице: (\d+)\.$/,
+  );
+  if (standardHorseLevels)
+    return `The standard ladder has ${standardHorseLevels[1]} levels available for this starting value.`;
+  const horseEliminationConfirmation = source.match(
+    /^Игрок «(.+)» будет исключён из активного списка, а его стек распределится между оставшимися участниками\. Операцию можно отменить через историю\.$/,
   return source;
 }
