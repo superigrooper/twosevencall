@@ -19,7 +19,7 @@ import { useHorseStore } from "@/store/useHorseStore";
 import { usePokerStore } from "@/store/usePokerStore";
 import { useTournamentStore } from "@/store/useTournamentStore";
 
-function formatNumber(value: number, language: "ru" | "en", language): string {
+function formatNumber(value: number, language: "ru" | "en"): string {
   return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU").format(value);
 }
 
