@@ -85,7 +85,7 @@ export default function StorageRecoveryNotice() {
         <button
           type="button"
           onClick={() => setNotice(null)}
-          aria-label="Закрыть уведомление о сохранении"
+          aria-label={t("Закрыть уведомление о сохранении")}
           className="inline-flex min-h-9 items-center justify-center rounded-lg px-3 py-2 text-sm font-medium text-[var(--ru-color-text-muted)] transition-colors hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-text)]"
         >
           Закрыть
