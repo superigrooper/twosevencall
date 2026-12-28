@@ -536,9 +536,11 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                 data-testid="tournament-tv-current-level"
                 className="mt-1 text-lg font-semibold text-[var(--ru-color-text)] sm:text-2xl"
               >
-                {currentLevel?.isBreak
-                  ? "Перерыв"
-                  : (currentLevel?.label ?? "Уровень не задан")}
+                {t(
+                  currentLevel?.isBreak
+                    ? "Перерыв"
+                    : (currentLevel?.label ?? "Уровень не задан"),
+                )}
               </h2>
             </div>
 
@@ -562,8 +564,8 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
 
               <div className="order-3 col-span-2 flex min-w-0 flex-col items-center justify-center text-center sm:order-none sm:col-span-1">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--ru-color-text-subtle)] sm:text-sm">
-                  {currentLevel?.isBreak ? "Перерыв" : "Таймер уровня"}
-                  {snapshot.timer.isPaused ? " · Пауза" : ""}
+                  {t(currentLevel?.isBreak ? "Перерыв" : "Таймер уровня")}
+                  {snapshot.timer.isPaused ? ` · ${t("Пауза")}` : ""}
                 </p>
                 <p
                   data-testid="tournament-tv-clock"
@@ -576,12 +578,16 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                   className="mt-4 text-[clamp(0.7rem,1.1vw,1.25rem)] font-bold uppercase tracking-[0.12em] text-[var(--ru-color-warning)]"
                 >
                   {currentLevel?.isBreak ? (
-                    <>Перерыв · {currentLevel.durationMinutes} мин</>
+                    <>
+                      {t("Перерыв")} · {currentLevel.durationMinutes} {t("мин")}
+                    </>
                   ) : currentLevel?.ante === null ||
                     currentLevel?.ante === undefined ? (
-                    "Без анте"
+                    t("Без анте")
                   ) : (
-                    <>Анте {formatNumber(currentLevel.ante)}</>
+                    <>
+                      {t("Анте")} {formatNumber(currentLevel.ante)}
+                    </>
                   )}
                 </p>
               </div>
@@ -618,18 +624,18 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                 >
                   {nextLevel
                     ? nextLevel.isBreak
-                      ? "Перерыв"
-                      : nextLevel.label
-                    : "Финальный раунд"}
+                      ? t("Перерыв")
+                      : t(nextLevel.label)
+                    : t("Финальный раунд")}
                 </p>
                 {nextLevel?.isBreak && (
                   <p className="mt-1 text-xs text-[var(--ru-color-text-muted)] sm:text-sm">
-                    Длительность: {nextLevel.durationMinutes} мин
+                    {t("Длительность:")} {nextLevel.durationMinutes} {t("мин")}
                   </p>
                 )}
                 {nextLevel && !nextLevel.isBreak && (
                   <p className="mt-1 text-xs text-[var(--ru-color-text-muted)] sm:text-sm">
-                    Анте: {formatNumber(nextLevel.ante ?? 0)}
+                    {t("Анте:")} {formatNumber(nextLevel.ante ?? 0)}
                   </p>
                 )}
               </div>
@@ -643,7 +649,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                     {formatNumber(nextLevel.bigBlind ?? 0)}
                   </>
                 ) : nextLevel?.isBreak ? (
-                  "ПЕРЕРЫВ"
+                  t("ПЕРЕРЫВ")
                 ) : (
                   "—"
                 )}
@@ -706,7 +712,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                   {t("Участники")}
                 </p>
                 <h2 className="mt-1 text-xl font-semibold text-[var(--ru-color-text)] sm:text-2xl">
-                  {snapshot.stats.activePlayers} в игре
+                  {snapshot.stats.activePlayers} {t("В игре")}
                 </h2>
               </div>
               <p className="text-xs text-[var(--ru-color-text-muted)]">
