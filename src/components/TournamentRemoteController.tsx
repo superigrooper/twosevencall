@@ -1527,7 +1527,7 @@ export default function TournamentRemoteController({
                     )
                   }
                 >
-                  Предыдущий
+                  {t("Предыдущий уровень")}
                 </AppButton>
                 <AppButton
                   variant="secondary"
@@ -1543,7 +1543,7 @@ export default function TournamentRemoteController({
                     )
                   }
                 >
-                  Следующий
+                  {t("Следующий уровень")}
                 </AppButton>
               </div>
             </section>
