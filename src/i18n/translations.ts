@@ -672,6 +672,7 @@ const english: Record<string, string> = {
   "Отменить действие": "Undo action",
   "Подключаем мобильный пульт…": "Connecting mobile remote…",
   "Подключаем ТВ-экран…": "Connecting the TV display…",
+  "Скопировать ссылку": "Copy link",
   "Ссылка скопирована": "Link copied",
   "Выделите ссылку и скопируйте вручную": "Select the link and copy it manually",
   Инструменты: "Tools",
