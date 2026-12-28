@@ -1454,7 +1454,7 @@ export default function TournamentSessionPage({
                             ) : (
                               <button
                                 type="button"
-                                aria-label={`${typeof player.currentStack === "number" ? "Изменить" : "Указать"} стек ${player.name}`}
+                                aria-label={t(`${typeof player.currentStack === "number" ? "Изменить" : "Указать"} стек ${player.name}`)}
                                 onClick={() => {
                                   setEditingStackParticipantId(player.id);
                                   setStackDraft(
