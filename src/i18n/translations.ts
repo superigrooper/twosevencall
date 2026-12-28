@@ -445,6 +445,8 @@ const english: Record<string, string> = {
   "СТРУКТУРА ЗАВЕРШЕНА": "STRUCTURE COMPLETED",
   "Без анте": "No ante",
   "Финальный раунд": "Final round",
+  "Таймер уровня": "Level timer",
+  "Уровень не задан": "Level not set",
   "Выплата по ICM": "ICM payout",
   "Победитель · 1 место": "Winner · 1st place",
   "В игре": "In play",
