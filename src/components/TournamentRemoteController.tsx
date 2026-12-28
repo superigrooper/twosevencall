@@ -1,6 +1,7 @@
 "use client";
 
 import { useLanguage } from "@/i18n/LanguageProvider";
+import LanguageSelector from "@/components/LanguageSelector";
 import type { AppLanguage } from "@/i18n/translations";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -1366,12 +1367,15 @@ export default function TournamentRemoteController({
             </p>
             <h1 className="mt-1 text-xl font-semibold tracking-tight">{t("Мобильный пульт")}</h1>
           </div>
-          <span
+          <div className="flex items-center gap-2">
+            <LanguageSelector />
+            <span
             data-testid="tournament-remote-status"
             className={`inline-flex min-h-8 items-center rounded-md border px-2.5 text-xs font-semibold ${statusTone}`}
           >
             {t(getRemoteStatusLabel(status))}
-          </span>
+            </span>
+          </div>
         </header>
 
         <TournamentOperatorIdentityField defaultName={t("Оператор пульта")} />
@@ -1407,7 +1411,7 @@ export default function TournamentRemoteController({
               </div>
               <div className="text-right">
                 <p className="text-xs text-[var(--ru-color-text-muted)]">
-                  {snapshot.timer.isPaused ? "Пауза" : "До конца уровня"}
+                  {t(snapshot.timer.isPaused ? "Пауза" : "До конца уровня")}
                 </p>
                 <p
                   className="mt-1 font-mono text-2xl font-semibold tabular-nums"
@@ -1422,14 +1426,14 @@ export default function TournamentRemoteController({
               <div>
                 <p className="text-[11px] text-[var(--ru-color-text-muted)]">{t("Текущий уровень")}</p>
                 <p className="mt-1 text-sm font-semibold">
-                  {snapshot.currentLevel?.label ?? "Не определён"}
+                  {t(snapshot.currentLevel?.label ?? "Не определён")}
                 </p>
                 {snapshot.currentLevel && !snapshot.currentLevel.isBreak && (
                   <p className="text-xs text-[var(--ru-color-text-muted)]">
                     {formatNumber(snapshot.currentLevel.smallBlind)} /{" "}
                     {formatNumber(snapshot.currentLevel.bigBlind)}
                     {snapshot.currentLevel.ante
-                      ? ` · анте ${formatNumber(snapshot.currentLevel.ante)}`
+                      ? ` · ${t("анте")} ${formatNumber(snapshot.currentLevel.ante)}`
                       : ""}
                   </p>
                 )}
@@ -1441,7 +1445,7 @@ export default function TournamentRemoteController({
                   {snapshot.stats.registeredPlayers}
                 </p>
                 <p className="text-xs text-[var(--ru-color-text-muted)]">
-                  Средний стек: {formatNumber(snapshot.stats.averageStack)}
+                  {t("Средний стек")}: {formatNumber(snapshot.stats.averageStack)}
                 </p>
               </div>
             </div>
@@ -1454,7 +1458,7 @@ export default function TournamentRemoteController({
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold">{t("Таймер")}</h2>
                 <span className="text-xs text-[var(--ru-color-text-muted)]">
-                  {snapshot.timer.isPaused ? "На паузе" : "Идёт"}
+                  {t(snapshot.timer.isPaused ? "На паузе" : "Идёт")}
                 </span>
               </div>
               <AppButton
@@ -1480,9 +1484,9 @@ export default function TournamentRemoteController({
                   );
                 }}
               >
-                {snapshot.timer.isPaused
+                {t(snapshot.timer.isPaused
                   ? "Продолжить таймер"
-                  : "Поставить на паузу"}
+                  : "Поставить на паузу")}
               </AppButton>
             </section>
 
@@ -1553,8 +1557,8 @@ export default function TournamentRemoteController({
                       <option key={participant.id} value={participant.id}>
                         {participant.displayName} ·{" "}
                         {participant.status === "active"
-                          ? `${formatNumber(participant.stack)} фишек`
-                          : "выбыл"}
+                          ? `${formatNumber(participant.stack)} ${t("фишек")}`
+                          : t("выбыл")}
                       </option>
                     ))}
                   </select>
@@ -1567,12 +1571,12 @@ export default function TournamentRemoteController({
                         </span>
                         <span className="text-xs text-[var(--ru-color-text-muted)]">
                           {selectedParticipant.status === "active"
-                            ? "В игре"
-                            : "Выбыл"}
+                            ? t("В игре")
+                            : t("Выбыл")}
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                        Стек: {formatNumber(selectedParticipant.stack)}
+                        {t("Стек:")} {formatNumber(selectedParticipant.stack)}
                       </p>
                     </div>
                   )}
