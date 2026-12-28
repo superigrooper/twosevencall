@@ -423,10 +423,13 @@ const english: Record<string, string> = {
   "Удалить покупку ребая игрока": "Remove rebuy purchase for player",
   "Удалить покупку аддона игрока": "Remove add-on purchase for player",
   "Призовые места не заданы": "Payout places are not set",
-  "Баббл": "Bubble",
-  "Ссылка недействительна или доступ отозван. Попросите организатора показать новый QR-код.": "This link is invalid or access has been revoked. Ask the organiser to show a new QR code.",
-  "Ссылка на пульт имеет неверный формат.": "The remote-control link is invalid.",
-  "Компьютер организатора остаётся источником данных. Если телефон отключится без освобождения пульта, аренда завершится автоматически.": "The organiser's computer remains the source of truth. If the phone disconnects without releasing the remote, the control lease will expire automatically.",
+  Баббл: "Bubble",
+  "Ссылка недействительна или доступ отозван. Попросите организатора показать новый QR-код.":
+    "This link is invalid or access has been revoked. Ask the organiser to show a new QR code.",
+  "Ссылка на пульт имеет неверный формат.":
+    "The remote-control link is invalid.",
+  "Компьютер организатора остаётся источником данных. Если телефон отключится без освобождения пульта, аренда завершится автоматически.":
+    "The organiser's computer remains the source of truth. If the phone disconnects without releasing the remote, the control lease will expire automatically.",
   "В призах": "In the money",
   да: "yes",
   нет: "no",
