@@ -2,8 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { useLanguage } from "@/i18n/LanguageProvider";
 import TournamentTvViewer from "@/components/TournamentTvViewer";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 function TournamentTvRouteContent() {
   const searchParams = useSearchParams();
