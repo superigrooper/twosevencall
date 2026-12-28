@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import HorseHistoryPanel from "@/components/HorseHistoryPanel";
 import HorseNumberInput from "@/components/HorseNumberInput";
 import HorseStructureEditor from "@/components/HorseStructureEditor";
+import HorseTournamentPanel from "@/components/HorseTournamentPanel";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import {
   calculateBringInAmount,
@@ -14,6 +15,7 @@ import {
 } from "@/db/horseMode";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { useHorseStore } from "@/store/useHorseStore";
+import { useTournamentStore } from "@/store/useTournamentStore";
 import { usePokerStore } from "@/store/usePokerStore";
 
 function formatNumber(value: number): string {
@@ -31,6 +33,11 @@ export default function HorsePage() {
 
   const mode = useHorseStore((state) => state.mode);
   const config = useHorseStore((state) => state.config);
+  const tournamentSessionId = useHorseStore((state) => state.tournamentSessionId);
+  const setTournamentSessionId = useHorseStore((state) => state.setTournamentSessionId);
+  const horseTournamentSession = useTournamentStore((state) =>
+    state.sessions.find((session) => session.id === tournamentSessionId && session.gameType === "horse") ?? null,
+  );
   const currentDisciplineIndex = useHorseStore(
     (state) => state.currentDisciplineIndex,
   );
@@ -208,6 +215,7 @@ export default function HorsePage() {
     completedCyclesAtBlindLevel > 0;
   const handleModeChange = (nextMode: "cash" | "tournament") => {
     if (nextMode === mode) return;
+    if (mode === "tournament" && horseTournamentSession?.status === "running") return;
     if (hasTournamentProgress) {
       setPendingAction({ type: "switchMode", mode: nextMode });
       return;
@@ -558,17 +566,19 @@ export default function HorsePage() {
                     >
                       {advanceButtonLabel}
                     </button>
+                  ) : mode === "tournament" && !isStarted ? (
+                    <p className="horse-footnote self-center">
+                      {isFinished
+                        ? "Турнир завершён. Создайте новый турнир в панели участников."
+                        : "Добавьте игроков и запустите турнир в панели участников ниже."}
+                    </p>
                   ) : !isStarted ? (
                     <button
                       type="button"
                       onClick={startTournament}
                       className="horse-button horse-button-primary horse-primary-action"
                     >
-                      {isFinished
-                        ? "Начать заново"
-                        : mode === "cash"
-                          ? "Начать кеш-игру"
-                          : "Начать турнир"}
+                      {isFinished ? "Начать заново" : "Начать кеш-игру"}
                     </button>
                   ) : (
                     <button
@@ -579,7 +589,7 @@ export default function HorsePage() {
                       Раздача завершена
                     </button>
                   )}
-                  {!isTvMode && (
+                  {!isTvMode && !(mode === "tournament" && horseTournamentSession?.status === "running") && (
                     <button
                       type="button"
                       onClick={handleResetClick}
@@ -607,6 +617,7 @@ export default function HorsePage() {
                 >
                   <button
                     type="button"
+                    disabled={mode === "tournament" && horseTournamentSession?.status === "running"}
                     onClick={() => handleModeChange("cash")}
                     aria-pressed={mode === "cash"}
                     className="horse-segmented-option rounded-lg border px-4 py-2.5 text-xs font-bold transition-colors"
@@ -625,16 +636,18 @@ export default function HorsePage() {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                <div className="block">
-                  <span className="horse-field-label">Игроков за столом</span>
-                  <HorseNumberInput
-                    label="Игроков за столом"
-                    value={config.playersCount}
-                    min={2}
-                    max={10}
-                    onChange={(value) => setPlayersCount(Number(value))}
-                  />
-                </div>
+                {mode === "cash" && (
+                  <div className="block">
+                    <span className="horse-field-label">Игроков за столом</span>
+                    <HorseNumberInput
+                      label="Игроков за столом"
+                      value={config.playersCount}
+                      min={2}
+                      max={10}
+                      onChange={(value) => setPlayersCount(Number(value))}
+                    />
+                  </div>
+                )}
                 <div className="block">
                   <span className="mb-2 block text-xs font-bold text-gray-500 navy:text-slate-400">
                     Bring-in (% Small Bet)
@@ -714,7 +727,7 @@ export default function HorsePage() {
                 )}
               </div>
 
-              {mode === "tournament" ? (
+              {mode === "tournament" && !isStarted ? (
                 <HorseStructureEditor
                   levels={config.smallBetLevels}
                   onApply={handleApplyStructure}
@@ -727,6 +740,17 @@ export default function HorsePage() {
                   : "Количество раздач в текущей дисциплине фиксируется при её начале. Изменение числа игроков применяется со следующей дисциплины."}
               </p>
             </section>
+          )}
+
+          {!isTvMode && mode === "tournament" && (
+            <HorseTournamentPanel
+              sessionId={tournamentSessionId}
+              config={config}
+              currentBlindLevelIndex={currentBlindLevelIndex}
+              isOnBreak={isOnBreak}
+              onSessionIdChange={setTournamentSessionId}
+              onActivePlayersChange={setPlayersCount}
+            />
           )}
 
           {!isTvMode && (

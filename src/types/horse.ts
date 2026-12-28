@@ -90,6 +90,8 @@ export interface HorseStore {
   completeHand: () => void;
   advanceDiscipline: () => void;
   continueFromBreak: () => void;
+  finishTournament: () => void;
+  resumeTournament: () => void;
   resetTournament: () => void;
   setHasHydrated: (value: boolean) => void;
 }

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import AppDialog from "@/components/AppDialog";
+import { getPayoutRows } from "@/lib/tournamentPayouts";
 import NumberStepper from "@/components/NumberStepper";
 import TournamentHistoryPanel from "@/components/TournamentHistoryPanel";
 import {
@@ -79,6 +80,7 @@ export default function HorseTournamentPanel({
   const setParticipantStack = useTournamentStore((state) => state.setParticipantStack);
   const undoTournamentEvent = useTournamentStore((state) => state.undoTournamentEvent);
   const setTournamentTimer = useTournamentStore((state) => state.setTournamentTimer);
+  const isHorseFinished = useHorseStore((state) => state.isFinished);
   const activePlayers = useMemo(
     () => session?.participants.filter((player) => player.status === "active") ?? [],
     [session?.participants],
@@ -98,8 +100,7 @@ export default function HorseTournamentPanel({
 
   useEffect(() => {
     if (!hasHydrated) return;
-    if (session) return;
-    if (sessionId) return;
+    if (session || sessionId) return;
 
     const id = createDraft({
       name: "H.O.R.S.E.",
@@ -146,6 +147,15 @@ export default function HorseTournamentPanel({
 
   useEffect(() => {
     if (!session) return;
+    if (session.status === "completed" && !isHorseFinished) {
+      useHorseStore.getState().finishTournament();
+    } else if (session.status === "running" && isHorseFinished) {
+      useHorseStore.getState().resumeTournament();
+    }
+  }, [isHorseFinished, session?.status]);
+
+  useEffect(() => {
+    if (!session) return;
     setStackDrafts((previous) =>
       session.participants.reduce(updateStackDraft, previous),
     );
@@ -160,7 +170,7 @@ export default function HorseTournamentPanel({
     });
   };
 
-  const addPlayer = (event: React.FormEvent<HTMLFormElement>) => {
+  const addPlayer = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!session || session.status !== "draft" || !playerName.trim()) return;
     const id = addDraftParticipant(session.id, playerName.trim());
@@ -172,7 +182,7 @@ export default function HorseTournamentPanel({
     setMessage(`Игрок «${playerName.trim()}» добавлен.`);
   };
 
-  const registerLate = (event: React.FormEvent<HTMLFormElement>) => {
+  const registerLate = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!session || !latePlayerName.trim()) return;
     const id = registerLateParticipant(session.id, latePlayerName.trim());
@@ -201,8 +211,9 @@ export default function HorseTournamentPanel({
 
   const startTournamentSession = () => {
     if (!session || session.status !== "draft") return;
+    useHorseStore.getState().setPlayersCount(Math.max(2, activePlayers.length));
     const payoutRows = session.settings.payouts.auto
-      ? (awaitPayoutRows(session.participants.length))
+      ? getPayoutRows(session.participants.length, "home")
       : session.settings.payouts.rows;
     updateDraft(session.id, {
       settings: {
@@ -505,6 +516,26 @@ export default function HorseTournamentPanel({
           </button>
         </div>
       )}
+      {session.status === "completed" && (
+        <div className="mt-4 border-t border-[var(--horse-border)] pt-4">
+          <button
+            type="button"
+            className="horse-button horse-button-primary"
+            onClick={() => {
+              const id = createDraft({
+                name: "H.O.R.S.E.",
+                gameType: "horse",
+                settings: createHorseTournamentSettings(config, session.settings),
+              });
+              useHorseStore.getState().resetTournament();
+              onSessionIdChange(id);
+              setMessage("Создан новый черновик турнира H.O.R.S.E.");
+            }}
+          >
+            Новый турнир H.O.R.S.E.
+          </button>
+        </div>
+      )}
       {message && <p role="status" className="horse-field-help mt-3">{message}</p>}
       <TournamentHistoryPanel session={session} onUndo={(eventId) => undoTournamentEvent(session.id, eventId)} />
 
@@ -528,5 +559,4 @@ export default function HorseTournamentPanel({
 }
 
 function awaitPayoutRows(count: number) {
-  return getPayoutRows(count, "home");
 }
