@@ -7,6 +7,7 @@ import { navigation } from "@/lib/navigation";
 import { usePokerStore } from "@/store/usePokerStore";
 import type { Theme } from "@/types/poker";
 import getThemeClass from "@/utils/getThemeClass";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 const navigationIcons: Record<string, AppIconName> = {
   "/tournaments": "tournament",
@@ -27,6 +28,7 @@ const actionLabels: Record<string, string> = {
 
 export default function MainMenu() {
   const theme: Theme = usePokerStore((state) => state.theme);
+  const { t } = useLanguage();
   const primaryNavigation = navigation.filter((item) =>
     primaryPaths.has(item.path),
   );
@@ -57,8 +59,7 @@ export default function MainMenu() {
             Управление турнирами
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--ru-color-text-muted)]">
-            Создавайте турниры, ведите регистрацию и финансы, управляйте
-            блайндами, таймером, участниками и итоговыми отчётами.
+            {t("Создавайте турниры, ведите регистрацию и финансы, управляйте блайндами, таймером, участниками и итоговыми отчётами.")}
           </p>
         </header>
 
@@ -73,8 +74,7 @@ export default function MainMenu() {
                   Турнирный менеджер
                 </h2>
                 <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                  Основное рабочее пространство для подготовки, проведения и
-                  завершения турниров.
+                  {t("Основное рабочее пространство для подготовки, проведения и завершения турниров.")}
                 </p>
               </div>
               <span className="text-[10px] font-semibold tabular-nums text-[var(--ru-color-text-subtle)]">
@@ -144,8 +144,7 @@ export default function MainMenu() {
                   Приложение и данные
                 </h2>
                 <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                  Резервные копии, сведения о работе приложения и обратная
-                  связь.
+                  {t("Резервные копии, сведения о работе приложения и обратная связь.")}
                 </p>
               </div>
               <span className="text-[10px] font-semibold tabular-nums text-[var(--ru-color-text-subtle)]">
