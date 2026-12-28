@@ -147,43 +147,41 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
     await expect(page.getByText("Экран не засыпает")).toBeVisible();
   });
 
-  test("смена пресета после начала турнира требует подтверждения и сбрасывает прогресс", async ({
+  test("кеш-игра сохраняет лимит при смене всех пяти дисциплин и начинает новый круг с Hold’em", async ({
     page,
   }) => {
     await page.goto("/horse");
-    await expect(
-      page.getByRole("heading", { name: disciplines[0], exact: true }),
-    ).toBeVisible();
+    await page.getByRole("button", { name: "Кеш-игра", exact: true }).click();
+    await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
+    await getHorseNumberInput(page, "Small Bet кеш-игры").fill("10");
 
-    const presetSelect = page.getByLabel("Пресет H.O.R.S.E.");
-    await presetSelect.selectOption("turbo");
     await expect(page.getByText("10 / 20", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Пресет H.O.R.S.E.")).toHaveCount(0);
+    await page.getByRole("button", { name: "Начать кеш-игру" }).click();
 
-    await page.getByRole("button", { name: "Начать турнир" }).click();
-    await page.getByRole("button", { name: /Раздача завершена/ }).click();
+    for (const [index, discipline] of disciplines.entries()) {
+      await expect(
+        page.getByRole("heading", { name: discipline, exact: true }),
+      ).toBeVisible();
+      await expect(page.getByText("10 / 20", { exact: true })).toBeVisible();
 
-    await presetSelect.selectOption("hyper");
-    const confirmation = page.getByRole("alertdialog");
-    await expect(
-      confirmation.getByRole("heading", { name: "Сменить пресет?" }),
-    ).toBeVisible();
-    await confirmation
-      .getByRole("button", { name: "Сменить и сбросить" })
-      .click();
+      await completeHands(page, 2);
+      await page
+        .getByRole("button", { name: "Следующая дисциплина", exact: true })
+        .click();
+
+      if (index < disciplines.length - 1) {
+        await expect(
+          page.getByRole("heading", { name: disciplines[index + 1], exact: true }),
+        ).toBeVisible();
+      }
+    }
 
     await expect(
       page.getByRole("heading", { name: disciplines[0], exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("50 / 100", { exact: true })).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Начать турнир" }),
-    ).toBeVisible();
-
-    const progress = page.getByRole("progressbar", {
-      name: "Прогресс раздач текущей дисциплины",
-    });
-    await expect(progress).toHaveAttribute("aria-valuenow", "0");
-    await expect(progress).toHaveAttribute("aria-valuemax", "4");
+    await expect(page.getByText("10 / 20", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Раздача завершена" })).toBeVisible();
   });
 
   test("редактор строит и проверяет лестницу, позволяет удалить и добавить уровень", async ({

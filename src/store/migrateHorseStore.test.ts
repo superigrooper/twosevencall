@@ -9,6 +9,7 @@ import migrateHorseStore from "./migrateHorseStore";
 
 function createConfig(): HorseConfig {
   return {
+    cashSmallBet: 10,
     playersCount: 3,
     bringInPercent: 40,
     cyclesPerBlindLevel: 2,
@@ -73,6 +74,7 @@ describe("migrateHorseStore", () => {
     );
 
     expect(migrated).toEqual({
+      mode: "tournament",
       config,
       activePresetId: "custom",
       currentDisciplineIndex: 2,
@@ -161,6 +163,7 @@ describe("migrateHorseStore", () => {
       123,
     );
 
+    expect(migrated.mode).toBe("tournament");
     expect(migrated.config).toEqual(defaultHorsePresets[0].config);
     expect(migrated.isStarted).toBe(false);
     expect(migrated.isOnBreak).toBe(false);

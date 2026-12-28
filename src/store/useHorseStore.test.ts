@@ -513,6 +513,26 @@ describe("useHorseStore — start and hand progression", () => {
 });
 
 describe("useHorseStore — cycles and blind levels", () => {
+  it("keeps the fixed cash-game limit and rotates H.O.R.S.E. disciplines indefinitely", () => {
+    useHorseStore.getState().setMode("cash");
+    useHorseStore.getState().setPlayersCount(2);
+    useHorseStore.getState().setCashSmallBet(10);
+    useHorseStore.getState().startTournament();
+
+    for (let cycle = 0; cycle < 3; cycle += 1) {
+      completeCycle();
+      const state = useHorseStore.getState();
+      expect(state.mode).toBe("cash");
+      expect(state.currentDisciplineIndex).toBe(0);
+      expect(state.currentBlindLevelIndex).toBe(0);
+      expect(state.config.cashSmallBet).toBe(10);
+      expect(state.config.smallBetLevels).toEqual([2, 4]);
+      expect(state.isStarted).toBe(true);
+      expect(state.isFinished).toBe(false);
+      expect(state.isOnBreak).toBe(false);
+    }
+  });
+
   it("starts a new H.O.R.S.E. cycle at the same blind level when more cycles are required", () => {
     configureTournament({ cyclesPerBlindLevel: 2, smallBetLevels: [2] });
     useHorseStore.getState().startTournament();

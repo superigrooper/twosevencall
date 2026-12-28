@@ -11,7 +11,7 @@ import type {
 import createSafeJSONStorage from "@/utils/createSafeJSONStorage";
 
 const STORE_NAME = "horse-mode";
-const STORE_VERSION = 5;
+const STORE_VERSION = 6;
 const DEFAULT_PRESET = defaultHorsePresets[0];
 const MAX_HISTORY_ENTRIES = 20;
 
