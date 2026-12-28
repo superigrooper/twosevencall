@@ -619,7 +619,9 @@ export default function HorseTournamentPanel({
           </div>
           <p className="horse-field-help sm:col-span-2">
             {t(
-              t("Настройки становятся недоступны после запуска. Для поздней регистрации и ребаев можно выбрать последний доступный уровень; аддон привязан к конкретному перерыву."),
+              t(
+                "Настройки становятся недоступны после запуска. Для поздней регистрации и ребаев можно выбрать последний доступный уровень; аддон привязан к конкретному перерыву.",
+              ),
             )}
           </p>
         </div>
@@ -683,8 +685,12 @@ export default function HorseTournamentPanel({
       )}
 
       <div className="mb-4 flex flex-wrap gap-3 text-xs text-[var(--horse-muted)]">
-        <span>{t("Всего зарегистрировано:")} {session.participants.length}</span>
-        <span>{t("В игре:")} {activePlayers.length}</span>
+        <span>
+          {t("Всего зарегистрировано:")} {session.participants.length}
+        </span>
+        <span>
+          {t("В игре:")} {activePlayers.length}
+        </span>
         <span>
           {t("Выбыло:")}{" "}
           {
@@ -798,7 +804,8 @@ export default function HorseTournamentPanel({
                 )}
                 {!isDraft && typeof participant.currentStack === "number" && (
                   <p className="horse-field-help mt-1">
-                    {t("Текущий стек:")} {formatNumber(participant.currentStack, language)}
+                    {t("Текущий стек:")}{" "}
+                    {formatNumber(participant.currentStack, language)}
                   </p>
                 )}
               </div>
@@ -954,7 +961,9 @@ export default function HorseTournamentPanel({
             setMessage(
               success
                 ? t(`Выбытие игрока «${eliminationTarget.name}» записано.`)
-                : t("Не удалось записать выбытие. Проверьте стеки активных участников."),
+                : t(
+                    "Не удалось записать выбытие. Проверьте стеки активных участников.",
+                  ),
             );
             setEliminationTarget(null);
           }}
