@@ -975,7 +975,7 @@ export default function TournamentSessionPage({
                   }`}
                 >
                   {session.status === "completed"
-                    ? "ТУРНИР ЗАВЕРШЁН"
+                    ? t("ТУРНИР ЗАВЕРШЁН")
                     : formatTime(remainingSeconds)}
                 </div>
               </div>
@@ -1044,9 +1044,9 @@ export default function TournamentSessionPage({
                 >
                   {nextRow
                     ? nextRow.isBreak
-                      ? "ПЕРЕРЫВ"
+                      ? t("ПЕРЕРЫВ")
                       : `${formatNumber(Number(nextRow.sb))} / ${formatNumber(Number(nextRow.bb))}`
-                    : "Финальный раунд"}
+                    : t("Финальный раунд")}
                 </span>
               </div>
 
