@@ -219,6 +219,7 @@ export default function TournamentsPage() {
                               calculateTournamentPrizePool(
                                 session.participants,
                               ),
+                              language,
                             )}
                           </>
                         )}
