@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 const englishRoutes = [
   { path: "/", label: "home page" },
@@ -13,7 +13,6 @@ const englishRoutes = [
   { path: "/backup", label: "backup page" },
   { path: "/contacts", label: "contacts page" },
 ] as const;
-
 
 async function expectNoRussianUiText(page: Page, context: string) {
   const untranslated = await page.evaluate(() => {
@@ -194,7 +193,10 @@ test.describe("Quick game interactive localization", () => {
       await panel
         .getByRole("button", { name: presetName, exact: true })
         .click();
-      await expectNoRussianUiText(page, `quick game preset preview: ${presetName}`);
+      await expectNoRussianUiText(
+        page,
+        `quick game preset preview: ${presetName}`,
+      );
     }
 
     await panel.getByRole("button", { name: /My structures/ }).click();
@@ -211,10 +213,15 @@ test.describe("Quick game interactive localization", () => {
 
     await page.getByRole("button", { name: "Presets" }).click();
     await panel.getByRole("button", { name: "Turbo", exact: true }).click();
-    await panel.getByRole("button", { name: "Select preset", exact: true }).click();
+    await panel
+      .getByRole("button", { name: "Select preset", exact: true })
+      .click();
     const presetDialog = page.getByRole("alertdialog");
     await expect(presetDialog).toBeVisible();
-    await expectNoRussianUiText(page, "quick game preset replacement confirmation");
+    await expectNoRussianUiText(
+      page,
+      "quick game preset replacement confirmation",
+    );
     await presetDialog.getByRole("button", { name: "Cancel" }).click();
 
     await panel.getByRole("button", { name: /Back to timer/ }).click();
@@ -245,11 +252,18 @@ test.describe("Quick game timer display localization", () => {
 
     await page.getByRole("button", { name: "Presets" }).click();
     const panel = page.getByTestId("timer-config-panel");
-    await panel.getByRole("button", { name: "Hyper-Turbo", exact: true }).click();
-    await panel.getByRole("button", { name: "Select preset", exact: true }).click();
+    await panel
+      .getByRole("button", { name: "Hyper-Turbo", exact: true })
+      .click();
+    await panel
+      .getByRole("button", { name: "Select preset", exact: true })
+      .click();
 
     await expect(page.getByTestId("timer-card")).toBeVisible();
-    await expectNoRussianUiText(page, "quick game timer with Hyper-Turbo preset");
+    await expectNoRussianUiText(
+      page,
+      "quick game timer with Hyper-Turbo preset",
+    );
 
     await page.evaluate(() => {
       Object.defineProperty(document, "fullscreenEnabled", {
