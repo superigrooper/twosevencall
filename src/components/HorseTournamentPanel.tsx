@@ -764,6 +764,7 @@ export default function HorseTournamentPanel({
                       (total, entry) => total + entry.amount,
                       0,
                     ),
+                    language,
                   )}
                 </p>
                 {isRunning && participant.status === "active" && (
