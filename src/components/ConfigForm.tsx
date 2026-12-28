@@ -336,8 +336,8 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                     className="rounded-lg bg-[var(--ru-color-accent)] px-4 py-2.5 text-xs font-bold text-[var(--ru-color-on-accent)] transition-colors hover:bg-[var(--ru-color-accent-hover)] disabled:cursor-default disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-muted)]  "
                   >
                     {previewIsActive
-                        ? t("Пресет уже выбран")
-                        : t("Выбрать пресет")}
+                      ? t("Пресет уже выбран")
+                      : t("Выбрать пресет")}
                   </button>
                 </div>
 
