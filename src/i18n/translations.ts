@@ -671,6 +671,181 @@ const english: Record<string, string> = {
   "Отменить корректировку времени": "Undo time adjustment",
   "Отменить действие": "Undo action",
   "Подключаем мобильный пульт…": "Connecting mobile remote…",
+  // Additional interface coverage for the English locale.
+  "Создавайте турниры, ведите регистрацию и финансы, управляйте блайндами, таймером, участниками и итоговыми отчётами.":
+    "Create tournaments, manage registration and finances, and control blinds, the timer, participants, and final reports.",
+  "Основное рабочее пространство для подготовки, проведения и завершения турниров.":
+    "The main workspace for preparing, running, and completing tournaments.",
+  "Дополнительные таймеры и расчёты для проведения игры.":
+    "Additional timers and tools for running a game.",
+  "Резервные копии, сведения о работе приложения и обратная связь.":
+    "Backups, app information, and feedback.",
+  "Создавайте турниры, ведите участников и взносы, управляйте блайндами, выплатами и итогами.":
+    "Create tournaments, manage players and buy-ins, and control blinds, payouts, and results.",
+  "Запустите классический таймер блайндов, анте и перерывов.":
+    "Run the classic timer for blinds, antes, and breaks.",
+  "Отдельный режим на пять дисциплин, раздачи и структуру лимитов.":
+    "A dedicated mode for five games, hand tracking, and limit structures.",
+  "Калькулятор ICM и расчёт разделения мелких фишек.":
+    "ICM calculator and chip colour-up calculation.",
+  "Руководство по турнирному менеджеру, режимам игры, настройкам и данным.":
+    "Guide to the tournament manager, game modes, settings, and data.",
+  "Сохраните настройки и турниры в файл или восстановите их.":
+    "Save settings and tournaments to a file or restore them.",
+  "Репозиторий проекта, вопросы, сообщения об ошибках и предложения.":
+    "Project repository, questions, bug reports, and suggestions.",
+  Инструменты: "Tools",
+  "Черновики и шаблоны — в чём разница":
+    "Drafts and templates — what's the difference",
+  Управление: "Controls",
+  Пробел: "Space",
+  и: "and",
+  Анте: "Ante",
+  Перерывы: "Breaks",
+  "Откройте «Настройки» и перейдите к редактору структуры.":
+    "Open Settings and go to the structure editor.",
+  "Сохранение и восстановление данных приложения.":
+    "Saving and restoring app data.",
+  Турниры: "Tournaments",
+  Результаты: "Results",
+  Открыть: "Open",
+  Удалить: "Delete",
+  Уровней: "Levels",
+  Переименовать: "Rename",
+  "Укажите новое название сохранённого шаблона.":
+    "Enter a new name for the saved template.",
+  Сохранить: "Save",
+  Отмена: "Cancel",
+  Стандартные: "Standard",
+  Стандартное: "Standard",
+  Уровень: "Level",
+  Стоимость: "Cost",
+  Пользовательская: "Custom",
+  Название: "Name",
+  Игроки: "Players",
+  Ребаи: "Rebuys",
+  Аддон: "Add-on",
+  "Шаблон сохраняет настройки турнира, но не список игроков.":
+    "The template saves tournament settings, but not the player list.",
+  "Турнир не найден или был удалён.": "Tournament not found or was deleted.",
+  Организатор: "Organiser",
+  ОТДЫХ: "BREAK",
+  фишек: "chips",
+  Участники: "Players",
+  зарегистрировано: "registered",
+  Выбыл: "Eliminated",
+  Вернуть: "Reinstate",
+  Победитель: "Winner",
+  Выигрыш: "Winnings",
+  "Все дисциплины текущего уровня завершены.":
+    "All games at the current level are complete.",
+  "Можно продолжить турнир раньше окончания перерыва.":
+    "You can resume the tournament before the break ends.",
+  "Меняется только дисциплина H → O → R → S → E.":
+    "Only the game changes: H → O → R → S → E.",
+  "После завершения всех дисциплин и кругов":
+    "After all games and cycles are complete",
+  Сбросить: "Reset",
+  "Для Razz, Stud и Stud Hi-Lo; по умолчанию 50%.":
+    "For Razz, Stud, and Stud Hi-Lo; defaults to 50%.",
+  "Таймер запускается при начале перерыва":
+    "The timer starts when the break begins",
+  "Нет активного турнира. Игроков можно добавить вручную.":
+    "No active tournament. Players can be added manually.",
+  Всего: "Total",
+  Загрузить: "Load",
+  "Активных турниров пока нет. Можно заполнить данные вручную.":
+    "No active tournaments yet. You can enter the data manually.",
+  игроков: "players",
+  "Введите сумму за каждое оплачиваемое место.":
+    "Enter an amount for each paid place.",
+  Стек: "Stack",
+  "Расчёт справочный; условия сделки согласуют сами участники.":
+    "This calculation is for reference only; the participants must agree on the deal terms.",
+  "Завершить турнир и сохранить ICM-выплаты":
+    "Finish the tournament and save the ICM payouts.",
+  Создан: "Created",
+  Запущен: "Started",
+  Завершён: "Completed",
+  Место: "Place",
+  Статус: "Status",
+  Аддоны: "Add-ons",
+  Внесено: "Paid in",
+  Итог: "Total",
+  Операция: "Operation",
+  Сумма: "Amount",
+  Фишки: "Chips",
+  Итого: "Total",
+  Этап: "Stage",
+  Длительность: "Duration",
+  Доля: "Share",
+  Сохранена: "Saved",
+  распределено: "distributed",
+  Выплата: "Payout",
+  "Полная хронология без ограничения количества записей":
+    "Full event history with no entry limit",
+  событий: "events",
+  "Компенсирующая запись · отменяет событие":
+    "Compensating entry · reverses an event",
+  Темно: "Dark",
+  Светло: "Light",
+  Русский: "Russian",
+  Английский: "English",
+  "Резервная копия также сохранена в браузере.":
+    "A backup has also been saved in the browser.",
+  Оператор: "Operator",
+  "Открой сайт в Safari, нажми «Поделиться» и выбери «На экран Домой».":
+    "Open the site in Safari, tap Share, then choose Add to Home Screen.",
+  Установить: "Install",
+  Понятно: "Got it",
+  раздач: "hands",
+  Отменено: "Undone",
+  Предупреждение: "Warning",
+  Время: "Time",
+  "Предварительный просмотр сохранённой структуры.":
+    "Preview of the saved structure.",
+  "Применить настройки и вернуться к таймеру":
+    "Apply settings and return to the timer",
+  Действия: "Actions",
+  "Проверяем доступ и получаем актуальное состояние турнира.":
+    "Checking access and retrieving the latest tournament state.",
+  "Нет соединения с сервером трансляции.":
+    "No connection to the broadcast server.",
+  Выбыли: "Eliminated",
+  Состояние: "Status",
+  Пауза: "Pause",
+  "Подготавливаем турнирную сетку и список игроков…":
+    "Preparing the tournament structure and player list…",
+  "Добавьте не менее двух игроков, чтобы запустить турнир.":
+    "Add at least two players to start the tournament.",
+  "Для запуска требуется минимум два игрока.":
+    "At least two players are required to start.",
+  Множитель: "Multiplier",
+  "Сформировать сетку по выбранному правилу":
+    "Generate the structure using the selected rule.",
+  "Передаём команду компьютеру организатора.":
+    "Sending the command to the organiser's computer.",
+  Таймер: "Timer",
+  Добавить: "Add",
+  МБ: "SB",
+  ББ: "BB",
+  ПЕРЕРЫВ: "BREAK",
+  мин: "min",
+  "Файл слишком большой. Максимальный размер — 25 МБ.":
+    "The file is too large. Maximum size: 25 MB.",
+  "Файл проверен. Данные готовы к восстановлению.":
+    "File validated. Data is ready to be restored.",
+  "Один JSON-файл содержит все основные данные приложения:":
+    "One JSON file contains all essential app data:",
+  "Настройки и структуры классического таймера":
+    "Classic timer settings and structures",
+  "Файл формируется прямо в браузере и никуда не отправляется.":
+    "The file is generated in your browser and is not uploaded anywhere.",
+  "Текущие турниры, настройки, прогресс H.O.R.S.E. и списки игроков будут заменены содержимым резервной копии.":
+    "Current tournaments, settings, H.O.R.S.E. progress, and player lists will be replaced with the backup contents.",
+  Восстановить: "Restore",
+  Ребай: "Rebuy",
+  выбыл: "eliminated",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
