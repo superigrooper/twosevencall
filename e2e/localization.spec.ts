@@ -11,7 +11,10 @@ const englishRoutes = [
   { path: "/color-up", label: "chip colour-up" },
   { path: "/guide", label: "app guide" },
   { path: "/info", label: "legacy info redirect" },
-  { path: "/timer/constructor", label: "legacy structure constructor redirect" },
+  {
+    path: "/timer/constructor",
+    label: "legacy structure constructor redirect",
+  },
   { path: "/backup", label: "backup page" },
   { path: "/contacts", label: "contacts page" },
 ] as const;
@@ -25,7 +28,10 @@ const englishDeepLinkRoutes = [
     path: "/tournaments/report?id=missing",
     label: "tournament report deep link",
   },
-  { path: "/tournaments/missing", label: "legacy tournament session deep link" },
+  {
+    path: "/tournaments/missing",
+    label: "legacy tournament session deep link",
+  },
   { path: "/tournaments/tv?id=invalid", label: "TV viewer deep link" },
   { path: "/tournaments/remote?id=invalid", label: "mobile remote deep link" },
 ] as const;
@@ -220,14 +226,20 @@ test.describe("Tournament structure editor localization", () => {
       })
       .click();
     await page
-      .getByRole("button", { name: "Configure structure manually", exact: true })
+      .getByRole("button", {
+        name: "Configure structure manually",
+        exact: true,
+      })
       .click();
     const editor = page.getByTestId("tournament-structure-editor");
     await expect(editor).toBeVisible();
     await expectNoRussianUiText(page, "tournament structure editor");
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await editor.getByTestId("tournament-structure-insert-trigger").first().click();
+    await editor
+      .getByTestId("tournament-structure-insert-trigger")
+      .first()
+      .click();
     await expect(
       editor.getByTestId("tournament-structure-insertion-menu"),
     ).toBeVisible();
@@ -239,7 +251,10 @@ test.describe("Tournament structure editor localization", () => {
     await editor
       .getByRole("checkbox", { name: "Allow custom blind values" })
       .check();
-    await expectNoRussianUiText(page, "structure editor with custom blind values");
+    await expectNoRussianUiText(
+      page,
+      "structure editor with custom blind values",
+    );
 
     await editor.getByTestId("tournament-structure-json-input").setInputFiles({
       name: "broken-structure.json",
@@ -265,16 +280,22 @@ test.describe("H.O.R.S.E. active tournament localization", () => {
 
     await page.getByLabel("Player name").fill("Alice");
     await page.getByRole("button", { name: "Add player", exact: true }).click();
-    await expect(page.getByText('Player “Alice” added.', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Player “Alice” added.", { exact: true }),
+    ).toBeVisible();
     await expectNoRussianUiText(page, "H.O.R.S.E. first player added");
 
     await page.getByLabel("Player name").fill("Boris");
     await page.getByRole("button", { name: "Add player", exact: true }).click();
-    await expect(page.getByText('Player “Boris” added.', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Player “Boris” added.", { exact: true }),
+    ).toBeVisible();
     await page.getByRole("checkbox", { name: "Late registration" }).check();
     await expectNoRussianUiText(page, "H.O.R.S.E. registration settings");
 
-    await page.getByRole("button", { name: "Start tournament", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Start tournament", exact: true })
+      .click();
     await expect(
       page.getByText("H.O.R.S.E. tournament started.", { exact: true }),
     ).toBeVisible();
@@ -285,7 +306,7 @@ test.describe("H.O.R.S.E. active tournament localization", () => {
       .getByRole("button", { name: "Late registration", exact: true })
       .click();
     await expect(
-      page.getByText('Player “Charlie” registered.', { exact: true }),
+      page.getByText("Player “Charlie” registered.", { exact: true }),
     ).toBeVisible();
     await expectNoRussianUiText(page, "H.O.R.S.E. late registration");
   });
