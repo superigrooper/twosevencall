@@ -1,5 +1,6 @@
 import Link from "next/link";
 import AppIcon, { type AppIconName } from "@/components/AppIcon";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export interface SectionNavigationCardProps {
   href: string;
@@ -18,6 +19,7 @@ function CardContent({
   actionLabel,
   variant = "default",
 }: Omit<SectionNavigationCardProps, "href" | "external">) {
+  const { t } = useLanguage();
   const isPrimary = variant === "primary";
 
   return (
@@ -35,7 +37,7 @@ function CardContent({
         <div className="min-w-0">
           {isPrimary && (
             <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.15em] text-[var(--ru-color-accent)]">
-              Основной сценарий
+              {t("Основной сценарий")}
             </p>
           )}
           <h2
@@ -45,7 +47,7 @@ function CardContent({
                 : "text-[15px] font-semibold tracking-tight text-[var(--ru-color-text)] transition-colors group-hover:text-[var(--ru-color-accent)]"
             }
           >
-            {title}
+            {t(title)}
           </h2>
           <p
             className={
@@ -54,12 +56,12 @@ function CardContent({
                 : "mt-1.5 text-[13px] leading-5 text-[var(--ru-color-text-muted)]"
             }
           >
-            {description}
+            {t(description)}
           </p>
         </div>
       </div>
       <span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-[var(--ru-color-text-subtle)] transition-colors group-hover:text-[var(--ru-color-accent)]">
-        {actionLabel ?? (isPrimary ? "Перейти к созданию" : "Открыть раздел")}
+        {t(actionLabel ?? (isPrimary ? "Перейти к созданию" : "Открыть раздел"))}
         <span aria-hidden="true">→</span>
       </span>
     </>
