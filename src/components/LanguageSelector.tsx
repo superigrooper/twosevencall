@@ -18,7 +18,7 @@ export default function LanguageSelector() {
         aria-label={t("Русский")}
         aria-pressed={language === "ru"}
         onClick={() => setLanguage("ru")}
-        className={`min-h-8 min-w-9 rounded-md px-2 text-xs font-bold transition-colors ${
+        className={`min-h-8 min-w-8 rounded-md px-1 text-xs font-bold transition-colors ${
           language === "ru"
             ? "bg-[var(--ru-color-accent)] text-[var(--ru-color-on-accent)]"
             : "text-[var(--ru-color-text-muted)] hover:text-[var(--ru-color-text)]"
@@ -32,7 +32,7 @@ export default function LanguageSelector() {
         aria-label={t("Английский")}
         aria-pressed={language === "en"}
         onClick={() => setLanguage("en")}
-        className={`min-h-8 min-w-9 rounded-md px-2 text-xs font-bold transition-colors ${
+        className={`min-h-8 min-w-8 rounded-md px-1 text-xs font-bold transition-colors ${
           language === "en"
             ? "bg-[var(--ru-color-accent)] text-[var(--ru-color-on-accent)]"
             : "text-[var(--ru-color-text-muted)] hover:text-[var(--ru-color-text)]"
