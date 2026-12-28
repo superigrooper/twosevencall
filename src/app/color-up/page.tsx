@@ -10,6 +10,7 @@ import { type ColorUpPlayer, calculateColorUp } from "@/lib/colorUp";
 import { usePokerStore } from "@/store/usePokerStore";
 import { useTournamentStore } from "@/store/useTournamentStore";
 import getThemeClass from "@/utils/getThemeClass";
+import type { AppLanguage } from "@/i18n/translations";
 
 const DEFAULT_DENOMINATIONS = [5, 25, 100, 500, 1000, 5000];
 
@@ -57,8 +58,8 @@ function createPlayer(
   };
 }
 
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("ru-RU", {
+function formatNumberWithLocale(value: number, language: AppLanguage): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", {
     maximumFractionDigits: 0,
   }).format(value);
 }
@@ -77,7 +78,8 @@ function createId(): string {
 }
 
 export default function ColorUpPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const formatNumber = (value: number) => formatNumberWithLocale(value, language);
   const theme = usePokerStore((state) => state.theme);
   const activeTournament = useTournamentStore(
     (state) =>
@@ -88,9 +90,9 @@ export default function ColorUpPage() {
   );
   const [denominations, setDenominations] = useState(DEFAULT_DENOMINATIONS);
   const [targetDenomination, setTargetDenomination] = useState(100);
-  const [players, setPlayers] = useState<ColorUpPagePlayer[]>([
-    createPlayer("player-1", "Игрок 1"),
-    createPlayer("player-2", "Игрок 2"),
+  const [players, setPlayers] = useState<ColorUpPagePlayer[]>(() => [
+    createPlayer("player-1", t("Игрок 1")),
+    createPlayer("player-2", t("Игрок 2")),
   ]);
 
   const sortedDenominations = useMemo(
@@ -139,7 +141,7 @@ export default function ColorUpPage() {
   const addPlayer = () => {
     setPlayers((current) => [
       ...current,
-      createPlayer(createId(), `Игрок ${String(current.length + 1)}`),
+      createPlayer(createId(), t(`Игрок ${String(current.length + 1)}`)),
     ]);
   };
 
@@ -428,7 +430,7 @@ export default function ColorUpPage() {
               role="alert"
               data-testid="color-up-error"
             >
-              {calculation.error}
+              {t(calculation.error)}
             </p>
           ) : calculation.result ? (
             <>
