@@ -1,6 +1,7 @@
 export type AppLanguage = "ru" | "en";
 
 const english: Record<string, string> = {
+  "После подтверждения турнир будет завершён, а рассчитанные выплаты и использованные стеки появятся в его итогах. Перед завершением можно вручную скорректировать стек каждого игрока: расчёт ICM обновляется автоматически. Общая сумма фишек должна сохраняться. Кнопка восстановления вернёт исходные стеки турнира.": "Once confirmed, the tournament will be completed, and the calculated payouts and used stacks will appear in its results. You can adjust each player's stack manually before completion; ICM recalculates automatically. The total number of chips must stay the same. The restore button returns the tournament's original stacks.",
   "Перейти к содержимому": "Skip to content",
   "Язык интерфейса": "Interface language",
   "Русский": "Russian",
@@ -791,5 +792,17 @@ export function translateText(language: AppLanguage, source: string): string {
   if (overwriteSavedList) return `Overwrite saved list “${overwriteSavedList[1]}”?`;
   const replaceRoster = source.match(/^Заменить текущий состав списком «(.+)»\?$/);
   if (replaceRoster) return `Replace the current roster with list “${replaceRoster[1]}”?`;
+  const exactIcmLimit = source.match(/^Точный расчёт ICM поддерживает не более (\\d+) игроков\\.$/);
+  if (exactIcmLimit) return `Exact ICM calculations support up to ${exactIcmLimit[1]} players.`;
+  const missingStack = source.match(/^Не заполнен текущий стек игрока «(.+)»\. Укажите стеки на экране турнира и повторите импорт\.$/);
+  if (missingStack) return `The current stack is missing for player “${missingStack[1]}”. Enter the stacks on the tournament screen and import again.`;
+  const stackBalance = source.match(/^Сумма стеков должна оставаться равной (.+)\. Сейчас: (.+)\.$/);
+  if (stackBalance) return `The total stack must remain ${stackBalance[1]}. Current: ${stackBalance[2]}.`;
+  const importedTournamentSummary = source.match(/^Данные турнира «(.+)» загружены автоматически\. Таймер приостановлен\. После расчёта можно сохранить ICM-сделку или вернуться к турниру\.$/);
+  if (importedTournamentSummary) return `Tournament data for “${importedTournamentSummary[1]}” was imported automatically. The timer is paused. After the calculation, you can save the ICM deal or return to the tournament.`;
+  const importedPlayersSummary = source.match(/^Загружено: (\\d+) игроков\. Данные можно проверить и при необходимости изменить\.$/);
+  if (importedPlayersSummary) return `Imported: ${importedPlayersSummary[1]} players. You can review and edit the data if needed.`;
+  const playersReadySummary = source.match(/^(\\d+) игроков готовы к импорту\.$/);
+  if (playersReadySummary) return `${playersReadySummary[1]} players are ready to import.`;
   return source;
 }
