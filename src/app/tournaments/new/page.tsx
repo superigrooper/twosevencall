@@ -891,7 +891,7 @@ export default function NewTournamentPage() {
                   </p>
                 </div>
                 <span className="rounded-lg bg-[var(--ru-color-surface-muted)] px-2.5 py-1.5 text-xs font-bold text-[var(--ru-color-text-muted)]">
-                  {formatPlayerCount(players.length)}
+                  {formatTournamentPlayerCount(players.length, language)}
                 </span>
               </div>
               <form
