@@ -7,7 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { createElement, StrictMode, type ReactNode } from "react";
+import { createElement, type ReactNode, StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import TournamentTvViewer from "@/components/TournamentTvViewer";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
@@ -87,7 +87,9 @@ describe("TournamentTvViewer initial connection", () => {
     );
     usePokerStore.getState().setTheme("navy");
 
-    renderWithLanguage(createElement(TournamentTvViewer, { streamId: STREAM_ID }));
+    renderWithLanguage(
+      createElement(TournamentTvViewer, { streamId: STREAM_ID }),
+    );
 
     await screen.findByTestId("tournament-tv-name");
     expect(document.documentElement.classList.contains("navy")).toBe(true);
@@ -153,7 +155,9 @@ describe("TournamentTvViewer initial connection", () => {
         "fetch",
         vi.fn(async () => jsonResponse(createViewerResponse())),
       );
-      renderWithLanguage(createElement(TournamentTvViewer, { streamId: STREAM_ID }));
+      renderWithLanguage(
+        createElement(TournamentTvViewer, { streamId: STREAM_ID }),
+      );
 
       await screen.findByTestId("tournament-tv-name");
       const enterButton = await screen.findByRole("button", {
