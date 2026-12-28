@@ -581,14 +581,14 @@ export default function CalculatorPage() {
                   className="grid grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_14rem_2.5rem]"
                 >
                   <input
-                    aria-label={`Имя игрока ${String(index + 1)}`}
+                    aria-label={t(`Имя игрока ${String(index + 1)}`)}
                     className={`${inputClass} col-start-1 row-start-1 min-w-0 sm:col-auto sm:row-auto`}
                     value={player.name}
                     disabled={Boolean(importedTournamentId)}
                     onChange={(event) =>
                       updatePlayer(player.id, { name: event.target.value })
                     }
-                    placeholder={`Игрок ${String(index + 1)}`}
+                    placeholder={t(`Игрок ${String(index + 1)}`)}
                   />
                   <NumberStepper
                     id={`icm-stack-${String(index + 1)}`}
@@ -605,7 +605,7 @@ export default function CalculatorPage() {
                   <button
                     type="button"
                     className="col-start-2 row-start-1 row-span-2 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--ru-color-border)] text-lg font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-danger)] hover:text-[var(--ru-color-danger)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-subtle)] disabled:border-[var(--ru-color-border)] disabled:opacity-100 sm:col-start-3 sm:row-start-1 sm:row-span-1"
-                    aria-label={`Удалить игрока ${String(index + 1)}`}
+                    aria-label={t(`Удалить игрока ${String(index + 1)}`)}
                     disabled={
                       Boolean(importedTournamentId) || players.length <= 2
                     }
@@ -666,7 +666,7 @@ export default function CalculatorPage() {
                   <button
                     type="button"
                     className="col-start-2 row-start-1 row-span-2 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--ru-color-border)] text-lg font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-danger)] hover:text-[var(--ru-color-danger)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-subtle)] disabled:border-[var(--ru-color-border)] disabled:opacity-100 sm:col-start-3 sm:row-start-1 sm:row-span-1"
-                    aria-label={`Удалить призовое место ${String(index + 1)}`}
+                    aria-label={t(`Удалить призовое место ${String(index + 1)}`)}
                     disabled={
                       Boolean(importedTournamentId) || payouts.length <= 1
                     }
