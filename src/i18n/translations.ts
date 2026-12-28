@@ -597,6 +597,15 @@ const english: Record<string, string> = {
   "Восстановить резервную копию?": "Restore backup?",
   "Восстановить резервную копию из файла": "Restore backup from file",
   "Текущие турниры, настройки, прогресс H.O.R.S.E. и списки игроков будут заменены содержимым резервной копии.": "Current tournaments, settings, H.O.R.S.E. progress, and player lists will be replaced by the contents of the backup.",
+  "Список пока пуст. Добавьте участников или продолжите настройку и вернитесь к регистрации позже.": "The list is empty. Add players now, or continue setup and return to registration later.",
+  "Можно вернуть исходную регистрацию и стартовый бай-ин, пока турнир не запущен.": "The original registration and starting buy-in can be restored until the tournament starts.",
+  "Сохраняются только имена. Список можно загрузить в новый турнир и изменить.": "Only names are saved. You can load the list into a new tournament and edit it.",
+  "Сохранённые списки доступны только для чтения. Их исходные данные не будут перезаписаны в этой вкладке.": "Saved lists are read-only. Their original data will not be overwritten in this tab.",
+  "Здесь доступны ранее сохранённые пользовательские структуры; новые можно сохранить в редакторе ниже.": "Previously saved custom structures are available here. You can save new ones in the editor below.",
+  "Добавляй уровни и перерывы вручную или загружай готовую структуру JSON.": "Add levels and breaks manually, or load a prepared JSON structure.",
+  "Аддон можно будет приобрести только в перерыве сразу после выбранного уровня. Один аддон на игрока.": "The add-on can only be purchased during the break immediately after the selected level. One add-on per player.",
+  "Поздняя регистрация позволяет добавить нового участника. Это не то же самое, что ребай.": "Late registration lets you add a new player. It is not the same as a rebuy.",
+  "Бай-ины участников. Ребаи и аддоны будут добавляться по ходу турнира.": "Player buy-ins. Rebuys and add-ons are added as the tournament progresses.",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
