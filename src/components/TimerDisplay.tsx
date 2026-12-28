@@ -243,9 +243,9 @@ export function TimerDisplay({
   const currentData = grid[currentIndex] ?? null;
   const structureName = activePresetId.startsWith("user:")
     ? (customPresets.find((preset) => preset.id === activePresetId.slice(5))
-        ?.name ?? "Пользовательская структура")
+        ?.name ?? t("Пользовательская структура"))
     : (presets.find((preset) => preset.id === activePresetId)?.name.trim() ??
-      "Пользовательская структура");
+      t("Пользовательская структура"));
 
   if (!currentData) {
     return (
