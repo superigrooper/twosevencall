@@ -45,17 +45,6 @@ function getBreakLevels(session: TournamentSession): number[] {
   });
 }
 
-function updateStackDraft(
-  previous: Record<string, string>,
-  participant: TournamentParticipant,
-): Record<string, string> {
-  if (previous[participant.id] !== undefined) return previous;
-  return {
-    ...previous,
-    [participant.id]: String(participant.currentStack ?? 0),
-  };
-}
-
 export default function HorseTournamentPanel({
   sessionId,
   config,
@@ -96,6 +85,7 @@ export default function HorseTournamentPanel({
   const [latePlayerName, setLatePlayerName] = useState("");
   const [message, setMessage] = useState("");
   const [stackDrafts, setStackDrafts] = useState<Record<string, string>>({});
+  const [dirtyStackIds, setDirtyStackIds] = useState<Set<string>>(() => new Set());
   const [eliminationTarget, setEliminationTarget] = useState<TournamentParticipant | null>(null);
   const creationRequestedRef = useRef(false);
 
@@ -170,9 +160,15 @@ export default function HorseTournamentPanel({
   useEffect(() => {
     if (!session) return;
     setStackDrafts((previous) =>
-      session.participants.reduce(updateStackDraft, previous),
+      session.participants.reduce((next, participant) => {
+        if (dirtyStackIds.has(participant.id)) return next;
+        return {
+          ...next,
+          [participant.id]: String(participant.currentStack ?? 0),
+        };
+      }, previous),
     );
-  }, [session?.participants]);
+  }, [dirtyStackIds, session?.participants]);
 
   const updateSettings = (
     updates: Partial<TournamentSession["settings"]>,
@@ -219,6 +215,11 @@ export default function HorseTournamentPanel({
       setMessage("Не удалось обновить стек. Проверьте доступность фишек у остальных игроков.");
       return;
     }
+    setDirtyStackIds(new Set());
+    setStackDrafts((previous) => ({
+      ...previous,
+      [participant.id]: String(stack),
+    }));
     setMessage(`Стек игрока «${participant.name}» обновлён.`);
   };
 
@@ -469,9 +470,21 @@ export default function HorseTournamentPanel({
                       value={stackDrafts[participant.id] ?? String(participant.currentStack ?? 0)}
                       min={0}
                       max={1_000_000_000}
-                      onChange={(value) => setStackDrafts((previous) => ({ ...previous, [participant.id]: value }))}
+                      disabled={dirtyStackIds.size > 0 && !dirtyStackIds.has(participant.id)}
+                      onChange={(value) => {
+                        setStackDrafts((previous) => ({
+                          ...previous,
+                          [participant.id]: value,
+                        }));
+                        setDirtyStackIds(new Set([participant.id]));
+                      }}
                     />
-                    <button type="button" className="horse-button horse-button-secondary" onClick={() => saveStack(participant)}>
+                    <button
+                      type="button"
+                      className="horse-button horse-button-secondary"
+                      disabled={!dirtyStackIds.has(participant.id)}
+                      onClick={() => saveStack(participant)}
+                    >
                       Сохранить
                     </button>
                   </div>
@@ -489,16 +502,45 @@ export default function HorseTournamentPanel({
                 ) : participant.status === "active" ? (
                   <>
                     {canRebuy && (
-                      <button type="button" className="horse-button horse-button-secondary" onClick={() => { purchaseRebuy(session.id, participant.id); setMessage(`Ребай игрока «${participant.name}» записан.`); }}>
+                      <button
+                        type="button"
+                        className="horse-button horse-button-secondary"
+                        disabled={dirtyStackIds.size > 0}
+                        onClick={() => {
+                          const entryId = purchaseRebuy(session.id, participant.id);
+                          setMessage(
+                            entryId
+                              ? `Ребай игрока «${participant.name}» записан.`
+                              : "Не удалось записать ребай.",
+                          );
+                        }}
+                      >
                         Ребай
                       </button>
                     )}
                     {canAddon && (
-                      <button type="button" className="horse-button horse-button-secondary" onClick={() => { purchaseAddon(session.id, participant.id); setMessage(`Аддон игрока «${participant.name}» записан.`); }}>
+                      <button
+                        type="button"
+                        className="horse-button horse-button-secondary"
+                        disabled={dirtyStackIds.size > 0}
+                        onClick={() => {
+                          const entryId = purchaseAddon(session.id, participant.id);
+                          setMessage(
+                            entryId
+                              ? `Аддон игрока «${participant.name}» записан.`
+                              : "Не удалось записать аддон.",
+                          );
+                        }}
+                      >
                         Аддон
                       </button>
                     )}
-                    <button type="button" className="horse-button horse-button-secondary" disabled={activePlayers.length <= 1} onClick={() => setEliminationTarget(participant)}>
+                    <button
+                      type="button"
+                      className="horse-button horse-button-secondary"
+                      disabled={activePlayers.length <= 1 || dirtyStackIds.size > 0}
+                      onClick={() => setEliminationTarget(participant)}
+                    >
                       Выбыл
                     </button>
                   </>
