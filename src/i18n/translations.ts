@@ -609,6 +609,23 @@ const english: Record<string, string> = {
   "Загружаем турнир…": "Loading tournament…",
   "При уменьшении разница перейдёт остальным активным игрокам, при увеличении она будет списана с них поровну.": "When reduced, the difference is distributed among the other active players. When increased, the extra chips are deducted from them equally.",
   "Турнир завершён досрочно. Места оставшихся игроков не определены, поэтому выплаты им не рассчитаны.": "The tournament ended early. The remaining players' places are undetermined, so their payouts have not been calculated.",
+  "← К таймеру": "← Back to timer",
+  "Выбери пресет, чтобы посмотреть его параметры и полную структуру уровней.": "Select a preset to view its settings and full level structure.",
+  "Уже применён": "Already applied",
+  "Стартовые блайнды": "Starting blinds",
+  "Время уровня": "Level duration",
+  "Игровые уровни": "Play levels",
+  "Общее время": "Total time",
+  "Перерывы": "Breaks",
+  "Предупреждение": "Warning",
+  "Полная структура блайндов": "Full blind structure",
+  "Время": "Time",
+  "В редакторе настроек можно сохранить любую настроенную сетку под своим названием. Сохранение добавляет её в библиотеку, но не меняет текущий таймер. Выберите структуру здесь, чтобы просмотреть её и применить: восстановятся все уровни, блайнды, анте и перерывы, а таймер начнётся с первого блока на паузе.": "In the settings editor, you can save any configured structure under its own name. Saving adds it to the library without changing the current timer. Select a structure here to preview and apply it: all levels, blinds, antes, and breaks will be restored, and the timer will start from the first block in a paused state.",
+  "Активное название отображается в таймере. Изменения редактора вступают в силу только после сохранения ручной структуры; чтобы сохранить отдельную версию, добавьте её в библиотеку под новым названием.": "The active name is displayed on the timer. Editor changes take effect only after you save the manual structure. To save a separate version, add it to the library under a new name.",
+  "Пока нет сохранённых структур": "No saved structures yet",
+  "Создай структуру в редакторе настроек и сохрани её под своим названием. Она появится здесь.": "Create a structure in the settings editor and save it under a name. It will appear here.",
+  "Предварительный просмотр сохранённой структуры.": "Preview of the saved structure.",
+  "Применение параметров пересоздаст расписание и сбросит таймер к первому блоку.": "Applying these settings rebuilds the schedule and resets the timer to the first block.",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
