@@ -1272,6 +1272,17 @@ const english: Record<string, string> = {
     "The browser supports persistent storage requests but has not granted one yet.",
   "Постоянное хранилище не является гарантией сохранности данных и может быть недоступно в некоторых браузерах. Храните резервные копии отдельно от устройства, на котором проводится турнир.":
     "Persistent storage does not guarantee that data will be preserved and may be unavailable in some browsers. Keep backups separately from the device used to run the tournament.",
+  // H.O.R.S.E. and build metadata coverage.
+  "Количество раздач в текущей дисциплине фиксируется при её начале. Изменение числа игроков применяется со следующей дисциплиной.":
+    "The hand count for the current game is fixed when that game starts. Changes to the number of players take effect from the next game.",
+  "Добавьте не менее двух игроков, чтобы запустить турнир.":
+    "Add at least two players to start the tournament.",
+  "Для запуска требуется минимум два игрока.":
+    "At least two players are required to start.",
+  "Открыть коммит":
+    "Open commit",
+  "на GitHub":
+    "on GitHub",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
