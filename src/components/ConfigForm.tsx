@@ -290,6 +290,7 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                 return (
                   <button
                     key={preset.id}
+                    data-testid={`timer-standard-preset-${preset.id}`}
                     type="button"
                     onClick={() => setPreviewPresetId(preset.id)}
                     aria-pressed={isPreviewed}
