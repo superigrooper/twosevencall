@@ -949,14 +949,14 @@ export default function TournamentStructureEditor({
             disabled={draftGrid.length === 0 || draftGrid.length > 200}
             className="min-h-10 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            ↓ {t("Скачать JSON")}
+            {t("↓ Скачать JSON")}
           </button>
           <button
             type="button"
             onClick={() => structureFileInputRef.current?.click()}
             className="min-h-10 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
           >
-            ↑ {t("Загрузить JSON")}
+            {t("↑ Загрузить JSON")}
           </button>
         </div>
         <input
