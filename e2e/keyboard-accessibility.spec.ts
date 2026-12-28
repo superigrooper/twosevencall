@@ -139,6 +139,7 @@ test.describe("Клавиатурное управление сеткой тур
     page,
   }) => {
     await page.goto("/horse");
+    await page.getByRole("button", { name: "Кеш-игра", exact: true }).click();
 
     const playersInput = page.getByRole("spinbutton", {
       name: "Игроков за столом",
@@ -159,6 +160,7 @@ test.describe("Клавиатурное управление сеткой тур
     await page.keyboard.press("Enter");
     await expect(playersInput).toHaveValue("5");
 
+    await page.getByRole("button", { name: "Турнир", exact: true }).click();
     await page.getByRole("button", { name: "Фиксированный шаг" }).click();
     const stepInput = getHorseNumberInput(page, "Шаг Small Bet");
     const increaseStep = page.getByRole("button", {

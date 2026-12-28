@@ -166,7 +166,9 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
     await page.goto("/horse");
     await page.getByRole("button", { name: "Кеш-игра", exact: true }).click();
     await getHorseNumberInput(page, "Игроков за столом").fill("2");
-    await getHorseNumberInput(page, "Small Bet кеш-игры").fill("10");
+    const cashSmallBet = getHorseNumberInput(page, "Small Bet кеш-игры");
+    await cashSmallBet.fill("10");
+    await cashSmallBet.blur();
 
     await expect(page.getByText("10 / 20", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Пресет H.O.R.S.E.")).toHaveCount(0);
@@ -344,7 +346,9 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
       .getByRole("button", { name: "Подтвердить выбытие" })
       .click();
 
-    await expect(page.getByText("Турнир завершён")).toBeVisible();
+    await expect(
+      page.locator(".horse-current-panel").getByText("Турнир завершён").first(),
+    ).toBeVisible();
     await expect(page.getByTestId("horse-history-count")).toHaveText("1");
     await expect(page.getByTestId("horse-history-total-hands")).toHaveText(
       "10",
@@ -460,7 +464,7 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
     await expect(progress).toHaveAttribute("aria-valuenow", "1");
     await expect(progress).toHaveAttribute("aria-valuemax", "2");
 
-    await page.getByLabel("Имя для поздней регистрации").fill("Игрок 3");
+    await page.getByLabel("Имя нового игрока").fill("Игрок 3");
     await page
       .getByRole("button", { name: "Поздняя регистрация", exact: true })
       .click();
