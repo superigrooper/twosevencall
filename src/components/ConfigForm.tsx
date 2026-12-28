@@ -408,7 +408,8 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                       {t("Предупреждение")}
                     </p>
                     <p className="mt-1 text-xs text-[var(--ru-color-text-muted)] ">
-                      {t("За")} {previewConfig.warningTime} {t("сек. до конца уровня")}
+                      {t("За")} {previewConfig.warningTime}{" "}
+                      {t("сек. до конца уровня")}
                     </p>
                   </div>
                 </div>
