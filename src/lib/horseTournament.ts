@@ -2,7 +2,8 @@ import { getPayoutRows } from "@/lib/tournamentPayouts";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import { DEFAULT_BLIND_GENERATION_RULE } from "@/types/poker";
 import type { HorseConfig } from "@/types/horse";
-import type { TournamentRow, TournamentSettings } from "@/types/tournament";
+import type { TournamentRow } from "@/types/poker";
+import type { TournamentSettings } from "@/types/tournament";
 import { createStructureSpecFromLegacy } from "@/utils/structureSpec";
 
 /**
@@ -48,6 +49,25 @@ export function createHorseTournamentSettings(
     }
   });
 
+  const breakLevels = rows.flatMap((row, index, currentRows) => {
+    if (!row.isBreak) return [];
+    for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
+      const previousRow = currentRows[cursor];
+      if (!previousRow.isBreak && typeof previousRow.levelNum === "number") {
+        return [previousRow.levelNum];
+      }
+    }
+    return [];
+  });
+  const normalizeLevelLimit = (limit: number | null) =>
+    limit === null
+      ? null
+      : Math.min(Math.max(1, limit), Math.max(1, smallBetLevels.length));
+  const addonBreakLevel =
+    settings.addon.availableDuringBreakAfterLevel !== null &&
+    breakLevels.includes(settings.addon.availableDuringBreakAfterLevel)
+      ? settings.addon.availableDuringBreakAfterLevel
+      : (breakLevels[0] ?? null);
   const config = {
     ...settings.blindStructure.config,
     startBB: (smallBetLevels[0] ?? 2) * 2,
@@ -68,6 +88,22 @@ export function createHorseTournamentSettings(
 
   return {
     ...settings,
+    rebuy: {
+      ...settings.rebuy,
+      availableThroughLevel: normalizeLevelLimit(
+        settings.rebuy.availableThroughLevel,
+      ),
+    },
+    addon: {
+      ...settings.addon,
+      availableDuringBreakAfterLevel: addonBreakLevel,
+    },
+    lateRegistration: {
+      ...settings.lateRegistration,
+      availableThroughLevel: normalizeLevelLimit(
+        settings.lateRegistration.availableThroughLevel,
+      ),
+    },
     blindStructure: {
       ...settings.blindStructure,
       config,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import AppDialog from "@/components/AppDialog";
 import { getPayoutRows } from "@/lib/tournamentPayouts";
 import NumberStepper from "@/components/NumberStepper";
@@ -25,7 +25,7 @@ interface HorseTournamentPanelProps {
   config: HorseConfig;
   currentBlindLevelIndex: number;
   isOnBreak: boolean;
-  onSessionIdChange: (sessionId: string) => void;
+  onSessionIdChange: (sessionId: string | null) => void;
   onActivePlayersChange: (count: number) => void;
 }
 
@@ -97,11 +97,19 @@ export default function HorseTournamentPanel({
   const [message, setMessage] = useState("");
   const [stackDrafts, setStackDrafts] = useState<Record<string, string>>({});
   const [eliminationTarget, setEliminationTarget] = useState<TournamentParticipant | null>(null);
+  const creationRequestedRef = useRef(false);
 
   useEffect(() => {
-    if (!hasHydrated) return;
-    if (session || sessionId) return;
+    if (!hasHydrated || session) return;
 
+    if (sessionId) {
+      creationRequestedRef.current = false;
+      onSessionIdChange(null);
+      return;
+    }
+    if (creationRequestedRef.current) return;
+
+    creationRequestedRef.current = true;
     const id = createDraft({
       name: "H.O.R.S.E.",
       gameType: "horse",
@@ -116,6 +124,10 @@ export default function HorseTournamentPanel({
     const previousRows = session.settings.blindStructure.rows;
     const nextRows = updatedSettings.blindStructure.rows;
     const hasSameStructure =
+      session.settings.blindStructure.config.breakEvery ===
+        updatedSettings.blindStructure.config.breakEvery &&
+      session.settings.blindStructure.config.breakDuration ===
+        updatedSettings.blindStructure.config.breakDuration &&
       previousRows.length === nextRows.length &&
       previousRows.every((row, index) => {
         const next = nextRows[index];

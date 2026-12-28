@@ -63,6 +63,8 @@ function resetStore() {
   useHorseStore.setState(
     {
       ...initial,
+      mode: "tournament",
+      tournamentSessionId: null,
       config: {
         ...defaultHorsePresets[0].config,
         smallBetLevels: [...defaultHorsePresets[0].config.smallBetLevels],
@@ -133,6 +135,8 @@ describe("useHorseStore — initial state and presets", () => {
   it("starts from the regular preset with an empty tournament", () => {
     const state = useHorseStore.getState();
 
+    expect(state.mode).toBe("tournament");
+    expect(state.tournamentSessionId).toBeNull();
     expect(state.config).toEqual(defaultHorsePresets[0].config);
     expect(state.activePresetId).toBe("regular");
     expect(state.currentDisciplineIndex).toBe(0);
