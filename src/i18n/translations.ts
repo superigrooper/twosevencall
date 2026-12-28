@@ -668,6 +668,7 @@ const english: Record<string, string> = {
   "Отменить переход уровня таймера": "Undo timer level change",
   "Отменить корректировку времени": "Undo time adjustment",
   "Отменить действие": "Undo action",
+  "Подключаем мобильный пульт…": "Connecting mobile remote…",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
