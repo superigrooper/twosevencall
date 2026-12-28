@@ -28,6 +28,15 @@ async function applySingleLevelStructure(
     .click();
 }
 
+async function registerHorsePlayers(
+  page: import("@playwright/test").Page,
+) {
+  for (const name of ["Игрок 1", "Игрок 2"]) {
+    await page.getByLabel("Имя игрока").fill(name);
+    await page.getByRole("button", { name: "Добавить игрока", exact: true }).click();
+  }
+}
+
 async function completeShortHorseTournament(
   page: import("@playwright/test").Page,
 ) {
@@ -41,13 +50,23 @@ async function completeShortHorseTournament(
       .getByRole("button", {
         name:
           index === disciplines.length - 1
-            ? "Завершить турнир"
+            ? "Следующий круг на последнем уровне"
             : "Следующая дисциплина",
       })
       .click();
   }
 
-  await expect(page.getByText("Турнир завершён")).toBeVisible();
+  const lastPlayer = page
+    .getByTestId("horse-tournament-player")
+    .filter({ hasText: "Игрок 2" });
+  await lastPlayer.getByRole("button", { name: "Выбыл" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Подтвердить выбытие" })
+    .click();
+  await expect(
+    page.locator(".horse-current-panel").getByText("Турнир завершён").first(),
+  ).toBeVisible();
   await expect(page.getByTestId("horse-history-count")).toHaveText("1");
 }
 
@@ -60,9 +79,10 @@ test.describe("Изоляция состояния игровых режимов
       page.getByRole("heading", { name: disciplines[0], exact: true }),
     ).toBeVisible();
 
+    await page.getByRole("button", { name: "Кеш-игра", exact: true }).click();
     await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
     await getHorseNumberInput(page, "Bring-in (% Small Bet)").fill("35");
-    await page.getByRole("button", { name: "Начать турнир" }).click();
+    await page.getByRole("button", { name: "Начать кеш-игру" }).click();
     await page.getByRole("button", { name: /Раздача завершена/ }).click();
 
     const horseProgress = page.getByRole("progressbar", {
@@ -165,7 +185,7 @@ test.describe("Изоляция состояния игровых режимов
     await expect(
       page.getByRole("heading", { name: disciplines[0], exact: true }),
     ).toBeVisible();
-    await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
+    await registerHorsePlayers(page);
     await applySingleLevelStructure(page);
 
     await expect(page.getByText("2 / 4", { exact: true })).toBeVisible();
