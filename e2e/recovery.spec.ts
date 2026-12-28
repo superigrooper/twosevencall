@@ -106,7 +106,10 @@ async function startHorseBreak(page: import("@playwright/test").Page) {
     page.getByRole("heading", { name: disciplines[0], exact: true }),
   ).toBeVisible();
 
-  await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
+  for (const name of ["Игрок 1", "Игрок 2"]) {
+    await page.getByLabel("Имя игрока").fill(name);
+    await page.getByRole("button", { name: "Добавить игрока", exact: true }).click();
+  }
   await getHorseNumberInput(page, "Перерыв каждые N уровней").fill("1");
   await getHorseNumberInput(page, "Длительность перерыва (мин)").fill("1");
   await page.getByRole("button", { name: "Начать турнир" }).click();
@@ -415,7 +418,7 @@ test.describe("Восстановление после закрытия брау
           }
         }),
       )
-      .toBe(5);
+      .toBe(6);
     expect(pageErrors).toEqual([]);
   });
 
@@ -465,7 +468,7 @@ test.describe("Восстановление после закрытия брау
       const raw = window.localStorage.getItem("horse-mode");
       return raw ? JSON.parse(raw) : null;
     });
-    expect(persistedValue?.version).toBe(5);
+    expect(persistedValue?.version).toBe(6);
     expect(persistedValue?.state).toMatchObject({
       config: {
         playersCount: 3,
@@ -841,7 +844,7 @@ test.describe("Восстановление после закрытия брау
     }
   });
 
-  test("мигрирует настройки, прогресс и историю H.O.R.S.E. с версии 4 на 5", async ({
+  test("мигрирует настройки, прогресс и историю H.O.R.S.E. с версии 4 на 6", async ({
     page,
   }) => {
     const config = {
@@ -923,7 +926,7 @@ test.describe("Восстановление после закрытия брау
       const raw = window.localStorage.getItem("horse-mode");
       return raw ? JSON.parse(raw) : null;
     });
-    expect(persistedValue?.version).toBe(5);
+    expect(persistedValue?.version).toBe(6);
     expect(persistedValue?.state).toMatchObject({
       config,
       activePresetId: "custom",
