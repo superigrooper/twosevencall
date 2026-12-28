@@ -1,0 +1,75 @@
+name: Temporary localization Biome fix
+
+on:
+  push:
+    branches:
+      - feature/english-localization
+
+permissions:
+  contents: write
+
+concurrency:
+  group: localization-biome-fix
+  cancel-in-progress: true
+
+jobs:
+  format:
+    name: Apply safe Biome fixes to changed files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply safe Biome fixes to files changed from main
+        shell: bash
+        run: |
+          mapfile -t files < <(git diff --name-only origin/main...HEAD -- '*.ts' '*.tsx' '*.mts' '*.js' '*.mjs' '*.json')
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No changed source files found."
+            exit 0
+          fi
+          printf 'Checking %s changed files with Biome.\n' "${#files[@]}"
+          pnpm exec biome check --write --max-diagnostics=200 "${files[@]}" || true
+          git add -- "${files[@]}"
+
+      - name: Commit formatting changes
+        shell: bash
+        run: |
+          if git diff --cached --quiet; then
+            echo "Biome did not change any files."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(i18n): apply Biome formatting to localized files"
+
+          for attempt in 1 2 3; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}" || {
+              git rebase --abort
+              exit 1
+            }
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Could not push formatter commit after retries."
+          exit 1
