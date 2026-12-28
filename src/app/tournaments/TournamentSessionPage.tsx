@@ -1704,7 +1704,7 @@ export default function TournamentSessionPage({
             description={t(getUndoConfirmationDescription(
               pendingUndoEvent,
               session.name,
-            )}
+            ))}
             confirmLabel={t(getUndoConfirmationLabel(pendingUndoEvent))}
             cancelLabel={t("Оставить как есть")}
             onCancel={() => setUndoEventConfirmation(null)}
@@ -1723,7 +1723,7 @@ export default function TournamentSessionPage({
               setMessage(
                 didUndo
                   ? t(getUndoSuccessMessage(pendingUndoEvent))
-                  : "Это действие уже нельзя отменить в текущем состоянии турнира.",
+                  : t("Это действие уже нельзя отменить в текущем состоянии турнира."),
               );
               setUndoEventConfirmation(null);
             }}
