@@ -643,7 +643,8 @@ const english: Record<string, string> = {
   Игрок: "Player",
   "место не определено": "place not determined",
   "прежнее место не определено": "previous place not determined",
-  "восстановлено без определённого места": "restored without a determined place",
+  "восстановлено без определённого места":
+    "restored without a determined place",
   "Без названия": "Untitled",
   анте: "ante",
   перерыв: "break",
@@ -658,7 +659,8 @@ const english: Record<string, string> = {
   "с пульта": "via remote control",
   "способ завершения не указан": "completion method not recorded",
   "Завершение по последнему выбытию": "Completion after the last elimination",
-  "после выбытия предпоследнего игрока": "after the penultimate player was eliminated",
+  "после выбытия предпоследнего игрока":
+    "after the penultimate player was eliminated",
   "по соглашению ICM": "by ICM agreement",
   "Стеки перед ICM": "Stacks before ICM",
   "Отменить запуск турнира": "Undo tournament start",
@@ -1026,7 +1028,12 @@ export function translateText(language: AppLanguage, source: string): string {
       "выбытие игрока": "player elimination",
     };
     const action = actionLabels[undoAria[1]] ?? undoAria[1];
-    return "Undo " + action + " for " + (undoAria[2] === "игрока" ? "player" : undoAria[2]);
+    return (
+      "Undo " +
+      action +
+      " for " +
+      (undoAria[2] === "игрока" ? "player" : undoAria[2])
+    );
   }
   const entriesCount = source.match(/^(\d+) записей$/);
   if (entriesCount) return entriesCount[1] + " entries";

@@ -245,8 +245,14 @@ export function getTournamentEventPresentation(
       const sourceLabels = {
         automatic: language === "en" ? "automatically" : "автоматически",
         manual: language === "en" ? "manually" : "вручную",
-        next: language === "en" ? "by operator · next level" : "оператором · следующий уровень",
-        previous: language === "en" ? "by operator · previous level" : "оператором · предыдущий уровень",
+        next:
+          language === "en"
+            ? "by operator · next level"
+            : "оператором · следующий уровень",
+        previous:
+          language === "en"
+            ? "by operator · previous level"
+            : "оператором · предыдущий уровень",
         remote: language === "en" ? "via remote control" : "с пульта",
       } satisfies Record<typeof event.source, string>;
 
@@ -292,7 +298,10 @@ export function getTournamentEventPresentation(
     case "tournament-completed": {
       const methodLabels = {
         manual: language === "en" ? "manually" : "вручную",
-        "last-player": language === "en" ? "after the penultimate player was eliminated" : "после выбытия предпоследнего игрока",
+        "last-player":
+          language === "en"
+            ? "after the penultimate player was eliminated"
+            : "после выбытия предпоследнего игрока",
         icm: language === "en" ? "by ICM agreement" : "по соглашению ICM",
       };
       const stackChanges = event.stackChanges?.length

@@ -24,12 +24,12 @@ describe("English translations", () => {
   });
 
   it("translates composed tournament history details", () => {
-    expect(
-      translateText("en", "Покупка ребая · взнос 500 · +100 фишек"),
-    ).toBe("Rebuy purchase · buy-in 500 · +100 chips");
-    expect(
-      translateText("en", "уровень 3 · осталось 10:30 · вручную"),
-    ).toBe("level 3 · remaining 10:30 · manually");
+    expect(translateText("en", "Покупка ребая · взнос 500 · +100 фишек")).toBe(
+      "Rebuy purchase · buy-in 500 · +100 chips",
+    );
+    expect(translateText("en", "уровень 3 · осталось 10:30 · вручную")).toBe(
+      "level 3 · remaining 10:30 · manually",
+    );
     expect(translateText("en", "Отменить паузу таймера")).toBe(
       "Undo timer pause",
     );
