@@ -840,6 +840,10 @@ export function translateText(language: AppLanguage, source: string): string {
   if (placeMatch) return `Place ${placeMatch[1]}`;
   const breakMatch = /^Перерыв после уровня (\d+)$/.exec(source);
   if (breakMatch) return `Break after level ${breakMatch[1]}`;
+  const nextLevelMatch = /^Следующий уровень (\d+): (.+) \/ (.+)$/.exec(source);
+  if (nextLevelMatch) {
+    return `Next level ${nextLevelMatch[1]}: ${nextLevelMatch[2]} / ${nextLevelMatch[3]}`;
+  }
 
   const lateRegistrationUndo = source.match(
     /^Удалить позднюю регистрацию игрока «(.+)» и вернуть её взнос из призового фонда\? В истории появится компенсирующая запись, а исходная регистрация останется без изменений\.$/,
