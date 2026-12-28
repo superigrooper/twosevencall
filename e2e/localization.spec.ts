@@ -220,6 +220,7 @@ test.describe("Active TV publisher localization", () => {
       .click();
     await expect(page.getByTestId("timer-card")).toBeVisible();
     await expect(page.getByTestId("tournament-tv-publisher")).toBeVisible();
+    await expectNoRussianUiText(page, "running tournament manager session");
 
     await page
       .getByRole("button", { name: "Enable TV broadcast", exact: true })
