@@ -664,13 +664,13 @@ export function translateText(language: AppLanguage, source: string): string {
   if (language === "ru") return source;
   const exact = english[source];
   if (exact) return exact;
-  const levelMatch = /^Уровень (\\d+)$/.exec(source);
+  const levelMatch = /^Уровень (\d+)$/.exec(source);
   if (levelMatch) return `Level ${levelMatch[1]}`;
-  const playerMatch = /^Игрок (\\d+)$/.exec(source);
+  const playerMatch = /^Игрок (\d+)$/.exec(source);
   if (playerMatch) return `Player ${playerMatch[1]}`;
-  const placeMatch = /^(\\d+) место$/.exec(source);
+  const placeMatch = /^(\d+) место$/.exec(source);
   if (placeMatch) return `Place ${placeMatch[1]}`;
-  const breakMatch = /^Перерыв после уровня (\\d+)$/.exec(source);
+  const breakMatch = /^Перерыв после уровня (\d+)$/.exec(source);
   if (breakMatch) return `Break after level ${breakMatch[1]}`;
   return source;
 }
