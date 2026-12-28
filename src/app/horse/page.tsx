@@ -365,9 +365,7 @@ export default function HorsePage() {
                 </p>
                 <h2 className="horse-current-title">
                   {isOnBreak
-                    ? t(
-                                `Перерыв после уровня ${currentBlindLevelNumber}`,
-                              )
+                    ? t(`Перерыв после уровня ${currentBlindLevelNumber}`)
                     : currentDiscipline.name}
                 </h2>
               </div>

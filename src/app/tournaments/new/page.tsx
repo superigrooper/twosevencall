@@ -86,7 +86,6 @@ function formatTournamentPlayerCount(
   return `${formattedCount} ${noun}`;
 }
 
-
 function cloneSettings(settings: TournamentSettings): TournamentSettings {
   return {
     ...settings,
@@ -2165,8 +2164,8 @@ export default function NewTournamentPage() {
                       {row.place} {t("место")} · {row.percentage}%
                     </span>
                     <strong>
-                          {formatMoney(payoutAmounts[index] ?? 0, language)}
-                        </strong>
+                      {formatMoney(payoutAmounts[index] ?? 0, language)}
+                    </strong>
                   </div>
                 ))}
               </div>
