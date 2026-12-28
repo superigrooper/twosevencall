@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/i18n/LanguageProvider";
+
 import { HORSE_DISCIPLINES } from "@/db/horseMode";
 import type {
   HorseDisciplineStats,
@@ -38,6 +40,7 @@ export default function HorseHistoryPanel({
   currentStats,
   isTournamentFinished,
 }: HorseHistoryPanelProps) {
+  const { t } = useLanguage();
   const totals = HORSE_DISCIPLINES.map((discipline) =>
     history.reduce(
       (total, entry) => ({
@@ -65,17 +68,16 @@ export default function HorseHistoryPanel({
   return (
     <section className="horse-panel horse-history-panel">
       <div className="mb-5">
-        <h2 className="horse-section-title">История и статистика H.O.R.S.E.</h2>
+        <h2 className="horse-section-title">{t("История и статистика H.O.R.S.E.")}</h2>
         <p className="horse-muted mt-1 text-xs">
-          В сводке и истории отображаются последние 20 полностью завершённых
-          турниров, сохранённых в этом браузере.
+          {t("В сводке и истории отображаются последние 20 полностью завершённых\n          турниров, сохранённых в этом браузере.")}
         </p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="horse-stat-card rounded-xl p-4">
           <p className="horse-stat-label text-[10px] font-bold uppercase tracking-wider">
-            Турниров в истории
+            {t("Турниров в истории")}
           </p>
           <p
             data-testid="horse-history-count"
@@ -86,7 +88,7 @@ export default function HorseHistoryPanel({
         </div>
         <div className="horse-stat-card rounded-xl p-4">
           <p className="text-[10px] font-bold uppercase tracking-wider text-violet-600 navy:text-violet-300">
-            Всего раздач
+            {t("Всего раздач")}
           </p>
           <p
             data-testid="horse-history-total-hands"
@@ -97,7 +99,7 @@ export default function HorseHistoryPanel({
         </div>
         <div className="horse-stat-card rounded-xl p-4">
           <p className="text-[10px] font-bold uppercase tracking-wider text-violet-600 navy:text-violet-300">
-            Завершено отрезков
+            {t("Завершено отрезков")}
           </p>
           <p
             data-testid="horse-history-total-runs"
@@ -110,7 +112,7 @@ export default function HorseHistoryPanel({
 
       <div className="mt-6">
         <h3 className="horse-subsection-title mb-3">
-          Статистика по дисциплинам
+          {t("Статистика по дисциплинам")}
         </h3>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {HORSE_DISCIPLINES.map((discipline, index) => {
@@ -131,7 +133,7 @@ export default function HorseHistoryPanel({
                 <p className="horse-discipline-stat-total mt-3 text-lg font-black tabular-nums">
                   {formatNumber(stat.hands)}
                   <span className="ml-1 text-[10px] font-semibold text-gray-400">
-                    раздач
+                    {t("раздач")}
                   </span>
                 </p>
                 <p className="text-[10px] text-gray-500 navy:text-slate-400">
@@ -146,7 +148,7 @@ export default function HorseHistoryPanel({
       {currentTotalHands > 0 && !isTournamentFinished && (
         <div className="horse-current-history-note mt-4 rounded-xl border border-dashed p-3">
           <p className="text-xs font-bold text-gray-700 navy:text-slate-200">
-            Текущий незавершённый турнир
+            {t("Текущий незавершённый турнир")}
           </p>
           <p className="mt-1 text-xs text-gray-500 navy:text-slate-400">
             Уже отмечено раздач: {formatNumber(currentTotalHands)}. Они попадут
@@ -157,12 +159,11 @@ export default function HorseHistoryPanel({
 
       <div className="mt-6">
         <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-600 navy:text-slate-300">
-          Последние завершённые турниры
+          {t("Последние завершённые турниры")}
         </h3>
         {history.length === 0 ? (
           <p className="horse-empty-state rounded-xl px-4 py-6 text-center text-sm">
-            Пока нет завершённых турниров. Первый результат появится здесь после
-            прохождения всей структуры.
+            {t("Пока нет завершённых турниров. Первый результат появится здесь после\n            прохождения всей структуры.")}
           </p>
         ) : (
           <div className="space-y-2">
