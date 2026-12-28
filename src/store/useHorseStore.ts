@@ -59,11 +59,28 @@ function isValidSmallBetLevels(levels: number[]): boolean {
 export const useHorseStore = create<HorseStore>()(
   persist(
     (set, get) => ({
-      config: { ...DEFAULT_PRESET.config },
+      mode: "tournament",
+      config: { ...DEFAULT_PRESET.config, cashSmallBet: 2 },
       activePresetId: DEFAULT_PRESET.id,
       ...initialProgress(DEFAULT_PRESET.config.playersCount),
       tournamentHistory: [],
       _hasHydrated: false,
+
+      setMode: (mode) => {
+        if (mode !== "cash" && mode !== "tournament") return;
+        set((state) =>
+          state.mode === mode
+            ? state
+            : { mode, ...initialProgress(state.config.playersCount) },
+        );
+      },
+
+      setCashSmallBet: (value) => {
+        if (!Number.isSafeInteger(value) || value < 1 || value > 1_000_000_000) return;
+        set((state) => ({
+          config: { ...state.config, cashSmallBet: value },
+        }));
+      },
 
       selectPreset: (presetId) => {
         const preset = getHorsePreset(presetId);
@@ -250,6 +267,18 @@ export const useHorseStore = create<HorseStore>()(
           state.currentBlindLevelIndex >=
           state.config.smallBetLevels.length - 1;
 
+        if (state.mode === "cash") {
+          set({
+            disciplineStats: updatedDisciplineStats,
+            currentDisciplineIndex: 0,
+            completedCyclesAtBlindLevel: state.completedCyclesAtBlindLevel + 1,
+            handsCompleted: 0,
+            handsTarget: state.config.playersCount,
+            isAwaitingNextDiscipline: false,
+          });
+          return;
+        }
+
         if (isLastBlindLevel) {
           const completedAt = Date.now();
           const totalHands = HORSE_DISCIPLINES.reduce(
@@ -351,6 +380,7 @@ export const useHorseStore = create<HorseStore>()(
       storage: createSafeJSONStorage<ReturnType<typeof migrateHorseStore>>(),
       skipHydration: true,
       partialize: (state) => ({
+        mode: state.mode,
         config: state.config,
         activePresetId: state.activePresetId,
         currentDisciplineIndex: state.currentDisciplineIndex,

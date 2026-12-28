@@ -19,6 +19,7 @@ const DISCIPLINE_IDS = [
 
 type MigratedHorseState = Pick<
   HorseStore,
+  | "mode"
   | "config"
   | "activePresetId"
   | "currentDisciplineIndex"
@@ -85,6 +86,12 @@ function normalizeHorseConfig(value: unknown): HorseConfig {
   const defaults = DEFAULT_PRESET.config;
 
   return {
+    cashSmallBet: boundedInteger(
+      persisted.cashSmallBet,
+      1,
+      1_000_000_000,
+      2,
+    ),
     playersCount: boundedInteger(
       persisted.playersCount,
       2,
@@ -231,6 +238,7 @@ export default function migrateHorseStore(
   const hasTournamentProgress = isStarted || isOnBreak || handsCompleted > 0;
 
   return {
+    mode: persisted.mode === "cash" ? "cash" : "tournament",
     config,
     activePresetId:
       typeof persisted.activePresetId === "string"

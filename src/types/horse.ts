@@ -1,7 +1,11 @@
+export type HorseGameMode = "cash" | "tournament";
+
 export type HorseDiscipline =
   "holdem" | "omahaHiLo" | "razz" | "stud" | "studHiLo";
 
 export interface HorseConfig {
+  /** Fixed Small Bet used only in cash-game mode. */
+  cashSmallBet: number;
   /** Number of players. Applied when the next discipline begins. */
   playersCount: number;
   /** Bring-in as a percentage of Small Bet in Razz and Stud disciplines. */
@@ -45,6 +49,7 @@ export interface HorseTournamentHistoryEntry {
 }
 
 export interface HorseStore {
+  mode: HorseGameMode;
   config: HorseConfig;
   activePresetId: string;
   currentDisciplineIndex: number;
@@ -70,6 +75,8 @@ export interface HorseStore {
   isFinished: boolean;
   _hasHydrated: boolean;
 
+  setMode: (mode: HorseGameMode) => void;
+  setCashSmallBet: (value: number) => void;
   selectPreset: (presetId: string) => void;
   setPlayersCount: (count: number) => void;
   setBringInPercent: (percent: number) => void;

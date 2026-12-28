@@ -12,7 +12,6 @@ import {
   HORSE_DISCIPLINES,
   isBringInDiscipline,
 } from "@/db/horseMode";
-import { defaultHorsePresets } from "@/db/horsePresets";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { useHorseStore } from "@/store/useHorseStore";
 import { usePokerStore } from "@/store/usePokerStore";
@@ -22,7 +21,7 @@ function formatNumber(value: number): string {
 }
 
 type PendingHorseAction =
-  | { type: "selectPreset"; presetId: string }
+  | { type: "switchMode"; mode: "cash" | "tournament" }
   | { type: "resetTournament" }
   | { type: "applySmallBetLevels"; levels: number[] };
 
@@ -30,8 +29,8 @@ export default function HorsePage() {
   const theme = usePokerStore((state) => state.theme);
   const hasThemeHydrated = usePokerStore((state) => state._hasHydrated);
 
+  const mode = useHorseStore((state) => state.mode);
   const config = useHorseStore((state) => state.config);
-  const activePresetId = useHorseStore((state) => state.activePresetId);
   const currentDisciplineIndex = useHorseStore(
     (state) => state.currentDisciplineIndex,
   );
@@ -55,7 +54,8 @@ export default function HorsePage() {
   const disciplineStats = useHorseStore((state) => state.disciplineStats);
   const tournamentHistory = useHorseStore((state) => state.tournamentHistory);
 
-  const selectPreset = useHorseStore((state) => state.selectPreset);
+  const setMode = useHorseStore((state) => state.setMode);
+  const setCashSmallBet = useHorseStore((state) => state.setCashSmallBet);
   const setPlayersCount = useHorseStore((state) => state.setPlayersCount);
   const setBringInPercent = useHorseStore((state) => state.setBringInPercent);
   const setCyclesPerBlindLevel = useHorseStore(
@@ -127,8 +127,14 @@ export default function HorsePage() {
         String(breakSecondsLeft % 60).padStart(2, "0");
   const currentDiscipline =
     HORSE_DISCIPLINES[currentDisciplineIndex] ?? HORSE_DISCIPLINES[0];
-  const smallBet = config.smallBetLevels[currentBlindLevelIndex];
-  const nextSmallBet = config.smallBetLevels[currentBlindLevelIndex + 1];
+  const smallBet =
+    mode === "cash"
+      ? config.cashSmallBet
+      : config.smallBetLevels[currentBlindLevelIndex];
+  const nextSmallBet =
+    mode === "cash"
+      ? config.cashSmallBet
+      : config.smallBetLevels[currentBlindLevelIndex + 1];
   const bigBet = smallBet === undefined ? null : smallBet * 2;
   const bringIn =
     smallBet !== undefined && isBringInDiscipline(currentDiscipline.id)
@@ -142,8 +148,10 @@ export default function HorsePage() {
     completedCyclesAtBlindLevel + 1,
   );
   const isLastBlindLevel =
+    mode === "tournament" &&
     currentBlindLevelIndex >= config.smallBetLevels.length - 1;
   const shouldBreakAfterCurrentLevel =
+    mode === "tournament" &&
     !isLastBlindLevel &&
     config.breakEveryLevels > 0 &&
     currentBlindLevelNumber % config.breakEveryLevels === 0;
@@ -151,18 +159,22 @@ export default function HorsePage() {
   const isFinalCycleAtLevel =
     completedCyclesAtBlindLevel + 1 >= config.cyclesPerBlindLevel;
   const willFinishAfterCurrentLevel =
+    mode === "tournament" &&
     currentDisciplineIndex === HORSE_DISCIPLINES.length - 1 &&
     isFinalCycleAtLevel &&
     isLastBlindLevel;
   const willBreakAfterCurrentLevelNow =
+    mode === "tournament" &&
     currentDisciplineIndex === HORSE_DISCIPLINES.length - 1 &&
     isFinalCycleAtLevel &&
     shouldBreakAfterCurrentLevel;
   const nextDisciplineForDisplay =
     HORSE_DISCIPLINES[(currentDisciplineIndex + 1) % HORSE_DISCIPLINES.length];
   const advanceButtonLabel =
-    currentDisciplineIndex < HORSE_DISCIPLINES.length - 1 ||
-    !isFinalCycleAtLevel
+    mode === "cash"
+      ? "Следующая дисциплина"
+      : currentDisciplineIndex < HORSE_DISCIPLINES.length - 1 ||
+          !isFinalCycleAtLevel
       ? "Следующая дисциплина"
       : isLastBlindLevel
         ? "Завершить турнир"
@@ -194,22 +206,13 @@ export default function HorsePage() {
     currentDisciplineIndex > 0 ||
     currentBlindLevelIndex > 0 ||
     completedCyclesAtBlindLevel > 0;
-  const pendingPreset =
-    pendingAction?.type === "selectPreset"
-      ? defaultHorsePresets.find(
-          (preset) => preset.id === pendingAction.presetId,
-        )
-      : undefined;
-
-  const handlePresetChange = (presetId: string) => {
-    if (presetId === activePresetId || presetId === "custom") return;
-
+  const handleModeChange = (nextMode: "cash" | "tournament") => {
+    if (nextMode === mode) return;
     if (hasTournamentProgress) {
-      setPendingAction({ type: "selectPreset", presetId });
+      setPendingAction({ type: "switchMode", mode: nextMode });
       return;
     }
-
-    selectPreset(presetId);
+    setMode(nextMode);
   };
 
   const handleResetClick = () => {
@@ -232,8 +235,8 @@ export default function HorsePage() {
     if (!pendingAction) return;
 
     switch (pendingAction.type) {
-      case "selectPreset":
-        selectPreset(pendingAction.presetId);
+      case "switchMode":
+        setMode(pendingAction.mode);
         break;
       case "resetTournament":
         resetTournament();
@@ -250,11 +253,11 @@ export default function HorsePage() {
     if (!pendingAction) return null;
 
     switch (pendingAction.type) {
-      case "selectPreset":
+      case "switchMode":
         return {
-          title: "Сменить пресет?",
-          description: `Выбран пресет «${pendingPreset?.name ?? "новый"}». Текущий прогресс H.O.R.S.E. будет сброшен, а настройки заменены выбранным пресетом. Продолжить?`,
-          confirmLabel: "Сменить и сбросить",
+          title: "Сменить режим H.O.R.S.E.?",
+          description: "Текущий прогресс дисциплин будет сброшен. Настройки лимитов и турнирная структура сохранятся.",
+          confirmLabel: "Сменить режим",
         };
       case "resetTournament":
         return {
@@ -292,7 +295,9 @@ export default function HorsePage() {
             )}
             {!isTvMode && (
               <p className="horse-page-subtitle">
-                Турнирный режим с переходами по количеству раздач
+                {mode === "cash"
+                  ? "Кеш-игра · фиксированный лимит и смена дисциплин"
+                  : "Турнирный режим с уровнями лимитов и сменой дисциплин"}
               </p>
             )}
           </div>
@@ -344,12 +349,18 @@ export default function HorsePage() {
               </div>
               <div className="horse-level-card">
                 <div className="horse-level-label">
-                  {isOnBreak ? "Следующий уровень" : "Уровень блайндов"}
+                  {mode === "cash"
+                    ? "Фиксированный лимит"
+                    : isOnBreak
+                      ? "Следующий уровень"
+                      : "Уровень ставок"}
                 </div>
                 <div className="horse-level-value">
-                  {isOnBreak
-                    ? currentBlindLevelNumber + 1
-                    : currentBlindLevelNumber}
+                  {mode === "cash"
+                    ? "CASH"
+                    : isOnBreak
+                      ? currentBlindLevelNumber + 1
+                      : currentBlindLevelNumber}
                 </div>
               </div>
             </div>
@@ -448,12 +459,15 @@ export default function HorsePage() {
                       : `${formatNumber(smallBet)} / ${formatNumber(bigBet)}`}
                   </div>
                   <div className="horse-facts-row">
-                    <span>
-                      Круг {currentCycleNumber} из {config.cyclesPerBlindLevel}
-                    </span>
+                    {mode === "tournament" && (
+                      <span>
+                        Круг {currentCycleNumber} из {config.cyclesPerBlindLevel}
+                      </span>
+                    )}
                     {bringIn !== null && (
                       <span>Bring-in: {formatNumber(bringIn)}</span>
                     )}
+                    {mode === "cash" && <span>Лимит не меняется</span>}
                   </div>
                 </div>
 
@@ -472,6 +486,13 @@ export default function HorsePage() {
                         : nextDisciplineForDisplay.name}
                     </p>
                   </div>
+                  {mode === "cash" ? (
+                    <div className="horse-detail-card">
+                      <p className="horse-overline">Условия кеш-игры</p>
+                      <p className="horse-detail-title">Лимит остаётся прежним</p>
+                      <p className="horse-muted mt-1 text-xs">Меняется только дисциплина H → O → R → S → E.</p>
+                    </div>
+                  ) : (
                   <div
                     className={`horse-detail-card ${shouldBreakAfterCurrentLevel ? "horse-detail-warning" : ""}`}
                   >
@@ -501,7 +522,7 @@ export default function HorsePage() {
                           {formatNumber(upcomingSmallBet * 2)}
                         </p>
                       )}
-                  </div>
+                  )}
                 </div>
 
                 <div className="horse-progress-wrapper mt-5">
@@ -543,7 +564,11 @@ export default function HorsePage() {
                       onClick={startTournament}
                       className="horse-button horse-button-primary horse-primary-action"
                     >
-                      {isFinished ? "Начать заново" : "Начать турнир"}
+                      {isFinished
+                        ? "Начать заново"
+                        : mode === "cash"
+                          ? "Начать кеш-игру"
+                          : "Начать турнир"}
                     </button>
                   ) : (
                     <button
@@ -573,23 +598,30 @@ export default function HorsePage() {
 
           {!isTvMode && (
             <section className="horse-panel horse-settings-panel">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <h2 className="horse-section-title">Настройки H.O.R.S.E.</h2>
-                <select
-                  value={activePresetId}
-                  onChange={(event) => handlePresetChange(event.target.value)}
-                  className="horse-field horse-preset-select max-w-full px-3 py-2 text-sm font-semibold"
-                  aria-label="Пресет H.O.R.S.E."
+                <div
+                  className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--horse-border)] bg-[var(--horse-raised)] p-1"
+                  role="group"
+                  aria-label="Режим H.O.R.S.E."
                 >
-                  <option value="custom" disabled>
-                    Пользовательская структура
-                  </option>
-                  {defaultHorsePresets.map((preset) => (
-                    <option key={preset.id} value={preset.id}>
-                      {preset.name}
-                    </option>
-                  ))}
-                </select>
+                  <button
+                    type="button"
+                    onClick={() => handleModeChange("cash")}
+                    aria-pressed={mode === "cash"}
+                    className="horse-segmented-option rounded-lg border px-4 py-2.5 text-xs font-bold transition-colors"
+                  >
+                    Кеш-игра
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleModeChange("tournament")}
+                    aria-pressed={mode === "tournament"}
+                    className="horse-segmented-option rounded-lg border px-4 py-2.5 text-xs font-bold transition-colors"
+                  >
+                    Турнир
+                  </button>
+                </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -618,59 +650,81 @@ export default function HorsePage() {
                     Для Razz, Stud и Stud Hi-Lo; по умолчанию 50%.
                   </span>
                 </div>
-                <div className="block">
-                  <span className="mb-2 block text-xs font-bold text-gray-500 navy:text-slate-400">
-                    Кругов на уровень
-                  </span>
-                  <HorseNumberInput
-                    label="Кругов на уровень"
-                    value={config.cyclesPerBlindLevel}
-                    min={1}
-                    max={10}
-                    onChange={(value) => setCyclesPerBlindLevel(Number(value))}
-                  />
-                </div>
-                <div className="block">
-                  <span className="mb-2 block text-xs font-bold text-gray-500 navy:text-slate-400">
-                    Перерыв каждые N уровней
-                  </span>
-                  <HorseNumberInput
-                    label="Перерыв каждые N уровней"
-                    value={config.breakEveryLevels}
-                    min={0}
-                    max={50}
-                    onChange={(value) => setBreakEveryLevels(Number(value))}
-                  />
-                  <span className="mt-1 block text-[10px] text-gray-400">
-                    0 — без автоматических перерывов
-                  </span>
-                </div>
-                <div className="block">
-                  <span className="mb-2 block text-xs font-bold text-gray-500 navy:text-slate-400">
-                    Длительность перерыва (мин)
-                  </span>
-                  <HorseNumberInput
-                    label="Длительность перерыва (мин)"
-                    value={config.breakDurationMinutes}
-                    min={1}
-                    max={60}
-                    onChange={(value) => setBreakDurationMinutes(Number(value))}
-                  />
-                  <span className="mt-1 block text-[10px] text-gray-400">
-                    Таймер запускается при начале перерыва
-                  </span>
-                </div>
+                {mode === "cash" ? (
+                  <div className="block">
+                    <span className="mb-2 block text-xs font-bold text-gray-500 navy:text-slate-400">
+                      Small Bet кеш-игры
+                    </span>
+                    <HorseNumberInput
+                      label="Small Bet кеш-игры"
+                      value={config.cashSmallBet}
+                      min={1}
+                      max={1_000_000_000}
+                      onChange={(value) => setCashSmallBet(Number(value))}
+                    />
+                    <span className="horse-field-help">
+                      Big Bet автоматически равен {formatNumber(config.cashSmallBet * 2)}. Лимит не меняется при переходе между дисциплинами.
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="block">
+                      <span className="mb-2 block text-xs font-bold text-gray-500 navy:text-slate-400">
+                        Кругов на уровень
+                      </span>
+                      <HorseNumberInput
+                        label="Кругов на уровень"
+                        value={config.cyclesPerBlindLevel}
+                        min={1}
+                        max={10}
+                        onChange={(value) => setCyclesPerBlindLevel(Number(value))}
+                      />
+                    </div>
+                    <div className="block">
+                      <span className="mb-2 block text-xs font-bold text-gray-500 navy:text-slate-400">
+                        Перерыв каждые N уровней
+                      </span>
+                      <HorseNumberInput
+                        label="Перерыв каждые N уровней"
+                        value={config.breakEveryLevels}
+                        min={0}
+                        max={50}
+                        onChange={(value) => setBreakEveryLevels(Number(value))}
+                      />
+                      <span className="mt-1 block text-[10px] text-gray-400">
+                        0 — без автоматических перерывов
+                      </span>
+                    </div>
+                    <div className="block">
+                      <span className="mb-2 block text-xs font-bold text-gray-500 navy:text-slate-400">
+                        Длительность перерыва (мин)
+                      </span>
+                      <HorseNumberInput
+                        label="Длительность перерыва (мин)"
+                        value={config.breakDurationMinutes}
+                        min={1}
+                        max={60}
+                        onChange={(value) => setBreakDurationMinutes(Number(value))}
+                      />
+                      <span className="mt-1 block text-[10px] text-gray-400">
+                        Таймер запускается при начале перерыва
+                      </span>
+                    </div>
+                  </>
+                )}
               </div>
 
-              <HorseStructureEditor
-                levels={config.smallBetLevels}
-                onApply={handleApplyStructure}
-              />
+              {mode === "tournament" ? (
+                <HorseStructureEditor
+                  levels={config.smallBetLevels}
+                  onApply={handleApplyStructure}
+                />
+              ) : null}
 
               <p className="horse-settings-note mt-5">
-                Количество раздач в текущей дисциплине фиксируется при её
-                начале. Если изменить число игроков во время дисциплины, новое
-                значение применяется со следующей дисциплины.
+                {mode === "cash"
+                  ? "В кеш-игре сохраняется один Small Bet / Big Bet лимит. По завершении круга H.O.R.S.E. начинается новая дисциплина Hold’em с тем же лимитом."
+                  : "Количество раздач в текущей дисциплине фиксируется при её начале. Изменение числа игроков применяется со следующей дисциплины."}
               </p>
             </section>
           )}
