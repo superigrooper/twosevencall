@@ -676,7 +676,8 @@ const english: Record<string, string> = {
   "Подключаем ТВ-экран…": "Connecting the TV display…",
   "Скопировать ссылку": "Copy link",
   "Ссылка скопирована": "Link copied",
-  "Выделите ссылку и скопируйте вручную": "Select the link and copy it manually",
+  "Выделите ссылку и скопируйте вручную":
+    "Select the link and copy it manually",
   Инструменты: "Tools",
   Контакты: "Contacts",
   Темно: "Dark",
