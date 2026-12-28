@@ -294,24 +294,18 @@ export function TimerDisplay({
               className={`hidden min-w-[156px] items-center justify-end gap-1 text-xs font-semibold text-[var(--ru-color-success)]  lg:text-sm sm:inline-flex ${
                 isWakeLockActive ? "visible" : "invisible"
               }`}
-            >
-              Экран не засыпает
-            </output>
+            >{t("Экран не засыпает")}</output>
             <button
               type="button"
               onClick={onExitTvMode}
               className="rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] sm:px-4 sm:text-sm"
-            >
-              Выйти из ТВ-режима
-            </button>
+            >{t("Выйти из ТВ-режима")}</button>
           </div>
         </header>
 
         <div className="grid min-h-0 flex-1 grid-cols-1 items-center gap-3 py-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)_minmax(0,1fr)] sm:gap-5 lg:gap-8">
           <div className="flex min-w-0 flex-col items-center justify-center">
-            <span className="text-[clamp(0.75rem,min(1.4vw,2.1vh),1.75rem)] font-bold tracking-[0.16em] text-[var(--ru-color-text-muted)] ">
-              МАЛЫЙ БЛАЙНД
-            </span>
+            <span className="text-[clamp(0.75rem,min(1.4vw,2.1vh),1.75rem)] font-bold tracking-[0.16em] text-[var(--ru-color-text-muted)] ">{t("МАЛЫЙ БЛАЙНД")}</span>
             <span
               data-testid="timer-tv-small-blind"
               className="mt-1 text-[clamp(3rem,min(7.5vw,18vh),18rem)] font-black leading-none tracking-tight text-[var(--ru-color-text)] "
@@ -339,9 +333,7 @@ export function TimerDisplay({
           </div>
 
           <div className="flex min-w-0 flex-col items-center justify-center">
-            <span className="text-[clamp(0.75rem,min(1.4vw,2.1vh),1.75rem)] font-bold tracking-[0.16em] text-[var(--ru-color-text-muted)] ">
-              БОЛЬШОЙ БЛАЙНД
-            </span>
+            <span className="text-[clamp(0.75rem,min(1.4vw,2.1vh),1.75rem)] font-bold tracking-[0.16em] text-[var(--ru-color-text-muted)] ">{t("БОЛЬШОЙ БЛАЙНД")}</span>
             <span
               data-testid="timer-tv-big-blind"
               className="mt-1 text-[clamp(3rem,min(7.5vw,18vh),18rem)] font-black leading-none tracking-tight text-[var(--ru-color-text)] "
@@ -356,9 +348,7 @@ export function TimerDisplay({
             data-testid="timer-tv-next"
             className="flex w-full max-w-5xl flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-[var(--ru-color-border)] pt-3 text-center  sm:pt-4"
           >
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--ru-color-text-muted)]  sm:text-sm lg:text-base">
-              Следующий уровень
-            </span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--ru-color-text-muted)]  sm:text-sm lg:text-base">{t("Следующий уровень")}</span>
             <span className="text-xl font-extrabold text-[var(--ru-color-text)]  sm:text-2xl lg:text-4xl">
               {immediateNextData?.isBreak
                 ? "ПЕРЕРЫВ"
@@ -378,9 +368,7 @@ export function TimerDisplay({
               disabled={currentIndex === 0}
               onClick={previousLevel}
               className="min-w-0 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-2 py-3 text-sm font-bold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] disabled:cursor-not-allowed disabled:opacity-40 sm:py-4 sm:text-base lg:text-lg"
-            >
-              Пред. уровень
-            </button>
+            >{t("Пред. уровень")}</button>
             <button
               type="button"
               onClick={() => setIsPaused(!isPaused)}
@@ -428,18 +416,14 @@ export function TimerDisplay({
               title={t("Открыть отдельный режим для телевизора")}
               className="inline-flex items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-1.5 text-xs font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
               onClick={onToggleTv}
-            >
-              ТВ-режим
-            </button>
+            >{t("ТВ-режим")}</button>
             <button
               type="button"
               aria-label={t("Перейти в полноэкранный режим")}
               title={t("Открыть обычный полноэкранный режим")}
               className="inline-flex items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-1.5 text-xs font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
               onClick={onToggleTheater}
-            >
-              ⛶ Полный экран
-            </button>
+            >{t("⛶ Полный экран")}</button>
           </div>
         )}
         <output
@@ -449,9 +433,7 @@ export function TimerDisplay({
           className={`inline-flex min-h-[18px] items-center gap-1 text-[11px] font-semibold text-[var(--ru-color-success)]  ${
             isWakeLockActive ? "visible" : "invisible"
           }`}
-        >
-          Экран не засыпает
-        </output>
+        >{t("Экран не засыпает")}</output>
       </div>
 
       <div
@@ -526,9 +508,7 @@ export function TimerDisplay({
                 : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)]"
             }`}
           onClick={previousLevel}
-        >
-          Пред. Ур.
-        </button>
+        >{t("Пред. Ур.")}</button>
 
         <button
           type="button"
