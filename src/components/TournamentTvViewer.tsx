@@ -738,7 +738,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                       {participant.status === "eliminated" && (
                         <p className="mt-0.5 text-[11px] text-[var(--ru-color-text-subtle)]">
                           {participant.finishPlace ? (
-                            <>{t(`${participant.finishPlace} место`)}</>
+                            {t(`${participant.finishPlace} место`)}
                           ) : (
                             t("Выбыл")
                           )}

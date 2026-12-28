@@ -1,5 +1,5 @@
-import { getTournamentRemainingSeconds } from "@/lib/tournamentTimer";
 import type { AppLanguage } from "@/i18n/translations";
+import { getTournamentRemainingSeconds } from "@/lib/tournamentTimer";
 import type { TournamentEvent, TournamentSession } from "@/types/tournament";
 
 function formatNumber(value: number, language: AppLanguage = "ru"): string {
@@ -35,9 +35,13 @@ function getRowLabel(
   language: AppLanguage = "ru",
 ): string {
   const row = session.settings.blindStructure.rows[rowIndex];
-  if (!row) return language === "en" ? `row ${rowIndex + 1}` : `строка ${rowIndex + 1}`;
+  if (!row) {
+    return language === "en" ? `row ${rowIndex + 1}` : `строка ${rowIndex + 1}`;
+  }
   if (row.isBreak) return language === "en" ? "break" : "перерыв";
-  return language === "en" ? `level ${row.levelNum}` : `уровень ${row.levelNum}`;
+  return language === "en"
+    ? `level ${row.levelNum}`
+    : `уровень ${row.levelNum}`;
 }
 
 export interface TournamentEventPresentation {
@@ -114,7 +118,12 @@ export function getTournamentEventPresentation(
       const amount = event.amount ?? entry?.amount;
       const chips = event.chips ?? entry?.chips;
       const details = [
-        getParticipantName(session, event.participantId, event.participantName, language),
+        getParticipantName(
+          session,
+          event.participantId,
+          event.participantName,
+          language,
+        ),
         amount === undefined ? null : `взнос ${formatNumber(amount, language)}`,
         chips === undefined ? null : `+${formatNumber(chips, language)} фишек`,
         event.levelNumber === null ? null : `уровень ${event.levelNumber}`,

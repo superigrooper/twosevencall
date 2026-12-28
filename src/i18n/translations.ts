@@ -604,10 +604,10 @@ const english: Record<string, string> = {
   "Пересоздать сетку": "Regenerate structure",
   "Блайнды пересчитаны": "Blinds recalculated",
   "Закрыть уведомление о сохранении": "Dismiss storage notification",
-  "Скрыть": "Hide",
-  "Показать": "Show",
+  Скрыть: "Hide",
+  Показать: "Show",
   "Показать ещё": "Show more",
-  "записей": "entries",
+  записей: "entries",
   "новые сверху": "newest first",
   "Поздняя регистрация игрока": "Late registration",
   "Регистрация игрока": "Player registered",
@@ -640,19 +640,19 @@ const english: Record<string, string> = {
   "Турнир запущен": "Tournament started",
   "Отмена запуска турнира": "Tournament start undone",
   "Отмена завершения турнира": "Tournament completion undone",
-  "Игрок": "Player",
+  Игрок: "Player",
   "место не определено": "place not determined",
   "прежнее место не определено": "previous place not determined",
   "восстановлено без определённого места": "restored without a determined place",
   "Без названия": "Untitled",
-  "анте": "ante",
-  "перерыв": "break",
-  "уровень": "level",
-  "строка": "row",
-  "осталось": "remaining",
-  "автоматически": "automatically",
-  "вручную": "manually",
-  "оператором": "by organiser",
+  анте: "ante",
+  перерыв: "break",
+  уровень: "level",
+  строка: "row",
+  осталось: "remaining",
+  автоматически: "automatically",
+  вручную: "manually",
+  оператором: "by organiser",
   "следующий уровень": "next level",
   "предыдущий уровень": "previous level",
   "с пульта": "via remote control",
@@ -1011,7 +1011,9 @@ export function translateText(language: AppLanguage, source: string): string {
   );
   if (remoteSessionLost) return "The remote session was lost. Reconnect it.";
 
-  const undoAria = source.match(/^Отменить (позднюю регистрацию|покупку ребая|покупку аддона|переименование турнира|переименование игрока|изменение стека|возвращение игрока|выбытие игрока) (.+)$/);
+  const undoAria = source.match(
+    /^Отменить (позднюю регистрацию|покупку ребая|покупку аддона|переименование турнира|переименование игрока|изменение стека|возвращение игрока|выбытие игрока) (.+)$/,
+  );
   if (undoAria) {
     const actionLabels: Record<string, string> = {
       "позднюю регистрацию": "late registration",
@@ -1053,7 +1055,15 @@ export function translateText(language: AppLanguage, source: string): string {
   const durationRemaining = source.match(/^осталось (.+)$/);
   if (durationRemaining) return "remaining " + durationRemaining[1];
   const chipStackChange = source.match(/^(.+): (.+) → (.+) фишек$/);
-  if (chipStackChange) return chipStackChange[1] + ": " + chipStackChange[2] + " → " + chipStackChange[3] + " chips";
+  if (chipStackChange)
+    return (
+      chipStackChange[1] +
+      ": " +
+      chipStackChange[2] +
+      " → " +
+      chipStackChange[3] +
+      " chips"
+    );
   const stackDistribution = source.match(/^распределение стеков: (.+)$/);
   if (stackDistribution) return "stack distribution: " + stackDistribution[1];
   const stackRestoration = source.match(/^восстановление стеков: (.+)$/);

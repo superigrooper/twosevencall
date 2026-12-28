@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { AppLanguage } from "@/i18n/translations";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import type { AppLanguage } from "@/i18n/translations";
 import {
   canUndoTournamentEvent,
   getTournamentEventPresentation,
@@ -238,7 +238,9 @@ export default function TournamentHistoryPanel({
               }
               className="my-2 min-h-10 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-semibold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
             >
-              {t(`Показать ещё ${Math.min(12, orderedEvents.length - visibleCount)}`)}
+              {t(
+                `Показать ещё ${Math.min(12, orderedEvents.length - visibleCount)}`,
+              )}
             </button>
           )}
         </div>
