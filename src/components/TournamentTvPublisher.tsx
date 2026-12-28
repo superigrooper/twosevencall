@@ -975,7 +975,7 @@ export default function TournamentTvPublisher({
                 <div className="h-44 w-44 animate-pulse rounded bg-slate-100" />
               )}
               <p className="text-center text-[11px] font-semibold text-slate-700">
-                Откройте камерой телефона
+                {t("Откройте камерой телефона")}
               </p>
             </div>
 
@@ -985,7 +985,7 @@ export default function TournamentTvPublisher({
                   htmlFor="tournament-tv-share-url"
                   className="text-xs font-semibold text-[var(--ru-color-text)]"
                 >
-                  Ссылка для ТВ-экрана
+                  {t("Ссылка для ТВ-экрана")}
                 </label>
                 <input
                   id="tournament-tv-share-url"
@@ -1003,7 +1003,7 @@ export default function TournamentTvPublisher({
                   onClick={() => void copyShareUrl()}
                   disabled={!shareUrl}
                 >
-                  {copyLabel}
+                  {t(copyLabel)}
                 </AppButton>
                 {connection.status === "busy" && (
                   <AppButton
@@ -1011,7 +1011,7 @@ export default function TournamentTvPublisher({
                     className="min-h-9 px-3 py-2 text-xs"
                     onClick={() => void acquirePublisherLease(connection)}
                   >
-                    Запросить управление
+                    {t("Запросить управление")}
                   </AppButton>
                 )}
               </div>
@@ -1040,7 +1040,7 @@ export default function TournamentTvPublisher({
                 data-testid="tournament-remote-qr"
               />
               <p className="text-center text-[11px] font-semibold text-slate-700">
-                Откройте камерой телефона
+                {t("Откройте камерой телефона")}
               </p>
             </div>
 
@@ -1055,7 +1055,7 @@ export default function TournamentTvPublisher({
                     : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] text-[var(--ru-color-text-muted)]"
                 }`}
               >
-                {connection.status !== "connected"
+                {t(connection.status !== "connected"
                   ? "Статус мобильного пульта недоступен"
                   : remoteControlPresence === "connected"
                     ? "Мобильный пульт подключён"
@@ -1063,7 +1063,7 @@ export default function TournamentTvPublisher({
                       ? "Мобильный пульт не подключён"
                       : remoteControlPresence === "unavailable"
                         ? "Не удалось проверить подключение мобильного пульта"
-                        : "Проверяем подключение мобильного пульта"}
+                        : "Проверяем подключение мобильного пульта")}
               </div>
 
               <div>
@@ -1089,16 +1089,14 @@ export default function TournamentTvPublisher({
                   onClick={() => void copyRemoteShareUrl()}
                   disabled={!remoteShareUrl}
                 >
-                  {remoteCopyLabel}
+                  {t(remoteCopyLabel)}
                 </AppButton>
               </div>
 
               <p className="text-xs leading-5 text-[var(--ru-color-text-muted)]">
-                Пульт позволяет управлять таймером и участниками. Статус
-                обновляется автоматически по активной аренде управления. Ссылка
-                содержит ключ доступа — передавайте её только доверенному
-                устройству. QR-код ТВ-экрана выше остаётся доступом только для
-                просмотра.
+                {t(
+                  "Пульт позволяет управлять таймером и участниками. Статус обновляется автоматически по активной аренде управления. Ссылка содержит ключ доступа — передавайте её только доверенному устройству. QR-код ТВ-экрана выше остаётся доступом только для просмотра.",
+                )}
               </p>
             </div>
           </div>
@@ -1106,8 +1104,9 @@ export default function TournamentTvPublisher({
 
         {connection && !connection.remoteToken && (
           <p className="mt-4 rounded-lg border border-[var(--ru-color-warning)]/30 bg-[var(--ru-color-warning)]/10 px-3 py-2 text-xs leading-5 text-[var(--ru-color-text-muted)]">
-            Эта ТВ-трансляция создана старой версией приложения и не содержит
-            ключ мобильного пульта. Остановите её и создайте заново.
+            {t(
+              "Эта ТВ-трансляция создана старой версией приложения и не содержит ключ мобильного пульта. Остановите её и создайте заново.",
+            )}
           </p>
         )}
       </section>
