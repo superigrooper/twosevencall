@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/i18n/LanguageProvider";
+
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import AppDialog from "@/components/AppDialog";
 import NumberStepper from "@/components/NumberStepper";
@@ -59,6 +61,7 @@ export default function HorseTournamentPanel({
   onSessionIdChange,
   onActivePlayersChange,
 }: HorseTournamentPanelProps) {
+  const { t } = useLanguage();
   const hasHydrated = useTournamentStore((state) => state._hasHydrated);
   const session = useTournamentStore(
     (state) =>
@@ -289,9 +292,9 @@ export default function HorseTournamentPanel({
   if (!session) {
     return (
       <section className="horse-panel horse-tournament-panel">
-        <h2 className="horse-section-title">Турнир H.O.R.S.E.</h2>
+        <h2 className="horse-section-title">{t("Турнир H.O.R.S.E.")}</h2>
         <p className="horse-footnote">
-          Подготавливаем турнирную сетку и список игроков…
+          {t("Подготавливаем турнирную сетку и список игроков…")}
         </p>
       </section>
     );
@@ -317,8 +320,8 @@ export default function HorseTournamentPanel({
     >
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="horse-overline">Управление участниками</p>
-          <h2 className="horse-section-title">Турнир H.O.R.S.E.</h2>
+          <p className="horse-overline">{t("Управление участниками")}</p>
+          <h2 className="horse-section-title">{t("Турнир H.O.R.S.E.")}</h2>
           <p className="horse-footnote">
             {isDraft
               ? "Черновик · регистрация открыта"
@@ -328,7 +331,7 @@ export default function HorseTournamentPanel({
           </p>
         </div>
         <div className="rounded-lg border border-[var(--horse-border)] bg-[var(--horse-raised)] px-3 py-2 text-right">
-          <p className="horse-overline">Призовой фонд</p>
+          <p className="horse-overline">{t("Призовой фонд")}</p>
           <p className="text-lg font-bold tabular-nums">
             {formatNumber(prizePool)}
           </p>
@@ -338,18 +341,18 @@ export default function HorseTournamentPanel({
       {isDraft && (
         <div className="mb-5 grid gap-4 rounded-xl border border-[var(--horse-border)] p-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <h3 className="text-sm font-bold">Правила регистрации</h3>
+            <h3 className="text-sm font-bold">{t("Правила регистрации")}</h3>
             <p className="horse-footnote">
-              Все изменения настроек применяются только к этому черновику.
+              {t("Все изменения настроек применяются только к этому черновику.")}
             </p>
           </div>
           <div>
             <label className="horse-field-label" htmlFor="horse-buy-in-price">
-              Бай-ин
+              {t("Бай-ин")}
             </label>
             <NumberStepper
               id="horse-buy-in-price"
-              label="Бай-ин"
+              label={t("Бай-ин")}
               value={session.settings.buyIn.price}
               min={0}
               max={1_000_000_000}
@@ -362,11 +365,11 @@ export default function HorseTournamentPanel({
           </div>
           <div>
             <label className="horse-field-label" htmlFor="horse-buy-in-stack">
-              Стартовый стек
+              {t("Стартовый стек")}
             </label>
             <NumberStepper
               id="horse-buy-in-stack"
-              label="Стартовый стек"
+              label={t("Стартовый стек")}
               value={session.settings.buyIn.startingStack}
               min={1}
               max={1_000_000_000}
@@ -393,11 +396,11 @@ export default function HorseTournamentPanel({
                 })
               }
             />
-            Поздняя регистрация
+            {t("Поздняя регистрация")}
           </label>
           <div>
             <label className="horse-field-label" htmlFor="horse-late-reg-level">
-              Закрыть регистрацию после уровня
+              {t("Закрыть регистрацию после уровня")}
             </label>
             <select
               id="horse-late-reg-level"
@@ -419,7 +422,7 @@ export default function HorseTournamentPanel({
                 })
               }
             >
-              <option value="unlimited">Без ограничения</option>
+              <option value="unlimited">{t("Без ограничения")}</option>
               {session.settings.blindStructure.rows
                 .filter((row) => !row.isBreak)
                 .map((row) => (
@@ -445,15 +448,15 @@ export default function HorseTournamentPanel({
                 })
               }
             />
-            Разрешить ребаи
+            {t("Разрешить ребаи")}
           </label>
           <div>
             <label className="horse-field-label" htmlFor="horse-rebuy-price">
-              Стоимость ребая
+              {t("Стоимость ребая")}
             </label>
             <NumberStepper
               id="horse-rebuy-price"
-              label="Стоимость ребая"
+              label={t("Стоимость ребая")}
               value={session.settings.rebuy.price}
               min={0}
               max={1_000_000_000}
@@ -466,11 +469,11 @@ export default function HorseTournamentPanel({
           </div>
           <div>
             <label className="horse-field-label" htmlFor="horse-rebuy-chips">
-              Фишки за ребай
+              {t("Фишки за ребай")}
             </label>
             <NumberStepper
               id="horse-rebuy-chips"
-              label="Фишки за ребай"
+              label={t("Фишки за ребай")}
               value={session.settings.rebuy.chips}
               min={1}
               max={1_000_000_000}
@@ -483,11 +486,11 @@ export default function HorseTournamentPanel({
           </div>
           <div>
             <label className="horse-field-label" htmlFor="horse-rebuy-limit">
-              Максимум ребаев на игрока
+              {t("Максимум ребаев на игрока")}
             </label>
             <NumberStepper
               id="horse-rebuy-limit"
-              label="Максимум ребаев на игрока"
+              label={t("Максимум ребаев на игрока")}
               value={session.settings.rebuy.maxPerPlayer ?? 0}
               min={0}
               max={100}
@@ -500,11 +503,11 @@ export default function HorseTournamentPanel({
                 })
               }
             />
-            <p className="horse-field-help">0 — без ограничения.</p>
+            <p className="horse-field-help">{t("0 — без ограничения.")}</p>
           </div>
           <div>
             <label className="horse-field-label" htmlFor="horse-rebuy-level">
-              Ребаи до уровня
+              {t("Ребаи до уровня")}
             </label>
             <select
               id="horse-rebuy-level"
@@ -522,7 +525,7 @@ export default function HorseTournamentPanel({
                 })
               }
             >
-              <option value="unlimited">Без ограничения</option>
+              <option value="unlimited">{t("Без ограничения")}</option>
               {session.settings.blindStructure.rows
                 .filter((row) => !row.isBreak)
                 .map((row) => (
@@ -548,15 +551,15 @@ export default function HorseTournamentPanel({
                 })
               }
             />
-            Разрешить аддон
+            {t("Разрешить аддон")}
           </label>
           <div>
             <label className="horse-field-label" htmlFor="horse-addon-price">
-              Стоимость аддона
+              {t("Стоимость аддона")}
             </label>
             <NumberStepper
               id="horse-addon-price"
-              label="Стоимость аддона"
+              label={t("Стоимость аддона")}
               value={session.settings.addon.price}
               min={0}
               max={1_000_000_000}
@@ -569,11 +572,11 @@ export default function HorseTournamentPanel({
           </div>
           <div>
             <label className="horse-field-label" htmlFor="horse-addon-chips">
-              Фишки за аддон
+              {t("Фишки за аддон")}
             </label>
             <NumberStepper
               id="horse-addon-chips"
-              label="Фишки за аддон"
+              label={t("Фишки за аддон")}
               value={session.settings.addon.chips}
               min={1}
               max={1_000_000_000}
@@ -586,7 +589,7 @@ export default function HorseTournamentPanel({
           </div>
           <div>
             <label className="horse-field-label" htmlFor="horse-addon-level">
-              Аддон в перерыве после
+              {t("Аддон в перерыве после")}
             </label>
             <select
               id="horse-addon-level"
@@ -605,7 +608,7 @@ export default function HorseTournamentPanel({
                 })
               }
             >
-              <option value="">Не настроен</option>
+              <option value="">{t("Не настроен")}</option>
               {breakLevels.map((level) => (
                 <option key={level} value={level}>
                   Уровень {level}
@@ -614,9 +617,7 @@ export default function HorseTournamentPanel({
             </select>
           </div>
           <p className="horse-field-help sm:col-span-2">
-            Настройки становятся недоступны после запуска. Для поздней
-            регистрации и ребаев можно выбрать последний доступный уровень;
-            аддон привязан к конкретному перерыву.
+            {t("Настройки становятся недоступны после запуска. Для поздней\n            регистрации и ребаев можно выбрать последний доступный уровень;\n            аддон привязан к конкретному перерыву.")}
           </p>
         </div>
       )}
@@ -627,13 +628,13 @@ export default function HorseTournamentPanel({
           onSubmit={addPlayer}
         >
           <label className="sr-only" htmlFor="horse-player-name">
-            Имя игрока
+            {t("Имя игрока")}
           </label>
           <input
             id="horse-player-name"
             value={playerName}
             onChange={(event) => setPlayerName(event.target.value)}
-            placeholder="Имя игрока"
+            placeholder={t("Имя игрока")}
             maxLength={60}
             className="horse-field min-w-0 flex-1 rounded-lg border px-3 py-2.5"
           />
@@ -642,7 +643,7 @@ export default function HorseTournamentPanel({
             disabled={!playerName.trim()}
             className="horse-button horse-button-primary"
           >
-            Добавить игрока
+            {t("Добавить игрока")}
           </button>
         </form>
       )}
@@ -653,13 +654,13 @@ export default function HorseTournamentPanel({
           onSubmit={registerLate}
         >
           <label className="sr-only" htmlFor="horse-late-player-name">
-            Имя нового игрока
+            {t("Имя нового игрока")}
           </label>
           <input
             id="horse-late-player-name"
             value={latePlayerName}
             onChange={(event) => setLatePlayerName(event.target.value)}
-            placeholder="Имя для поздней регистрации"
+            placeholder={t("Имя для поздней регистрации")}
             maxLength={60}
             className="horse-field min-w-0 flex-1 rounded-lg border px-3 py-2.5"
           />
@@ -668,12 +669,12 @@ export default function HorseTournamentPanel({
             disabled={!latePlayerName.trim()}
             className="horse-button horse-button-primary"
           >
-            Поздняя регистрация
+            {t("Поздняя регистрация")}
           </button>
         </form>
       )}
       {isRunning && !availability.canRegisterLate && (
-        <p className="horse-field-help mb-4">Поздняя регистрация закрыта.</p>
+        <p className="horse-field-help mb-4">{t("Поздняя регистрация закрыта.")}</p>
       )}
 
       <div className="mb-4 flex flex-wrap gap-3 text-xs text-[var(--horse-muted)]">
@@ -756,7 +757,7 @@ export default function HorseTournamentPanel({
                 </p>
                 {isRunning && participant.status === "active" && (
                   <div className="mt-2 flex max-w-sm items-center gap-2">
-                    <span className="shrink-0 text-xs font-semibold">Стек</span>
+                    <span className="shrink-0 text-xs font-semibold">{t("Стек")}</span>
                     <NumberStepper
                       id={`horse-stack-${participant.id}`}
                       label={`Стек игрока ${participant.name}`}
@@ -784,7 +785,7 @@ export default function HorseTournamentPanel({
                       disabled={!dirtyStackIds.has(participant.id)}
                       onClick={() => saveStack(participant)}
                     >
-                      Сохранить
+                      {t("Сохранить")}
                     </button>
                   </div>
                 )}
@@ -804,7 +805,7 @@ export default function HorseTournamentPanel({
                       removeDraftParticipant(session.id, participant.id)
                     }
                   >
-                    Удалить
+                    {t("Удалить")}
                   </button>
                 ) : isRunning && participant.status === "active" ? (
                   <>
@@ -825,7 +826,7 @@ export default function HorseTournamentPanel({
                           );
                         }}
                       >
-                        Ребай
+                        {t("Ребай")}
                       </button>
                     )}
                     {canAddon && (
@@ -845,7 +846,7 @@ export default function HorseTournamentPanel({
                           );
                         }}
                       >
-                        Аддон
+                        {t("Аддон")}
                       </button>
                     )}
                     <button
@@ -856,7 +857,7 @@ export default function HorseTournamentPanel({
                       }
                       onClick={() => setEliminationTarget(participant)}
                     >
-                      Выбыл
+                      {t("Выбыл")}
                     </button>
                   </>
                 ) : isRunning && participant.status === "eliminated" ? (
@@ -868,7 +869,7 @@ export default function HorseTournamentPanel({
                       reinstateParticipant(session.id, participant.id)
                     }
                   >
-                    Вернуть в игру
+                    {t("Вернуть в игру")}
                   </button>
                 ) : null}
               </div>
@@ -879,13 +880,13 @@ export default function HorseTournamentPanel({
 
       {session.participants.length === 0 && (
         <p className="horse-footnote py-4">
-          Добавьте не менее двух игроков, чтобы запустить турнир.
+          {t("Добавьте не менее двух игроков, чтобы запустить турнир.")}
         </p>
       )}
       {isDraft && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--horse-border)] pt-4">
           <p className="horse-field-help">
-            Для запуска требуется минимум два игрока.
+            {t("Для запуска требуется минимум два игрока.")}
           </p>
           <button
             type="button"
@@ -893,7 +894,7 @@ export default function HorseTournamentPanel({
             disabled={session.participants.length < 2}
             onClick={startTournamentSession}
           >
-            Начать турнир
+            {t("Начать турнир")}
           </button>
         </div>
       )}
@@ -916,7 +917,7 @@ export default function HorseTournamentPanel({
               setMessage("Создан новый черновик турнира H.O.R.S.E.");
             }}
           >
-            Новый турнир H.O.R.S.E.
+            {t("Новый турнир H.O.R.S.E.")}
           </button>
         </div>
       )}
@@ -933,10 +934,10 @@ export default function HorseTournamentPanel({
       {eliminationTarget && (
         <AppDialog
           dialogRole="alertdialog"
-          title="Отметить выбытие игрока?"
+          title={t("Отметить выбытие игрока?")}
           description={`Игрок «${eliminationTarget.name}» будет исключён из активного списка, а его стек распределится между оставшимися участниками. Операцию можно отменить через историю.`}
-          confirmLabel="Подтвердить выбытие"
-          cancelLabel="Отмена"
+          confirmLabel={t("Подтвердить выбытие")}
+          cancelLabel={t("Отмена")}
           onCancel={() => setEliminationTarget(null)}
           onConfirm={() => {
             const success = eliminateParticipant(
