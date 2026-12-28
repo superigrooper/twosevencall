@@ -12,7 +12,8 @@ const environmentLabels: Record<string, string> = {
 
 function formatBuildTime(value: string, language: "ru" | "en"): string {
   const timestamp = Date.parse(value);
-  if (!Number.isFinite(timestamp)) return language === "en" ? "Not specified" : "Не указано";
+  if (!Number.isFinite(timestamp))
+    return language === "en" ? "Not specified" : "Не указано";
 
   return `${new Intl.DateTimeFormat(language === "en" ? "en-GB" : "ru-RU", {
     dateStyle: "long",
@@ -69,7 +70,9 @@ export default function AppBuildDetails() {
 
       <div className={detailClass}>
         <dt className={labelClass}>{t("Дата сборки")}</dt>
-        <dd className={valueClass}>{formatBuildTime(appBuildInfo.builtAt, language)}</dd>
+        <dd className={valueClass}>
+          {formatBuildTime(appBuildInfo.builtAt, language)}
+        </dd>
       </div>
 
       <div className={detailClass}>
