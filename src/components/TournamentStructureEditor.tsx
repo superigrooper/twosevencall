@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/i18n/LanguageProvider";
+
 import { useEffect, useRef, useState } from "react";
 import AppDialog from "@/components/AppDialog";
 import DraftNumberInput from "@/components/DraftNumberInput";
@@ -55,6 +57,7 @@ export default function TournamentStructureEditor({
   structureSpec,
   onSave,
 }: TournamentStructureEditorProps) {
+  const { t } = useLanguage();
   const saveUserPreset = usePokerStore((state) => state.saveUserPreset);
   const [draftGrid, setDraftGrid] = useState<TournamentRow[]>(rows);
   const [draftConfig, setDraftConfig] = useState<TournamentConfig>(config);
@@ -593,21 +596,14 @@ export default function TournamentStructureEditor({
     >
       <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div>
-          <h4 className="text-sm font-bold text-[var(--ru-color-text)]">
-            Ручная настройка структуры
-          </h4>
-          <p className="mt-1 text-xs text-[var(--ru-color-text-subtle)]">
-            Настраивай правило роста, количество уровней, длительность, анте и
-            перерывы. Любой пересчёт выполняется только по твоей команде.
-          </p>
+          <h4 className="text-sm font-bold text-[var(--ru-color-text)]">{t("Ручная настройка структуры")}</h4>
+          <p className="mt-1 text-xs text-[var(--ru-color-text-subtle)]">{t("Настраивай правило роста, количество уровней, длительность, анте и перерывы. Любой пересчёт выполняется только по твоей команде.")}</p>
         </div>
       </div>
 
       <div className="mb-4 grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="min-w-0">
-          <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-            Правило роста ББ
-          </span>
+          <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">{t("Правило роста ББ")}</span>
           <select
             value={draftGenerationRule.mode}
             onChange={(event) => {
@@ -626,10 +622,10 @@ export default function TournamentStructureEditor({
             }}
             className="w-full rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-2 py-2 text-xs text-[var(--ru-color-text)]"
           >
-            <option value="standard">Стандартная лестница</option>
-            <option value="increment">Фиксированный шаг</option>
-            <option value="percentage">Рост в процентах</option>
-            <option value="multiplier">Множитель</option>
+            <option value="standard">{t("Стандартная лестница")}</option>
+            <option value="increment">{t("Фиксированный шаг")}</option>
+            <option value="percentage">{t("Рост в процентах")}</option>
+            <option value="multiplier">{t("Множитель")}</option>
           </select>
         </label>
         <div className="min-w-0">
@@ -658,9 +654,7 @@ export default function TournamentStructureEditor({
           />
         </div>
         <div className="min-w-0">
-          <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-            Игровых уровней
-          </span>
+          <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">{t("Игровых уровней")}</span>
           <DraftNumberInput
             ariaLabel="Игровых уровней"
             min={1}
@@ -676,9 +670,7 @@ export default function TournamentStructureEditor({
           />
         </div>
         <div className="min-w-0">
-          <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-            Округлять до
-          </span>
+          <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">{t("Округлять до")}</span>
           <DraftNumberInput
             ariaLabel="Округлять до"
             min={1}
@@ -697,13 +689,8 @@ export default function TournamentStructureEditor({
             type="button"
             onClick={requestDraftGridReset}
             className="w-full rounded-lg bg-[var(--ru-color-accent)] px-3 py-2.5 text-xs font-bold text-[var(--ru-color-on-accent)] transition-colors hover:bg-[var(--ru-color-accent-hover)]"
-          >
-            Сформировать сетку по выбранному правилу
-          </button>
-          <p className="mt-2 text-[11px] text-[var(--ru-color-text-subtle)]">
-            Сетка пересоздаётся только по нажатию кнопки. Ручные изменения не
-            пересчитываются автоматически.
-          </p>
+          >{t("Сформировать сетку по выбранному правилу")}</button>
+          <p className="mt-2 text-[11px] text-[var(--ru-color-text-subtle)]">{t("Сетка пересоздаётся только по нажатию кнопки. Ручные изменения не пересчитываются автоматически.")}</p>
         </div>
       </div>
 
@@ -796,9 +783,7 @@ export default function TournamentStructureEditor({
                       Перерыв
                     </div>
                     <div className="min-w-0">
-                      <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-                        Мин:
-                      </span>
+                      <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">{t("Мин:")}</span>
                       <ValidatedNumberInput
                         inputRef={(element) => {
                           durationInputRefs.current[index] = element;
@@ -816,9 +801,7 @@ export default function TournamentStructureEditor({
                 ) : (
                   <div className="col-span-2 grid min-w-0 grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="min-w-0">
-                      <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-                        ББ:
-                      </span>
+                      <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">{t("ББ:")}</span>
                       <ValidatedNumberInput
                         inputRef={(element) => {
                           bigBlindInputRefs.current[index] = element;
@@ -834,9 +817,7 @@ export default function TournamentStructureEditor({
                     </div>
 
                     <div className="min-w-0">
-                      <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-                        МБ:
-                      </span>
+                      <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">{t("МБ:")}</span>
                       <ValidatedNumberInput
                         controlLabel={`Малый блайнд, ${row.labelText}`}
                         value={Number(row.sb)}
@@ -863,9 +844,7 @@ export default function TournamentStructureEditor({
                     </div>
 
                     <div className="min-w-0">
-                      <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-                        Мин:
-                      </span>
+                      <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">{t("Мин:")}</span>
                       <ValidatedNumberInput
                         inputRef={(element) => {
                           durationInputRefs.current[index] = element;
@@ -929,9 +908,7 @@ export default function TournamentStructureEditor({
       </div>
 
       <div className="mt-4 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-3">
-        <h5 className="text-xs font-bold uppercase tracking-wider text-[var(--ru-color-text-muted)]">
-          Перенос структуры
-        </h5>
+        <h5 className="text-xs font-bold uppercase tracking-wider text-[var(--ru-color-text-muted)]">{t("Перенос структуры")}</h5>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
             type="button"
@@ -979,19 +956,14 @@ export default function TournamentStructureEditor({
         >
           {structureFileMessage.text}
         </p>
-        <p className="text-[11px] leading-relaxed text-[var(--ru-color-text-subtle)]">
-          Импорт заменит черновик сетки и параметры редактора. Для применения
-          нажми «Сохранить сетку для турнира».
-        </p>
+        <p className="text-[11px] leading-relaxed text-[var(--ru-color-text-subtle)]">{t("Импорт заменит черновик сетки и параметры редактора. Для применения нажми «Сохранить сетку для турнира».")}</p>
       </div>
 
       <div className="mt-4 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-3">
         <label
           htmlFor="userPresetName"
           className="mb-2 block text-xs font-bold uppercase tracking-wider text-[var(--ru-color-text-subtle)]"
-        >
-          Сохранить структуру в «Мои структуры»
-        </label>
+        >{t("Сохранить структуру в «Мои структуры»")}</label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             id="userPresetName"
@@ -1013,14 +985,9 @@ export default function TournamentStructureEditor({
             onClick={handleSaveUserPreset}
             disabled={!presetName.trim()}
             className="rounded-lg border border-[var(--ru-color-accent)] px-4 py-2 text-xs font-bold text-[var(--ru-color-accent)] transition-colors hover:bg-[var(--ru-color-accent)] hover:text-[var(--ru-color-on-accent)] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Сохранить пресет
-          </button>
+          >{t("Сохранить пресет")}</button>
         </div>
-        <p className="mt-2 text-[11px] text-[var(--ru-color-text-subtle)]">
-          Сохраняется копия всей структуры вместе с параметрами турнира. Текущий
-          таймер не изменяется.
-        </p>
+        <p className="mt-2 text-[11px] text-[var(--ru-color-text-subtle)]">{t("Сохраняется копия всей структуры вместе с параметрами турнира. Текущий таймер не изменяется.")}</p>
         {savedPresetName && (
           <output className="mt-2 block text-xs font-semibold text-[var(--ru-color-success)]">
             Структура «{savedPresetName}» сохранена.
