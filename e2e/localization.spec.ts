@@ -15,8 +15,14 @@ const englishRoutes = [
 ] as const;
 
 const englishDeepLinkRoutes = [
-  { path: "/tournaments/session?id=missing", label: "tournament session deep link" },
-  { path: "/tournaments/report?id=missing", label: "tournament report deep link" },
+  {
+    path: "/tournaments/session?id=missing",
+    label: "tournament session deep link",
+  },
+  {
+    path: "/tournaments/report?id=missing",
+    label: "tournament report deep link",
+  },
   { path: "/tournaments/tv?id=invalid", label: "TV viewer deep link" },
   { path: "/tournaments/remote?id=invalid", label: "mobile remote deep link" },
 ] as const;
@@ -231,13 +237,18 @@ test.describe("Active TV publisher localization", () => {
     await expect(page.getByTestId("tournament-remote-share-url")).toHaveValue(
       /\/tournaments\/remote\?id=/,
     );
-    await expectNoRussianUiText(page, "active TV publisher and mobile remote sharing");
+    await expectNoRussianUiText(
+      page,
+      "active TV publisher and mobile remote sharing",
+    );
 
     const tvPage = await page.context().newPage();
     await tvPage.addInitScript(() => {
       window.localStorage.setItem("twosevencall:language", "en");
     });
-    const tvUrl = await page.getByTestId("tournament-tv-share-url").inputValue();
+    const tvUrl = await page
+      .getByTestId("tournament-tv-share-url")
+      .inputValue();
     await tvPage.goto(tvUrl);
     await expect(tvPage.getByTestId("tournament-tv-viewer")).toBeVisible({
       timeout: 15_000,
@@ -253,10 +264,14 @@ test.describe("Active TV publisher localization", () => {
       .getByTestId("tournament-remote-share-url")
       .inputValue();
     await remotePage.goto(remoteUrl);
-    await expect(remotePage.getByTestId("tournament-remote-status")).toBeVisible({
+    await expect(
+      remotePage.getByTestId("tournament-remote-status"),
+    ).toBeVisible({
       timeout: 15_000,
     });
-    await expect(remotePage.getByTestId("tournament-remote-player")).toBeVisible();
+    await expect(
+      remotePage.getByTestId("tournament-remote-player"),
+    ).toBeVisible();
     await expectNoRussianUiText(remotePage, "active mobile remote controller");
     await remotePage.close();
   });
