@@ -362,7 +362,6 @@ export const useHorseStore = create<HorseStore>()(
           (total, discipline) => total + state.disciplineStats[discipline.id].hands,
           0,
         );
-        const preset = getHorsePreset(state.activePresetId);
         const historyEntry: HorseTournamentHistoryEntry = {
           id: `${completedAt}-${startedAt}`,
           startedAt,

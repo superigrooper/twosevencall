@@ -75,6 +75,7 @@ describe("migrateHorseStore", () => {
 
     expect(migrated).toEqual({
       mode: "tournament",
+      tournamentSessionId: null,
       config,
       activePresetId: "custom",
       currentDisciplineIndex: 2,

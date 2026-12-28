@@ -763,8 +763,10 @@ describe("useHorseStore — history, reset and persistence", () => {
     expect(persistStorageMock.setItem).toHaveBeenLastCalledWith(
       "horse-mode",
       expect.objectContaining({
-        version: 5,
+        version: 6,
         state: expect.objectContaining({
+          mode: "tournament",
+          tournamentSessionId: null,
           config: expect.objectContaining({ playersCount: 6 }),
           activePresetId: "custom",
           currentDisciplineIndex: 0,

@@ -51,6 +51,16 @@ async function completeHands(
   }
 }
 
+async function registerHorsePlayers(
+  page: import("@playwright/test").Page,
+  count: number,
+) {
+  for (let index = 0; index < count; index += 1) {
+    await page.getByLabel("Имя игрока").fill(`Игрок ${index + 1}`);
+    await page.getByRole("button", { name: "Добавить игрока", exact: true }).click();
+  }
+}
+
 test.describe("Самостоятельный режим H.O.R.S.E.", () => {
   test("проходит H → O → R → S → E, запускает перерыв и продолжает со следующего уровня", async ({
     page,
@@ -60,7 +70,7 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
       page.getByRole("heading", { name: disciplines[0], exact: true }),
     ).toBeVisible();
 
-    await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
+    await registerHorsePlayers(page, 2);
     await getHorseNumberInput(page, "Перерыв каждые N уровней").fill("1");
     await page.getByRole("button", { name: "Начать турнир" }).click();
 
@@ -140,6 +150,7 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
       });
     });
     await page.goto("/horse");
+    await registerHorsePlayers(page, 2);
     await page
       .getByRole("button", { name: "Начать турнир", exact: true })
       .click();
@@ -152,7 +163,7 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
   }) => {
     await page.goto("/horse");
     await page.getByRole("button", { name: "Кеш-игра", exact: true }).click();
-    await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
+    await getHorseNumberInput(page, "Игроков за столом").fill("2");
     await getHorseNumberInput(page, "Small Bet кеш-игры").fill("10");
 
     await expect(page.getByText("10 / 20", { exact: true })).toBeVisible();
@@ -188,7 +199,7 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
     page,
   }) => {
     await page.goto("/horse");
-    await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
+    await registerHorsePlayers(page, 2);
     await page.getByRole("button", { name: "Фиксированный шаг" }).click();
 
     await getHorseNumberInput(page, "Стартовый Small Bet").fill("4");
@@ -249,12 +260,14 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
     );
   });
 
-  test("сброс незавершённого турнира требует подтверждения и не добавляет запись в историю", async ({
+  test("сброс незавершённой кеш-игры требует подтверждения и не добавляет запись в историю", async ({
     page,
   }) => {
     await page.goto("/horse");
-    await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
-    await page.getByRole("button", { name: "Начать турнир" }).click();
+    await page.getByRole("button", { name: "Кеш-игра", exact: true }).click();
+    await getHorseNumberInput(page, "Игроков за столом").fill("2");
+    await getHorseNumberInput(page, "Small Bet кеш-игры").fill("10");
+    await page.getByRole("button", { name: "Начать кеш-игру" }).click();
     await page.getByRole("button", { name: /Раздача завершена/ }).click();
 
     const progress = page.getByRole("progressbar", {
@@ -282,71 +295,66 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
     await expect(progress).toHaveAttribute("aria-valuenow", "0");
     await expect(progress).toHaveAttribute("aria-valuemax", "2");
     await expect(
-      page.getByRole("button", { name: "Начать турнир" }),
+      page.getByRole("button", { name: "Начать кеш-игру" }),
     ).toBeVisible();
     await expect(page.getByTestId("horse-history-count")).toHaveText("0");
     await expect(page.getByText(/Пока нет завершённых турниров/)).toBeVisible();
   });
 
-  test("сохраняет завершённый турнир с полной статистикой и восстанавливает историю после перезагрузки", async ({
+  test("сохраняет завершённый турнир после выбытия игрока и восстанавливает историю после перезагрузки", async ({
     page,
   }) => {
     await page.goto("/horse");
-    await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
+    await registerHorsePlayers(page, 2);
     await applySingleLevelStructure(page);
 
     await expect(page.getByText("2 / 4", { exact: true })).toBeVisible();
     await expect(page.getByTestId("horse-history-count")).toHaveText("0");
-
     await page.getByRole("button", { name: "Начать турнир" }).click();
 
-    for (const [index] of disciplines.entries()) {
-      await page.getByRole("button", { name: /Раздача завершена/ }).click();
-      await page.getByRole("button", { name: /Раздача завершена/ }).click();
-
-      await expect(
-        page.getByRole("progressbar", {
-          name: "Прогресс раздач текущей дисциплины",
-        }),
-      ).toHaveAttribute("aria-valuenow", "2");
-
+    for (const [index, discipline] of disciplines.entries()) {
+      await completeHands(page, 2);
       await page
         .getByRole("button", {
-          name:
-            index === disciplines.length - 1
-              ? "Завершить турнир"
-              : "Следующая дисциплина",
+          name: index === disciplines.length - 1
+            ? "Следующий круг на последнем уровне"
+            : "Следующая дисциплина",
         })
         .click();
     }
 
+    await expect(
+      page.getByRole("heading", { name: disciplines[0], exact: true }),
+    ).toBeVisible();
+
+    const secondPlayer = page
+      .getByTestId("horse-tournament-player")
+      .filter({ hasText: "Игрок 2" });
+    await secondPlayer.getByRole("button", { name: "Выбыл" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Подтвердить выбытие" })
+      .click();
+
     await expect(page.getByText("Турнир завершён")).toBeVisible();
     await expect(page.getByTestId("horse-history-count")).toHaveText("1");
-    await expect(page.getByTestId("horse-history-total-hands")).toHaveText(
-      "10",
-    );
+    await expect(page.getByTestId("horse-history-total-hands")).toHaveText("10");
     await expect(page.getByTestId("horse-history-total-runs")).toHaveText("5");
 
     const historyEntry = page.getByTestId("horse-history-entry").first();
-    await expect(historyEntry).toContainText("Пользовательская структура");
+    await expect(historyEntry).toContainText("Турнирная структура");
     await expect(historyEntry).toContainText("10 раздач");
     await expect(historyEntry).toContainText("2 игроков");
     await historyEntry.locator("summary").click();
-    await expect(
-      historyEntry.getByText("2 раздач", { exact: true }),
-    ).toHaveCount(5);
-    await expect(
-      historyEntry.getByText("1 отрезков", { exact: true }),
-    ).toHaveCount(5);
+    await expect(historyEntry.getByText("2 раздач", { exact: true })).toHaveCount(5);
+    await expect(historyEntry.getByText("1 отрезков", { exact: true })).toHaveCount(5);
 
     await page.reload();
     await expect(page.getByTestId("horse-history-count")).toHaveText("1");
-    await expect(page.getByTestId("horse-history-total-hands")).toHaveText(
-      "10",
-    );
+    await expect(page.getByTestId("horse-history-total-hands")).toHaveText("10");
     await expect(page.getByTestId("horse-history-total-runs")).toHaveText("5");
     await expect(page.getByTestId("horse-history-entry").first()).toContainText(
-      "Пользовательская структура",
+      "Турнирная структура",
     );
   });
 
@@ -357,7 +365,7 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
       time: new Date("2026-01-01T12:00:00.000Z"),
     });
     await page.goto("/horse");
-    await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
+    await registerHorsePlayers(page, 2);
     await getHorseNumberInput(page, "Перерыв каждые N уровней").fill("1");
     await getHorseNumberInput(page, "Длительность перерыва (мин)").fill("1");
     await applyCustomStructure(page, 2, 2, 1);
@@ -421,11 +429,12 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
     ).toHaveAttribute("aria-valuemax", "2");
   });
 
-  test("применяет новое число игроков со следующей дисциплины, не меняя текущую цель", async ({
+  test("поздняя регистрация меняет цель со следующей дисциплины, не меняя текущую цель", async ({
     page,
   }) => {
     await page.goto("/horse");
-    await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
+    await registerHorsePlayers(page, 2);
+    await page.getByLabel("Поздняя регистрация").check();
     await page.getByRole("button", { name: "Начать турнир" }).click();
 
     const progress = page.getByRole("progressbar", {
@@ -435,7 +444,9 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
     await expect(progress).toHaveAttribute("aria-valuenow", "1");
     await expect(progress).toHaveAttribute("aria-valuemax", "2");
 
-    await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("3");
+    await page.getByLabel("Имя для поздней регистрации").fill("Игрок 3");
+    await page.getByRole("button", { name: "Поздняя регистрация", exact: true }).click();
+    await expect(page.getByTestId("horse-tournament-player")).toHaveCount(3);
     await expect(progress).toHaveAttribute("aria-valuenow", "1");
     await expect(progress).toHaveAttribute("aria-valuemax", "2");
     await completeHands(page, 1);
@@ -461,11 +472,12 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
       isStarted: true,
     });
   });
+
   test("показывает Bring-in только в Razz и Stud, пересчитывая его по настройке", async ({
     page,
   }) => {
     await page.goto("/horse");
-    await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
+    await registerHorsePlayers(page, 2);
     await getHorseNumberInput(page, "Bring-in (% Small Bet)").fill("40");
     await applyCustomStructure(page, 10, 1, 1);
     await page.getByRole("button", { name: "Начать турнир" }).click();
@@ -517,7 +529,7 @@ test.describe("Самостоятельный режим H.O.R.S.E.", () => {
     });
 
     await page.goto("/horse");
-    await page.getByRole("spinbutton", { name: "Игроков за столом" }).fill("2");
+    await registerHorsePlayers(page, 2);
     await getHorseNumberInput(page, "Bring-in (% Small Bet)").fill("40");
     await applyCustomStructure(page, 10, 1, 1);
     await page.getByRole("button", { name: "Начать турнир" }).click();
