@@ -764,7 +764,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                 </p>
                 <p className="mt-1 text-sm font-semibold text-[var(--ru-color-text-muted)]">
                   {lastSnapshotReceivedAt
-                    ? formatLastHeartbeat(lastSnapshotReceivedAt)
+                    ? formatLastHeartbeat(lastSnapshotReceivedAt, language)
                     : "—"}
                 </p>
               </div>
