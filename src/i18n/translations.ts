@@ -97,7 +97,7 @@ const english: Record<string, string> = {
   "Создать турнир": "Create tournament",
   "Турниры": "Tournaments",
   "Черновик": "Draft",
-  "Идёт": "In progress",
+  "Идёт": "Running",
   "Завершён": "Completed",
   "На паузе": "Paused",
   "Игроки": "Players",
@@ -527,7 +527,7 @@ const english: Record<string, string> = {
   "Источник:": "Source:",
   "При загрузке список игроков будет заменён; количество фишек по номиналам нужно заполнить вручную.": "Importing replaces the player list; chip counts for each denomination must be entered manually.",
   "Стек в турнире": "Tournament stack",
-  "Количество фишек": "Number of chips",
+  "Количество фишек": "Chip count",
   "Результат обмена": "Colour-up result",
   "Все мелкие номиналы суммируются отдельно у каждого игрока и обмениваются на максимально возможное число фишек номиналом": "For each player, all smaller denominations are totalled and exchanged for the maximum possible number of chips of denomination",
   "Стек до": "Stack before",
@@ -868,7 +868,7 @@ const english: Record<string, string> = {
   "Отменено компенсирующей записью от": "Undone by a compensating event on",
   "Компенсирующая запись · отменяет событие": "Compensating event · reverses event",
   "Передаём команду компьютеру организатора.": "Sending the command to the organiser's computer.",
-  "Сессия управления потеряна.": "The control session has been lost.",
+  "Сессия управления потеряна.": "The control session was lost.",
   "Нет доступа к пульту.": "Remote control access denied.",
   "Трансляция больше недоступна.": "The stream is no longer available.",
   "Оператор пульта": "Remote operator",
@@ -948,6 +948,33 @@ const english: Record<string, string> = {
   "Не удалось отправить": "Failed to send",
   "Изменение стека": "Stack update",
   "Remote operator": "Remote operator",
+  "До конца уровня": "Level time remaining",
+  "Не определён": "Not determined",
+  "Продолжить таймер": "Resume timer",
+  "Поставить на паузу": "Pause timer",
+  "Предыдущий": "Previous",
+  "Следующий": "Next",
+  "выбыл": "eliminated",
+  "Отметить выбытие": "Mark elimination",
+  "Продолжение таймера": "Timer resumed",
+  "Пауза сохранена на телефоне. Ожидаем восстановления связи.": "Pause saved on the phone. Waiting for the connection to return.",
+  "Сервер уже принял команду. Восстанавливаем подтверждение организатора.": "The server has already accepted the command. Restoring the organiser's confirmation.",
+  "Уточняем, успел ли сервер принять последнюю команду.": "Checking whether the server accepted the last command.",
+  "Очистить": "Clear",
+  "Повторить подключение": "Retry connection",
+  "Открыть QR-код заново": "Open the QR code again",
+  "Трансляция остановлена.": "The stream has stopped.",
+  "Не удалось подтвердить выбытие.": "Could not confirm elimination.",
+  "Не удалось вернуть игрока в игру.": "Could not reinstate the player.",
+  "Имя оператора": "Operator name",
+  "Ссылка для просмотра недействительна. Создайте новый пульт на компьютере организатора.": "The viewing link is invalid. Create a new remote on the organiser's computer.",
+  "ТВ-трансляция остановлена или срок её действия истёк.": "The TV stream has stopped or expired.",
+  "Удалить позднюю регистрацию?": "Remove late registration?",
+  "Подтвердить ребай": "Confirm rebuy",
+  "Подтвердить аддон": "Confirm add-on",
+  "Освобождаем пульт…": "Releasing remote…",
+  "ТВ-трансляция": "TV stream",
+  "Подключить пульт": "Connect remote",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
@@ -1106,5 +1133,24 @@ export function translateText(language: AppLanguage, source: string): string {
   if (ordinalPlace) return "Place " + ordinalPlace[1];
   const exactIcmPlayers = source.match(/^Точный расчёт · до (\d+) игроков$/);
   if (exactIcmPlayers) return "Exact calculation · up to " + exactIcmPlayers[1] + " players";
+
+  const participantRemoteConfirmation = source.match(/^(.+) будет отмечен как выбывший\. Изменение применится на компьютере организатора\.$/);
+  if (participantRemoteConfirmation) return participantRemoteConfirmation[1] + " will be marked as eliminated. The change will be applied on the organiser's computer.";
+  const participantReinstateConfirmation = source.match(/^(.+) будет возвращён в турнир\. Места выбывших участников могут измениться\.$/);
+  if (participantReinstateConfirmation) return participantReinstateConfirmation[1] + " will be returned to the tournament. The places of eliminated players may change.";
+  const remotePurchaseConfirmation = source.match(/^(.+): действие будет передано компьютеру организатора и учтено в турнире\.$/);
+  if (remotePurchaseConfirmation) return remotePurchaseConfirmation[1] + ": the action will be sent to the organiser's computer and recorded in the tournament.";
+  const remoteEliminationCommand = source.match(/^Выбытие: (.+)$/);
+  if (remoteEliminationCommand) return "Elimination: " + remoteEliminationCommand[1];
+  const remoteReinstateCommand = source.match(/^Возврат: (.+)$/);
+  if (remoteReinstateCommand) return "Reinstatement: " + remoteReinstateCommand[1];
+  const remoteRebuyCommand = source.match(/^Ребай: (.+)$/);
+  if (remoteRebuyCommand) return "Rebuy: " + remoteRebuyCommand[1];
+  const remoteAddonCommand = source.match(/^Аддон: (.+)$/);
+  if (remoteAddonCommand) return "Add-on: " + remoteAddonCommand[1];
+  const remoteStackCommand = source.match(/^Изменение стека: (.+)$/);
+  if (remoteStackCommand) return "Stack update: " + remoteStackCommand[1];
+  const remoteSessionLost = source.match(/^Сессия пульта потеряна\. Подключите его повторно\.$/);
+  if (remoteSessionLost) return "The remote session was lost. Reconnect it.";
   return source;
 }
