@@ -543,7 +543,9 @@ export default function HorsePage() {
                         {isLastBlindLevel
                           ? t("Остаёмся на последнем лимите")
                           : shouldBreakAfterCurrentLevel
-                            ? t(`Перерыв после уровня ${currentBlindLevelNumber}`)
+                            ? t(
+                                `Перерыв после уровня ${currentBlindLevelNumber}`,
+                              )
                             : upcomingSmallBet === undefined
                               ? t("Структура завершена")
                               : `${formatNumber(upcomingSmallBet, language)} / ${formatNumber(upcomingSmallBet * 2, language)}`}
@@ -552,7 +554,7 @@ export default function HorsePage() {
                         upcomingSmallBet !== undefined && (
                           <p className="horse-detail-note">
                             {t("После перерыва:")}{" "}
-                              {formatNumber(upcomingSmallBet, language)} /{" "}
+                            {formatNumber(upcomingSmallBet, language)} /{" "}
                             {formatNumber(upcomingSmallBet * 2, language)}
                           </p>
                         )}
@@ -596,8 +598,12 @@ export default function HorsePage() {
                   ) : mode === "tournament" && !isStarted ? (
                     <p className="horse-footnote self-center">
                       {isFinished
-                        ? t("Турнир завершён. Создайте новый турнир в панели участников.")
-                        : t("Добавьте игроков и запустите турнир в панели участников ниже.")}
+                        ? t(
+                            "Турнир завершён. Создайте новый турнир в панели участников.",
+                          )
+                        : t(
+                            "Добавьте игроков и запустите турнир в панели участников ниже.",
+                          )}
                     </p>
                   ) : !isStarted ? (
                     <button
@@ -710,7 +716,8 @@ export default function HorsePage() {
                     />
                     <span className="horse-field-help">
                       {t("Big Bet автоматически равен")}{" "}
-                      {formatNumber(config.cashSmallBet * 2, language)}. {t("Лимит не меняется при переходе между дисциплинами.")}
+                      {formatNumber(config.cashSmallBet * 2, language)}.{" "}
+                      {t("Лимит не меняется при переходе между дисциплинами.")}
                     </span>
                   </div>
                 ) : (
@@ -774,8 +781,12 @@ export default function HorsePage() {
 
               <p className="horse-settings-note mt-5">
                 {mode === "cash"
-                  ? t("В кеш-игре сохраняется один Small Bet / Big Bet лимит. По завершении круга H.O.R.S.E. начинается новая дисциплина Hold’em с тем же лимитом.")
-                  : t("Количество раздач в текущей дисциплине фиксируется при её начале. Изменение числа игроков применяется со следующей дисциплиной.")}
+                  ? t(
+                      "В кеш-игре сохраняется один Small Bet / Big Bet лимит. По завершении круга H.O.R.S.E. начинается новая дисциплина Hold’em с тем же лимитом.",
+                    )
+                  : t(
+                      "Количество раздач в текущей дисциплине фиксируется при её начале. Изменение числа игроков применяется со следующей дисциплиной.",
+                    )}
               </p>
             </section>
           )}
