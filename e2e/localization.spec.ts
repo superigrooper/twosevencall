@@ -223,7 +223,7 @@ test.describe("Active TV publisher localization", () => {
     await expectNoRussianUiText(page, "running tournament manager session");
 
     await page
-      .getByRole("button", { name: "Enable TV broadcast", exact: true })
+      .getByRole("button", { name: "Start TV broadcast", exact: true })
       .click();
     await expect(page.getByTestId("tournament-tv-share-url")).toHaveValue(
       /\/tournaments\/tv\?id=/,
