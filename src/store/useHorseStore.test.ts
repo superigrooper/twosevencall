@@ -518,6 +518,9 @@ describe("useHorseStore — start and hand progression", () => {
 
 describe("useHorseStore — cycles and blind levels", () => {
   it("keeps the fixed cash-game limit and rotates H.O.R.S.E. disciplines indefinitely", () => {
+    const initialSmallBetLevels = [
+      ...useHorseStore.getState().config.smallBetLevels,
+    ];
     useHorseStore.getState().setMode("cash");
     useHorseStore.getState().setPlayersCount(2);
     useHorseStore.getState().setCyclesPerBlindLevel(3);
@@ -531,7 +534,7 @@ describe("useHorseStore — cycles and blind levels", () => {
       expect(state.currentDisciplineIndex).toBe(0);
       expect(state.currentBlindLevelIndex).toBe(0);
       expect(state.config.cashSmallBet).toBe(10);
-      expect(state.config.smallBetLevels).toEqual([2, 4]);
+      expect(state.config.smallBetLevels).toEqual(initialSmallBetLevels);
       expect(state.isStarted).toBe(true);
       expect(state.isFinished).toBe(false);
       expect(state.isOnBreak).toBe(false);
@@ -691,8 +694,8 @@ describe("useHorseStore — history, reset and persistence", () => {
       startedAt: NOW.getTime(),
       completedAt: NOW.getTime() + 125_000,
       durationMs: 125_000,
-      presetId: "custom",
-      presetName: "Пользовательская структура",
+      presetId: "tournament",
+      presetName: "Турнирная структура",
       playersCountAtStart: 2,
       cyclesPerBlindLevel: 1,
       smallBetLevels: [2],
