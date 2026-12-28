@@ -661,6 +661,13 @@ const english: Record<string, string> = {
   "после выбытия предпоследнего игрока": "after the penultimate player was eliminated",
   "по соглашению ICM": "by ICM agreement",
   "Стеки перед ICM": "Stacks before ICM",
+  "Отменить запуск турнира": "Undo tournament start",
+  "Отменить завершение турнира": "Undo tournament completion",
+  "Отменить паузу таймера": "Undo timer pause",
+  "Отменить возобновление таймера": "Undo timer resume",
+  "Отменить переход уровня таймера": "Undo timer level change",
+  "Отменить корректировку времени": "Undo time adjustment",
+  "Отменить действие": "Undo action",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
@@ -1015,7 +1022,7 @@ export function translateText(language: AppLanguage, source: string): string {
       "возвращение игрока": "player reinstatement",
       "выбытие игрока": "player elimination",
     }[undoAria[1]];
-    return "Undo " + action + " for " + undoAria[2];
+    return "Undo " + action + " for " + (undoAria[2] === "игрока" ? "player" : undoAria[2]);
   }
   const entriesCount = source.match(/^(\d+) записей$/);
   if (entriesCount) return entriesCount[1] + " entries";
