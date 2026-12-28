@@ -975,6 +975,12 @@ const english: Record<string, string> = {
   "Освобождаем пульт…": "Releasing remote…",
   "ТВ-трансляция": "TV stream",
   "Подключить пульт": "Connect remote",
+  "Множитель": "Multiplier",
+  "ОФЛАЙН — показан последний сохранённый снимок. Данные могут быть устаревшими.": "OFFLINE — showing the last saved snapshot. Data may be out of date.",
+  "Нет соединения с сервером. Показаны последние полученные данные.": "No connection to the server. Showing the latest data received.",
+  "Нет связи с устройством организатора. Показаны последние полученные данные.": "No connection to the organiser's device. Showing the latest data received.",
+  "Выйти из полного экрана": "Exit full screen",
+  "На весь экран": "Full screen",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
