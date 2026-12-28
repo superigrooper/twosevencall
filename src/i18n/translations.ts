@@ -658,12 +658,57 @@ const english: Record<string, string> = {
   "Игрок": "Player",
   "Всего": "Total",
   "Восстановить резервную копию": "Restore backup",
+  "Отменить позднюю регистрацию?": "Undo late registration?",
+  "Отменить покупку ребая?": "Undo rebuy purchase?",
+  "Отменить покупку аддона?": "Undo add-on purchase?",
+  "Отменить запуск турнира?": "Undo tournament start?",
+  "Отменить автоматическое завершение турнира?": "Undo automatic tournament completion?",
+  "Отменить завершение турнира?": "Undo tournament completion?",
+  "Отменить переименование турнира?": "Undo tournament rename?",
+  "Отменить переименование игрока?": "Undo player rename?",
+  "Отменить изменение стека?": "Undo stack change?",
+  "Отменить возвращение игрока?": "Undo player reinstatement?",
+  "Отменить выбытие игрока?": "Undo player elimination?",
+  "Отменить паузу таймера?": "Undo timer pause?",
+  "Отменить возобновление таймера?": "Undo timer resume?",
+  "Отменить переход уровня?": "Undo level change?",
+  "Отменить корректировку времени?": "Undo time adjustment?",
+  "Отменить регистрацию": "Undo registration",
+  "Отменить ребай": "Undo rebuy",
+  "Отменить аддон": "Undo add-on",
+  "Вернуть в черновик": "Return to draft",
+  "Отменить завершение": "Undo completion",
+  "Отменить переименование": "Undo rename",
+  "Отменить изменение": "Undo change",
+  "Отменить возвращение": "Undo reinstatement",
+  "Отменить выбытие": "Undo elimination",
+  "Отменить паузу": "Undo pause",
+  "Отменить возобновление": "Undo resume",
+  "Отменить переход": "Undo transition",
+  "Отменить корректировку": "Undo adjustment",
+  "Поздняя регистрация отменена. Игрок и его взнос удалены, обе записи сохранены в истории.": "Late registration undone. The player and their buy-in were removed; both events remain in the history.",
+  "Покупка ребая отменена. Взнос и выданные фишки удалены, обе записи сохранены в истории.": "Rebuy purchase undone. The buy-in and issued chips were removed; both events remain in the history.",
+  "Покупка аддона отменена. Взнос и выданные фишки удалены, обе записи сохранены в истории.": "Add-on purchase undone. The buy-in and issued chips were removed; both events remain in the history.",
+  "Переименование турнира отменено. Обе записи сохранены в истории.": "Tournament rename undone. Both events remain in the history.",
+  "Переименование игрока отменено. Обе записи сохранены в истории.": "Player rename undone. Both events remain in the history.",
+  "Изменение стека отменено. Обе записи сохранены в истории.": "Stack change undone. Both events remain in the history.",
+  "Возвращение игрока отменено. Места восстановлены, обе записи сохранены в истории.": "Player reinstatement undone. Places were restored; both events remain in the history.",
+  "Выбытие отменено. Игрок возвращён в игру, обе записи сохранены в истории.": "Elimination undone. The player has returned to the game; both events remain in the history.",
+  "Пауза отменена. Таймер возобновлён, обе записи сохранены в истории.": "Pause undone. The timer has resumed; both events remain in the history.",
+  "Возобновление отменено. Таймер остановлен с актуальным остатком, обе записи сохранены в истории.": "Resume undone. The timer has stopped with the current remaining time; both events remain in the history.",
+  "Переход уровня отменён. Обе записи сохранены в истории.": "Level change undone. Both events remain in the history.",
+  "Корректировка времени отменена. Обе записи сохранены в истории.": "Time adjustment undone. Both events remain in the history.",
+  "Запуск турнира отменён. Турнир возвращён в черновик.": "Tournament start undone. The tournament has returned to draft.",
+  "Автоматическое завершение отменено. Последнее выбытие, места и стеки восстановлены, обе исходные записи сохранены в истории.": "Automatic completion undone. The last elimination, places, and stacks were restored; both original events remain in the history.",
+  "Завершение отменено. Турнир снова активен, а исходная запись сохранена в истории.": "Completion undone. The tournament is active again, and the original event remains in the history.",
+  "Это действие уже нельзя отменить в текущем состоянии турнира.": "This action can no longer be undone in the tournament's current state.",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
   if (language === "ru") return source;
   const exact = english[source];
   if (exact) return exact;
+
   const levelMatch = /^Уровень (\d+)$/.exec(source);
   if (levelMatch) return `Level ${levelMatch[1]}`;
   const playerMatch = /^Игрок (\d+)$/.exec(source);
@@ -672,5 +717,18 @@ export function translateText(language: AppLanguage, source: string): string {
   if (placeMatch) return `Place ${placeMatch[1]}`;
   const breakMatch = /^Перерыв после уровня (\d+)$/.exec(source);
   if (breakMatch) return `Break after level ${breakMatch[1]}`;
+
+  const lateRegistrationUndo = source.match(/^Удалить позднюю регистрацию игрока «(.+)» и вернуть её взнос из призового фонда\? В истории появится компенсирующая запись, а исходная регистрация останется без изменений\.$/);
+  if (lateRegistrationUndo) return `Remove late registration for player “${lateRegistrationUndo[1]}” and refund their buy-in from the prize pool? A compensating event will be added to the history; the original registration will remain unchanged.`;
+  const purchaseUndo = source.match(/^Удалить покупку (ребая|аддона) игрока «(.+)»\? Взнос будет вычтен из призового фонда, а выданные фишки — из текущего стека\. В истории появится компенсирующая запись\.$/);
+  if (purchaseUndo) return `Remove ${purchaseUndo[1] === "ребая" ? "rebuy" : "add-on"} purchase for player “${purchaseUndo[2]}”? The buy-in will be deducted from the prize pool and the issued chips from the current stack. A compensating event will be added to the history.`;
+  const startUndo = source.match(/^Вернуть турнир «(.+)» в черновик\? Таймер будет остановлен и сброшен к первой ступени\. Состав, настройки и записи бай-инов сохранятся\. Это доступно, пока не истекло время первого уровня и после запуска не было других операций\. В истории появится компенсирующая запись\.$/);
+  if (startUndo) return `Return tournament “${startUndo[1]}” to draft? The timer will stop and reset to the first level. The roster, settings, and buy-in records will be preserved. This is available only while the first level is still running and no other operations have occurred since the start. A compensating event will be added to the history.`;
+  const renameTournamentUndo = source.match(/^Вернуть турниру название «(.+)» вместо «(.+)»\? В истории появится новая компенсирующая запись, а исходная останется без изменений\.$/);
+  if (renameTournamentUndo) return `Restore the tournament name “${renameTournamentUndo[1]}” instead of “${renameTournamentUndo[2]}”? A new compensating event will be added to the history; the original event will remain unchanged.`;
+  const renamePlayerUndo = source.match(/^Вернуть игроку «(.+)» прежнее имя «(.+)»\? В истории появится новая компенсирующая запись, а исходная останется без изменений\.$/);
+  if (renamePlayerUndo) return `Restore the player's previous name “${renamePlayerUndo[2]}” instead of “${renamePlayerUndo[1]}”? A new compensating event will be added to the history; the original event will remain unchanged.`;
+  const stackUndo = source.match(/^Вернуть стек игрока «(.+)» к предыдущему значению\? В истории появится новая компенсирующая запись, а исходная останется без изменений\.$/);
+  if (stackUndo) return `Restore the stack for player “${stackUndo[1]}” to its previous value? A new compensating event will be added to the history; the original event will remain unchanged.`;
   return source;
 }
