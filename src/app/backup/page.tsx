@@ -28,14 +28,14 @@ const fieldLabelClass =
   "mb-2 block text-sm font-semibold text-[var(--ru-color-text)]";
 
 const persistenceText: Record<PersistenceStatus, string> = {
-  checking: "Проверяем настройки браузера…",
-  granted: "Браузер предоставил постоянное хранилище для данных сайта.",
+  checking: t("Проверяем настройки браузера…"),
+  granted: t("Браузер предоставил постоянное хранилище для данных сайта."),
   available:
-    "Браузер поддерживает запрос постоянного хранилища, но пока его не предоставил.",
-  denied: "Браузер не предоставил постоянное хранилище.",
+    t("Браузер поддерживает запрос постоянного хранилища, но пока его не предоставил."),
+  denied: t("Браузер не предоставил постоянное хранилище."),
   unsupported:
-    "Этот браузер не поддерживает запрос постоянного хранилища. Регулярно сохраняйте резервные копии.",
-  error: "Не удалось проверить разрешение браузера.",
+    t("Этот браузер не поддерживает запрос постоянного хранилища. Регулярно сохраняйте резервные копии."),
+  error: t("Не удалось проверить разрешение браузера."),
 };
 
 const persistenceStatusClass: Record<PersistenceStatus, string> = {
@@ -64,11 +64,11 @@ const messageClass: Record<MessageTone, string> = {
 function getErrorMessage(error: unknown): string {
   return error instanceof Error
     ? error.message
-    : "Произошла неизвестная ошибка.";
+    : t("Произошла неизвестная ошибка.");
 }
 
 export default function BackupPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const theme: Theme = usePokerStore((state) => state.theme);
   const [backupPreview, setBackupPreview] = useState<AppBackup | null>(null);
   const [backupFileName, setBackupFileName] = useState("");
@@ -129,7 +129,7 @@ export default function BackupPage() {
         "success",
       );
     } catch (error) {
-      showMessage(getErrorMessage(error), "danger");
+      showMessage(t(getErrorMessage(error)), "danger");
     }
   };
 
@@ -142,7 +142,7 @@ export default function BackupPage() {
     if (!file) return;
     if (file.size > 25 * 1024 * 1024) {
       showMessage(
-        "Файл слишком большой. Максимальный размер — 25 МБ.",
+        t("Файл слишком большой. Максимальный размер — 25 МБ."),
         "danger",
       );
       event.target.value = "";
@@ -153,7 +153,7 @@ export default function BackupPage() {
       const backup = parseAppBackup(await file.text());
       setBackupPreview(backup);
       setBackupFileName(file.name);
-      showMessage("Файл проверен. Данные готовы к восстановлению.", "success");
+      showMessage(t("Файл проверен. Данные готовы к восстановлению."), "success");
     } catch (error) {
       showMessage(getErrorMessage(error), "danger");
     } finally {
@@ -216,15 +216,13 @@ export default function BackupPage() {
           className="mb-6 border-b border-[var(--ru-color-border)] pb-5 sm:mb-7 sm:pb-6"
         >
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ru-color-text-subtle)]">
-            Данные приложения
+            {t("Данные приложения")}
           </p>
           <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[var(--ru-color-text)] sm:text-[28px]">
-            Данные и резервные копии
+            {t("Данные и резервные копии")}
           </h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--ru-color-text-muted)]">
-            Настройки и результаты TWOSEVENCALL хранятся в браузере на этом
-            устройстве. Резервная копия помогает перенести данные на другое
-            устройство или восстановить их после очистки браузера.
+            {t("Настройки и результаты TWOSEVENCALL хранятся в браузере на этом устройстве. Резервная копия помогает перенести данные на другое устройство или восстановить их после очистки браузера.")}
           </p>
         </header>
 
@@ -238,24 +236,24 @@ export default function BackupPage() {
             className={panelClass}
           >
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--ru-color-accent)]">
-              Экспорт локальных данных
+              {t("Экспорт локальных данных")}
             </p>
             <h2
               id="backup-export-title"
               className="mt-2 text-lg font-semibold tracking-tight text-[var(--ru-color-text)]"
             >
-              Создать резервную копию
+              {t("Создать резервную копию")}
             </h2>
             <p className="mt-2 text-sm leading-6 text-[var(--ru-color-text-muted)]">
-              Один JSON-файл содержит все основные данные приложения:
+              {t("Один JSON-файл содержит все основные данные приложения:")}
             </p>
 
             <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {[
-                "Настройки и структуры классического таймера",
-                "Прогресс и история H.O.R.S.E.",
-                "Турниры, результаты и шаблоны",
-                "Сохранённые списки игроков",
+                t("Настройки и структуры классического таймера"),
+                t("Прогресс и история H.O.R.S.E."),
+                t("Турниры, результаты и шаблоны"),
+                t("Сохранённые списки игроков"),
               ].map((item) => (
                 <div
                   key={item}
@@ -271,7 +269,7 @@ export default function BackupPage() {
             </div>
 
             <div className="mt-4 rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2.5 text-xs leading-5 text-[var(--ru-color-text-muted)]">
-              Файл формируется прямо в браузере и никуда не отправляется.
+              {t("Файл формируется прямо в браузере и никуда не отправляется.")}
             </div>
 
             <AppButton
@@ -280,7 +278,7 @@ export default function BackupPage() {
               variant="primary"
               className="mt-5 w-full sm:w-auto"
             >
-              Скачать резервную копию
+              {t("Скачать резервную копию")}
             </AppButton>
           </section>
 
@@ -290,21 +288,20 @@ export default function BackupPage() {
             className={panelClass}
           >
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--ru-color-text-subtle)]">
-              Импорт из файла
+              {t("Импорт из файла")}
             </p>
             <h2
               id="backup-import-title"
               className="mt-2 text-lg font-semibold tracking-tight text-[var(--ru-color-text)]"
             >
-              Восстановить данные
+              {t("Восстановить данные")}
             </h2>
             <p className="mt-2 text-sm leading-6 text-[var(--ru-color-text-muted)]">
-              Выберите ранее скачанный файл TWOSEVENCALL. Перед восстановлением
-              приложение проверит его формат и совместимость.
+              {t("Выберите ранее скачанный файл TWOSEVENCALL. Перед восстановлением приложение проверит его формат и совместимость.")}
             </p>
 
             <label htmlFor="backup-file" className={`mt-4 ${fieldLabelClass}`}>
-              Файл резервной копии
+              {t("Файл резервной копии")}
             </label>
             <div className="rounded-lg border border-dashed border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-3">
               <input
@@ -316,7 +313,7 @@ export default function BackupPage() {
                 className="block min-h-10 w-full min-w-0 cursor-pointer text-sm text-[var(--ru-color-text-muted)] file:mr-3 file:rounded-md file:border file:border-[var(--ru-color-border)] file:bg-[var(--ru-color-surface)] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[var(--ru-color-text)] file:transition-colors hover:file:border-[var(--ru-color-accent)]"
               />
               <p className="mt-2 text-xs text-[var(--ru-color-text-muted)]">
-                JSON, не более 25 МБ
+                {t("JSON, не более 25 МБ")}
               </p>
             </div>
 
@@ -328,26 +325,25 @@ export default function BackupPage() {
                 <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--ru-color-text-subtle)]">
-                      Файл проверен
+                      {t("Файл проверен")}
                     </p>
                     <p className="mt-1 break-all text-sm font-semibold text-[var(--ru-color-text)]">
                       {backupFileName}
                     </p>
                   </div>
                   <span className="rounded-md border border-[var(--ru-color-success)]/30 bg-[var(--ru-color-surface-muted)] px-2 py-1 text-[10px] font-semibold text-[var(--ru-color-success)]">
-                    Готов к импорту
+                    {t("Готов к импорту")}
                   </span>
                 </div>
                 <p className="mt-3 text-xs leading-5 text-[var(--ru-color-text-muted)]">
-                  Создана:{" "}
-                  {new Intl.DateTimeFormat("ru-RU", {
+                  {t("Создана:")}{" "}
+                  {new Intl.DateTimeFormat(language === "en" ? "en-US" : "ru-RU", {
                     dateStyle: "medium",
                     timeStyle: "short",
                   }).format(new Date(backupPreview.createdAt))}
                 </p>
                 <p className="mt-1 text-xs leading-5 text-[var(--ru-color-text-muted)]">
-                  При восстановлении отсутствующие в копии хранилища будут
-                  очищены.
+                  {t("При восстановлении отсутствующие в копии хранилища будут очищены.")}
                 </p>
               </div>
             )}
@@ -359,7 +355,7 @@ export default function BackupPage() {
               variant="danger"
               className="mt-5 w-full sm:w-auto"
             >
-              Восстановить из файла
+              {t("Восстановить из файла")}
             </AppButton>
           </section>
 
@@ -371,25 +367,22 @@ export default function BackupPage() {
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div className="min-w-0 max-w-4xl">
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--ru-color-text-subtle)]">
-                  Хранение данных
+                  {t("Хранение данных")}
                 </p>
                 <h2
                   id="backup-persistence-title"
                   className="mt-2 text-lg font-semibold tracking-tight text-[var(--ru-color-text)]"
                 >
-                  Постоянное хранилище браузера
+                  {t("Постоянное хранилище браузера")}
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-[var(--ru-color-text-muted)]">
-                  Браузер может защищать данные сайта от автоматической очистки
-                  при нехватке места. TWOSEVENCALL автоматически проверяет
-                  поддержку постоянного хранилища. Здесь можно повторить запрос
-                  вручную — решение принимает сам браузер.
+                  {t("Браузер может защищать данные сайта от автоматической очистки при нехватке места. TWOSEVENCALL автоматически проверяет поддержку постоянного хранилища. Здесь можно повторить запрос вручную — решение принимает сам браузер.")}
                 </p>
                 <p
                   data-testid="storage-persistence-status"
                   className={`mt-3 rounded-md border px-3 py-2 text-xs font-semibold leading-5 ${persistenceStatusClass[persistenceStatus]}`}
                 >
-                  {persistenceText[persistenceStatus]}
+                  {t(persistenceText[persistenceStatus])}
                 </p>
               </div>
               <AppButton
@@ -400,10 +393,10 @@ export default function BackupPage() {
                 className="w-full shrink-0 lg:mt-8 lg:w-auto"
               >
                 {isRequestingPersistence
-                  ? "Отправляем запрос…"
+                  ? t("Отправляем запрос…")
                   : persistenceStatus === "granted"
-                    ? "Постоянное хранилище предоставлено"
-                    : "Запросить постоянное хранилище"}
+                    ? t("Постоянное хранилище предоставлено")
+                    : t("Запросить постоянное хранилище")}
               </AppButton>
             </div>
           </section>
@@ -415,14 +408,12 @@ export default function BackupPage() {
             data-testid="backup-message"
             className={`mt-4 rounded-lg border px-4 py-3 text-sm leading-5 ${messageClass[messageTone]}`}
           >
-            {message}
+            {t(message)}
           </output>
         )}
 
         <p className="mt-4 max-w-4xl text-xs leading-5 text-[var(--ru-color-text-subtle)]">
-          Постоянное хранилище не является гарантией сохранности данных и может
-          быть недоступно в некоторых браузерах. Храните резервные копии
-          отдельно от устройства, на котором проводится турнир.
+          {t("Постоянное хранилище не является гарантией сохранности данных и может быть недоступно в некоторых браузерах. Храните резервные копии отдельно от устройства, на котором проводится турнир.")}
         </p>
 
         <Footer />
@@ -431,7 +422,7 @@ export default function BackupPage() {
       {isRestoreDialogOpen && backupPreview && (
         <AppDialog
           title={t("Восстановить резервную копию?")}
-          description={`Восстановить данные из файла «${backupFileName}»? Текущие турниры, настройки, прогресс H.O.R.S.E. и списки игроков будут заменены содержимым резервной копии.`}
+          description={`${t("Восстановить резервную копию из файла")}: ${backupFileName}. ${t("Текущие турниры, настройки, прогресс H.O.R.S.E. и списки игроков будут заменены содержимым резервной копии.")}`}
           confirmLabel={t("Восстановить")}
           cancelLabel={t("Отмена")}
           danger
