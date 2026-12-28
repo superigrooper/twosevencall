@@ -990,6 +990,8 @@ const english: Record<string, string> = {
   "Сбросить прогресс таймера?": "Reset timer progress?",
   "Сменить структуру и сбросить таймер?":
     "Change structure and reset the timer?",
+  "Применение параметров пересоздаст расписание и сбросит таймер к первому блоку.":
+    "Applying the settings will rebuild the schedule and reset the timer to the first block.",
   "Применение настроек пересоздаст расписание и вернёт таймер к первому уровню. Текущий игровой прогресс будет потерян.":
     "Applying these settings will rebuild the schedule and reset the timer to the first level. Current game progress will be lost.",
   "Выбрать и сбросить": "Select and reset",
