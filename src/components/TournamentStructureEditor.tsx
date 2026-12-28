@@ -554,7 +554,9 @@ export default function TournamentStructureEditor({
             aria-label={`${t("Добавить блок")} ${t(positionLabel)}`}
             className="absolute top-7 z-30 flex gap-1 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-1.5 text-[var(--ru-color-text)] shadow-lg"
           >
-            <legend className="sr-only">{t("Добавить блок")} {t(positionLabel)}</legend>
+            <legend className="sr-only">
+              {t("Добавить блок")} {t(positionLabel)}
+            </legend>
             <button
               ref={mobileMenuFirstActionRef}
               type="button"

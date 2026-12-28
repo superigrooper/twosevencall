@@ -724,7 +724,8 @@ const english: Record<string, string> = {
   "Закрыть окно подтверждения": "Close confirmation dialog",
   Закрыть: "Close",
   "Скачать копию": "Download a copy",
-  "Обнаружена проблема с сохранёнными данными": "A problem was found with saved data",
+  "Обнаружена проблема с сохранёнными данными":
+    "A problem was found with saved data",
   "Данные изменились в другой вкладке": "Data changed in another tab",
   "Не удалось безопасно сохранить данные": "Could not safely save data",
   "Резервная копия также сохранена в браузере.":
@@ -1380,10 +1381,10 @@ export function translateText(language: AppLanguage, source: string): string {
     );
 
   const ordinalPlace = source.match(/^(\d+)-е место$/);
-  if (ordinalPlace) return "Place " + ordinalPlace[1];
+  if (ordinalPlace) return `Place ${ordinalPlace[1]}`;
   const exactIcmPlayers = source.match(/^Точный расчёт · до (\d+) игроков$/);
   if (exactIcmPlayers)
-    return "Exact calculation · up to " + exactIcmPlayers[1] + " players";
+    return `Exact calculation · up to ${exactIcmPlayers[1]} players`;
 
   const participantRemoteConfirmation = source.match(
     /^(.+) будет отмечен как выбывший\. Изменение применится на компьютере организатора\.$/,
