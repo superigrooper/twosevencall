@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/i18n/LanguageProvider";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import AppBuildDetails from "@/components/AppBuildDetails";
@@ -28,6 +30,7 @@ const guideSections = [
 ];
 
 export default function GuidePage() {
+  const { t } = useLanguage();
   const theme: Theme = usePokerStore((state) => state.theme);
   const [isMounted, setIsMounted] = useState(false);
 
@@ -101,7 +104,7 @@ export default function GuidePage() {
         </header>
 
         <nav
-          aria-label="Разделы руководства"
+          aria-label={t("Разделы руководства")}
           className="mb-6 flex flex-wrap gap-2 border-b border-[var(--ru-color-border)] pb-4"
         >
           {guideSections.map((section) => (
@@ -117,7 +120,7 @@ export default function GuidePage() {
 
         <main className="flex-1 space-y-4 sm:space-y-5">
           <section id="start" className={sectionClass}>
-            <h2 className={headingClass}>Начало работы</h2>
+            <h2 className={headingClass}>{t("Начало работы")}</h2>
             <p className={paragraphClass}>
               TWOSEVENCALL объединяет два самостоятельных игровых режима.
               Классический турнирный таймер работает по времени уровней и
@@ -148,7 +151,7 @@ export default function GuidePage() {
           </section>
 
           <section id="tournament-manager" className={sectionClass}>
-            <h2 className={headingClass}>Турнирный менеджер</h2>
+            <h2 className={headingClass}>{t("Турнирный менеджер")}</h2>
             <p className={paragraphClass}>
               Турнирный менеджер предназначен для подготовки, проведения и
               завершения турниров. Он хранит настройки, участников, взносы,
@@ -312,19 +315,19 @@ export default function GuidePage() {
             </p>
             <ul className={listClass}>
               <li>
-                <strong>Регистрация.</strong> Нового участника можно добавить,
+                <strong>{t("Регистрация.")}</strong> Нового участника можно добавить,
                 пока открыта поздняя регистрация. После её закрытия кнопка
                 регистрации становится недоступной.
               </li>
               <li>
-                <strong>Ребаи и аддоны.</strong> Операции доступны только в
+                <strong>{t("Ребаи и аддоны.")}</strong> Операции доступны только в
                 соответствии с выбранными правилами: ребай — до указанного
                 предельного уровня, аддон — в перерыве после заданного уровня.
                 Перед записью покупки нужно подтвердить действие; взносы
                 включаются в призовой фонд.
               </li>
               <li>
-                <strong>Выбытие и стек.</strong> Выбытие и возвращение игрока
+                <strong>{t("Выбытие и стек.")}</strong> Выбытие и возвращение игрока
                 требуют подтверждения: возврат может изменить места остальных
                 участников, а последнее выбытие из двух оставшихся игроков
                 автоматически завершит турнир. Текущий стек можно вручную
@@ -332,7 +335,7 @@ export default function GuidePage() {
                 турнира рассчитываются автоматически.
               </li>
               <li>
-                <strong>Выплаты.</strong> Сетка показывает денежные суммы по
+                <strong>{t("Выплаты.")}</strong> Сетка показывает денежные суммы по
                 текущему призовому фонду. В завершённом турнире доступны места,
                 взносы, выплаты и экспорт итогов в CSV.
               </li>
@@ -358,7 +361,7 @@ export default function GuidePage() {
               снимка и пока завершение остаётся последней операцией.
             </p>
             <p className={`${paragraphClass} mt-3`}>
-              В разделе <strong>«Отчёт турнира»</strong> собраны настройки и
+              В разделе <strong>{t("«Отчёт турнира»")}</strong> собраны настройки и
               структура турнира, результаты и стеки участников, финансовый
               журнал, выплаты и полная хронология событий. Для каждого события
               указаны оператор, источник (приложение, мобильный пульт или
@@ -404,7 +407,7 @@ export default function GuidePage() {
           </section>
 
           <section id="timer" className={sectionClass}>
-            <h2 className={headingClass}>Быстрая игра</h2>
+            <h2 className={headingClass}>{t("Быстрая игра")}</h2>
             <p className={paragraphClass}>
               Откройте раздел «Быстрая игра». Над карточкой находятся кнопки
               «Пресеты» и «Настройки». Карточка показывает текущий уровень,
@@ -418,19 +421,19 @@ export default function GuidePage() {
             </h3>
             <ul className={listClass}>
               <li>
-                <strong>Старт / Пауза</strong> — запустить, приостановить или
+                <strong>{t("Старт / Пауза")}</strong> — запустить, приостановить или
                 продолжить текущий блок.
               </li>
               <li>
-                <strong>След. Ур.</strong> — вручную перейти к следующему уровню
+                <strong>{t("След. Ур.")}</strong> — вручную перейти к следующему уровню
                 или перерыву.
               </li>
               <li>
-                <strong>Полноэкранный режим</strong> — показать крупную карточку
+                <strong>{t("Полноэкранный режим")}</strong> — показать крупную карточку
                 таймера без панелей настроек.
               </li>
               <li>
-                <strong>Пробел</strong> — переключить старт и паузу, когда фокус
+                <strong>{t("Пробел")}</strong> — переключить старт и паузу, когда фокус
                 не находится в поле ввода.
               </li>
             </ul>
@@ -446,19 +449,19 @@ export default function GuidePage() {
             </h3>
             <ul className={listClass}>
               <li>
-                <strong>Стартовый ББ</strong> и <strong>время уровня</strong>{" "}
+                <strong>{t("Стартовый ББ")}</strong> {t("и")} <strong>{t("время уровня")}</strong>{" "}
                 задают начальные параметры структуры.
               </li>
               <li>
-                <strong>Анте</strong> можно отключить, включить обычный режим
+                <strong>{t("Анте")}</strong> можно отключить, включить обычный режим
                 или BB Ante и указать порог начала.
               </li>
               <li>
-                <strong>Перерывы</strong> добавляются через заданное количество
+                <strong>{t("Перерывы")}</strong> добавляются через заданное количество
                 игровых уровней; их длительность задаётся отдельно.
               </li>
               <li>
-                <strong>Кастомные значения блайндов</strong> позволяют задать
+                <strong>{t("Кастомные значения блайндов")}</strong> позволяют задать
                 нестандартный стартовый ББ. Последующие значения продолжают
                 стандартную последовательность.
               </li>
@@ -487,7 +490,7 @@ export default function GuidePage() {
               Библиотека «Мои структуры»
             </h3>
             <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-7 text-[var(--ru-color-text-muted)]">
-              <li>Откройте «Настройки» и перейдите к редактору структуры.</li>
+              <li>{t("Откройте «Настройки» и перейдите к редактору структуры.")}</li>
               <li>
                 Настройте уровни, блайнды, анте и перерывы. При необходимости
                 добавьте, удалите или измените строки.
@@ -543,7 +546,7 @@ export default function GuidePage() {
           </section>
 
           <section id="horse" className={sectionClass}>
-            <h2 className={headingClass}>Режим H.O.R.S.E.</h2>
+            <h2 className={headingClass}>{t("Режим H.O.R.S.E.")}</h2>
             <p className={paragraphClass}>
               В H.O.R.S.E. нет секундного отсчёта игровых уровней: организатор
               отмечает завершение каждой раздачи кнопкой «Раздача завершена».
@@ -594,7 +597,7 @@ export default function GuidePage() {
           </section>
 
           <section id="other" className={sectionClass}>
-            <h2 className={headingClass}>Инструменты и данные</h2>
+            <h2 className={headingClass}>{t("Инструменты и данные")}</h2>
             <div className="grid gap-3 md:grid-cols-3">
               <div className="rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-4">
                 <h3 className="font-semibold text-[var(--ru-color-text)]">
@@ -643,7 +646,7 @@ export default function GuidePage() {
           </section>
 
           <section id="app-build" className={sectionClass}>
-            <h2 className={headingClass}>Версия и сборка</h2>
+            <h2 className={headingClass}>{t("Версия и сборка")}</h2>
             <p className={paragraphClass}>
               Здесь указаны данные именно той сборки приложения, которая сейчас
               открыта. Номер коммита ведёт к исходному коду этой версии.
