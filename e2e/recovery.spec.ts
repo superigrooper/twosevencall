@@ -108,7 +108,9 @@ async function startHorseBreak(page: import("@playwright/test").Page) {
 
   for (const name of ["Игрок 1", "Игрок 2"]) {
     await page.getByLabel("Имя игрока").fill(name);
-    await page.getByRole("button", { name: "Добавить игрока", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Добавить игрока", exact: true })
+      .click();
   }
   await getHorseNumberInput(page, "Перерыв каждые N уровней").fill("1");
   await getHorseNumberInput(page, "Длительность перерыва (мин)").fill("1");

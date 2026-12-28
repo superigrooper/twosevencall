@@ -28,12 +28,12 @@ async function applySingleLevelStructure(
     .click();
 }
 
-async function registerHorsePlayers(
-  page: import("@playwright/test").Page,
-) {
+async function registerHorsePlayers(page: import("@playwright/test").Page) {
   for (const name of ["Игрок 1", "Игрок 2"]) {
     await page.getByLabel("Имя игрока").fill(name);
-    await page.getByRole("button", { name: "Добавить игрока", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Добавить игрока", exact: true })
+      .click();
   }
 }
 
