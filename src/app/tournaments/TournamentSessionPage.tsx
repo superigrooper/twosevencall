@@ -1412,7 +1412,7 @@ export default function TournamentSessionPage({
                           }
                         >
                           {t("Ребаи:")} {rebuyCount} · {t("Аддон:")}{" "}
-                            {t(hasAddon ? "да" : "нет")}
+                          {t(hasAddon ? "да" : "нет")}
                         </p>
                         <div className="flex flex-wrap items-center gap-2">
                           <span
