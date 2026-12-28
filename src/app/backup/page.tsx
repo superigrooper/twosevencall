@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/i18n/LanguageProvider";
+
 import { type ChangeEvent, useEffect, useState } from "react";
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
@@ -66,6 +68,7 @@ function getErrorMessage(error: unknown): string {
 }
 
 export default function BackupPage() {
+  const { t } = useLanguage();
   const theme: Theme = usePokerStore((state) => state.theme);
   const [backupPreview, setBackupPreview] = useState<AppBackup | null>(null);
   const [backupFileName, setBackupFileName] = useState("");
@@ -427,10 +430,10 @@ export default function BackupPage() {
 
       {isRestoreDialogOpen && backupPreview && (
         <AppDialog
-          title="Восстановить резервную копию?"
+          title={t("Восстановить резервную копию?")}
           description={`Восстановить данные из файла «${backupFileName}»? Текущие турниры, настройки, прогресс H.O.R.S.E. и списки игроков будут заменены содержимым резервной копии.`}
-          confirmLabel="Восстановить"
-          cancelLabel="Отмена"
+          confirmLabel={t("Восстановить")}
+          cancelLabel={t("Отмена")}
           danger
           onConfirm={handleConfirmRestore}
           onCancel={() => setIsRestoreDialogOpen(false)}
