@@ -189,13 +189,22 @@ test.describe("Quick game interactive localization", () => {
     await expect(panel).toBeVisible();
     await expectNoRussianUiText(page, "quick game standard presets");
 
-    for (const presetName of ["Regular", "Turbo", "Hyper", "Hyper-Turbo"]) {
-      await panel
-        .getByRole("button", { name: presetName, exact: true })
-        .click();
+    const standardPresets = [
+      { id: "regular", name: "Regular" },
+      { id: "turbo", name: "Turbo" },
+      { id: "hyper", name: "Hyper" },
+      { id: "hyper-turbo", name: "Hyper-Turbo" },
+    ] as const;
+
+    for (const preset of standardPresets) {
+      const presetButton = panel.getByTestId(
+        `timer-standard-preset-${preset.id}`,
+      );
+      await expect(presetButton).toContainText(preset.name);
+      await presetButton.click();
       await expectNoRussianUiText(
         page,
-        `quick game preset preview: ${presetName}`,
+        `quick game preset preview: ${preset.name}`,
       );
     }
 
