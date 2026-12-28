@@ -920,5 +920,16 @@ export function translateText(language: AppLanguage, source: string): string {
   if (chipsStack) return "Stack: " + chipsStack[1];
   const investedSummary = source.match(/^Внесено: (.+) · Ребаи: (.+) · Аддон: (да|нет)$/);
   if (investedSummary) return "Invested: " + investedSummary[1] + " · Rebuys: " + investedSummary[2] + " · Add-on: " + (investedSummary[3] === "да" ? "yes" : "no");
+
+  const rebuyToEnd = source.match(/^РЕБАИ ДОСТУПНЫ ДО КОНЦА ТУРНИРА$/);
+  if (rebuyToEnd) return "REBUYS AVAILABLE UNTIL THE END OF THE TOURNAMENT";
+  const eliminationConfirmation = source.match(/^Игрок «(.+)» будет отмечен как выбывший, а его оставшийся стек поровну распределится между остальными активными игроками\. Если это последнее выбытие из двух оставшихся игроков, весь стек перейдёт победителю, а турнир завершится автоматически\. Для операции должны быть известны стеки всех активных игроков\.$/);
+  if (eliminationConfirmation) return "Player “" + eliminationConfirmation[1] + "” will be marked as eliminated, and their remaining stack will be distributed evenly among the other active players. If this is the last elimination with only two players left, the entire stack will go to the winner and the tournament will end automatically. The current stacks of all active players must be known.";
+  const reinstateConfirmation = source.match(/^Игрок «(.+)» вернётся в игру\. Места уже выбывших участников будут пересчитаны\.$/);
+  if (reinstateConfirmation) return "Player “" + reinstateConfirmation[1] + "” will return to the game. The places of already eliminated players will be recalculated.";
+  const rebuyConfirmation = source.match(/^Записать ребай игроку «(.+)»\? Взнос будет добавлен в журнал турнира и призовой фонд\.$/);
+  if (rebuyConfirmation) return "Record a rebuy for player “" + rebuyConfirmation[1] + "”? The buy-in will be added to the tournament log and prize pool.";
+  const addonConfirmation = source.match(/^Записать аддон игроку «(.+)»\? Взнос будет добавлен в журнал турнира и призовой фонд\.$/);
+  if (addonConfirmation) return "Record an add-on for player “" + addonConfirmation[1] + "”? The buy-in will be added to the tournament log and prize pool.";
   return source;
 }
