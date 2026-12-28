@@ -54,6 +54,18 @@ describe("createHorseTournamentSettings", () => {
     expect(settings.addon.availableDuringBreakAfterLevel).toBe(1);
   });
 
+  it("keeps add-on disabled when the ladder has no break and clamps all limits", () => {
+    const settings = createHorseTournamentSettings({
+      ...defaultHorsePresets[0].config,
+      smallBetLevels: [2, 4, 8],
+      breakEveryLevels: 0,
+    });
+
+    expect(settings.rebuy.availableThroughLevel).toBe(3);
+    expect(settings.lateRegistration.availableThroughLevel).toBe(3);
+    expect(settings.addon.availableDuringBreakAfterLevel).toBeNull();
+  });
+
   it("maps current level and break positions to the matching tournament row", () => {
     const rows = createHorseTournamentSettings({
       ...defaultHorsePresets[0].config,
