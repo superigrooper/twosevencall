@@ -860,7 +860,9 @@ export default function TournamentStructureEditor({
 
                     <div className="min-w-0">
                       <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-                        {t(draftConfig.anteMode === "bb" ? "BB Ante:" : "Анте:")}
+                        {t(
+                          draftConfig.anteMode === "bb" ? "BB Ante:" : "Анте:",
+                        )}
                       </span>
                       <ValidatedNumberInput
                         controlLabel={`Анте, ${t(row.labelText)}`}
