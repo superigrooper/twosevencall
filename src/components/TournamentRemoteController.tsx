@@ -1,13 +1,12 @@
 "use client";
 
-import { useLanguage } from "@/i18n/LanguageProvider";
-import LanguageSelector from "@/components/LanguageSelector";
-import type { AppLanguage } from "@/i18n/translations";
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
+import LanguageSelector from "@/components/LanguageSelector";
 import TournamentOperatorIdentityField from "@/components/TournamentOperatorIdentityField";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import type { AppLanguage } from "@/i18n/translations";
 import { getTournamentEventActorIdentity } from "@/lib/tournamentEventActor";
 import {
   getTournamentTvRemoteCommandStaleMessage,
@@ -87,9 +86,9 @@ function createCommandId(): string {
   );
 }
 
-function formatNumber(value: number | null): string {
+function formatNumber(value: number | null, language: AppLanguage): string {
   if (value === null) return "—";
-  return new Intl.NumberFormat("ru-RU", {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", {
     maximumFractionDigits: 0,
   }).format(value);
 }
@@ -142,12 +141,11 @@ function getCommandStatusLabel(status: CommandNotice["status"]): string {
 }
 
 export default function TournamentRemoteController({
-  const { t, language } = useLanguage();
-  const formatNumber = (value: number) => formatNumberWithLocale(value, language);
   streamId,
 }: {
   streamId: string;
 }) {
+  const { t, language } = useLanguage();
   const pendingCommandStorageKey = `twosevencall:tv-remote-command:v2:${streamId}`;
   const legacyPendingCommandStorageKey = `twosevencall:tv-remote-command:v1:${streamId}`;
   const [status, setStatus] = useState<RemoteStatus>("connecting");
@@ -1430,10 +1428,10 @@ export default function TournamentRemoteController({
                 </p>
                 {snapshot.currentLevel && !snapshot.currentLevel.isBreak && (
                   <p className="text-xs text-[var(--ru-color-text-muted)]">
-                    {formatNumber(snapshot.currentLevel.smallBlind)} /{" "}
-                    {formatNumber(snapshot.currentLevel.bigBlind)}
+                    {formatNumber(snapshot.currentLevel.smallBlind, language)} /{" "}
+                    {formatNumber(snapshot.currentLevel.bigBlind, language)}
                     {snapshot.currentLevel.ante
-                      ? ` · ${t("анте")} ${formatNumber(snapshot.currentLevel.ante)}`
+                      ? ` · ${t("анте")} ${formatNumber(snapshot.currentLevel.ante, language)}`
                       : ""}
                   </p>
                 )}
@@ -1445,7 +1443,7 @@ export default function TournamentRemoteController({
                   {snapshot.stats.registeredPlayers}
                 </p>
                 <p className="text-xs text-[var(--ru-color-text-muted)]">
-                  {t("Средний стек")}: {formatNumber(snapshot.stats.averageStack)}
+                  {t("Средний стек")}: {formatNumber(snapshot.stats.averageStack, language)}
                 </p>
               </div>
             </div>
@@ -1557,7 +1555,7 @@ export default function TournamentRemoteController({
                       <option key={participant.id} value={participant.id}>
                         {participant.displayName} ·{" "}
                         {participant.status === "active"
-                          ? `${formatNumber(participant.stack)} ${t("фишек")}`
+                          ? `${formatNumber(participant.stack, language)} ${t("фишек")}`
                           : t("выбыл")}
                       </option>
                     ))}
@@ -1576,7 +1574,7 @@ export default function TournamentRemoteController({
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                        {t("Стек:")} {formatNumber(selectedParticipant.stack)}
+                        {t("Стек:")} {formatNumber(selectedParticipant.stack, language)}
                       </p>
                     </div>
                   )}
@@ -1743,7 +1741,7 @@ export default function TournamentRemoteController({
               }
               onClick={() => void releaseRemoteControl()}
             >
-              {t(isReleasing ? "Освобождаем пульт…" : "{t("Освободить пульт")}")}
+              {t(isReleasing ? "Освобождаем пульт…" : "Освободить пульт")}
             </AppButton>
             <p className="mt-2 text-center text-[11px] leading-5 text-[var(--ru-color-text-muted)]">{t("Передать управление другому устройству без ожидания окончания аренды.")}</p>
           </section>
