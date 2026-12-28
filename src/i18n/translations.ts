@@ -702,13 +702,22 @@ const english: Record<string, string> = {
   "Автоматическое завершение отменено. Последнее выбытие, места и стеки восстановлены, обе исходные записи сохранены в истории.": "Automatic completion undone. The last elimination, places, and stacks were restored; both original events remain in the history.",
   "Завершение отменено. Турнир снова активен, а исходная запись сохранена в истории.": "Completion undone. The tournament is active again, and the original event remains in the history.",
   "Это действие уже нельзя отменить в текущем состоянии турнира.": "This action can no longer be undone in the tournament's current state.",
+  "Отменить сделку по ICM? Турнир снова станет активным. Состав участников, стеки и таймер будут восстановлены по снимку до сделки, а исходная запись останется в истории с отдельной компенсирующей записью.": "Undo the ICM deal? The tournament will become active again. The roster, stacks, and timer will be restored from the snapshot taken before the deal, and the original event will remain in the history with a separate compensating event.",
+  "Отменить последнее выбытие и автоматическое завершение турнира? Выбывший игрок вернётся в игру, восстановятся стеки и места всех участников, а таймер вернётся к состоянию до выбытия. Исходные записи останутся в истории с отдельными компенсирующими событиями.": "Undo the last elimination and automatic tournament completion? The eliminated player will return to the game, all players' stacks and places will be restored, and the timer will return to its state before the elimination. The original events will remain in the history with separate compensating events.",
+  "Вернуть турнир в состояние до ручного завершения? Таймер и состав будут восстановлены, исходная запись останется в истории, а в журнал добавится компенсирующая запись.": "Return the tournament to its state before manual completion? The timer and roster will be restored, the original event will remain in the history, and a compensating event will be added to the log.",
+  "Возобновить таймер на том же уровне с тем же оставшимся временем? В журнал добавится компенсирующая запись.": "Resume the timer at the same level with the same remaining time? A compensating event will be added to the log.",
+  "Приостановить таймер сейчас с актуальным остатком. Время, прошедшее после возобновления, не будет возвращено.": "Pause the timer now with the current remaining time. Time elapsed after resuming will not be restored.",
+  "Вернуть таймер к предыдущему уровню и прежнему оставшемуся времени? Это возможно, только пока таймер на паузе и после изменения не было других операций таймера. В историю добавится компенсирующая запись.": "Return the timer to the previous level and its previous remaining time? This is possible only while the timer is paused and no other timer operations have occurred since the change. A compensating event will be added to the history.",
+  "Вернуть оставшееся время к прежнему значению? Таймер должен оставаться на паузе, а после корректировки не должно быть других операций таймера.": "Restore the previous remaining time? The timer must stay paused, and no other timer operations may have occurred since the adjustment.",
+  "Удалить позднюю регистрацию игрока": "Remove late registration for player",
+  "Удалить покупку ребая игрока": "Remove rebuy purchase for player",
+  "Удалить покупку аддона игрока": "Remove add-on purchase for player",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
   if (language === "ru") return source;
   const exact = english[source];
   if (exact) return exact;
-
   const levelMatch = /^Уровень (\d+)$/.exec(source);
   if (levelMatch) return `Level ${levelMatch[1]}`;
   const playerMatch = /^Игрок (\d+)$/.exec(source);
@@ -730,5 +739,9 @@ export function translateText(language: AppLanguage, source: string): string {
   if (renamePlayerUndo) return `Restore the player's previous name “${renamePlayerUndo[2]}” instead of “${renamePlayerUndo[1]}”? A new compensating event will be added to the history; the original event will remain unchanged.`;
   const stackUndo = source.match(/^Вернуть стек игрока «(.+)» к предыдущему значению\? В истории появится новая компенсирующая запись, а исходная останется без изменений\.$/);
   if (stackUndo) return `Restore the stack for player “${stackUndo[1]}” to its previous value? A new compensating event will be added to the history; the original event will remain unchanged.`;
+  const reinstated = source.match(/^Снова отметить игрока «(.+)» выбывшим и восстановить места участников, изменённые при его возвращении\? В истории появится компенсирующая запись, исходные события останутся без изменений\.$/);
+  if (reinstated) return `Mark player “${reinstated[1]}” as eliminated again and restore the places affected by their reinstatement? A compensating event will be added to the history; the original events will remain unchanged.`;
+  const eliminated = source.match(/^Вернуть игрока «(.+)» в игру\? Это последнее выбытие, после которого места участников не менялись\. В историю добавится компенсирующая запись\.$/);
+  if (eliminated) return `Return player “${eliminated[1]}” to the game? This is the latest elimination, and no player places have changed since then. A compensating event will be added to the history.`;
   return source;
 }
