@@ -5,9 +5,12 @@ import { usePathname } from "next/navigation";
 import AppIcon from "@/components/AppIcon";
 import PwaControls from "@/components/PwaControls";
 import { ThemeSelector } from "@/components/ThemeSelector";
+import LanguageSelector from "@/components/LanguageSelector";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function AppTopBar() {
   const pathname = usePathname();
+  const { t } = useLanguage();
 
   if (pathname === "/tournaments/tv") return null;
 
@@ -23,7 +26,7 @@ export default function AppTopBar() {
         >
           <Link
             href="/"
-            aria-label="TWOSEVENCALL — на главную"
+            aria-label={t("TWOSEVENCALL — на главную")}
             data-testid="app-brand-link"
             className="inline-flex min-w-0 shrink-0 items-center gap-2 rounded-lg text-sm font-bold tracking-[0.16em] text-[var(--ru-color-text)] transition-colors hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ru-color-accent)] sm:text-base"
           >
@@ -36,6 +39,7 @@ export default function AppTopBar() {
           data-testid="app-top-bar-actions"
           className="flex shrink-0 items-center justify-end gap-2 sm:gap-3"
         >
+          <LanguageSelector />
           <PwaControls showInstallButton={false} />
           <ThemeSelector />
         </div>
