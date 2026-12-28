@@ -477,7 +477,6 @@ test.describe("Восстановление после закрытия брау
         bringInPercent: 50,
         breakDurationMinutes: 7,
       },
-      activePresetId: "regular",
       currentDisciplineIndex: 0,
       currentBlindLevelIndex: 0,
       completedCyclesAtBlindLevel: 0,
