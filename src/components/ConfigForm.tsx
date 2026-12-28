@@ -420,7 +420,8 @@ export default function ConfigForm({ mode, onClose }: ConfigFormProps) {
                       {t("Полная структура блайндов")}
                     </h5>
                     <span className="text-[10px] text-[var(--ru-color-text-subtle)] ">
-                      {gameLevels} {t("уровней")} · {breakCount}{"·"}
+                      {gameLevels} {t("уровней")} · {breakCount}
+                      {"·"}
                       {t("перерывов")}
                     </span>
                   </div>
