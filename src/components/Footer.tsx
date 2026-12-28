@@ -1,3 +1,5 @@
+"use client";
+
 import { appBuildInfo } from "@/lib/appBuildInfo";
 import { useLanguage } from "@/i18n/LanguageProvider";
 
