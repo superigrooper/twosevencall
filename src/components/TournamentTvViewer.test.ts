@@ -7,10 +7,22 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { createElement, StrictMode } from "react";
+import { createElement, type ReactNode, StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import TournamentTvViewer from "@/components/TournamentTvViewer";
+import { LanguageProvider } from "@/i18n/LanguageProvider";
 import { usePokerStore } from "@/store/usePokerStore";
+
+function renderWithLanguage(ui: ReactNode) {
+  // TV controls use the same persistent language context as the root layout.
+  return render(createElement(LanguageProvider, null, ui));
+}
+
+function renderWithStrictLanguage(ui: ReactNode) {
+  return render(
+    createElement(StrictMode, null, createElement(LanguageProvider, null, ui)),
+  );
+}
 
 const STREAM_ID = "S".repeat(32);
 const VIEWER_TOKEN = "V".repeat(43);
@@ -81,7 +93,9 @@ describe("TournamentTvViewer initial connection", () => {
     );
     usePokerStore.getState().setTheme("navy");
 
-    render(createElement(TournamentTvViewer, { streamId: STREAM_ID }));
+    renderWithLanguage(
+      createElement(TournamentTvViewer, { streamId: STREAM_ID }),
+    );
 
     await screen.findByTestId("tournament-tv-name");
     expect(document.documentElement.classList.contains("navy")).toBe(true);
@@ -147,7 +161,9 @@ describe("TournamentTvViewer initial connection", () => {
         "fetch",
         vi.fn(async () => jsonResponse(createViewerResponse())),
       );
-      render(createElement(TournamentTvViewer, { streamId: STREAM_ID }));
+      renderWithLanguage(
+        createElement(TournamentTvViewer, { streamId: STREAM_ID }),
+      );
 
       await screen.findByTestId("tournament-tv-name");
       const enterButton = await screen.findByRole("button", {
@@ -252,12 +268,8 @@ describe("TournamentTvViewer initial connection", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    render(
-      createElement(
-        StrictMode,
-        null,
-        createElement(TournamentTvViewer, { streamId: STREAM_ID }),
-      ),
+    renderWithStrictLanguage(
+      createElement(TournamentTvViewer, { streamId: STREAM_ID }),
     );
 
     await waitFor(() => expect(claimRequests).toBe(2));

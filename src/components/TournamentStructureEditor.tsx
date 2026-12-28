@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import AppDialog from "@/components/AppDialog";
 import DraftNumberInput from "@/components/DraftNumberInput";
 import ValidatedNumberInput from "@/components/ValidatedNumberInput";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import { usePokerStore } from "@/store/usePokerStore";
 import type {
   BlindGenerationRule,
@@ -55,6 +56,7 @@ export default function TournamentStructureEditor({
   structureSpec,
   onSave,
 }: TournamentStructureEditorProps) {
+  const { t } = useLanguage();
   const saveUserPreset = usePokerStore((state) => state.saveUserPreset);
   const [draftGrid, setDraftGrid] = useState<TournamentRow[]>(rows);
   const [draftConfig, setDraftConfig] = useState<TournamentConfig>(config);
@@ -594,11 +596,12 @@ export default function TournamentStructureEditor({
       <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div>
           <h4 className="text-sm font-bold text-[var(--ru-color-text)]">
-            Ручная настройка структуры
+            {t("Ручная настройка структуры")}
           </h4>
           <p className="mt-1 text-xs text-[var(--ru-color-text-subtle)]">
-            Настраивай правило роста, количество уровней, длительность, анте и
-            перерывы. Любой пересчёт выполняется только по твоей команде.
+            {t(
+              "Настраивай правило роста, количество уровней, длительность, анте и перерывы. Любой пересчёт выполняется только по твоей команде.",
+            )}
           </p>
         </div>
       </div>
@@ -606,7 +609,7 @@ export default function TournamentStructureEditor({
       <div className="mb-4 grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="min-w-0">
           <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-            Правило роста ББ
+            {t("Правило роста ББ")}
           </span>
           <select
             value={draftGenerationRule.mode}
@@ -626,10 +629,10 @@ export default function TournamentStructureEditor({
             }}
             className="w-full rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-2 py-2 text-xs text-[var(--ru-color-text)]"
           >
-            <option value="standard">Стандартная лестница</option>
-            <option value="increment">Фиксированный шаг</option>
-            <option value="percentage">Рост в процентах</option>
-            <option value="multiplier">Множитель</option>
+            <option value="standard">{t("Стандартная лестница")}</option>
+            <option value="increment">{t("Фиксированный шаг")}</option>
+            <option value="percentage">{t("Рост в процентах")}</option>
+            <option value="multiplier">{t("Множитель")}</option>
           </select>
         </label>
         <div className="min-w-0">
@@ -659,7 +662,7 @@ export default function TournamentStructureEditor({
         </div>
         <div className="min-w-0">
           <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-            Игровых уровней
+            {t("Игровых уровней")}
           </span>
           <DraftNumberInput
             ariaLabel="Игровых уровней"
@@ -677,7 +680,7 @@ export default function TournamentStructureEditor({
         </div>
         <div className="min-w-0">
           <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-            Округлять до
+            {t("Округлять до")}
           </span>
           <DraftNumberInput
             ariaLabel="Округлять до"
@@ -698,11 +701,12 @@ export default function TournamentStructureEditor({
             onClick={requestDraftGridReset}
             className="w-full rounded-lg bg-[var(--ru-color-accent)] px-3 py-2.5 text-xs font-bold text-[var(--ru-color-on-accent)] transition-colors hover:bg-[var(--ru-color-accent-hover)]"
           >
-            Сформировать сетку по выбранному правилу
+            {t("Сформировать сетку по выбранному правилу")}
           </button>
           <p className="mt-2 text-[11px] text-[var(--ru-color-text-subtle)]">
-            Сетка пересоздаётся только по нажатию кнопки. Ручные изменения не
-            пересчитываются автоматически.
+            {t(
+              "Сетка пересоздаётся только по нажатию кнопки. Ручные изменения не пересчитываются автоматически.",
+            )}
           </p>
         </div>
       </div>
@@ -784,7 +788,7 @@ export default function TournamentStructureEditor({
                   type="button"
                   onClick={() => removeDraftRow(index)}
                   className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent bg-[var(--ru-color-surface-muted)] text-xs font-bold text-[var(--ru-color-text-subtle)] transition-all hover:border-[var(--ru-color-danger)]/30 hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
-                  title="Удалить эту строку"
+                  title={t("Удалить эту строку")}
                   aria-label={removeControlLabel}
                 >
                   ✕
@@ -797,7 +801,7 @@ export default function TournamentStructureEditor({
                     </div>
                     <div className="min-w-0">
                       <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-                        Мин:
+                        {t("Мин:")}
                       </span>
                       <ValidatedNumberInput
                         inputRef={(element) => {
@@ -817,7 +821,7 @@ export default function TournamentStructureEditor({
                   <div className="col-span-2 grid min-w-0 grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="min-w-0">
                       <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-                        ББ:
+                        {t("ББ:")}
                       </span>
                       <ValidatedNumberInput
                         inputRef={(element) => {
@@ -835,7 +839,7 @@ export default function TournamentStructureEditor({
 
                     <div className="min-w-0">
                       <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-                        МБ:
+                        {t("МБ:")}
                       </span>
                       <ValidatedNumberInput
                         controlLabel={`Малый блайнд, ${row.labelText}`}
@@ -864,7 +868,7 @@ export default function TournamentStructureEditor({
 
                     <div className="min-w-0">
                       <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-                        Мин:
+                        {t("Мин:")}
                       </span>
                       <ValidatedNumberInput
                         inputRef={(element) => {
@@ -930,7 +934,7 @@ export default function TournamentStructureEditor({
 
       <div className="mt-4 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-3">
         <h5 className="text-xs font-bold uppercase tracking-wider text-[var(--ru-color-text-muted)]">
-          Перенос структуры
+          {t("Перенос структуры")}
         </h5>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
@@ -954,7 +958,7 @@ export default function TournamentStructureEditor({
           data-testid="tournament-structure-json-input"
           type="file"
           accept=".json,application/json"
-          aria-label="Файл JSON структуры турнира"
+          aria-label={t("Файл JSON структуры турнира")}
           onChange={importStructureJson}
           className="sr-only"
           tabIndex={-1}
@@ -980,8 +984,9 @@ export default function TournamentStructureEditor({
           {structureFileMessage.text}
         </p>
         <p className="text-[11px] leading-relaxed text-[var(--ru-color-text-subtle)]">
-          Импорт заменит черновик сетки и параметры редактора. Для применения
-          нажми «Сохранить сетку для турнира».
+          {t(
+            "Импорт заменит черновик сетки и параметры редактора. Для применения нажми «Сохранить сетку для турнира».",
+          )}
         </p>
       </div>
 
@@ -990,7 +995,7 @@ export default function TournamentStructureEditor({
           htmlFor="userPresetName"
           className="mb-2 block text-xs font-bold uppercase tracking-wider text-[var(--ru-color-text-subtle)]"
         >
-          Сохранить структуру в «Мои структуры»
+          {t("Сохранить структуру в «Мои структуры»")}
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
@@ -1005,7 +1010,7 @@ export default function TournamentStructureEditor({
             onKeyDown={(event) => {
               if (event.key === "Enter") handleSaveUserPreset();
             }}
-            placeholder="Название структуры"
+            placeholder={t("Название структуры")}
             className="min-w-0 flex-1 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-focus)]"
           />
           <button
@@ -1014,12 +1019,13 @@ export default function TournamentStructureEditor({
             disabled={!presetName.trim()}
             className="rounded-lg border border-[var(--ru-color-accent)] px-4 py-2 text-xs font-bold text-[var(--ru-color-accent)] transition-colors hover:bg-[var(--ru-color-accent)] hover:text-[var(--ru-color-on-accent)] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Сохранить пресет
+            {t("Сохранить пресет")}
           </button>
         </div>
         <p className="mt-2 text-[11px] text-[var(--ru-color-text-subtle)]">
-          Сохраняется копия всей структуры вместе с параметрами турнира. Текущий
-          таймер не изменяется.
+          {t(
+            "Сохраняется копия всей структуры вместе с параметрами турнира. Текущий таймер не изменяется.",
+          )}
         </p>
         {savedPresetName && (
           <output className="mt-2 block text-xs font-semibold text-[var(--ru-color-success)]">
@@ -1046,10 +1052,12 @@ export default function TournamentStructureEditor({
       {pendingImportedStructure && (
         <AppDialog
           dialogRole="alertdialog"
-          title="Заменить несохранённую структуру?"
-          description="Импортированный JSON заменит текущие изменения в редакторе блайндов. Несохранённая сетка и параметры будут потеряны."
-          confirmLabel="Заменить структуру"
-          cancelLabel="Оставить текущую"
+          title={t("Заменить несохранённую структуру?")}
+          description={t(
+            "Импортированный JSON заменит текущие изменения в редакторе блайндов. Несохранённая сетка и параметры будут потеряны.",
+          )}
+          confirmLabel={t("Заменить структуру")}
+          cancelLabel={t("Оставить текущую")}
           danger
           onConfirm={confirmImportedStructure}
           onCancel={() => {
@@ -1064,10 +1072,12 @@ export default function TournamentStructureEditor({
       {pendingGeneratedGrid && (
         <AppDialog
           dialogRole="alertdialog"
-          title="Пересоздать сетку блайндов?"
-          description="Текущая сетка будет полностью заменена значениями, рассчитанными из выбранных параметров и правила генерации. Ручные изменения в сетке не сохранятся."
-          confirmLabel="Пересоздать сетку"
-          cancelLabel="Отмена"
+          title={t("Пересоздать сетку блайндов?")}
+          description={t(
+            "Текущая сетка будет полностью заменена значениями, рассчитанными из выбранных параметров и правила генерации. Ручные изменения в сетке не сохранятся.",
+          )}
+          confirmLabel={t("Пересоздать сетку")}
+          cancelLabel={t("Отмена")}
           danger
           onConfirm={confirmDraftGridReset}
           onCancel={() => setPendingGeneratedGrid(null)}
@@ -1075,9 +1085,11 @@ export default function TournamentStructureEditor({
       )}
       {isRecalculationDialogOpen && (
         <AppDialog
-          title="Блайнды пересчитаны"
-          description="Значения больших блайндов для последующих уровней пересчитаны по выбранному правилу. Автоматические значения малого блайнда и анте обновлены, а вручную заданные значения сохранены."
-          confirmLabel="Понятно"
+          title={t("Блайнды пересчитаны")}
+          description={t(
+            "Значения больших блайндов для последующих уровней пересчитаны по выбранному правилу. Автоматические значения малого блайнда и анте обновлены, а вручную заданные значения сохранены.",
+          )}
+          confirmLabel={t("Понятно")}
           cancelLabel=""
           onConfirm={() => setIsRecalculationDialogOpen(false)}
           onCancel={() => setIsRecalculationDialogOpen(false)}

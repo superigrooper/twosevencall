@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   getStoredTournamentOperatorName,
   setStoredTournamentOperatorName,
@@ -11,6 +12,7 @@ export default function TournamentOperatorIdentityField({
 }: {
   defaultName: string;
 }) {
+  const { t } = useLanguage();
   const [name, setName] = useState(defaultName);
 
   useEffect(() => {
@@ -19,9 +21,9 @@ export default function TournamentOperatorIdentityField({
 
   return (
     <label className="inline-flex max-w-full items-center gap-2 text-xs text-[var(--ru-color-text-muted)]">
-      <span className="shrink-0">Оператор</span>
+      <span className="shrink-0">{t("Оператор")}</span>
       <input
-        aria-label="Имя оператора"
+        aria-label={t("Имя оператора")}
         autoComplete="name"
         maxLength={80}
         value={name}

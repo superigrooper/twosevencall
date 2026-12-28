@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import AppDialog from "@/components/AppDialog";
 import Footer from "@/components/Footer";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import { calculateTournamentPrizePool } from "@/lib/tournamentModel";
 import { usePokerStore } from "@/store/usePokerStore";
 import { useTournamentStore } from "@/store/useTournamentStore";
@@ -25,14 +26,14 @@ const statusClasses = {
     "border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] text-[var(--ru-color-text-muted)]",
 } as const;
 
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(
-    value,
-  );
+function formatNumber(value: number, language: "ru" | "en"): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", {
+    maximumFractionDigits: 0,
+  }).format(value);
 }
 
-function formatDate(timestamp: number): string {
-  return new Intl.DateTimeFormat("ru-RU", {
+function formatDate(timestamp: number, language: "ru" | "en"): string {
+  return new Intl.DateTimeFormat(language === "en" ? "en-US" : "ru-RU", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -42,6 +43,7 @@ function formatDate(timestamp: number): string {
 }
 
 export default function TournamentsPage() {
+  const { t, language } = useLanguage();
   const router = useRouter();
   const theme = usePokerStore((state) => state.theme);
   const hasHydrated = useTournamentStore((state) => state._hasHydrated);
@@ -78,7 +80,7 @@ export default function TournamentsPage() {
         className={`min-h-[70vh] bg-[var(--ru-color-app-bg)] p-5 md:p-8 ${getThemeClass(theme)}`}
       >
         <p className="mx-auto max-w-5xl text-sm text-[var(--ru-color-text-muted)]">
-          Загружаем турниры…
+          {t("Загружаем турниры…")}
         </p>
       </main>
     );
@@ -99,19 +101,21 @@ export default function TournamentsPage() {
         >
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ru-color-text-subtle)]">
-              Турнирный менеджер
+              {t("Турнирный менеджер")}
             </p>
             <h1 className="mt-1 text-2xl font-semibold tracking-[-0.03em] text-[var(--ru-color-text)] sm:text-[28px]">
-              Мои турниры
+              {t("Мои турниры")}
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-[var(--ru-color-text-muted)]">
-              Черновики, текущие турниры, результаты и сохранённые настройки.
+              {t(
+                "Черновики, текущие турниры, результаты и сохранённые настройки.",
+              )}
             </p>
             <Link
               href="/guide#tournament-manager"
               className="mt-2 inline-flex min-h-9 items-center text-sm font-semibold text-[var(--ru-color-accent)] transition-colors hover:underline"
             >
-              Руководство по турнирному менеджеру →
+              {t("Руководство по турнирному менеджеру →")}
             </Link>
           </div>
           <Link
@@ -128,7 +132,7 @@ export default function TournamentsPage() {
         >
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-[var(--ru-color-text)]">
-              Турниры
+              {t("Турниры")}
             </h2>
             <span className="inline-flex min-w-8 items-center justify-center rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-2 py-1 text-xs font-semibold tabular-nums text-[var(--ru-color-text-muted)]">
               {sortedSessions.length}
@@ -142,18 +146,19 @@ export default function TournamentsPage() {
             >
               <div>
                 <p className="text-sm font-semibold text-[var(--ru-color-text)]">
-                  Пока нет сохранённых турниров
+                  {t("Пока нет сохранённых турниров")}
                 </p>
                 <p className="mt-1 max-w-2xl text-sm text-[var(--ru-color-text-muted)]">
-                  Создайте турнир — настройки будут сохраняться автоматически, и
-                  вы сможете вернуться к черновику позже.
+                  {t(
+                    "Создайте турнир — настройки будут сохраняться автоматически, и вы сможете вернуться к черновику позже.",
+                  )}
                 </p>
               </div>
               <Link
                 href="/tournaments/new"
                 className="inline-flex min-h-10 shrink-0 items-center justify-center self-start rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-sm font-semibold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] sm:self-center"
               >
-                Создать первый турнир
+                {t("Создать первый турнир")}
               </Link>
             </div>
           ) : (
@@ -176,14 +181,17 @@ export default function TournamentsPage() {
                         }`}
                       >
                         {session.status === "running" && session.timer.isPaused
-                          ? "На паузе"
+                          ? t("На паузе")
                           : statusLabels[session.status]}
                       </span>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--ru-color-text-muted)]">
-                      <span>Игроков: {session.participants.length}</span>
                       <span>
-                        Бай-ин: {formatNumber(session.settings.buyIn.price)}
+                        {t("Игроков:")} {session.participants.length}
+                      </span>
+                      <span>
+                        Бай-ин:{" "}
+                        {formatNumber(session.settings.buyIn.price, language)}
                       </span>
                     </div>
                     {session.status === "completed" && (
@@ -193,27 +201,32 @@ export default function TournamentsPage() {
                       >
                         {session.icmSettlement ? (
                           <>
-                            Завершён по ICM · Выплачено:{" "}
-                            {formatNumber(session.icmSettlement.totalPayout)}
+                            {t("Завершён по ICM · Выплачено:")}{" "}
+                            {formatNumber(
+                              session.icmSettlement.totalPayout,
+                              language,
+                            )}
                           </>
                         ) : (
                           <>
-                            Победитель:{" "}
+                            {t("Победитель:")}{" "}
                             {session.participants.find(
                               (participant) => participant.finishPlace === 1,
-                            )?.name ?? "не определён"}
-                            {" · "}Призовой фонд:{" "}
+                            )?.name ?? t("не определён")}
+                            {" · "}
+                            {t("Призовой фонд:")}{" "}
                             {formatNumber(
                               calculateTournamentPrizePool(
                                 session.participants,
                               ),
+                              language,
                             )}
                           </>
                         )}
                       </p>
                     )}
                     <p className="mt-2 text-[11px] text-[var(--ru-color-text-subtle)]">
-                      Изменён: {formatDate(session.updatedAt)}
+                      {t("Изменён:")} {formatDate(session.updatedAt, language)}
                     </p>
                   </div>
 
@@ -231,8 +244,8 @@ export default function TournamentsPage() {
                         className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[var(--ru-color-accent)] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--ru-color-accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] navy:text-[#111827]"
                       >
                         {session.status === "completed"
-                          ? "Результаты"
-                          : "Открыть"}
+                          ? t("Результаты")
+                          : t("Открыть")}
                       </Link>
                     )}
                     {session.status !== "running" && (
@@ -243,7 +256,7 @@ export default function TournamentsPage() {
                         }
                         className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-semibold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-danger)] hover:text-[var(--ru-color-danger)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
                       >
-                        Удалить
+                        {t("Удалить")}
                       </button>
                     )}
                   </div>
@@ -259,7 +272,7 @@ export default function TournamentsPage() {
         >
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-[var(--ru-color-text)]">
-              Шаблоны настроек
+              {t("Шаблоны настроек")}
             </h2>
             <span className="inline-flex min-w-8 items-center justify-center rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-2 py-1 text-xs font-semibold tabular-nums text-[var(--ru-color-text-muted)]">
               {templates.length}
@@ -270,8 +283,9 @@ export default function TournamentsPage() {
               data-testid="tournament-templates-empty"
               className="rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-4 py-4 text-sm text-[var(--ru-color-text-muted)]"
             >
-              Здесь появятся настройки, которые вы сохраните при создании
-              турнира.
+              {t(
+                "Здесь появятся настройки, которые вы сохраните при создании турнира.",
+              )}
             </p>
           ) : (
             <div
@@ -287,15 +301,16 @@ export default function TournamentsPage() {
                     {template.name}
                   </h3>
                   <p className="mt-2 text-xs text-[var(--ru-color-text-muted)]">
-                    Бай-ин: {formatNumber(template.settings.buyIn.price)}
+                    {t("Бай-ин:")}{" "}
+                    {formatNumber(template.settings.buyIn.price, language)}
                     <span aria-hidden="true"> · </span>
-                    Структура:{" "}
+                    {t("Структура:")}{" "}
                     {
                       template.settings.blindStructure.rows.filter(
                         (row) => !row.isBreak,
                       ).length
                     }{" "}
-                    уровней
+                    {t("Уровней")}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     <button
@@ -315,7 +330,7 @@ export default function TournamentsPage() {
                       }}
                       className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-semibold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
                     >
-                      Переименовать
+                      {t("Переименовать")}
                     </button>
                     <button
                       type="button"
@@ -339,28 +354,32 @@ export default function TournamentsPage() {
         <AppDialog
           title={
             dialog.kind === "delete-session"
-              ? "Удалить турнир?"
+              ? t("Удалить турнир?")
               : dialog.kind === "delete-template"
-                ? "Удалить шаблон?"
-                : "Переименовать шаблон"
+                ? t("Удалить шаблон?")
+                : t("Переименовать шаблон")
           }
           description={
             dialog.kind === "delete-session"
-              ? "Турнир и все связанные с ним результаты будут удалены без возможности восстановления."
+              ? t(
+                  "Турнир и все связанные с ним результаты будут удалены без возможности восстановления.",
+                )
               : dialog.kind === "delete-template"
-                ? "Сохранённый шаблон будет удалён. Уже созданные турниры не изменятся."
-                : "Укажите новое название сохранённого шаблона."
+                ? t(
+                    "Сохранённый шаблон будет удалён. Уже созданные турниры не изменятся.",
+                  )
+                : t("Укажите новое название сохранённого шаблона.")
           }
           confirmLabel={
-            dialog.kind === "rename-template" ? "Сохранить" : "Удалить"
+            dialog.kind === "rename-template" ? t("Сохранить") : t("Удалить")
           }
-          cancelLabel="Отмена"
+          cancelLabel={t("Отмена")}
           danger={dialog.kind !== "rename-template"}
           inputValue={
             dialog.kind === "rename-template" ? templateName : undefined
           }
-          inputLabel="Название шаблона"
-          inputPlaceholder="Название шаблона"
+          inputLabel={t("Название шаблона")}
+          inputPlaceholder={t("Название шаблона")}
           onInputChange={setTemplateName}
           onCancel={() => setDialog(null)}
           onConfirm={() => {

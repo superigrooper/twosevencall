@@ -6,11 +6,13 @@ import ConfigForm from "@/components/ConfigForm";
 import Footer from "@/components/Footer";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import { TimerDisplay } from "@/components/TimerDisplay";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import { usePokerStore } from "@/store/usePokerStore";
 import type { Theme } from "@/types/poker";
 import getThemeClass from "@/utils/getThemeClass";
 
 export default function Home() {
+  const { t } = useLanguage();
   const theme: Theme = usePokerStore((state) => state.theme);
   const hasHydrated = usePokerStore((state) => state._hasHydrated);
   const [isTheaterMode, setIsTheaterMode] = useState(false);
@@ -117,7 +119,7 @@ export default function Home() {
               onClick={exitTheaterMode}
               className="inline-flex min-h-9 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)]"
             >
-              ↩ Выйти из полноэкранного режима
+              {t("↩ Выйти из полноэкранного режима")}
             </button>
           </div>
         </div>
@@ -131,7 +133,7 @@ export default function Home() {
         transition-colors
         duration-200`}
       >
-        <h1 className="sr-only">Быстрая игра</h1>
+        <h1 className="sr-only">{t("Быстрая игра")}</h1>
         {!isTheaterMode && !isTvMode && (
           <>
             <div className="grid grid-cols-2 gap-2 sm:gap-3">

@@ -1,0 +1,1081 @@
+export type AppLanguage = "ru" | "en";
+
+const english: Record<string, string> = {
+  "Перейти к содержимому": "Skip to content",
+  "Язык интерфейса": "Interface language",
+  "Выбор темы": "Theme",
+  "Темно: темная тема": "Dark theme",
+  "Светло: светлая тема": "Light theme",
+  "Есть подключение к интернету": "Internet connection available",
+  "Нет подключения к интернету": "No internet connection",
+  "Как установить": "How to install",
+  "Установить приложение": "Install app",
+  "Как установить приложение": "How to install the app",
+  "Установить TWOSEVENCALL": "Install TWOSEVENCALL",
+  "Как установить TWOSEVENCALL": "How to install TWOSEVENCALL",
+  "Установка TWOSEVENCALL": "Install TWOSEVENCALL",
+  "TWOSEVENCALL — на главную": "TWOSEVENCALL — Home",
+  "Коммит сборки": "Build commit",
+  "Основной сценарий": "Main workflow",
+  "Перейти к созданию": "Create a tournament",
+  "Открыть раздел": "Open section",
+  "Турнирный менеджер": "Tournament manager",
+  "Управление турнирами": "Tournament management",
+  "Режимы и инструменты": "Game modes and tools",
+  "Приложение и данные": "App and data",
+  "Открыть менеджер": "Open manager",
+  "Мои турниры": "My tournaments",
+  "Быстрая игра": "Quick game",
+  "H.O.R.S.E.": "H.O.R.S.E.",
+  "О приложении": "About the app",
+  "Данные и резервные копии": "Data and backups",
+  "Практические расчёты": "Practical calculations",
+  "Связь и обратная связь": "Contact and feedback",
+  "Репозиторий TWOSEVENCALL": "TWOSEVENCALL repository",
+  "Открыть репозиторий ↗": "Open repository ↗",
+  "Вопросы и предложения": "Questions and suggestions",
+  "Перейти к вопросам и предложениям ↗": "Go to questions and suggestions ↗",
+  "Калькулятор ICM": "ICM calculator",
+  "Разделение фишек": "Chip colour-up",
+  "TWOSEVENCALL · Руководство по приложению": "TWOSEVENCALL · App guide",
+  "Установка приложения": "Install the app",
+  "Разделы руководства": "Guide sections",
+  "Начало работы": "Getting started",
+  "Пресеты и структуры": "Presets and structures",
+  "Инструменты и данные": "Tools and data",
+  "Версия и сборка": "Version and build",
+  "Менеджер турниров": "Tournament manager",
+  "Дополнительные режимы": "Additional modes",
+  "Открыть «Мои турниры» →": "Open My tournaments →",
+  "Создать турнир": "Create tournament",
+  "На паузе": "Paused",
+  "Бай-ин": "Buy-in",
+  "Изменён:": "Updated:",
+  "Пока нет сохранённых турниров": "No saved tournaments yet",
+  "Создать первый турнир": "Create your first tournament",
+  "Руководство по турнирному менеджеру →": "Tournament manager guide →",
+  "Шаблоны настроек": "Settings templates",
+  "Удалить турнир?": "Delete tournament?",
+  "Удалить шаблон?": "Delete template?",
+  "Переименовать шаблон": "Rename template",
+  "Удалить турнир": "Delete tournament",
+  "Название шаблона": "Template name",
+  "Экран не засыпает": "Keep screen awake",
+  "Блокировка засыпания экрана активна": "Screen wake lock is active",
+  "Открыть экран H.O.R.S.E. для телевизора": "Open the H.O.R.S.E. TV display",
+  "Выйти из ТВ-режима": "Exit TV mode",
+  "ТВ-режим": "TV mode",
+  "Текущая дисциплина": "Current game",
+  "Турнир завершён": "Tournament completed",
+  "Фиксированный лимит": "Fixed limit",
+  "Уровень ставок": "Limit level",
+  "Следующий уровень": "Next level",
+  "Следующая дисциплина": "Next game",
+  "Начать перерыв": "Start break",
+  "Продолжить турнир": "Resume tournament",
+  "Структура завершена": "Structure complete",
+  "До конца перерыва": "Break time remaining",
+  "Перерыв завершён": "Break finished",
+  "Таймер запущен автоматически": "Timer started automatically",
+  "Последовательность дисциплин H.O.R.S.E.": "H.O.R.S.E. game order",
+  "На главную": "Home",
+  "Выйти из полноэкранного режима": "Exit full screen",
+  "Восстановление данных": "Data recovery",
+  "Резервная копия": "Backup",
+  "Загружаем турниры…": "Loading tournaments…",
+  "Игроков:": "Players:",
+  "Завершён по ICM · Выплачено:": "Settled by ICM · Paid out:",
+  "Победитель:": "Winner:",
+  "не определён": "not determined",
+  "Призовой фонд:": "Prize pool:",
+  "К списку турниров": "Back to tournaments",
+  "Этапы создания турнира": "Tournament setup steps",
+  "Название турнира": "Tournament name",
+  "Например, Friday Poker": "For example, Friday Poker",
+  "Стартовый стек": "Starting stack",
+  "Имя игрока": "Player name",
+  "Имя нового игрока": "New player name",
+  "Сохранённые списки игроков": "Saved player lists",
+  "Название списка игроков": "Player list name",
+  "Например, Пятничная игра": "For example, Friday game",
+  "Название списка": "List name",
+  "Название списка игроков для редактирования": "Player list name to edit",
+  "Готовая структура": "Preset structure",
+  "Выбрать пресет…": "Choose a preset…",
+  "Мои структуры": "My structures",
+  "Начальный большой блайнд": "Starting big blind",
+  "Длительность уровня, мин.": "Level duration, min",
+  "Длительность уровня": "Level duration",
+  "Перерыв каждые N уровней": "Break every N levels",
+  "Перерыв каждые уровни": "Break interval",
+  "Длительность перерыва, мин": "Break duration, min",
+  "Длительность перерыва": "Break duration",
+  "Начало анте с BB": "Ante starts at BB",
+  "Тип анте": "Ante type",
+  "Большой блайнд": "Big blind",
+  "Стоимость ребая": "Rebuy cost",
+  "Фишки за ребай": "Chips per rebuy",
+  "Ребаи доступны до уровня": "Rebuys available through level",
+  "Максимум на игрока": "Maximum per player",
+  "Без ограничений": "Unlimited",
+  "Стоимость аддона": "Add-on cost",
+  "Фишки за аддон": "Chips per add-on",
+  "Схема выплат": "Payout structure",
+  "Добавить призовое место": "Add payout place",
+  "Вернуть автоматическое распределение": "Restore automatic distribution",
+  "Основные параметры": "Main settings",
+  "Бай-ин / стартовый стек": "Buy-in / starting stack",
+  "Призовой фонд сейчас": "Current prize pool",
+  "Структура блайндов": "Blind structure",
+  "уровней,": "levels,",
+  "перерывов. Первый уровень:": "breaks. First level:",
+  "Дополнительные покупки": "Re-entries and add-ons",
+  "Не разрешены": "Not allowed",
+  "Не разрешён": "Not allowed",
+  "Поздняя регистрация": "Late registration",
+  "В перерыве после": "During the break after",
+  "Распределение призовых": "Prize distribution",
+  "Состав участников": "Player roster",
+  "Имя не указано": "Name not provided",
+  "Игроки ещё не добавлены.": "No players added yet.",
+  "Перед запуском нужно исправить": "Please fix the following before starting",
+  "Вернуться к настройкам": "Back to settings",
+  "Сохранить как шаблон": "Save as template",
+  "Далее:": "Next:",
+  "Начать турнир": "Start tournament",
+  "Удалить список": "Delete list",
+  "Удалить игрока": "Remove player",
+  "Обновить список": "Update list",
+  "Перезаписать список": "Overwrite list",
+  "Заменить состав": "Replace roster",
+  "Оставить как есть": "Keep as is",
+  "Среднее M": "Average M",
+  "Предыдущий уровень": "Previous level",
+  "Режим для телевизора": "TV mode",
+  "Открыть полноэкранный режим для телевизора": "Open full-screen TV display",
+  "Вернуться к управлению турниром": "Return to tournament controls",
+  "Завершить турнир?": "Finish tournament?",
+  "Следующий уровень:": "Next level:",
+  "Лимит не меняется": "Limits stay the same",
+  "Условия кеш-игры": "Cash game settings",
+  "Прогресс раздач текущей дисциплины": "Current game hand progress",
+  "Настройки H.O.R.S.E.": "H.O.R.S.E. settings",
+  "Режим H.O.R.S.E.": "H.O.R.S.E. mode",
+  "Игроков за столом": "Players at the table",
+  "Small Bet кеш-игры": "Cash game Small Bet",
+  "Кругов на уровень": "Cycles per level",
+  "Способ построения": "Generation method",
+  "Стартовый Small Bet": "Starting Small Bet",
+  "Количество уровней": "Number of levels",
+  "Шаг Small Bet": "Small Bet increment",
+  "Сетка Small Bet / Big Bet": "Small Bet / Big Bet structure",
+  "Ур.": "Lvl.",
+  "Удалить уровень": "Remove level",
+  "Управление участниками": "Player management",
+  "Турнир H.O.R.S.E.": "H.O.R.S.E. tournament",
+  "Призовой фонд": "Prize pool",
+  "Правила регистрации": "Registration rules",
+  "Без ограничения": "No limit",
+  "Не настроен": "Not set",
+  "Поздняя регистрация закрыта.": "Late registration is closed.",
+  "Всего зарегистрировано:": "Registered:",
+  "В игре:": "In play:",
+  "Отметить выбытие игрока?": "Eliminate player?",
+  "Подтвердить выбытие": "Confirm elimination",
+  "История и статистика H.O.R.S.E.": "H.O.R.S.E. history and stats",
+  "Текущий уровень": "Current level",
+  "Следующий уровень ставок": "Next betting level",
+  "Обычное (10% ББ)": "Standard (10% of BB)",
+  "BB Ante (1 ББ)": "BB ante (1 BB)",
+  "Ваша библиотека турнирных структур": "Your tournament structure library",
+  "Стартовый ББ:": "Starting BB:",
+  "Время игрового отрезка (мин):": "Level duration (min):",
+  "Анте начиная с ББ ≥:": "Ante starts at BB ≥:",
+  "Перерыв каждые (ур.):": "Break every (levels):",
+  "Длина перерыва (мин):": "Break duration (min):",
+  "TWOSEVENCALL / Турнирный менеджер": "TWOSEVENCALL / Tournament manager",
+  "Бай-ин:": "Buy-in:",
+  "Структура:": "Structure:",
+  "Длительность перерыва, мин.": "Break duration, min",
+  "Открыть отдельный режим для телевизора": "Open the separate TV display",
+  "Перейти в полноэкранный режим": "Enter full-screen mode",
+  "Открыть обычный полноэкранный режим": "Open standard full-screen mode",
+  "Переходит к следующему уровню ставок": "Move to the next betting level",
+  "Структура ставок": "Betting structure",
+  "Параметры размера ставок": "Bet sizing parameters",
+  "Стандартная лестница": "Standard ladder",
+  "Фиксированный шаг": "Fixed increment",
+  "Сформировать черновик": "Generate draft",
+  "Отменить правки": "Discard changes",
+  "+ Добавить уровень": "+ Add level",
+  "Применить структуру и начать заново": "Apply structure and start over",
+  "Закрыть регистрацию после уровня": "Close registration after level",
+  "Разрешить ребаи": "Allow rebuys",
+  "Максимум ребаев на игрока": "Maximum rebuys per player",
+  "0 — без ограничения.": "0 — unlimited.",
+  "Ребаи до уровня": "Rebuys through level",
+  "Разрешить аддон": "Allow add-on",
+  "Аддон в перерыве после": "Add-on during the break after",
+  "Добавить игрока": "Add player",
+  "Имя для поздней регистрации": "Name for late registration",
+  "Вернуть в игру": "Reinstate",
+  "Новый турнир H.O.R.S.E.": "New H.O.R.S.E. tournament",
+  "Турниров в истории": "Tournaments in history",
+  "Всего раздач": "Total hands",
+  "Завершено отрезков": "Completed rounds",
+  "Статистика по дисциплинам": "Game statistics",
+  "Текущий незавершённый турнир": "Current unfinished tournament",
+  "Последние завершённые турниры": "Recently completed tournaments",
+  "Подготавливаем турнир…": "Preparing tournament…",
+  "Создание турнира": "Create tournament",
+  "Черновик сохраняется автоматически": "Draft is saved automatically",
+  "Участники турнира": "Tournament players",
+  "+ Добавить игрока": "+ Add player",
+  "Восстановить игрока": "Restore player",
+  "Сохранить список игроков": "Save player list",
+  "Сохранить список": "Save list",
+  "Текущий список": "Current list",
+  "Пока нет сохранённых списков игроков.": "No saved player lists yet.",
+  "Редактирование списка": "Edit list",
+  "+ Добавить игрока в список": "+ Add player to list",
+  "Сохранить изменения": "Save changes",
+  "Использовать анте": "Use ante",
+  "Предварительный просмотр структуры": "Structure preview",
+  "Мин.": "Min.",
+  "Собственная сетка турнира": "Custom tournament structure",
+  "Аддон в перерыве после уровня": "Add-on during the break after level",
+  "Разрешить позднюю регистрацию": "Allow late registration",
+  "Регистрация открыта до уровня": "Registration open through level",
+  "Текущий призовой фонд": "Current prize pool",
+  "Призовые места": "Payout places",
+  "+ Добавить призовое место": "+ Add payout place",
+  "← Назад": "← Back",
+  "Отчёт турнира": "Tournament report",
+  "Завершить турнир": "Finish tournament",
+  "Малый блайнд": "Small blind",
+  "Пред. Ур.": "Prev. level",
+  "След. Ур.": "Next level",
+  "Осталось игроков": "Players remaining",
+  "Средний стек": "Average stack",
+  "Фишек в турнире": "Chips in play",
+  "Стадия турнира": "Tournament stage",
+  "Финальный стол · 9 игроков или меньше": "Final table · 9 players or fewer",
+  "Сохранить стек": "Save stack",
+  "+ Ребай": "+ Rebuy",
+  "+ Аддон": "+ Add-on",
+  "Итоги турнира": "Tournament results",
+  "Скачать CSV": "Download CSV",
+  "Место не определено": "Place not determined",
+  "Генерация сетки...": "Generating structure...",
+  "МАЛЫЙ БЛАЙНД": "SMALL BLIND",
+  "БОЛЬШОЙ БЛАЙНД": "BIG BLIND",
+  "Пред. уровень": "Prev. level",
+  "След. уровень": "Next level",
+  "⛶ Полный экран": "⛶ Full screen",
+  "Режим блайндов": "Blind structure mode",
+  "Кастомные значения блайндов": "Custom blind values",
+  "Использовать анте:": "Use ante:",
+  "Режим анте:": "Ante mode:",
+  "Перерыв после уровня": "Break after level",
+  "Лимит остаётся прежним": "The limit stays the same",
+  "Завершено раздач": "Hands completed",
+  "Раздача завершена": "Hand completed",
+  "Кеш-игра": "Cash game",
+  "0 — без автоматических перерывов": "0 — no automatic breaks",
+  "Длительность перерыва (мин)": "Break duration (min)",
+  "↩ Выйти из полноэкранного режима": "↩ Exit full screen",
+  "Проверяем настройки браузера…": "Checking browser settings…",
+  "Произошла неизвестная ошибка.": "An unknown error occurred.",
+  "Данные приложения": "App data",
+  "Экспорт локальных данных": "Export local data",
+  "Создать резервную копию": "Create a backup",
+  "Прогресс и история H.O.R.S.E.": "H.O.R.S.E. progress and history",
+  "Турниры, результаты и шаблоны": "Tournaments, results, and templates",
+  "Скачать резервную копию": "Download backup",
+  "Импорт из файла": "Import from file",
+  "Восстановить данные": "Restore data",
+  "Файл резервной копии": "Backup file",
+  "JSON, не более 25 МБ": "JSON, up to 25 MB",
+  "Файл проверен": "File verified",
+  "Готов к импорту": "Ready to import",
+  "Восстановить из файла": "Restore from file",
+  "Хранение данных": "Data storage",
+  "Постоянное хранилище браузера": "Persistent browser storage",
+  "Отправляем запрос…": "Sending request…",
+  "Постоянное хранилище предоставлено": "Persistent storage granted",
+  "Запросить постоянное хранилище": "Request persistent storage",
+  "Восстановить данные из файла": "Restore data from file",
+  "Не удалось выполнить расчёт ICM.": "Could not calculate ICM.",
+  "Выберите сохранённый турнир.": "Select a saved tournament.",
+  "Не заполнен текущий стек игрока «": "Current stack is missing for player “",
+  "Сейчас:": "Current:",
+  "Проверьте стеки и призовые выплаты.": "Check the stacks and payouts.",
+  "Данные турнира": "Tournament data",
+  "Вернуться к турниру": "Return to tournament",
+  "Загрузить данные из турнира": "Import tournament data",
+  "Загружаем сохранённые турниры…": "Loading saved tournaments…",
+  "Загружено:": "Imported:",
+  "игроков готовы к импорту.": "players are ready to import.",
+  "Игроки и стеки": "Players and stacks",
+  "игроков · всего фишек:": "players · total chips:",
+  "Восстановить стеки из турнира": "Restore stacks from tournament",
+  "Призовые выплаты": "Payouts",
+  "+ Добавить место": "+ Add place",
+  "Удалить призовое место": "Remove payout place",
+  "Общий призовой фонд": "Total prize pool",
+  "Условия сделки": "Deal settings",
+  "Резерв победителю": "Winner reserve",
+  "Результаты расчёта": "Calculation results",
+  "Точный расчёт · до": "Exact calculation · up to",
+  "Шанс 1-го места": "1st place chance",
+  "После сделки": "After deal",
+  "Без имени": "Unnamed",
+  "Завершение турнира по ICM": "Settle tournament by ICM",
+  "Убрать мелкие фишки": "Colour up small chips",
+  "Номиналы фишек": "Chip denominations",
+  "+ Добавить следующий номинал": "+ Add next denomination",
+  "Самый маленький остающийся номинал": "Smallest denomination remaining",
+  "Стеки игроков": "Player stacks",
+  "Загрузить из текущего турнира": "Import from current tournament",
+  "Источник:": "Source:",
+  "Стек в турнире": "Tournament stack",
+  "Количество фишек": "Chip count",
+  "Результат обмена": "Colour-up result",
+  "Стек до": "Stack before",
+  "Стоимость снятых": "Value removed",
+  "Выдать фишек": "Issue chips",
+  "Остаток для race": "Race remainder",
+  "Стек после обмена": "Stack after",
+  "Инструменты турнира": "Tournament tools",
+  "ICM-калькулятор": "ICM calculator",
+  "Игроки и бай-ин.": "Players and buy-in.",
+  "Блайнды.": "Blinds.",
+  "Ребаи и аддоны.": "Rebuys and add-ons.",
+  "Выплаты.": "Payouts.",
+  "Проверка.": "Review.",
+  "Загрузка данных из турнира": "Import tournament data",
+  "Открыть турнир": "Open tournament",
+  "Нет данных": "No data",
+  "Восстановить резервную копию?": "Restore backup?",
+  "Восстановить резервную копию из файла": "Restore backup from file",
+  "Загружаем турнир…": "Loading tournament…",
+  "← К таймеру": "← Back to timer",
+  "Уже применён": "Already applied",
+  "Стартовые блайнды": "Starting blinds",
+  "Время уровня": "Level duration",
+  "Игровые уровни": "Play levels",
+  "Общее время": "Total time",
+  "Полная структура блайндов": "Full blind structure",
+  "Пока нет сохранённых структур": "No saved structures yet",
+  "Черновик турнира": "Tournament draft",
+  "Шаблон турнира": "Tournament template",
+  "Пять этапов создания турнира": "Five steps to create a tournament",
+  "Настройка сетки блайндов": "Configure the blind structure",
+  "Управление текущим турниром": "Manage the current tournament",
+  "Регистрация.": "Registration.",
+  "Выбытие и стек.": "Elimination and stacks.",
+  "История операций и отчёт": "Operation history and report",
+  "«Отчёт турнира»": "Tournament report",
+  "ТВ-экран и мобильный пульт": "TV display and mobile remote",
+  "Старт / Пауза": "Start / Pause",
+  "Полноэкранный режим": "Full-screen mode",
+  "Основные настройки": "Main settings",
+  "Стартовый ББ": "Starting BB",
+  "время уровня": "level duration",
+  "Пресеты и пользовательские структуры": "Presets and custom structures",
+  "Библиотека «Мои структуры»": "My structures library",
+  "Ручное редактирование": "Manual editing",
+  "Настройки, сброс и история": "Settings, reset, and history",
+  "Контакты и обратная связь": "Contact and feedback",
+  "Создана:": "Created:",
+  "Активный турнир": "Active tournament",
+  "Нет активных турниров": "No active tournaments",
+  "Текущий стек": "Current stack",
+  "Восстановить резервную копию": "Restore backup",
+  "Отменить позднюю регистрацию?": "Undo late registration?",
+  "Отменить покупку ребая?": "Undo rebuy purchase?",
+  "Отменить покупку аддона?": "Undo add-on purchase?",
+  "Отменить запуск турнира?": "Undo tournament start?",
+  "Отменить завершение турнира?": "Undo tournament completion?",
+  "Отменить переименование турнира?": "Undo tournament rename?",
+  "Отменить переименование игрока?": "Undo player rename?",
+  "Отменить изменение стека?": "Undo stack change?",
+  "Отменить возвращение игрока?": "Undo player reinstatement?",
+  "Отменить выбытие игрока?": "Undo player elimination?",
+  "Отменить паузу таймера?": "Undo timer pause?",
+  "Отменить возобновление таймера?": "Undo timer resume?",
+  "Отменить переход уровня?": "Undo level change?",
+  "Отменить корректировку времени?": "Undo time adjustment?",
+  "Отменить регистрацию": "Undo registration",
+  "Отменить ребай": "Undo rebuy",
+  "Отменить аддон": "Undo add-on",
+  "Вернуть в черновик": "Return to draft",
+  "Отменить завершение": "Undo completion",
+  "Отменить переименование": "Undo rename",
+  "Отменить изменение": "Undo change",
+  "Отменить возвращение": "Undo reinstatement",
+  "Отменить выбытие": "Undo elimination",
+  "Отменить паузу": "Undo pause",
+  "Отменить возобновление": "Undo resume",
+  "Отменить переход": "Undo transition",
+  "Отменить корректировку": "Undo adjustment",
+  "Удалить позднюю регистрацию игрока": "Remove late registration for player",
+  "Удалить покупку ребая игрока": "Remove rebuy purchase for player",
+  "Удалить покупку аддона игрока": "Remove add-on purchase for player",
+  "Призовые места не заданы": "Payout places are not set",
+  "В призах": "In the money",
+  "ДО КОНЦА ТУРНИРА": "UNTIL THE END OF THE TOURNAMENT",
+  "РЕБАИ НЕ ПРЕДУСМОТРЕНЫ": "REBUYS NOT AVAILABLE",
+  "РЕБАЕВ НЕТ": "NO REBUYS",
+  "АДДОН НЕ ПРЕДУСМОТРЕН": "ADD-ON NOT AVAILABLE",
+  "АДДОН ДОСТУПЕН": "ADD-ON AVAILABLE",
+  "АДДОН УЖЕ НЕДОСТУПЕН": "ADD-ON NO LONGER AVAILABLE",
+  "АДДОН НЕДОСТУПЕН": "ADD-ON UNAVAILABLE",
+  "Дополнительные фишки не предусмотрены": "No additional chips",
+  "без лимита на игрока": "no per-player limit",
+  "один раз на игрока": "once per player",
+  "Поздняя регистрация уже закрыта.": "Late registration is already closed.",
+  "Игрок уже не находится в игре.": "The player is no longer in the game.",
+  "Игрок уже находится в игре.": "The player is already in the game.",
+  "Ребай недоступен.": "Rebuy is unavailable.",
+  "Аддон недоступен.": "Add-on is unavailable.",
+  "Турнир идёт": "Tournament running",
+  "ТУРНИР ЗАВЕРШЁН": "TOURNAMENT COMPLETED",
+  "СЕЙЧАС ПЕРЕРЫВ": "ON BREAK",
+  "СТРУКТУРА ЗАВЕРШЕНА": "STRUCTURE COMPLETED",
+  "Без анте": "No ante",
+  "Финальный раунд": "Final round",
+  "Выплата по ICM": "ICM payout",
+  "Победитель · 1 место": "Winner · 1st place",
+  "В игре": "In play",
+  "Стек:": "Stack:",
+  "не указан": "not specified",
+  "Изменить стек": "Edit stack",
+  "Указать стек": "Set stack",
+  "Сделка по ICM · распределено:": "ICM deal · distributed:",
+  "Внесено:": "Invested:",
+  "Ребаи:": "Rebuys:",
+  "Аддон:": "Add-on:",
+  "Вернуться в игру": "Return to game",
+  "Пауза и выйти в меню турниров": "Pause and return to tournaments",
+  "Рассчитать выигрыш по ICM": "Calculate ICM payout",
+  "Подтвердить выбытие игрока?": "Confirm player elimination?",
+  "Вернуть игрока в игру?": "Reinstate player?",
+  "Подтвердить ребай?": "Confirm rebuy?",
+  "Подтвердить аддон?": "Confirm add-on?",
+  "Записать ребай": "Record rebuy",
+  "Записать аддон": "Record add-on",
+  "Анте:": "Ante:",
+  "Длительность:": "Duration:",
+  "ДО УРОВНЯ": "UNTIL LEVEL",
+  "РЕБАИ ДОСТУПНЫ": "REBUYS AVAILABLE",
+  "АДДОН В ПЕРЕРЫВЕ ПОСЛЕ УРОВНЯ": "ADD-ON DURING BREAK AFTER LEVEL",
+  "Игрок добавлен.": "Player added.",
+  "Стек игрока": "Player stack",
+  "всего фишек:": "total chips:",
+  "Всего фишек:": "Total chips:",
+  "Игрок 1": "Player 1",
+  "Игрок 2": "Player 2",
+  "— отчёт турнира": " — tournament report",
+  "Загружаем отчёт турнира…": "Loading tournament report…",
+  "Отчёт турнира недоступен": "Tournament report unavailable",
+  "К турниру": "Back to tournament",
+  "Сохранить в PDF / печать": "Save as PDF / Print",
+  "TWOSEVENCALL · турнирный менеджер": "TWOSEVENCALL · Tournament manager",
+  "ID турнира": "Tournament ID",
+  "Сводка турнира": "Tournament summary",
+  "Осталось в игре": "Remaining in play",
+  "Записей в истории": "History entries",
+  "Завершён на уровне": "Completed at level",
+  "Всего внесено": "Total invested",
+  "Фишек выдано": "Chips issued",
+  "Сумма текущих стеков": "Total current stacks",
+  "Есть неизвестные стеки": "Some stacks are unknown",
+  "Участники и результаты": "Players and results",
+  "Бай-ины": "Buy-ins",
+  "Сделка ICM": "ICM deal",
+  "Не указан": "Not specified",
+  "Финансовый журнал": "Financial ledger",
+  "Финансовых записей нет.": "No financial entries.",
+  "Дата и время": "Date and time",
+  "Структура турнира": "Tournament structure",
+  "Сетка выплат": "Payout structure",
+  "Сделка по ICM": "ICM deal",
+  "Стек для расчёта": "Stack used for calculation",
+  "В старой записи не сохранён": "Not saved in the legacy record",
+  "История операций": "Operation history",
+  "Сначала ранние события": "Earliest events first",
+  "Записей в истории нет.": "No history entries.",
+  "Кто:": "Actor:",
+  "Устройство:": "Device:",
+  "Не записано": "Not recorded",
+  "Мобильный пульт": "Mobile remote",
+  "Мобильный пульт · старая запись": "Mobile remote · legacy entry",
+  "Приложение · старая запись": "App · legacy entry",
+  "Источник не записан": "Source not recorded",
+  "Оператор пульта · имя не записано": "Remote operator · name not recorded",
+  "Не записано · старая запись": "Not recorded · legacy entry",
+  "Не записан": "Not recorded",
+  "Блайнды не записаны": "Blinds not recorded",
+  "Не начат": "Not started",
+  "Не достигнут": "Not reached",
+  "Завершение турнира": "Tournament completion",
+  "Текущий перерыв": "Current break",
+  "мин.": "min",
+  " д": "d",
+  " ч": "h",
+  "неизвестной даты": "an unknown date",
+  "Отменено компенсирующей записью от": "Undone by a compensating event on",
+  "Сессия управления потеряна.": "The control session was lost.",
+  "Нет доступа к пульту.": "Remote control access denied.",
+  "Трансляция больше недоступна.": "The stream is no longer available.",
+  "Оператор пульта": "Remote operator",
+  "Текущий турнир": "Current tournament",
+  "Игроки в игре": "Players in play",
+  "Уровень блайндов": "Blind level",
+  "Выберите игрока": "Select a player",
+  "В турнире пока нет участников.": "There are no tournament participants yet.",
+  "Отменить локальную паузу": "Cancel local pause",
+  "Освободить пульт": "Release remote control",
+  "Отметить выбытие?": "Mark as eliminated?",
+  "TWOSEVENCALL · ТВ-ЭКРАН": "TWOSEVENCALL · TV DISPLAY",
+  "Подключаем трансляцию": "Connecting to stream",
+  "Не удалось подключиться": "Unable to connect",
+  "Трансляция остановлена": "Stream stopped",
+  "Последний сигнал:": "Last heartbeat:",
+  "Последнее обновление": "Last update",
+  "Сохранённая копия": "Saved snapshot",
+  "Таймер запущен": "Timer running",
+  "Обновление данных автоматически": "Data updates automatically",
+  "Ручная настройка структуры": "Manual structure setup",
+  "Правило роста ББ": "Big blind progression rule",
+  "Рост в процентах": "Percentage growth",
+  "Игровых уровней": "Play levels",
+  "Округлять до": "Round to",
+  "Мин:": "Min:",
+  "ББ:": "BB:",
+  "МБ:": "SB:",
+  "Перенос структуры": "Transfer structure",
+  "Сохранить структуру в «Мои структуры»": "Save structure to My structures",
+  "Сохранить пресет": "Save preset",
+  "Операций пока нет.": "No operations yet.",
+  "ТВ-трансляция остановлена.": "The TV stream has stopped.",
+  "Команду не удалось отправить.": "Could not send the command.",
+  "Подключаем пульт": "Connecting remote",
+  "Пульт подключён": "Remote connected",
+  "Пульт уже используется": "Remote is already in use",
+  "Нет доступа": "Access denied",
+  "Нет соединения": "No connection",
+  "Пульт отключён": "Remote disconnected",
+  "В очереди на телефоне": "Queued on phone",
+  "Ожидает подтверждения": "Awaiting confirmation",
+  "Команда выполнена": "Command applied",
+  "Команда отклонена": "Command rejected",
+  "Не удалось отправить": "Failed to send",
+  "Изменение стека": "Stack update",
+  "Remote operator": "Remote operator",
+  "До конца уровня": "Level time remaining",
+  "Не определён": "Not determined",
+  "Продолжить таймер": "Resume timer",
+  "Поставить на паузу": "Pause timer",
+  "Отметить выбытие": "Mark elimination",
+  "Продолжение таймера": "Timer resumed",
+  "Повторить подключение": "Retry connection",
+  "Открыть QR-код заново": "Open the QR code again",
+  "Трансляция остановлена.": "The stream has stopped.",
+  "Не удалось подтвердить выбытие.": "Could not confirm elimination.",
+  "Не удалось вернуть игрока в игру.": "Could not reinstate the player.",
+  "Имя оператора": "Operator name",
+  "Удалить позднюю регистрацию?": "Remove late registration?",
+  "Подтвердить ребай": "Confirm rebuy",
+  "Подтвердить аддон": "Confirm add-on",
+  "Освобождаем пульт…": "Releasing remote…",
+  "ТВ-трансляция": "TV stream",
+  "Подключить пульт": "Connect remote",
+  "Выйти из полного экрана": "Exit full screen",
+  "На весь экран": "Full screen",
+  "Удалить эту строку": "Remove this row",
+  "Файл JSON структуры турнира": "Tournament structure JSON file",
+  "Название структуры": "Structure name",
+  "Заменить несохранённую структуру?": "Replace the unsaved structure?",
+  "Заменить структуру": "Replace structure",
+  "Оставить текущую": "Keep current",
+  "Пересоздать сетку блайндов?": "Regenerate blind structure?",
+  "Пересоздать сетку": "Regenerate structure",
+  "Блайнды пересчитаны": "Blinds recalculated",
+  "Закрыть уведомление о сохранении": "Dismiss storage notification",
+  Скрыть: "Hide",
+  Показать: "Show",
+  "Показать ещё": "Show more",
+  записей: "entries",
+  "новые сверху": "newest first",
+  "Поздняя регистрация игрока": "Late registration",
+  "Регистрация игрока": "Player registered",
+  "Отмена поздней регистрации игрока": "Late registration undone",
+  "Удаление участника из черновика": "Player removed from draft",
+  "Восстановление участника из черновика": "Player restored to draft",
+  "Переименование участника": "Player renamed",
+  "Отмена переименования участника": "Player rename undone",
+  "Покупка ребая": "Rebuy purchase",
+  "Покупка аддона": "Add-on purchase",
+  "Отмена покупки ребая": "Rebuy purchase undone",
+  "Отмена покупки аддона": "Add-on purchase undone",
+  "Выбытие игрока": "Player eliminated",
+  "Отмена выбытия игрока": "Player elimination undone",
+  "Возвращение игрока в игру": "Player reinstated",
+  "Отмена возвращения игрока": "Player reinstatement undone",
+  "Изменён стек игрока": "Player stack updated",
+  "Отмена изменения стека": "Player stack change undone",
+  "Таймер приостановлен": "Timer paused",
+  "Отмена возобновления таймера": "Timer resume undone",
+  "Таймер возобновлён": "Timer resumed",
+  "Отмена паузы таймера": "Timer pause undone",
+  "Отмена перехода уровня таймера": "Timer level change undone",
+  "Смена уровня таймера": "Timer level changed",
+  "Отмена корректировки времени": "Timer adjustment undone",
+  "Корректировка времени": "Timer adjusted",
+  "Структура блайндов завершена": "Blind structure completed",
+  "Переименование турнира": "Tournament renamed",
+  "Отмена переименования турнира": "Tournament rename undone",
+  "Турнир запущен": "Tournament started",
+  "Отмена запуска турнира": "Tournament start undone",
+  "Отмена завершения турнира": "Tournament completion undone",
+  Игрок: "Player",
+  "место не определено": "place not determined",
+  "прежнее место не определено": "previous place not determined",
+  "восстановлено без определённого места":
+    "restored without a determined place",
+  "Без названия": "Untitled",
+  анте: "ante",
+  перерыв: "break",
+  уровень: "level",
+  строка: "row",
+  осталось: "remaining",
+  автоматически: "automatically",
+  вручную: "manually",
+  оператором: "by organiser",
+  "следующий уровень": "next level",
+  "предыдущий уровень": "previous level",
+  "с пульта": "via remote control",
+  "способ завершения не указан": "completion method not recorded",
+  "Завершение по последнему выбытию": "Completion after the last elimination",
+  "после выбытия предпоследнего игрока":
+    "after the penultimate player was eliminated",
+  "по соглашению ICM": "by ICM agreement",
+  "Стеки перед ICM": "Stacks before ICM",
+  "Отменить запуск турнира": "Undo tournament start",
+  "Отменить завершение турнира": "Undo tournament completion",
+  "Отменить паузу таймера": "Undo timer pause",
+  "Отменить возобновление таймера": "Undo timer resume",
+  "Отменить переход уровня таймера": "Undo timer level change",
+  "Отменить корректировку времени": "Undo time adjustment",
+  "Отменить действие": "Undo action",
+  "Подключаем мобильный пульт…": "Connecting mobile remote…",
+};
+
+export function translateText(language: AppLanguage, source: string): string {
+  if (language === "ru") return source;
+  const exact = english[source];
+  if (exact) return exact;
+  if (source.includes(" · ")) {
+    return source
+      .split(" · ")
+      .map((part) => translateText("en", part))
+      .join(" · ");
+  }
+  const levelMatch = /^Уровень (\d+)$/.exec(source);
+  if (levelMatch) return `Level ${levelMatch[1]}`;
+  const playerMatch = /^Игрок (\d+)$/.exec(source);
+  if (playerMatch) return `Player ${playerMatch[1]}`;
+  const placeMatch = /^(\d+) место$/.exec(source);
+  if (placeMatch) return `Place ${placeMatch[1]}`;
+  const breakMatch = /^Перерыв после уровня (\d+)$/.exec(source);
+  if (breakMatch) return `Break after level ${breakMatch[1]}`;
+
+  const lateRegistrationUndo = source.match(
+    /^Удалить позднюю регистрацию игрока «(.+)» и вернуть её взнос из призового фонда\? В истории появится компенсирующая запись, а исходная регистрация останется без изменений\.$/,
+  );
+  if (lateRegistrationUndo)
+    return `Remove late registration for player “${lateRegistrationUndo[1]}” and refund their buy-in from the prize pool? A compensating event will be added to the history; the original registration will remain unchanged.`;
+  const purchaseUndo = source.match(
+    /^Удалить покупку (ребая|аддона) игрока «(.+)»\? Взнос будет вычтен из призового фонда, а выданные фишки — из текущего стека\. В истории появится компенсирующая запись\.$/,
+  );
+  if (purchaseUndo)
+    return `Remove ${purchaseUndo[1] === "ребая" ? "rebuy" : "add-on"} purchase for player “${purchaseUndo[2]}”? The buy-in will be deducted from the prize pool and the issued chips from the current stack. A compensating event will be added to the history.`;
+  const startUndo = source.match(
+    /^Вернуть турнир «(.+)» в черновик\? Таймер будет остановлен и сброшен к первой ступени\. Состав, настройки и записи бай-инов сохранятся\. Это доступно, пока не истекло время первого уровня и после запуска не было других операций\. В истории появится компенсирующая запись\.$/,
+  );
+  if (startUndo)
+    return `Return tournament “${startUndo[1]}” to draft? The timer will stop and reset to the first level. The roster, settings, and buy-in records will be preserved. This is available only while the first level is still running and no other operations have occurred since the start. A compensating event will be added to the history.`;
+  const renameTournamentUndo = source.match(
+    /^Вернуть турниру название «(.+)» вместо «(.+)»\? В истории появится новая компенсирующая запись, а исходная останется без изменений\.$/,
+  );
+  if (renameTournamentUndo)
+    return `Restore the tournament name “${renameTournamentUndo[1]}” instead of “${renameTournamentUndo[2]}”? A new compensating event will be added to the history; the original event will remain unchanged.`;
+  const renamePlayerUndo = source.match(
+    /^Вернуть игроку «(.+)» прежнее имя «(.+)»\? В истории появится новая компенсирующая запись, а исходная останется без изменений\.$/,
+  );
+  if (renamePlayerUndo)
+    return `Restore the player's previous name “${renamePlayerUndo[2]}” instead of “${renamePlayerUndo[1]}”? A new compensating event will be added to the history; the original event will remain unchanged.`;
+  const stackUndo = source.match(
+    /^Вернуть стек игрока «(.+)» к предыдущему значению\? В истории появится новая компенсирующая запись, а исходная останется без изменений\.$/,
+  );
+  if (stackUndo)
+    return `Restore the stack for player “${stackUndo[1]}” to its previous value? A new compensating event will be added to the history; the original event will remain unchanged.`;
+  const reinstated = source.match(
+    /^Снова отметить игрока «(.+)» выбывшим и восстановить места участников, изменённые при его возвращении\? В истории появится компенсирующая запись, исходные события останутся без изменений\.$/,
+  );
+  if (reinstated)
+    return `Mark player “${reinstated[1]}” as eliminated again and restore the places affected by their reinstatement? A compensating event will be added to the history; the original events will remain unchanged.`;
+  const eliminated = source.match(
+    /^Вернуть игрока «(.+)» в игру\? Это последнее выбытие, после которого места участников не менялись\. В историю добавится компенсирующая запись\.$/,
+  );
+  if (eliminated)
+    return `Return player “${eliminated[1]}” to the game? This is the latest elimination, and no player places have changed since then. A compensating event will be added to the history.`;
+  const playerName = source.match(/^Имя игрока (\d+)$/);
+  if (playerName) return `Player name ${playerName[1]}`;
+  const playerNameInList = source.match(/^Имя игрока в списке (\d+)$/);
+  if (playerNameInList) return `Player name in list ${playerNameInList[1]}`;
+  const removePlayerFromList = source.match(
+    /^Удалить игрока (\d+) из редактируемого списка$/,
+  );
+  if (removePlayerFromList)
+    return `Remove player ${removePlayerFromList[1]} from the editable list`;
+  const removePlayer = source.match(/^Удалить игрока (\d+)$/);
+  if (removePlayer) return `Remove player ${removePlayer[1]}`;
+  const stackLabel = source.match(/^Стек игрока (.+)$/);
+  if (stackLabel) return `Stack for player ${stackLabel[1]}`;
+  const smallBetLevel = source.match(/^Small Bet, уровень (\d+)$/);
+  if (smallBetLevel) return `Small Bet, level ${smallBetLevel[1]}`;
+  const removeLevel = source.match(/^Удалить уровень (\d+)$/);
+  if (removeLevel) return `Remove level ${removeLevel[1]}`;
+  const removeDenomination = source.match(/^Удалить номинал (\d+)$/);
+  if (removeDenomination) return `Remove denomination ${removeDenomination[1]}`;
+  const removePayout = source.match(/^Удалить призовое место (\d+)$/);
+  if (removePayout) return `Remove payout place ${removePayout[1]}`;
+  const payoutPrize = source.match(/^Приз за (\d+)-е место$/);
+  if (payoutPrize) return `Prize for place ${payoutPrize[1]}`;
+  const removeNamedPlayer = source.match(/^Удалить игрока (.+)$/);
+  if (removeNamedPlayer) return `Remove player ${removeNamedPlayer[1]}`;
+  const restorePlayer = source.match(/^Восстановить игрока (.+)$/);
+  if (restorePlayer) return `Restore player ${restorePlayer[1]}`;
+  const playerStackAction = source.match(/^(Изменить|Указать) стек (.+)$/);
+  if (playerStackAction)
+    return `${playerStackAction[1] === "Изменить" ? "Edit" : "Set"} stack for ${playerStackAction[2]}`;
+  const chipCountLabel = source.match(
+    /^Количество фишек (\d+) у игрока (\d+)$/,
+  );
+  if (chipCountLabel)
+    return `Number of ${chipCountLabel[1]} chips for player ${chipCountLabel[2]}`;
+  const removeNamedDenomination = source.match(/^Удалить номинал (\d+)$/);
+  if (removeNamedDenomination)
+    return `Remove denomination ${removeNamedDenomination[1]}`;
+  const stepNavigation = source.match(/^Перейти к этапу «(.+)»$/);
+  if (stepNavigation) return `Go to step “${stepNavigation[1]}”`;
+  const loadNamedList = source.match(/^Загрузить «(.+)»$/);
+  if (loadNamedList) return `Load “${loadNamedList[1]}”`;
+  const editNamedList = source.match(/^Редактировать «(.+)»$/);
+  if (editNamedList) return `Edit “${editNamedList[1]}”`;
+  const deleteNamedList = source.match(/^Удалить «(.+)»$/);
+  if (deleteNamedList) return `Delete “${deleteNamedList[1]}”`;
+  const deleteSavedList = source.match(/^Удалить список «(.+)»\?$/);
+  if (deleteSavedList) return `Delete saved list “${deleteSavedList[1]}”?`;
+  const deleteDraftPlayer = source.match(
+    /^Удалить игрока «(.+)» из турнира\?$/,
+  );
+  if (deleteDraftPlayer)
+    return `Remove player “${deleteDraftPlayer[1]}” from the tournament?`;
+  const replaceSavedList = source.match(
+    /^Заменить сохранённый список «(.+)»\?$/,
+  );
+  if (replaceSavedList) return `Replace saved list “${replaceSavedList[1]}”?`;
+  const overwriteSavedList = source.match(
+    /^Перезаписать сохранённый список «(.+)»\?$/,
+  );
+  if (overwriteSavedList)
+    return `Overwrite saved list “${overwriteSavedList[1]}”?`;
+  const replaceRoster = source.match(
+    /^Заменить текущий состав списком «(.+)»\?$/,
+  );
+  if (replaceRoster)
+    return `Replace the current roster with list “${replaceRoster[1]}”?`;
+  const exactIcmLimit = source.match(
+    /^Точный расчёт ICM поддерживает не более (\d+) игроков\.$/,
+  );
+  if (exactIcmLimit)
+    return `Exact ICM calculations support up to ${exactIcmLimit[1]} players.`;
+  const missingStack = source.match(
+    /^Не заполнен текущий стек игрока «(.+)»\. Укажите стеки на экране турнира и повторите импорт\.$/,
+  );
+  if (missingStack)
+    return `The current stack is missing for player “${missingStack[1]}”. Enter the stacks on the tournament screen and import again.`;
+  const stackBalance = source.match(
+    /^Сумма стеков должна оставаться равной (.+)\. Сейчас: (.+)\.$/,
+  );
+  if (stackBalance)
+    return `The total stack must remain ${stackBalance[1]}. Current: ${stackBalance[2]}.`;
+  const importedTournamentSummary = source.match(
+    /^Данные турнира «(.+)» загружены автоматически\. Таймер приостановлен\. После расчёта можно сохранить ICM-сделку или вернуться к турниру\.$/,
+  );
+  if (importedTournamentSummary)
+    return `Tournament data for “${importedTournamentSummary[1]}” was imported automatically. The timer is paused. After the calculation, you can save the ICM deal or return to the tournament.`;
+  const importedPlayersSummary = source.match(
+    /^Загружено: (\d+) игроков\. Данные можно проверить и при необходимости изменить\.$/,
+  );
+  if (importedPlayersSummary)
+    return `Imported: ${importedPlayersSummary[1]} players. You can review and edit the data if needed.`;
+  const playersReadySummary = source.match(
+    /^(\d+) игроков готовы к импорту\.$/,
+  );
+  if (playersReadySummary)
+    return `${playersReadySummary[1]} players are ready to import.`;
+
+  const bubble = source.match(/^(\d+) до баббла$/);
+  if (bubble) return bubble[1] + " to bubble";
+  const rebuyLevel = source.match(/^ДО УРОВНЯ (\d+)$/);
+  if (rebuyLevel) return "UNTIL LEVEL " + rebuyLevel[1];
+  const rebuyAvailable = source.match(/^РЕБАИ ДОСТУПНЫ ДО УРОВНЯ (\d+)$/);
+  if (rebuyAvailable)
+    return "REBUYS AVAILABLE UNTIL LEVEL " + rebuyAvailable[1];
+  const addonBreak = source.match(/^АДДОН В ПЕРЕРЫВЕ ПОСЛЕ УРОВНЯ (\d+)$/);
+  if (addonBreak) return "ADD-ON DURING BREAK AFTER LEVEL " + addonBreak[1];
+  const rebuyDetails = source.match(
+    /^\+(\d+) фишек · (без лимита на игрока|до (\d+) на игрока)$/,
+  );
+  if (rebuyDetails)
+    return (
+      "+" +
+      rebuyDetails[1] +
+      " chips · " +
+      (rebuyDetails[2] === "без лимита на игрока"
+        ? "no per-player limit"
+        : "up to " + rebuyDetails[3] + " per player")
+    );
+  const addonDetails = source.match(/^\+(\d+) фишек · один раз на игрока$/);
+  if (addonDetails) return "+" + addonDetails[1] + " chips · once per player";
+  const playerAdded = source.match(/^Игрок «(.+)» добавлен\.$/);
+  if (playerAdded) return "Player “" + playerAdded[1] + "” added.";
+  const eliminatedPlayer = source.match(
+    /^Выбытие: (.+)\. Остаток стека распределён между активными игроками\.$/,
+  );
+  if (eliminatedPlayer)
+    return (
+      "Eliminated: " +
+      eliminatedPlayer[1] +
+      ". Remaining chips were distributed among active players."
+    );
+  const reinstatedPlayer = source.match(/^Игрок (.+) возвращён в игру\.$/);
+  if (reinstatedPlayer)
+    return "Player " + reinstatedPlayer[1] + " returned to the game.";
+  const rebuyRecorded = source.match(/^Ребай записан: (.+)\.$/);
+  if (rebuyRecorded) return "Rebuy recorded: " + rebuyRecorded[1] + ".";
+  const addonRecorded = source.match(/^Аддон записан: (.+)\.$/);
+  if (addonRecorded) return "Add-on recorded: " + addonRecorded[1] + ".";
+  const stackUpdated = source.match(
+    /^Стек игрока «(.+)» обновлён; разница распределена между активными игроками\.$/,
+  );
+  if (stackUpdated)
+    return (
+      "Stack for “" +
+      stackUpdated[1] +
+      "” updated; the difference was distributed among active players."
+    );
+  const stackUnchanged = source.match(/^Стек игрока «(.+)» не изменился\.$/);
+  if (stackUnchanged)
+    return "Stack for “" + stackUnchanged[1] + "” has not changed.";
+  const stackSaved = source.match(
+    /^Первый известный стек игрока «(.+)» сохранён\.$/,
+  );
+  if (stackSaved) return "First known stack for “" + stackSaved[1] + "” saved.";
+  const finishPlace = source.match(/^Выбыл · (\d+) место$/);
+  if (finishPlace) return "Eliminated · place " + finishPlace[1];
+  const placeLabel = source.match(/^(\d+) место · (\d+)%$/);
+  if (placeLabel) return "Place " + placeLabel[1] + " · " + placeLabel[2] + "%";
+  const anteLabel = source.match(/^Анте: (.+)$/);
+  if (anteLabel) return "Ante: " + anteLabel[1];
+  const durationLabel = source.match(/^Длительность: (.+) мин$/);
+  if (durationLabel) return "Duration: " + durationLabel[1] + " min";
+  const levelLabel = source.match(/^Уровень (\d+)$/);
+  if (levelLabel) return "Level " + levelLabel[1];
+  const totalRegistered = source.match(/^(\d+) зарегистрировано$/);
+  if (totalRegistered) return totalRegistered[1] + " registered";
+  const registeredPlaces = source.match(/^(\d+) место$/);
+  if (registeredPlaces) return "Place " + registeredPlaces[1];
+  const participantStackAction = source.match(/^Стек игрока (.+)$/);
+  if (participantStackAction)
+    return "Stack for player " + participantStackAction[1];
+  const playerEntries = source.match(/^Ребаи: (\d+) · Аддон: (да|нет)$/);
+  if (playerEntries)
+    return (
+      "Rebuys: " +
+      playerEntries[1] +
+      " · Add-on: " +
+      (playerEntries[2] === "да" ? "yes" : "no")
+    );
+  const chipsStack = source.match(/^Стек: (.+)$/);
+  if (chipsStack) return "Stack: " + chipsStack[1];
+  const investedSummary = source.match(
+    /^Внесено: (.+) · Ребаи: (.+) · Аддон: (да|нет)$/,
+  );
+  if (investedSummary)
+    return (
+      "Invested: " +
+      investedSummary[1] +
+      " · Rebuys: " +
+      investedSummary[2] +
+      " · Add-on: " +
+      (investedSummary[3] === "да" ? "yes" : "no")
+    );
+
+  const rebuyToEnd = source.match(/^РЕБАИ ДОСТУПНЫ ДО КОНЦА ТУРНИРА$/);
+  if (rebuyToEnd) return "REBUYS AVAILABLE UNTIL THE END OF THE TOURNAMENT";
+  const eliminationConfirmation = source.match(
+    /^Игрок «(.+)» будет отмечен как выбывший, а его оставшийся стек поровну распределится между остальными активными игроками\. Если это последнее выбытие из двух оставшихся игроков, весь стек перейдёт победителю, а турнир завершится автоматически\. Для операции должны быть известны стеки всех активных игроков\.$/,
+  );
+  if (eliminationConfirmation)
+    return (
+      "Player “" +
+      eliminationConfirmation[1] +
+      "” will be marked as eliminated, and their remaining stack will be distributed evenly among the other active players. If this is the last elimination with only two players left, the entire stack will go to the winner and the tournament will end automatically. The current stacks of all active players must be known."
+    );
+  const reinstateConfirmation = source.match(
+    /^Игрок «(.+)» вернётся в игру\. Места уже выбывших участников будут пересчитаны\.$/,
+  );
+  if (reinstateConfirmation)
+    return (
+      "Player “" +
+      reinstateConfirmation[1] +
+      "” will return to the game. The places of already eliminated players will be recalculated."
+    );
+  const rebuyConfirmation = source.match(
+    /^Записать ребай игроку «(.+)»\? Взнос будет добавлен в журнал турнира и призовой фонд\.$/,
+  );
+  if (rebuyConfirmation)
+    return (
+      "Record a rebuy for player “" +
+      rebuyConfirmation[1] +
+      "”? The buy-in will be added to the tournament log and prize pool."
+    );
+  const addonConfirmation = source.match(
+    /^Записать аддон игроку «(.+)»\? Взнос будет добавлен в журнал турнира и призовой фонд\.$/,
+  );
+  if (addonConfirmation)
+    return (
+      "Record an add-on for player “" +
+      addonConfirmation[1] +
+      "”? The buy-in will be added to the tournament log and prize pool."
+    );
+
+  const ordinalPlace = source.match(/^(\d+)-е место$/);
+  if (ordinalPlace) return "Place " + ordinalPlace[1];
+  const exactIcmPlayers = source.match(/^Точный расчёт · до (\d+) игроков$/);
+  if (exactIcmPlayers)
+    return "Exact calculation · up to " + exactIcmPlayers[1] + " players";
+
+  const participantRemoteConfirmation = source.match(
+    /^(.+) будет отмечен как выбывший\. Изменение применится на компьютере организатора\.$/,
+  );
+  if (participantRemoteConfirmation)
+    return (
+      participantRemoteConfirmation[1] +
+      " will be marked as eliminated. The change will be applied on the organiser's computer."
+    );
+  const participantReinstateConfirmation = source.match(
+    /^(.+) будет возвращён в турнир\. Места выбывших участников могут измениться\.$/,
+  );
+  if (participantReinstateConfirmation)
+    return (
+      participantReinstateConfirmation[1] +
+      " will be returned to the tournament. The places of eliminated players may change."
+    );
+  const remotePurchaseConfirmation = source.match(
+    /^(.+): действие будет передано компьютеру организатора и учтено в турнире\.$/,
+  );
+  if (remotePurchaseConfirmation)
+    return (
+      remotePurchaseConfirmation[1] +
+      ": the action will be sent to the organiser's computer and recorded in the tournament."
+    );
+  const remoteEliminationCommand = source.match(/^Выбытие: (.+)$/);
+  if (remoteEliminationCommand)
+    return "Elimination: " + remoteEliminationCommand[1];
+  const remoteReinstateCommand = source.match(/^Возврат: (.+)$/);
+  if (remoteReinstateCommand)
+    return "Reinstatement: " + remoteReinstateCommand[1];
+  const remoteRebuyCommand = source.match(/^Ребай: (.+)$/);
+  if (remoteRebuyCommand) return "Rebuy: " + remoteRebuyCommand[1];
+  const remoteAddonCommand = source.match(/^Аддон: (.+)$/);
+  if (remoteAddonCommand) return "Add-on: " + remoteAddonCommand[1];
+  const remoteStackCommand = source.match(/^Изменение стека: (.+)$/);
+  if (remoteStackCommand) return "Stack update: " + remoteStackCommand[1];
+  const remoteSessionLost = source.match(
+    /^Сессия пульта потеряна\. Подключите его повторно\.$/,
+  );
+  if (remoteSessionLost) return "The remote session was lost. Reconnect it.";
+
+  const undoAria = source.match(
+    /^Отменить (позднюю регистрацию|покупку ребая|покупку аддона|переименование турнира|переименование игрока|изменение стека|возвращение игрока|выбытие игрока) (.+)$/,
+  );
+  if (undoAria) {
+    const actionLabels: Record<string, string> = {
+      "позднюю регистрацию": "late registration",
+      "покупку ребая": "rebuy purchase",
+      "покупку аддона": "add-on purchase",
+      "переименование турнира": "tournament rename",
+      "переименование игрока": "player rename",
+      "изменение стека": "stack change",
+      "возвращение игрока": "player reinstatement",
+      "выбытие игрока": "player elimination",
+    };
+    const action = actionLabels[undoAria[1]] ?? undoAria[1];
+    return (
+      "Undo " +
+      action +
+      " for " +
+      (undoAria[2] === "игрока" ? "player" : undoAria[2])
+    );
+  }
+  const entriesCount = source.match(/^(\d+) записей$/);
+  if (entriesCount) return entriesCount[1] + " entries";
+  const showMoreCount = source.match(/^Показать ещё (\d+)$/);
+  if (showMoreCount) return "Show " + showMoreCount[1] + " more";
+  const levelLower = source.match(/^уровень (\d+)$/);
+  if (levelLower) return "level " + levelLower[1];
+  const rowLower = source.match(/^строка (\d+)$/);
+  if (rowLower) return "row " + rowLower[1];
+  const placeLower = source.match(/^место (\d+)$/);
+  if (placeLower) return "place " + placeLower[1];
+  const restoredPlace = source.match(/^восстановлено (\d+) место$/);
+  if (restoredPlace) return "restored place " + restoredPlace[1];
+  const restoredPlaces = source.match(/^восстановлено мест: (\d+)$/);
+  if (restoredPlaces) return "places restored: " + restoredPlaces[1];
+  const previousPlace = source.match(/^прежнее место (\d+)$/);
+  if (previousPlace) return "previous place " + previousPlace[1];
+  const anteAmount = source.match(/^анте (.+)$/);
+  if (anteAmount) return "ante " + anteAmount[1];
+  const amountContribution = source.match(/^взнос (.+)$/);
+  if (amountContribution) return "buy-in " + amountContribution[1];
+  const refundAmount = source.match(/^возврат взноса (.+)$/);
+  if (refundAmount) return "buy-in refund " + refundAmount[1];
+  const chipsAmount = source.match(/^([+−-])(.+) фишек$/);
+  if (chipsAmount) return chipsAmount[1] + chipsAmount[2] + " chips";
+  const durationRemaining = source.match(/^осталось (.+)$/);
+  if (durationRemaining) return "remaining " + durationRemaining[1];
+  const chipStackChange = source.match(/^(.+): (.+) → (.+) фишек$/);
+  if (chipStackChange)
+    return (
+      chipStackChange[1] +
+      ": " +
+      chipStackChange[2] +
+      " → " +
+      chipStackChange[3] +
+      " chips"
+    );
+  const stackDistribution = source.match(/^распределение стеков: (.+)$/);
+  if (stackDistribution) return "stack distribution: " + stackDistribution[1];
+  const stackRestoration = source.match(/^восстановление стеков: (.+)$/);
+  if (stackRestoration) return "stack restoration: " + stackRestoration[1];
+  const timerUndoByName = source.match(/^Отменить действие (.+)$/);
+  if (timerUndoByName) return "Undo action " + timerUndoByName[1];
+  return source;
+}

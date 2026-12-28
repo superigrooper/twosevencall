@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import LanguageSelector from "@/components/LanguageSelector";
 import { ThemeSelector } from "@/components/ThemeSelector";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import type { AppLanguage } from "@/i18n/translations";
 import type { TournamentTvServerSnapshot } from "@/lib/tournamentTvRepository";
 import {
   deleteTournamentTvViewerSnapshot,
@@ -18,14 +21,14 @@ interface ViewerResponse {
   connectionStatus: "online" | "offline";
 }
 
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("ru-RU", {
+function formatNumberWithLocale(value: number, language: AppLanguage): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", {
     maximumFractionDigits: 0,
   }).format(value);
 }
 
-function formatRatio(value: number): string {
-  return new Intl.NumberFormat("ru-RU", {
+function formatRatioWithLocale(value: number, language: AppLanguage): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", {
     maximumFractionDigits: 1,
   }).format(value);
 }
@@ -43,8 +46,8 @@ function formatTime(seconds: number): string {
     : `${minuteText}:${secondText}`;
 }
 
-function formatLastHeartbeat(timestamp: number): string {
-  return new Intl.DateTimeFormat("ru-RU", {
+function formatLastHeartbeat(timestamp: number, language: AppLanguage): string {
+  return new Intl.DateTimeFormat(language === "en" ? "en-US" : "ru-RU", {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
@@ -66,6 +69,10 @@ async function parseResponse(
 }
 
 export default function TournamentTvViewer({ streamId }: { streamId: string }) {
+  const { t, language } = useLanguage();
+  const formatNumber = (value: number) =>
+    formatNumberWithLocale(value, language);
+  const formatRatio = (value: number) => formatRatioWithLocale(value, language);
   const [status, setStatus] = useState<ViewerStatus>("loading");
   const [snapshot, setSnapshot] = useState<TournamentTvServerSnapshot | null>(
     null,
@@ -396,15 +403,17 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
       <main className="flex min-h-dvh items-center justify-center bg-[var(--ru-color-app-bg)] px-5 py-10 text-[var(--ru-color-text)]">
         <div className="w-full max-w-xl rounded-2xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-8 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--ru-color-text-muted)]">
-            TWOSEVENCALL · ТВ-ЭКРАН
+            {t("TWOSEVENCALL · ТВ-ЭКРАН")}
           </p>
-          <h1 className="mt-4 text-2xl font-semibold">Подключаем трансляцию</h1>
+          <h1 className="mt-4 text-2xl font-semibold">
+            {t("Подключаем трансляцию")}
+          </h1>
           <p className="mt-2 text-sm text-[var(--ru-color-text-muted)]">
-            Проверяем доступ и получаем актуальное состояние турнира.
+            {t("Проверяем доступ и получаем актуальное состояние турнира.")}
           </p>
           {!serverReachable && (
             <p className="mt-4 text-sm text-[var(--ru-color-warning)]">
-              Нет соединения с сервером трансляции.
+              {t("Нет соединения с сервером трансляции.")}
             </p>
           )}
         </div>
@@ -417,17 +426,21 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
       <main className="flex min-h-dvh items-center justify-center bg-[var(--ru-color-app-bg)] px-5 py-10 text-[var(--ru-color-text)]">
         <div className="w-full max-w-xl rounded-2xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-8 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--ru-color-text-muted)]">
-            TWOSEVENCALL · ТВ-ЭКРАН
+            {t("TWOSEVENCALL · ТВ-ЭКРАН")}
           </p>
           <h1 className="mt-4 text-2xl font-semibold">
             {status === "invalid"
-              ? "Не удалось подключиться"
-              : "Трансляция остановлена"}
+              ? t("Не удалось подключиться")
+              : t("Трансляция остановлена")}
           </h1>
           <p className="mt-2 text-sm leading-6 text-[var(--ru-color-text-muted)]">
             {status === "invalid"
-              ? "Ссылка недействительна или доступ отозван. Попросите организатора показать новый QR-код."
-              : "Организатор остановил трансляцию или срок её действия истёк. Попросите организатора включить её заново."}
+              ? t(
+                  "Ссылка недействительна или доступ отозван. Попросите организатора показать новый QR-код.",
+                )
+              : t(
+                  "Организатор остановил трансляцию или срок её действия истёк. Попросите организатора включить её заново.",
+                )}
           </p>
         </div>
       </main>
@@ -456,7 +469,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--ru-color-border)] pb-3">
           <div className="min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--ru-color-text-subtle)] sm:text-xs">
-              TWOSEVENCALL · ТВ-ЭКРАН
+              {t("TWOSEVENCALL · ТВ-ЭКРАН")}
             </p>
             <h1
               data-testid="tournament-tv-name"
@@ -482,8 +495,9 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                     : "h-1.5 w-1.5 rounded-full bg-[var(--ru-color-success)]"
                 }
               />
-              {connectionWarning ? "Нет связи" : "В эфире"}
+              {t(connectionWarning ? "Нет связи" : "В эфире")}
             </span>
+            <LanguageSelector />
             <ThemeSelector />
             {fullscreenAvailable && (
               <button
@@ -491,7 +505,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                 onClick={() => void toggleFullscreen()}
                 className="inline-flex min-h-9 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 text-xs font-semibold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
               >
-                {isFullscreen ? "Выйти из полного экрана" : "На весь экран"}
+                {t(isFullscreen ? "Выйти из полного экрана" : "На весь экран")}
               </button>
             )}
           </div>
@@ -502,10 +516,11 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
             data-testid="tournament-tv-connection-warning"
             className="block rounded-lg border border-[var(--ru-color-warning)]/25 bg-[var(--ru-color-warning)]/10 px-4 py-3 text-sm text-[var(--ru-color-warning)]"
           >
-            {connectionWarning}
+            {t(connectionWarning)}
             {lastHeartbeatAt && (
               <span className="ml-2 text-[var(--ru-color-warning)]/70">
-                Последний сигнал: {formatLastHeartbeat(lastHeartbeatAt)}
+                {t("Последний сигнал:")}{" "}
+                {formatLastHeartbeat(lastHeartbeatAt, language)}
               </span>
             )}
           </output>
@@ -515,7 +530,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
           <section className="flex min-h-[500px] min-w-0 flex-col gap-4 rounded-2xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-3 sm:min-h-[600px] sm:p-5 lg:p-6">
             <div className="text-center">
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--ru-color-text-subtle)] sm:text-xs">
-                Текущий уровень
+                {t("Текущий уровень")}
               </p>
               <h2
                 data-testid="tournament-tv-current-level"
@@ -533,7 +548,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                 className="order-1 flex min-w-0 flex-col items-center justify-center text-center sm:order-none"
               >
                 <span className="text-[clamp(0.6rem,0.9vw,1.1rem)] font-bold uppercase tracking-[0.12em] text-[var(--ru-color-text-muted)] sm:tracking-[0.16em]">
-                  Малый блайнд
+                  {t("Малый блайнд")}
                 </span>
                 <span
                   data-testid="tournament-tv-small-blind"
@@ -576,7 +591,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                 className="order-2 flex min-w-0 flex-col items-center justify-center text-center sm:order-none"
               >
                 <span className="text-[clamp(0.6rem,0.9vw,1.1rem)] font-bold uppercase tracking-[0.12em] text-[var(--ru-color-text-muted)] sm:tracking-[0.16em]">
-                  Большой блайнд
+                  {t("Большой блайнд")}
                 </span>
                 <span
                   data-testid="tournament-tv-big-blind"
@@ -595,7 +610,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
             >
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--ru-color-text-subtle)] sm:text-xs">
-                  Следующий уровень
+                  {t("Следующий уровень")}
                 </p>
                 <p
                   data-testid="tournament-tv-next-level"
@@ -641,7 +656,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                 className="rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-3 sm:px-4"
               >
                 <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ru-color-text-subtle)] sm:text-xs">
-                  В игре
+                  {t("В игре")}
                 </p>
                 <p
                   data-testid="tournament-tv-players-count"
@@ -656,7 +671,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                 className="rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-3 sm:px-4"
               >
                 <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ru-color-text-subtle)] sm:text-xs">
-                  Средний стек
+                  {t("Средний стек")}
                 </p>
                 <p
                   data-testid="tournament-tv-average-stack"
@@ -674,7 +689,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
               </div>
               <div className="col-span-2 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-3 sm:col-span-1 sm:px-4">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ru-color-text-subtle)] sm:text-xs">
-                  Выбыли
+                  {t("Выбыли")}
                 </p>
                 <p className="mt-1 text-xl font-bold text-[var(--ru-color-text)] tabular-nums sm:text-2xl">
                   {snapshot.stats.registeredPlayers -
@@ -688,14 +703,14 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
             <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[var(--ru-color-border)] pb-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--ru-color-text-subtle)]">
-                  Участники
+                  {t("Участники")}
                 </p>
                 <h2 className="mt-1 text-xl font-semibold text-[var(--ru-color-text)] sm:text-2xl">
                   {snapshot.stats.activePlayers} в игре
                 </h2>
               </div>
               <p className="text-xs text-[var(--ru-color-text-muted)]">
-                {snapshot.stats.registeredPlayers} зарегистрировано
+                {snapshot.stats.registeredPlayers} {t("зарегистрировано")}
               </p>
             </div>
 
@@ -722,11 +737,9 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
                       </p>
                       {participant.status === "eliminated" && (
                         <p className="mt-0.5 text-[11px] text-[var(--ru-color-text-subtle)]">
-                          {participant.finishPlace ? (
-                            <>{participant.finishPlace} место</>
-                          ) : (
-                            "Выбыл"
-                          )}
+                          {participant.finishPlace
+                            ? t(`${participant.finishPlace} место`)
+                            : t("Выбыл")}
                         </p>
                       )}
                     </div>
@@ -745,24 +758,24 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
             <div className="grid grid-cols-2 gap-3 border-t border-[var(--ru-color-border)] pt-4">
               <div>
                 <p className="text-[11px] uppercase tracking-[0.12em] text-[var(--ru-color-text-subtle)]">
-                  Последнее обновление
+                  {t("Последнее обновление")}
                 </p>
                 <p className="mt-1 text-sm font-semibold text-[var(--ru-color-text-muted)]">
                   {lastSnapshotReceivedAt
-                    ? formatLastHeartbeat(lastSnapshotReceivedAt)
+                    ? formatLastHeartbeat(lastSnapshotReceivedAt, language)
                     : "—"}
                 </p>
               </div>
               <div className="text-right">
                 <p className="text-[11px] uppercase tracking-[0.12em] text-[var(--ru-color-text-subtle)]">
-                  Состояние
+                  {t("Состояние")}
                 </p>
                 <p className="mt-1 text-sm font-semibold text-[var(--ru-color-text-muted)]">
                   {isCachedSnapshot
-                    ? "Сохранённая копия"
+                    ? t("Сохранённая копия")
                     : snapshot.timer.isPaused
-                      ? "Пауза"
-                      : "Таймер запущен"}
+                      ? t("Пауза")
+                      : t("Таймер запущен")}
                 </p>
               </div>
             </div>
@@ -771,7 +784,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
 
         <footer className="flex items-center justify-between gap-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--ru-color-text-subtle)]">
           <span>TWOSEVENCALL · READ ONLY</span>
-          <span>Обновление данных автоматически</span>
+          <span>{t("Обновление данных автоматически")}</span>
         </footer>
       </div>
     </main>

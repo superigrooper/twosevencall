@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   cleanupDevelopmentServiceWorker,
   isApplicationServiceWorker,
@@ -34,6 +35,7 @@ export default function PwaControls({
   showInstallButton = true,
   showOnlineStatus = true,
 }: PwaControlsProps) {
+  const { t } = useLanguage();
   const [isOnline, setIsOnline] = useState(true);
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(
     null,
@@ -223,14 +225,22 @@ export default function PwaControls({
 
   const installInstructions =
     platform === "ios"
-      ? "Открой сайт в Safari, нажми «Поделиться» и выбери «На экран Домой»."
+      ? t("Открой сайт в Safari, нажми «Поделиться» и выбери «На экран Домой».")
       : platform === "android"
-        ? "В Chrome открой меню ⋮ и выбери «Установить приложение» или «Добавить на главный экран»."
+        ? t(
+            "В Chrome открой меню ⋮ и выбери «Установить приложение» или «Добавить на главный экран».",
+          )
         : platform === "safari-mac"
-          ? "В Safari нажми «Поделиться» в панели инструментов и выбери «Добавить в Dock»."
+          ? t(
+              "В Safari нажми «Поделиться» в панели инструментов и выбери «Добавить в Dock».",
+            )
           : platform === "chromium-desktop"
-            ? "В Chrome открой меню ⋮ → «Трансляция, сохранение и отправка» → «Установить страницу как приложение». Также значок установки может появиться справа в адресной строке."
-            : "Открой меню браузера и найди команду «Установить приложение» или «Добавить на главный экран».";
+            ? t(
+                "В Chrome открой меню ⋮ → «Трансляция, сохранение и отправка» → «Установить страницу как приложение». Также значок установки может появиться справа в адресной строке.",
+              )
+            : t(
+                "Открой меню браузера и найди команду «Установить приложение» или «Добавить на главный экран».",
+              );
 
   const installApp = async () => {
     if (!installPrompt) {
@@ -264,11 +274,11 @@ export default function PwaControls({
           aria-live="polite"
           aria-atomic="true"
           data-testid="app-online-status"
-          title={
+          title={t(
             isOnline
               ? "Есть подключение к интернету"
-              : "Нет подключения к интернету"
-          }
+              : "Нет подключения к интернету",
+          )}
           className={
             isOnline
               ? "inline-flex items-center gap-1 rounded-full bg-[var(--ru-color-surface-muted)] px-1.5 py-1 text-xs font-bold text-[var(--ru-color-success)]   sm:px-2"
@@ -277,7 +287,7 @@ export default function PwaControls({
         >
           <span aria-hidden="true">●</span>
           <span className="sr-only lg:not-sr-only">
-            {isOnline ? "Онлайн" : "Офлайн"}
+            {t(isOnline ? "Онлайн" : "Офлайн")}
           </span>
         </span>
       )}
@@ -289,13 +299,13 @@ export default function PwaControls({
           onClick={installApp}
           aria-label={
             installPrompt
-              ? "Установить TWOSEVENCALL"
-              : "Как установить TWOSEVENCALL"
+              ? t("Установить TWOSEVENCALL")
+              : t("Как установить TWOSEVENCALL")
           }
           title={
             installPrompt
-              ? "Установить приложение"
-              : "Как установить приложение"
+              ? t("Установить приложение")
+              : t("Как установить приложение")
           }
           aria-expanded={showInstallHelp}
           aria-haspopup="dialog"
@@ -303,7 +313,7 @@ export default function PwaControls({
           className="inline-flex min-h-9 min-w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-1.5 text-xs font-semibold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] lg:min-h-10 lg:min-w-9 lg:px-3 lg:text-sm"
         >
           <span className="hidden lg:inline">
-            {installPrompt ? "Установить" : "Как установить"}
+            {installPrompt ? t("Установить") : t("Как установить")}
           </span>
           <span aria-hidden="true" className="text-base lg:hidden">
             ↓
@@ -315,14 +325,14 @@ export default function PwaControls({
         <div
           id="pwa-install-help"
           role="dialog"
-          aria-label="Как установить TWOSEVENCALL"
+          aria-label={t("Как установить TWOSEVENCALL")}
           className="fixed left-1/2 top-20 z-[60] w-80 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-4 text-sm text-[var(--ru-color-text-muted)] shadow-lg md:absolute md:left-auto md:right-0 md:top-full md:mt-2 md:translate-x-0"
         >
           <p
             id="pwa-install-help-title"
             className="font-semibold text-[var(--ru-color-text)]"
           >
-            Установка TWOSEVENCALL
+            {t("Установка TWOSEVENCALL")}
           </p>
           <p className="mt-2 leading-relaxed">{installInstructions}</p>
           <AppButton
@@ -330,7 +340,7 @@ export default function PwaControls({
             onClick={() => setShowInstallHelp(false)}
             className="mt-3"
           >
-            Понятно
+            {t("Понятно")}
           </AppButton>
         </div>
       )}

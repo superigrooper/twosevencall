@@ -8,6 +8,7 @@ import {
   getStandardHorseSmallBetLevels,
   HORSE_MAX_GENERATED_LEVELS,
 } from "@/db/horseMode";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 interface HorseStructureEditorProps {
   levels: number[];
@@ -40,6 +41,7 @@ export default function HorseStructureEditor({
   levels,
   onApply,
 }: HorseStructureEditorProps) {
+  const { t } = useLanguage();
   const [generationMode, setGenerationMode] =
     useState<HorseStructureGenerationMode>("standard");
   const [startSmallBet, setStartSmallBet] = useState(String(levels[0] ?? 2));
@@ -152,11 +154,12 @@ export default function HorseStructureEditor({
     <section className="horse-structure-editor mt-5 border-t border-gray-100 pt-5 navy:border-slate-900/50">
       <div className="mb-4">
         <h3 className="text-sm font-bold text-gray-800 navy:text-slate-100">
-          Структура ставок
+          {t("Структура ставок")}
         </h3>
         <p className="mt-1 text-xs text-gray-500 navy:text-slate-400">
-          Задай параметры построения и проверь получившуюся лестницу Small Bet /
-          Big Bet. Big Bet автоматически равен двум Small Bet.
+          {t(
+            "Задай параметры построения и проверь получившуюся лестницу Small Bet /\n          Big Bet. Big Bet автоматически равен двум Small Bet.",
+          )}
         </p>
       </div>
 
@@ -164,9 +167,9 @@ export default function HorseStructureEditor({
         <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(250px,0.85fr)_minmax(0,1.75fr)]">
           <div data-testid="horse-bet-size-settings" className="min-w-0">
             <div className="horse-field-label mb-3">
-              Параметры размера ставок
+              {t("Параметры размера ставок")}
             </div>
-            <div className="horse-field-label">Способ построения</div>
+            <div className="horse-field-label">{t("Способ построения")}</div>
 
             <div className="mb-4 grid grid-cols-2 gap-2">
               <button
@@ -175,7 +178,7 @@ export default function HorseStructureEditor({
                 aria-pressed={generationMode === "standard"}
                 className="horse-segmented-option rounded-lg border px-3 py-2.5 text-xs font-bold transition-colors"
               >
-                Стандартная лестница
+                {t("Стандартная лестница")}
               </button>
               <button
                 type="button"
@@ -183,15 +186,17 @@ export default function HorseStructureEditor({
                 aria-pressed={generationMode === "step"}
                 className="horse-segmented-option rounded-lg border px-3 py-2.5 text-xs font-bold transition-colors"
               >
-                Фиксированный шаг
+                {t("Фиксированный шаг")}
               </button>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="block">
-                <span className="horse-field-label">Стартовый Small Bet</span>
+                <span className="horse-field-label">
+                  {t("Стартовый Small Bet")}
+                </span>
                 <HorseNumberInput
-                  label="Стартовый Small Bet"
+                  label={t("Стартовый Small Bet")}
                   value={startSmallBet}
                   min={1}
                   max={maximumSmallBet}
@@ -202,10 +207,10 @@ export default function HorseStructureEditor({
 
               <div className="block">
                 <span className="mb-1.5 block text-xs font-semibold text-gray-600 navy:text-slate-300">
-                  Количество уровней
+                  {t("Количество уровней")}
                 </span>
                 <HorseNumberInput
-                  label="Количество уровней"
+                  label={t("Количество уровней")}
                   value={levelCount}
                   min={1}
                   max={HORSE_MAX_GENERATED_LEVELS}
@@ -217,10 +222,10 @@ export default function HorseStructureEditor({
               {generationMode === "step" ? (
                 <div className="block">
                   <span className="mb-1.5 block text-xs font-semibold text-gray-600 navy:text-slate-300">
-                    Шаг Small Bet
+                    {t("Шаг Small Bet")}
                   </span>
                   <HorseNumberInput
-                    label="Шаг Small Bet"
+                    label={t("Шаг Small Bet")}
                     value={step}
                     min={1}
                     max={maximumSmallBet}
@@ -231,8 +236,9 @@ export default function HorseStructureEditor({
               ) : (
                 <div className="flex items-end">
                   <p className="horse-muted pb-2 text-xs">
-                    Следующие значения берутся из стандартной лестницы
-                    приложения.
+                    {t(
+                      "Следующие значения берутся из стандартной лестницы\n                    приложения.",
+                    )}
                   </p>
                 </div>
               )}
@@ -250,7 +256,7 @@ export default function HorseStructureEditor({
                 disabled={!generatedLevels}
                 className="horse-button horse-button-primary"
               >
-                Сформировать черновик
+                {t("Сформировать черновик")}
               </button>
             </div>
             {!generatedLevels && (
@@ -268,7 +274,9 @@ export default function HorseStructureEditor({
           >
             <div className="horse-preview-heading flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 className="horse-field-label">Сетка Small Bet / Big Bet</h4>
+                <h4 className="horse-field-label">
+                  {t("Сетка Small Bet / Big Bet")}
+                </h4>
                 <p className="horse-muted mt-1 text-xs">
                   Всего уровней: {draftValues.length}
                 </p>
@@ -284,19 +292,19 @@ export default function HorseStructureEditor({
                 }
                 className="horse-button horse-button-secondary horse-button-compact"
               >
-                Отменить правки
+                {t("Отменить правки")}
               </button>
             </div>
 
             <div className="horse-structure-table mt-3 overflow-hidden rounded-xl border">
               <div className="horse-structure-table-header grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-2 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider sm:gap-3 sm:px-4 md:grid-cols-[2.75rem_minmax(0,1fr)_minmax(0,1fr)_2.75rem]">
-                <span>Ур.</span>
+                <span>{t("Ур.")}</span>
                 <span>
                   <span className="md:hidden">Small / Big Bet</span>
                   <span className="hidden md:inline">Small Bet</span>
                 </span>
                 <span className="hidden md:block">Big Bet</span>
-                <span className="sr-only">Действия</span>
+                <span className="sr-only">{t("Действия")}</span>
               </div>
 
               {draftValues.length > 0 ? (
@@ -343,7 +351,7 @@ export default function HorseStructureEditor({
                           type="button"
                           onClick={() => removeLevel(index)}
                           aria-label={`Удалить уровень ${index + 1}`}
-                          title="Удалить уровень"
+                          title={t("Удалить уровень")}
                           className="horse-remove-level col-start-3 flex h-9 w-9 items-center justify-center rounded-md transition-colors md:col-start-4"
                         >
                           <span aria-hidden="true">×</span>
@@ -354,8 +362,9 @@ export default function HorseStructureEditor({
                 </div>
               ) : (
                 <div className="horse-empty-state px-4 py-8 text-center text-sm">
-                  В черновике нет уровней. Сформируй сетку или добавь уровень
-                  вручную.
+                  {t(
+                    "В черновике нет уровней. Сформируй сетку или добавь уровень\n                  вручную.",
+                  )}
                 </div>
               )}
             </div>
@@ -373,7 +382,7 @@ export default function HorseStructureEditor({
                 }
                 className="horse-button horse-button-secondary flex-1"
               >
-                + Добавить уровень
+                {t("+ Добавить уровень")}
               </button>
               <button
                 type="button"
@@ -381,7 +390,7 @@ export default function HorseStructureEditor({
                 disabled={!isDraftValid || isUnchanged}
                 className="horse-button horse-button-primary flex-1"
               >
-                Применить структуру и начать заново
+                {t("Применить структуру и начать заново")}
               </button>
             </div>
 

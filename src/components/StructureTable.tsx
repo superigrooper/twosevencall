@@ -2,10 +2,12 @@
 
 import type React from "react";
 import { useEffect, useRef } from "react";
+import { useLanguage } from "@/i18n/LanguageProvider";
 import { usePokerStore } from "@/store/usePokerStore";
 import type { TournamentRow } from "@/types/poker";
 
 export const StructureTable: React.FC = () => {
+  const { t } = useLanguage();
   const { grid, currentIndex } = usePokerStore();
   const activeRowRef = useRef<HTMLTableRowElement | null>(null);
 
@@ -28,11 +30,11 @@ export const StructureTable: React.FC = () => {
       <table className="w-full border-collapse text-center text-sm">
         <thead className="sticky top-0 z-10 border-b border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] text-[var(--ru-color-text-subtle)]">
           <tr>
-            <th className="p-3 font-semibold">Ур.</th>
-            <th className="p-3 font-semibold">Время</th>
-            <th className="p-3 font-semibold">МБ</th>
-            <th className="p-3 font-semibold">ББ</th>
-            <th className="p-3 font-semibold">Анте</th>
+            <th className="p-3 font-semibold">{t("Ур.")}</th>
+            <th className="p-3 font-semibold">{t("Время")}</th>
+            <th className="p-3 font-semibold">{t("МБ")}</th>
+            <th className="p-3 font-semibold">{t("ББ")}</th>
+            <th className="p-3 font-semibold">{t("Анте")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--ru-color-border)]">
@@ -61,13 +63,13 @@ export const StructureTable: React.FC = () => {
                     colSpan={5}
                     className="p-3 text-center text-xs tracking-wide"
                   >
-                    ПЕРЕРЫВ ({row.duration} мин)
+                    {t("ПЕРЕРЫВ")} ({row.duration} {t("мин")})
                   </td>
                 ) : (
                   <>
                     <td className="p-3">{row.levelNum}</td>
                     <td className="p-3 text-[var(--ru-color-text-subtle)]">
-                      {row.duration} м
+                      {row.duration} {t("мин")}
                     </td>
                     <td className="p-3">{row.sb}</td>
                     <td className="p-3">{row.bb}</td>

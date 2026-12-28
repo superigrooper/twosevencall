@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo } from "react";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import type { AppLanguage } from "@/i18n/translations";
 import { getTournamentEventPresentation } from "@/lib/tournamentEventPresentation";
 import {
   calculateTournamentChipTotal,
@@ -16,34 +18,38 @@ import type {
   TournamentSession,
 } from "@/types/tournament";
 
-const numberFormatter = new Intl.NumberFormat("ru-RU", {
-  maximumFractionDigits: 0,
-});
-const moneyFormatter = new Intl.NumberFormat("ru-RU", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-const dateFormatter = new Intl.DateTimeFormat("ru-RU", {
-  day: "2-digit",
-  month: "long",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-function formatNumber(value: number): string {
-  return numberFormatter.format(value);
+function formatNumberWithLocale(value: number, language: AppLanguage): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", {
+    maximumFractionDigits: 0,
+  }).format(value);
 }
 
-function formatMoney(value: number): string {
-  return moneyFormatter.format(value);
+function formatMoneyWithLocale(value: number, language: AppLanguage): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
 }
 
-function formatDate(value: number | null): string {
-  return value === null ? "—" : dateFormatter.format(value);
+function formatDateWithLocale(
+  value: number | null,
+  language: AppLanguage,
+): string {
+  if (value === null) return "—";
+  return new Intl.DateTimeFormat(language === "en" ? "en-US" : "ru-RU", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(value);
 }
 
-function formatDuration(startAt: number | null, endAt: number | null): string {
+function formatDurationWithLocale(
+  startAt: number | null,
+  endAt: number | null,
+  language: AppLanguage,
+): string {
   if (startAt === null || endAt === null) return "—";
 
   const totalMinutes = Math.floor(Math.max(0, endAt - startAt) / 60_000);
@@ -52,33 +58,40 @@ function formatDuration(startAt: number | null, endAt: number | null): string {
   const minutes = totalMinutes % 60;
   const parts: string[] = [];
 
-  if (days > 0) parts.push(`${days} д`);
-  if (hours > 0) parts.push(`${hours} ч`);
-  if (minutes > 0 || parts.length === 0) parts.push(`${minutes} мин.`);
+  if (days > 0) parts.push(language === "en" ? `${days} d` : `${days} д`);
+  if (hours > 0) parts.push(language === "en" ? `${hours} h` : `${hours} ч`);
+  if (minutes > 0 || parts.length === 0) {
+    parts.push(language === "en" ? `${minutes} min` : `${minutes} мин.`);
+  }
 
   return parts.join(" ");
 }
 
-function getCompletionBlindLabel(session: TournamentSession): string {
+function getCompletionBlindLabel(
+  session: TournamentSession,
+  language: AppLanguage,
+): string {
   if (session.status !== "completed") return "—";
 
   const rows = session.settings.blindStructure.rows;
   const currentRowIndex = session.timer.currentRowIndex;
   const currentRow = rows[currentRowIndex];
 
-  if (!currentRow) return "Не записан";
+  if (!currentRow) return language === "en" ? "Not recorded" : "Не записан";
 
   const formatBlindValues = (row: (typeof rows)[number]) => {
     if (typeof row.sb !== "number" || typeof row.bb !== "number") {
-      return "Блайнды не записаны";
+      return language === "en" ? "Blinds not recorded" : "Блайнды не записаны";
     }
 
     const ante =
       typeof row.ante === "number" && row.ante > 0
-        ? ` · анте ${formatNumber(row.ante)}`
+        ? language === "en"
+          ? ` · ante ${formatNumberWithLocale(row.ante, language)}`
+          : ` · анте ${formatNumberWithLocale(row.ante, language)}`
         : "";
 
-    return `${formatNumber(row.sb)}/${formatNumber(row.bb)}${ante}`;
+    return `${formatNumberWithLocale(row.sb, language)}/${formatNumberWithLocale(row.bb, language)}${ante}`;
   };
 
   if (currentRow.isBreak) {
@@ -89,16 +102,20 @@ function getCompletionBlindLabel(session: TournamentSession): string {
 
     if (previousLevel) {
       return [
-        `Перерыв после уровня ${String(previousLevel.levelNum)}`,
+        language === "en"
+          ? `Break after level ${String(previousLevel.levelNum)}`
+          : `Перерыв после уровня ${String(previousLevel.levelNum)}`,
         formatBlindValues(previousLevel),
       ].join(" · ");
     }
 
-    return currentRow.labelText || "Перерыв";
+    return currentRow.labelText || (language === "en" ? "Break" : "Перерыв");
   }
 
   return [
-    `Уровень ${String(currentRow.levelNum)}`,
+    language === "en"
+      ? `Level ${String(currentRow.levelNum)}`
+      : `Уровень ${String(currentRow.levelNum)}`,
     formatBlindValues(currentRow),
   ].join(" · ");
 }
@@ -221,6 +238,12 @@ function getEntryCount(
 }
 
 function ReportContent() {
+  const { t, language } = useLanguage();
+  const formatNumber = (value: number) =>
+    formatNumberWithLocale(value, language);
+  const formatMoney = (value: number) => formatMoneyWithLocale(value, language);
+  const formatDate = (value: number | null) =>
+    formatDateWithLocale(value, language);
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("id") ?? "";
   const hasHydrated = useTournamentStore((state) => state._hasHydrated);
@@ -231,11 +254,11 @@ function ReportContent() {
   useEffect(() => {
     if (!session) return;
     const previousTitle = document.title;
-    document.title = [session.name, " — отчёт турнира"].join("");
+    document.title = [session.name, t("— отчёт турнира")].join("");
     return () => {
       document.title = previousTitle;
     };
-  }, [session]);
+  }, [session, t]);
 
   const participants = useMemo(
     () =>
@@ -326,7 +349,7 @@ function ReportContent() {
     return (
       <main className="min-h-[70vh] p-6">
         <p className="mx-auto max-w-5xl text-sm text-slate-600">
-          Загружаем отчёт турнира…
+          {t("Загружаем отчёт турнира…")}
         </p>
       </main>
     );
@@ -336,10 +359,11 @@ function ReportContent() {
     return (
       <main className="min-h-[70vh] p-6">
         <section className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-6 text-slate-900">
-          <h1 className="text-xl font-bold">Отчёт турнира недоступен</h1>
+          <h1 className="text-xl font-bold">{t("Отчёт турнира недоступен")}</h1>
           <p className="mt-2 text-sm text-slate-600">
-            Не удалось найти сохранённую сессию в локальном хранилище этого
-            браузера.
+            {t(
+              "Не удалось найти сохранённую сессию в локальном хранилище этого браузера.",
+            )}
           </p>
           <Link
             href="/tournaments"
@@ -358,11 +382,12 @@ function ReportContent() {
   const eliminatedCount = session.participants.length - activeCount;
   const eventCount = session.events.length;
   const blindRows = session.settings.blindStructure.rows;
-  const tournamentDuration = formatDuration(
+  const tournamentDuration = formatDurationWithLocale(
     session.startedAt,
     session.completedAt ?? (session.status === "running" ? Date.now() : null),
+    language,
   );
-  const completionBlindLabel = getCompletionBlindLabel(session);
+  const completionBlindLabel = t(getCompletionBlindLabel(session, language));
   const totalInvested = participants.reduce(
     (total, participant) => total + getParticipantInvestment(participant),
     0,
@@ -386,8 +411,9 @@ function ReportContent() {
           </Link>
           <div className="flex flex-wrap items-center gap-2">
             <p className="max-w-md text-xs text-slate-500">
-              Для PDF откроется окно печати браузера. Выберите «Сохранить как
-              PDF».
+              {t(
+                "Для PDF откроется окно печати браузера. Выберите «Сохранить как PDF».",
+              )}
             </p>
             <button
               type="button"
@@ -402,42 +428,42 @@ function ReportContent() {
 
         <header className="report-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
-            TWOSEVENCALL · турнирный менеджер
+            {t("TWOSEVENCALL · турнирный менеджер")}
           </p>
           <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <h1 className="text-3xl font-black tracking-tight md:text-4xl">
-                Отчёт турнира
+                {t("Отчёт турнира")}
               </h1>
               <p className="mt-2 break-words text-xl font-bold">
                 {session.name}
               </p>
             </div>
             <span className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold">
-              {getStatusLabel(session)}
+              {t(getStatusLabel(session))}
             </span>
           </div>
           <div className="mt-5 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <p className="report-muted text-xs">Создан</p>
+              <p className="report-muted text-xs">{t("Создан")}</p>
               <p className="mt-1 font-semibold">
                 {formatDate(session.createdAt)}
               </p>
             </div>
             <div>
-              <p className="report-muted text-xs">Запущен</p>
+              <p className="report-muted text-xs">{t("Запущен")}</p>
               <p className="mt-1 font-semibold">
                 {formatDate(session.startedAt)}
               </p>
             </div>
             <div>
-              <p className="report-muted text-xs">Завершён</p>
+              <p className="report-muted text-xs">{t("Завершён")}</p>
               <p className="mt-1 font-semibold">
                 {formatDate(session.completedAt)}
               </p>
             </div>
             <div>
-              <p className="report-muted text-xs">ID турнира</p>
+              <p className="report-muted text-xs">{t("ID турнира")}</p>
               <p className="mt-1 break-all font-mono text-xs font-semibold">
                 {session.id}
               </p>
@@ -446,7 +472,7 @@ function ReportContent() {
         </header>
 
         <section className="report-section report-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
-          <h2 className="text-lg font-black">Сводка турнира</h2>
+          <h2 className="text-lg font-black">{t("Сводка турнира")}</h2>
           <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
             {[
               ["Участников", formatNumber(session.participants.length)],
@@ -461,7 +487,7 @@ function ReportContent() {
               [
                 "Сумма текущих стеков",
                 currentStackTotal === null
-                  ? "Есть неизвестные стеки"
+                  ? t("Есть неизвестные стеки")
                   : formatNumber(currentStackTotal),
               ],
             ].map(([label, value]) => (
@@ -469,7 +495,7 @@ function ReportContent() {
                 key={label}
                 className="rounded-lg border border-slate-200 bg-slate-50 p-3"
               >
-                <p className="report-muted text-xs">{label}</p>
+                <p className="report-muted text-xs">{t(label)}</p>
                 <p className="mt-1 break-words text-lg font-black tabular-nums">
                   {value}
                 </p>
@@ -478,10 +504,9 @@ function ReportContent() {
           </div>
           {currentStackTotal !== null && currentStackTotal !== chipsIssued && (
             <p className="report-muted mt-3 text-xs">
-              Внимание: сумма записанных стеков отличается от количества фишек
-              по журналу взносов. Это может быть следствием неполных данных
-              старой сессии; отчёт показывает сохранённые значения без
-              исправления истории.
+              {t(
+                "Внимание: сумма записанных стеков отличается от количества фишек по журналу взносов. Это может быть следствием неполных данных старой сессии; отчёт показывает сохранённые значения без исправления истории.",
+              )}
             </p>
           )}
         </section>
@@ -490,21 +515,21 @@ function ReportContent() {
           data-testid="tournament-report-participants"
           className="report-section report-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"
         >
-          <h2 className="text-lg font-black">Участники и результаты</h2>
+          <h2 className="text-lg font-black">{t("Участники и результаты")}</h2>
           <div className="mt-4 overflow-x-auto">
             <table className="min-w-[760px] text-left text-xs">
               <thead>
                 <tr>
-                  <th>Место</th>
-                  <th>Игрок</th>
-                  <th>Статус</th>
-                  <th>Стек</th>
-                  <th>Бай-ины</th>
-                  <th>Ребаи</th>
-                  <th>Аддоны</th>
-                  <th>Внесено</th>
-                  <th>Выигрыш</th>
-                  <th>Итог</th>
+                  <th>{t("Место")}</th>
+                  <th>{t("Игрок")}</th>
+                  <th>{t("Статус")}</th>
+                  <th>{t("Стек")}</th>
+                  <th>{t("Бай-ины")}</th>
+                  <th>{t("Ребаи")}</th>
+                  <th>{t("Аддоны")}</th>
+                  <th>{t("Внесено")}</th>
+                  <th>{t("Выигрыш")}</th>
+                  <th>{t("Итог")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -523,10 +548,10 @@ function ReportContent() {
                     ? "ICM"
                     : (participant.finishPlace?.toString() ?? "—");
                   const status = isIcmParticipant
-                    ? "Сделка ICM"
+                    ? t("Сделка ICM")
                     : participant.status === "active"
-                      ? "В игре"
-                      : "Выбыл";
+                      ? t("В игре")
+                      : t("Выбыл");
                   const netResult =
                     result === null
                       ? "—"
@@ -540,7 +565,7 @@ function ReportContent() {
                       <td className="tabular-nums">
                         {typeof stack === "number"
                           ? formatNumber(stack)
-                          : "Не указан"}
+                          : t("Не указан")}
                       </td>
                       <td>{getEntryCount(participant, "buy-in")}</td>
                       <td>{getEntryCount(participant, "rebuy")}</td>
@@ -564,24 +589,27 @@ function ReportContent() {
           data-testid="tournament-report-financial-ledger"
           className="report-section report-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"
         >
-          <h2 className="text-lg font-black">Финансовый журнал</h2>
+          <h2 className="text-lg font-black">{t("Финансовый журнал")}</h2>
           <p className="report-muted mt-1 text-xs">
-            Каждая запись бай-ина, ребая и аддона приведена отдельно. Суммы
-            берутся из неизменяемого журнала взносов.
+            {t(
+              "Каждая запись бай-ина, ребая и аддона приведена отдельно. Суммы берутся из неизменяемого журнала взносов.",
+            )}
           </p>
           {entries.length === 0 ? (
-            <p className="report-muted mt-4 text-sm">Финансовых записей нет.</p>
+            <p className="report-muted mt-4 text-sm">
+              {t("Финансовых записей нет.")}
+            </p>
           ) : (
             <div className="mt-4 overflow-x-auto">
               <table className="min-w-[620px] text-left text-xs">
                 <thead>
                   <tr>
-                    <th>Дата и время</th>
-                    <th>Игрок</th>
-                    <th>Операция</th>
-                    <th>Уровень</th>
-                    <th>Сумма</th>
-                    <th>Фишки</th>
+                    <th>{t("Дата и время")}</th>
+                    <th>{t("Игрок")}</th>
+                    <th>{t("Операция")}</th>
+                    <th>{t("Уровень")}</th>
+                    <th>{t("Сумма")}</th>
+                    <th>{t("Фишки")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -589,7 +617,7 @@ function ReportContent() {
                     <tr key={entry.id}>
                       <td>{formatDate(entry.createdAt)}</td>
                       <td className="font-semibold">{participant.name}</td>
-                      <td>{getEntryLabel(entry.kind)}</td>
+                      <td>{t(getEntryLabel(entry.kind))}</td>
                       <td>
                         {entry.levelNumber === null ? "—" : entry.levelNumber}
                       </td>
@@ -604,7 +632,7 @@ function ReportContent() {
                 </tbody>
                 <tfoot>
                   <tr>
-                    <th colSpan={4}>Итого</th>
+                    <th colSpan={4}>{t("Итого")}</th>
                     <th>{formatMoney(totalInvested)}</th>
                     <th>{formatNumber(chipsIssued)}</th>
                   </tr>
@@ -615,17 +643,17 @@ function ReportContent() {
         </section>
 
         <section className="report-section report-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
-          <h2 className="text-lg font-black">Структура турнира</h2>
+          <h2 className="text-lg font-black">{t("Структура турнира")}</h2>
           <div className="mt-4 overflow-x-auto">
             <table className="min-w-[620px] text-left text-xs">
               <thead>
                 <tr>
-                  <th>Этап</th>
-                  <th>Малый блайнд</th>
-                  <th>Большой блайнд</th>
-                  <th>Анте</th>
-                  <th>Длительность</th>
-                  <th>Статус</th>
+                  <th>{t("Этап")}</th>
+                  <th>{t("Малый блайнд")}</th>
+                  <th>{t("Большой блайнд")}</th>
+                  <th>{t("Анте")}</th>
+                  <th>{t("Длительность")}</th>
+                  <th>{t("Статус")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -652,22 +680,24 @@ function ReportContent() {
                       <td>
                         {row.isBreak ? "—" : formatNumber(row.ante as number)}
                       </td>
-                      <td>{formatNumber(row.duration)} мин.</td>
-                      <td className="font-semibold">{status.label}</td>
+                      <td>
+                        {formatNumber(row.duration)} {t("мин.")}
+                      </td>
+                      <td className="font-semibold">{t(status.label)}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-          <h3 className="mt-5 text-sm font-bold">Сетка выплат</h3>
+          <h3 className="mt-5 text-sm font-bold">{t("Сетка выплат")}</h3>
           <div className="mt-2 overflow-x-auto">
             <table className="min-w-[360px] text-left text-xs">
               <thead>
                 <tr>
-                  <th>Место</th>
-                  <th>Доля</th>
-                  <th>Сумма</th>
+                  <th>{t("Место")}</th>
+                  <th>{t("Доля")}</th>
+                  <th>{t("Сумма")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -685,19 +715,20 @@ function ReportContent() {
 
         {session.icmSettlement && (
           <section className="report-section report-card rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6">
-            <h2 className="text-lg font-black">Сделка по ICM</h2>
+            <h2 className="text-lg font-black">{t("Сделка по ICM")}</h2>
             <p className="report-muted mt-1 text-xs">
-              Сохранена {formatDate(session.icmSettlement.settledAt)}
-              {" · распределено "}
+              {t("Сохранена")} {formatDate(session.icmSettlement.settledAt)}
+              {" · "}
+              {t("распределено")}
               {formatMoney(session.icmSettlement.totalPayout)}
             </p>
             <div className="mt-4 overflow-x-auto">
               <table className="min-w-[420px] text-left text-xs">
                 <thead>
                   <tr>
-                    <th>Игрок</th>
-                    <th>Стек для расчёта</th>
-                    <th>Выплата</th>
+                    <th>{t("Игрок")}</th>
+                    <th>{t("Стек для расчёта")}</th>
+                    <th>{t("Выплата")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -708,14 +739,14 @@ function ReportContent() {
                     return (
                       <tr key={payout.participantId}>
                         <td className="font-semibold">
-                          {participant?.name ?? "Игрок"}
+                          {participant?.name ?? t("Игрок")}
                         </td>
                         <td>
                           {icmStacks.has(payout.participantId)
                             ? formatNumber(
                                 icmStacks.get(payout.participantId) ?? 0,
                               )
-                            : "В старой записи не сохранён"}
+                            : t("В старой записи не сохранён")}
                         </td>
                         <td>{formatMoney(payout.amount)}</td>
                       </tr>
@@ -733,23 +764,28 @@ function ReportContent() {
         >
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h2 className="text-lg font-black">История операций</h2>
+              <h2 className="text-lg font-black">{t("История операций")}</h2>
               <p className="report-muted mt-1 text-xs">
-                Полная хронология без ограничения количества записей
+                {t("Полная хронология без ограничения количества записей")}
                 {" · "}
-                {eventRows.length} событий
+                {eventRows.length} {t("событий")}
               </p>
             </div>
-            <p className="report-muted text-xs">Сначала ранние события</p>
+            <p className="report-muted text-xs">
+              {t("Сначала ранние события")}
+            </p>
           </div>
           {eventRows.length === 0 ? (
-            <p className="report-muted mt-4 text-sm">Записей в истории нет.</p>
+            <p className="report-muted mt-4 text-sm">
+              {t("Записей в истории нет.")}
+            </p>
           ) : (
             <ol className="mt-4 divide-y divide-slate-200">
               {eventRows.map(({ event, index }) => {
                 const presentation = getTournamentEventPresentation(
                   event,
                   session,
+                  language,
                 );
                 const compensation = compensationByEventId.get(event.id);
                 const undoTarget = getEventUndoTarget(event);
@@ -758,7 +794,7 @@ function ReportContent() {
                   : undefined;
                 const compensationDate = compensatedEvent
                   ? formatDate(compensatedEvent.occurredAt)
-                  : "неизвестной даты";
+                  : t("неизвестной даты");
 
                 return (
                   <li
@@ -769,28 +805,30 @@ function ReportContent() {
                   >
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                       <h3 className="text-sm font-bold">
-                        {formatNumber(index + 1)}. {presentation.title}
+                        {formatNumber(index + 1)}. {t(presentation.title)}
                       </h3>
                       <time className="report-muted text-[11px] tabular-nums">
                         {formatDate(event.occurredAt)}
                       </time>
                     </div>
                     <p className="break-words text-xs leading-5 text-slate-700">
-                      {presentation.details}
+                      {t(presentation.details)}
                     </p>
                     <div
                       data-testid="tournament-report-event-attribution"
                       className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600"
                     >
                       <span>
-                        <strong>Кто:</strong> {getEventActorName(event)}
+                        <strong>{t("Кто:")}</strong>{" "}
+                        {t(getEventActorName(event))}
                       </span>
                       <span>
-                        <strong>Источник:</strong> {getEventSourceLabel(event)}
+                        <strong>{t("Источник:")}</strong>{" "}
+                        {t(getEventSourceLabel(event))}
                       </span>
                       <span>
-                        <strong>Устройство:</strong>{" "}
-                        {event.actor?.deviceLabel ?? "Не записано"}
+                        <strong>{t("Устройство:")}</strong>{" "}
+                        {event.actor?.deviceLabel ?? t("Не записано")}
                       </span>
                       {event.actor?.deviceId && (
                         <span className="font-mono">
@@ -800,14 +838,14 @@ function ReportContent() {
                     </div>
                     {compensation && (
                       <p className="mt-1 text-[11px] font-semibold text-amber-800">
-                        Отменено компенсирующей записью от{" "}
+                        {t("Отменено компенсирующей записью от")}{" "}
                         {formatDate(compensation.occurredAt)} · ID{" "}
                         {compensation.id}
                       </p>
                     )}
                     {undoTarget && (
                       <p className="mt-1 text-[11px] font-semibold text-blue-800">
-                        Компенсирующая запись · отменяет событие{" "}
+                        {t("Компенсирующая запись · отменяет событие")}{" "}
                         {compensationDate} · ID {undoTarget}
                       </p>
                     )}
@@ -831,12 +869,14 @@ function ReportContent() {
 }
 
 export default function TournamentReportRoutePage() {
+  const { t } = useLanguage();
+
   return (
     <Suspense
       fallback={
         <main className="min-h-[70vh] p-6">
           <p className="mx-auto max-w-5xl text-sm text-slate-600">
-            Загружаем отчёт турнира…
+            {t("Загружаем отчёт турнира…")}
           </p>
         </main>
       }

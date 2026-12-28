@@ -3,6 +3,8 @@ import { Inter } from "next/font/google";
 import "@/app/styles/globals.css";
 import AppTopBar from "@/components/AppTopBar";
 import { HydrationProvider } from "@/components/HydrationProvider";
+import SkipToContent from "@/components/SkipToContent";
+import { LanguageProvider } from "@/i18n/LanguageProvider";
 
 const inter = Inter({ subsets: ["latin", "cyrillic"] });
 
@@ -48,18 +50,15 @@ export default function RootLayout({
         <script src="/early-init.js" />
       </head>
       <body className={inter.className}>
-        <HydrationProvider>
-          <a
-            href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:border focus:border-[var(--ru-color-accent)] focus:bg-[var(--ru-color-surface)] focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-[var(--ru-color-text)]"
-          >
-            Перейти к содержимому
-          </a>
-          <AppTopBar />
-          <div id="main-content" tabIndex={-1}>
-            {children}
-          </div>
-        </HydrationProvider>
+        <LanguageProvider>
+          <HydrationProvider>
+            <SkipToContent />
+            <AppTopBar />
+            <div id="main-content" tabIndex={-1}>
+              {children}
+            </div>
+          </HydrationProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

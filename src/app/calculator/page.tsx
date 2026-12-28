@@ -6,6 +6,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import BackToListLink from "@/components/BackToListLink";
 import Footer from "@/components/Footer";
 import NumberStepper from "@/components/NumberStepper";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import type { AppLanguage } from "@/i18n/translations";
 import {
   calculateIcmResults,
   type IcmPlayer,
@@ -30,14 +32,14 @@ const initialPlayers: IcmPlayer[] = [
   { id: "player-2", name: "Игрок 2", stack: 0 },
 ];
 
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("ru-RU", {
+function formatNumberWithLocale(value: number, language: AppLanguage): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", {
     maximumFractionDigits: 0,
   }).format(value);
 }
 
-function formatMoney(value: number): string {
-  return new Intl.NumberFormat("ru-RU", {
+function formatMoneyWithLocale(value: number, language: AppLanguage): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value);
@@ -166,6 +168,10 @@ function getSessionImportPreview(session: TournamentSession | undefined) {
 }
 
 export default function CalculatorPage() {
+  const { t, language } = useLanguage();
+  const formatNumber = (value: number) =>
+    formatNumberWithLocale(value, language);
+  const formatMoney = (value: number) => formatMoneyWithLocale(value, language);
   const router = useRouter();
   const theme = usePokerStore((state) => state.theme);
   const settleTournamentByIcm = useTournamentStore(
@@ -176,7 +182,12 @@ export default function CalculatorPage() {
   const hasHydrated = useTournamentStore((state) => state._hasHydrated);
   const [selectedSessionId, setSelectedSessionId] = useState("");
 
-  const [players, setPlayers] = useState<IcmPlayer[]>(initialPlayers);
+  const [players, setPlayers] = useState<IcmPlayer[]>(() =>
+    initialPlayers.map((player, index) => ({
+      ...player,
+      name: t(`Игрок ${index + 1}`),
+    })),
+  );
   const [payouts, setPayouts] = useState<number[]>([0, 0]);
   const [reserveForWinner, setReserveForWinner] = useState(0);
   const [requestedTournamentId, setRequestedTournamentId] = useState<
@@ -372,7 +383,7 @@ export default function CalculatorPage() {
       ...current,
       {
         id,
-        name: `Игрок ${String(current.length + 1)}`,
+        name: t(`Игрок ${String(current.length + 1)}`),
         stack: 0,
       },
     ]);
@@ -440,15 +451,19 @@ export default function CalculatorPage() {
         <header className="flex flex-col gap-3 border-b border-[var(--ru-color-border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ru-color-text-subtle)]">
-              Инструменты турнира
+              {t("Инструменты турнира")}
             </p>
             <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[var(--ru-color-text)] sm:text-[28px]">
-              ICM-калькулятор
+              {t("ICM-калькулятор")}
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--ru-color-text-muted)]">
               {importedSession
-                ? `Данные турнира «${importedSession.name}» загружены автоматически. Таймер приостановлен. После расчёта можно сохранить ICM-сделку или вернуться к турниру.`
-                : "Рассчитайте денежную долю каждого участника по текущим стекам и распределению призовых мест. Данные можно ввести вручную или загрузить из активного турнира."}
+                ? t(
+                    `Данные турнира «${importedSession.name}» загружены автоматически. Таймер приостановлен. После расчёта можно сохранить ICM-сделку или вернуться к турниру.`,
+                  )
+                : t(
+                    "Рассчитайте денежную долю каждого участника по текущим стекам и распределению призовых мест. Данные можно ввести вручную или загрузить из активного турнира.",
+                  )}
             </p>
           </div>
           {importedTournamentId ? (
@@ -456,7 +471,7 @@ export default function CalculatorPage() {
               href={`/tournaments/session?id=${encodeURIComponent(importedTournamentId)}`}
               className={`${secondaryButtonClass} shrink-0`}
             >
-              Вернуться к турниру
+              {t("Вернуться к турниру")}
             </Link>
           ) : null}
         </header>
@@ -465,16 +480,17 @@ export default function CalculatorPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-base font-bold text-[var(--ru-color-text)]">
-                Загрузить данные из турнира
+                {t("Загрузить данные из турнира")}
               </h2>
               <p className="mt-1 text-sm text-[var(--ru-color-text-muted)]">
-                Будут импортированы оставшиеся игроки, их текущие стеки и
-                рассчитанные выплаты.
+                {t(
+                  "Будут импортированы оставшиеся игроки, их текущие стеки и рассчитанные выплаты.",
+                )}
               </p>
             </div>
             <div className="flex flex-col gap-2 sm:min-w-72 sm:flex-row">
               <select
-                aria-label="Активный турнир"
+                aria-label={t("Активный турнир")}
                 className={inputClass}
                 value={effectiveSessionId}
                 disabled={!hasHydrated || availableSessions.length === 0}
@@ -485,7 +501,7 @@ export default function CalculatorPage() {
                 }}
               >
                 {availableSessions.length === 0 ? (
-                  <option value="">Нет активных турниров</option>
+                  <option value="">{t("Нет активных турниров")}</option>
                 ) : (
                   availableSessions.map((session) => (
                     <option key={session.id} value={session.id}>
@@ -500,7 +516,7 @@ export default function CalculatorPage() {
                 disabled={!hasHydrated || Boolean(importPreview.error)}
                 onClick={importTournament}
               >
-                Загрузить
+                {t("Загрузить")}
               </button>
             </div>
           </div>
@@ -509,25 +525,29 @@ export default function CalculatorPage() {
               role="alert"
               className="mt-3 rounded-xl bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs text-[var(--ru-color-warning)]"
             >
-              {entryImportError}
+              {t(entryImportError)}
             </p>
           ) : !hasHydrated ? (
             <p className="mt-3 text-xs text-[var(--ru-color-text-muted)]">
-              Загружаем сохранённые турниры…
+              {t("Загружаем сохранённые турниры…")}
             </p>
           ) : availableSessions.length === 0 ? (
             <p className="mt-3 text-xs text-[var(--ru-color-text-muted)]">
-              Активных турниров пока нет. Можно заполнить данные вручную.
+              {t("Активных турниров пока нет. Можно заполнить данные вручную.")}
             </p>
           ) : importPreview.error ? (
             <p className="mt-3 rounded-xl bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs text-[var(--ru-color-warning)]">
-              {importPreview.error}
+              {t(importPreview.error)}
             </p>
           ) : (
             <p className="mt-3 text-xs text-[var(--ru-color-success)]">
               {importedSession
-                ? `Загружено: ${importPreview.players.length} игроков. Данные можно проверить и при необходимости изменить.`
-                : `${importPreview.players.length} игроков готовы к импорту.`}
+                ? t(
+                    `Загружено: ${importPreview.players.length} игроков. Данные можно проверить и при необходимости изменить.`,
+                  )
+                : t(
+                    `${importPreview.players.length} игроков готовы к импорту.`,
+                  )}
             </p>
           )}
         </section>
@@ -537,20 +557,21 @@ export default function CalculatorPage() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[var(--ru-color-text)]">
-                  Игроки и стеки
+                  {t("Игроки и стеки")}
                 </h2>
                 <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                  {players.length} из {MAX_ICM_PLAYERS} игроков · всего фишек:{" "}
-                  {formatNumber(totalStack)}
+                  {players.length} / {MAX_ICM_PLAYERS} {t("игроков")} ·{" "}
+                  {t("всего фишек:")} {formatNumber(totalStack)}
                 </p>
                 {importedTournamentId && importedSession ? (
                   <p
                     className="mt-1 text-xs leading-5 text-[var(--ru-color-text-muted)]"
                     data-testid="icm-imported-stacks-hint"
                   >
-                    Стек каждого игрока можно изменить вручную. Результаты ICM
-                    пересчитываются автоматически; общая сумма фишек должна
-                    сохраняться ({formatNumber(importedTotalStack)}).
+                    {t(
+                      "Стек каждого игрока можно изменить вручную. Результаты ICM пересчитываются автоматически; общая сумма фишек должна сохраняться.",
+                    )}{" "}
+                    ({formatNumber(importedTotalStack)}).
                   </p>
                 ) : null}
               </div>
@@ -561,7 +582,7 @@ export default function CalculatorPage() {
                   onClick={restoreImportedStacks}
                   data-testid="icm-restore-imported-stacks"
                 >
-                  Восстановить стеки из турнира
+                  {t("Восстановить стеки из турнира")}
                 </button>
               ) : null}
               <button
@@ -573,14 +594,14 @@ export default function CalculatorPage() {
                   players.length >= MAX_ICM_PLAYERS
                 }
               >
-                + Добавить игрока
+                {t("+ Добавить игрока")}
               </button>
             </div>
 
             <div className="grid max-w-[40rem] gap-3">
               <div className="hidden max-w-[40rem] grid-cols-[minmax(0,1fr)_14rem_2.5rem] gap-2 px-1 text-xs font-semibold text-[var(--ru-color-text-subtle)] sm:grid">
-                <span>Имя игрока</span>
-                <span>Текущий стек</span>
+                <span>{t("Имя игрока")}</span>
+                <span>{t("Текущий стек")}</span>
                 <span />
               </div>
               {players.map((player, index) => (
@@ -589,18 +610,18 @@ export default function CalculatorPage() {
                   className="grid grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_14rem_2.5rem]"
                 >
                   <input
-                    aria-label={`Имя игрока ${String(index + 1)}`}
+                    aria-label={t(`Имя игрока ${String(index + 1)}`)}
                     className={`${inputClass} col-start-1 row-start-1 min-w-0 sm:col-auto sm:row-auto`}
                     value={player.name}
                     disabled={Boolean(importedTournamentId)}
                     onChange={(event) =>
                       updatePlayer(player.id, { name: event.target.value })
                     }
-                    placeholder={`Игрок ${String(index + 1)}`}
+                    placeholder={t(`Игрок ${String(index + 1)}`)}
                   />
                   <NumberStepper
                     id={`icm-stack-${String(index + 1)}`}
-                    label={`Стек игрока ${String(index + 1)}`}
+                    label={t(`Стек игрока ${String(index + 1)}`)}
                     className={`${inputClass} w-full rounded-none border-x-0 text-right tabular-nums`}
                     value={player.stack}
                     min={0}
@@ -613,7 +634,7 @@ export default function CalculatorPage() {
                   <button
                     type="button"
                     className="col-start-2 row-start-1 row-span-2 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--ru-color-border)] text-lg font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-danger)] hover:text-[var(--ru-color-danger)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-subtle)] disabled:border-[var(--ru-color-border)] disabled:opacity-100 sm:col-start-3 sm:row-start-1 sm:row-span-1"
-                    aria-label={`Удалить игрока ${String(index + 1)}`}
+                    aria-label={t(`Удалить игрока ${String(index + 1)}`)}
                     disabled={
                       Boolean(importedTournamentId) || players.length <= 2
                     }
@@ -630,10 +651,10 @@ export default function CalculatorPage() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-[var(--ru-color-text)]">
-                  Призовые выплаты
+                  {t("Призовые выплаты")}
                 </h2>
                 <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                  Введите сумму за каждое оплачиваемое место.
+                  {t("Введите сумму за каждое оплачиваемое место.")}
                 </p>
               </div>
               <button
@@ -645,7 +666,7 @@ export default function CalculatorPage() {
                   payouts.length >= players.length
                 }
               >
-                + Добавить место
+                {t("+ Добавить место")}
               </button>
             </div>
 
@@ -659,11 +680,11 @@ export default function CalculatorPage() {
                     htmlFor={`payout-${String(index)}`}
                     className="col-start-1 row-start-1 min-w-0 text-sm font-medium text-[var(--ru-color-text-muted)]"
                   >
-                    {index + 1}-е место
+                    {t(`${index + 1}-е место`)}
                   </label>
                   <NumberStepper
                     id={`payout-${String(index)}`}
-                    label={`Приз за ${String(index + 1)}-е место`}
+                    label={t(`Приз за ${String(index + 1)}-е место`)}
                     testId={`payout-input-${String(index + 1)}`}
                     className={`${inputClass} w-full rounded-none border-x-0 text-right tabular-nums`}
                     value={payout}
@@ -678,7 +699,9 @@ export default function CalculatorPage() {
                   <button
                     type="button"
                     className="col-start-2 row-start-1 row-span-2 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--ru-color-border)] text-lg font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-danger)] hover:text-[var(--ru-color-danger)] disabled:cursor-not-allowed disabled:bg-[var(--ru-color-surface-muted)] disabled:text-[var(--ru-color-text-subtle)] disabled:border-[var(--ru-color-border)] disabled:opacity-100 sm:col-start-3 sm:row-start-1 sm:row-span-1"
-                    aria-label={`Удалить призовое место ${String(index + 1)}`}
+                    aria-label={t(
+                      `Удалить призовое место ${String(index + 1)}`,
+                    )}
                     disabled={
                       Boolean(importedTournamentId) || payouts.length <= 1
                     }
@@ -692,7 +715,7 @@ export default function CalculatorPage() {
 
             <div className="mt-4 flex items-center justify-between border-t border-[var(--ru-color-border)] pt-4 text-sm">
               <span className="font-semibold text-[var(--ru-color-text-muted)]">
-                Общий призовой фонд
+                {t("Общий призовой фонд")}
               </span>
               <strong
                 className="text-lg tabular-nums text-[var(--ru-color-text)]"
@@ -708,11 +731,12 @@ export default function CalculatorPage() {
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
               <h2 className="text-base font-bold text-[var(--ru-color-text)]">
-                Условия сделки
+                {t("Условия сделки")}
               </h2>
               <p className="mt-1 max-w-2xl text-sm text-[var(--ru-color-text-muted)]">
-                Можно оставить часть фонда за первое место. Остаток будет
-                распределён между игроками пропорционально их ICM-эквити.
+                {t(
+                  "Можно оставить часть фонда за первое место. Остаток будет распределён между игроками пропорционально их ICM-эквити.",
+                )}
               </p>
             </div>
             <label
@@ -720,11 +744,11 @@ export default function CalculatorPage() {
               className="block w-full md:max-w-xs"
             >
               <span className="mb-1.5 block text-xs font-semibold text-[var(--ru-color-text-muted)]">
-                Резерв победителю
+                {t("Резерв победителю")}
               </span>
               <NumberStepper
                 id="reserve-for-winner"
-                label="Резерв победителю"
+                label={t("Резерв победителю")}
                 className={`${inputClass} w-full rounded-none border-x-0 text-right tabular-nums`}
                 value={reserveForWinner}
                 min={0}
@@ -738,9 +762,9 @@ export default function CalculatorPage() {
           </div>
           {reserveForWinner > 0 && reserveIsValid ? (
             <p className="mt-3 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs leading-5 text-[var(--ru-color-text-muted)]">
-              Эта сумма не распределяется сейчас и дополнительно достанется
-              победителю. Выплаты по сделке в таблице рассчитаны из оставшейся
-              части фонда.
+              {t(
+                "Эта сумма не распределяется сейчас и дополнительно достанется победителю. Выплаты по сделке в таблице рассчитаны из оставшейся части фонда.",
+              )}
             </p>
           ) : null}
         </section>
@@ -749,15 +773,16 @@ export default function CalculatorPage() {
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-base font-bold text-[var(--ru-color-text)]">
-                Результаты расчёта
+                {t("Результаты расчёта")}
               </h2>
               <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                ICM учитывает вероятности занять каждое оплачиваемое место, а не
-                только долю фишек.
+                {t(
+                  "ICM учитывает вероятности занять каждое оплачиваемое место, а не только долю фишек.",
+                )}
               </p>
             </div>
             <span className="rounded-md bg-[var(--ru-color-surface-muted)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text-muted)]">
-              Точный расчёт · до {MAX_ICM_PLAYERS} игроков
+              {t(`Точный расчёт · до ${MAX_ICM_PLAYERS} игроков`)}
             </span>
           </div>
 
@@ -767,7 +792,7 @@ export default function CalculatorPage() {
               role="alert"
               data-testid="icm-error"
             >
-              {finalError}
+              {t(finalError)}
             </p>
           ) : (
             <>
@@ -776,13 +801,13 @@ export default function CalculatorPage() {
                   <thead>
                     <tr className="border-b border-[var(--ru-color-border)] text-xs text-[var(--ru-color-text-subtle)]">
                       <th className="sticky left-0 z-20 min-w-36 border-r border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-3 font-semibold">
-                        Игрок
+                        {t("Игрок")}
                       </th>
                       <th className="px-3 py-3 text-right font-semibold">
-                        Стек
+                        {t("Стек")}
                       </th>
                       <th className="px-3 py-3 text-right font-semibold">
-                        Шанс 1-го места
+                        {t("Шанс 1-го места")}
                       </th>
                       <th className="px-3 py-3 text-right font-semibold">
                         ICM
@@ -791,7 +816,7 @@ export default function CalculatorPage() {
                         Chip chop
                       </th>
                       <th className="px-3 py-3 text-right font-semibold">
-                        После сделки
+                        {t("После сделки")}
                       </th>
                     </tr>
                   </thead>
@@ -808,7 +833,7 @@ export default function CalculatorPage() {
                               className="group border-b border-[var(--ru-color-border)] last:border-0 transition-colors hover:bg-[var(--ru-color-surface-muted)]/40"
                             >
                               <th className="sticky left-0 z-10 min-w-36 border-r border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-3 font-semibold text-[var(--ru-color-text)] group-hover:bg-[var(--ru-color-surface-muted)]/40">
-                                {result.name.trim() || "Без имени"}
+                                {result.name.trim() || t("Без имени")}
                               </th>
                               <td className="px-3 py-3 text-right tabular-nums text-[var(--ru-color-text-muted)]">
                                 {formatNumber(result.stack)}
@@ -816,7 +841,7 @@ export default function CalculatorPage() {
                               <td className="px-3 py-3 text-right tabular-nums text-[var(--ru-color-text-muted)]">
                                 {(result.firstPlaceProbability * 100)
                                   .toFixed(1)
-                                  .replace(".", ",")}
+                                  .replace(".", language === "en" ? "." : ",")}
                                 %
                               </td>
                               <td
@@ -842,7 +867,7 @@ export default function CalculatorPage() {
                     <tfoot>
                       <tr className="border-t border-[var(--ru-color-border)]">
                         <th className="sticky left-0 z-10 min-w-36 border-r border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-3 font-bold text-[var(--ru-color-text)]">
-                          Всего
+                          {t("Всего")}
                         </th>
                         <td className="px-3 py-3" />
                         <td className="px-3 py-3" />
@@ -861,9 +886,9 @@ export default function CalculatorPage() {
                 </table>
               </div>
               <p className="mt-4 text-xs leading-5 text-[var(--ru-color-text-muted)]">
-                ICM — математическая оценка доли призового фонда при равной
-                стоимости фишек. Chip chop делит фонд строго пропорционально
-                стекам и не учитывает структуру выплат.
+                {t(
+                  "ICM — математическая оценка доли призового фонда при равной стоимости фишек. Chip chop делит фонд строго пропорционально стекам и не учитывает структуру выплат.",
+                )}
               </p>
             </>
           )}
@@ -871,9 +896,9 @@ export default function CalculatorPage() {
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs text-[var(--ru-color-text-subtle)]">
-            Расчёт справочный; условия сделки согласуют сами участники.
+            {t("Расчёт справочный; условия сделки согласуют сами участники.")}
           </span>
-          <BackToListLink href="/tournaments" label="К списку турниров" />
+          <BackToListLink href="/tournaments" label={t("К списку турниров")} />
         </div>
         {importedTournamentId && importedSession && (
           <section
@@ -881,14 +906,12 @@ export default function CalculatorPage() {
             data-testid="icm-tournament-settlement"
           >
             <h2 className="text-base font-bold text-[var(--ru-color-text)]">
-              Завершение турнира по ICM
+              {t("Завершение турнира по ICM")}
             </h2>
             <p className="mt-1 text-sm leading-6 text-[var(--ru-color-text-muted)]">
-              После подтверждения турнир будет завершён, а рассчитанные выплаты
-              и использованные стеки появятся в его итогах. Перед завершением
-              можно вручную скорректировать стек каждого игрока: расчёт ICM
-              обновляется автоматически. Общая сумма фишек должна сохраняться.
-              Кнопка восстановления вернёт исходные стеки турнира.
+              {t(
+                "После подтверждения турнир будет завершён, а рассчитанные выплаты и использованные стеки появятся в его итогах. Перед завершением можно вручную скорректировать стек каждого игрока: расчёт ICM обновляется автоматически. Общая сумма фишек должна сохраняться. Кнопка восстановления вернёт исходные стеки турнира.",
+              )}
             </p>
             <button
               type="button"
@@ -897,14 +920,14 @@ export default function CalculatorPage() {
               disabled={!canSettleImportedTournament}
               className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg border border-transparent bg-[var(--ru-color-danger)] px-4 py-2.5 text-sm font-semibold text-[var(--ru-color-on-danger)] transition-colors hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Завершить турнир и сохранить ICM-выплаты
+              {t("Завершить турнир и сохранить ICM-выплаты")}
             </button>
             {importedSettlementBlockReason ? (
               <p
                 className="mt-3 rounded-xl bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs leading-5 text-[var(--ru-color-warning)]"
                 data-testid="icm-settlement-block-reason"
               >
-                {importedSettlementBlockReason}
+                {t(importedSettlementBlockReason)}
               </p>
             ) : null}
           </section>

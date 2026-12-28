@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import type { AppLanguage } from "@/i18n/translations";
 import {
   canUndoTournamentEvent,
   getTournamentEventPresentation,
@@ -76,13 +78,15 @@ function getUndoButtonLabel(event: TournamentEvent): string {
   }
 }
 
-const eventDateFormatter = new Intl.DateTimeFormat("ru-RU", {
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
+function formatEventDate(timestamp: number, language: AppLanguage): string {
+  return new Intl.DateTimeFormat(language === "en" ? "en-US" : "ru-RU", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(timestamp);
+}
 
 interface TournamentHistoryPanelProps {
   session: TournamentSession;
@@ -93,6 +97,7 @@ export default function TournamentHistoryPanel({
   session,
   onUndo,
 }: TournamentHistoryPanelProps) {
+  const { t, language } = useLanguage();
   const [isExpanded, setIsExpanded] = useState(false);
   const [visibleCount, setVisibleCount] = useState(12);
   const orderedEvents = [...session.events].reverse();
@@ -120,14 +125,14 @@ export default function TournamentHistoryPanel({
       >
         <span className="min-w-0">
           <span className="block font-bold text-[var(--ru-color-text)]">
-            История операций
+            {t("История операций")}
           </span>
           <span className="mt-0.5 block text-xs text-[var(--ru-color-text-muted)]">
-            {session.events.length} записей · новые сверху
+            {t(`${session.events.length} записей · новые сверху`)}
           </span>
         </span>
         <span className="shrink-0 text-xs font-semibold text-[var(--ru-color-accent)]">
-          {isExpanded ? "Скрыть" : "Показать"}
+          {t(isExpanded ? "Скрыть" : "Показать")}
         </span>
       </button>
 
@@ -139,7 +144,7 @@ export default function TournamentHistoryPanel({
         >
           {visibleEvents.length === 0 ? (
             <p className="py-4 text-sm text-[var(--ru-color-text-muted)]">
-              Операций пока нет.
+              {t("Операций пока нет.")}
             </p>
           ) : (
             <ol className="divide-y divide-[var(--ru-color-border)]">
@@ -147,6 +152,7 @@ export default function TournamentHistoryPanel({
                 const presentation = getTournamentEventPresentation(
                   event,
                   session,
+                  language,
                 );
                 const isUndone = undoneEventIds.has(event.id);
                 const canUndo = canUndoTournamentEvent(session, event);
@@ -167,10 +173,10 @@ export default function TournamentHistoryPanel({
                     <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                       <div className="min-w-0 flex-1">
                         <p className="break-words text-sm font-semibold text-[var(--ru-color-text)]">
-                          {presentation.title}
+                          {t(presentation.title)}
                         </p>
                         <p className="mt-0.5 break-words text-xs leading-5 text-[var(--ru-color-text-muted)]">
-                          {presentation.details}
+                          {t(presentation.details)}
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 sm:flex-col sm:items-end">
@@ -178,14 +184,14 @@ export default function TournamentHistoryPanel({
                           dateTime={new Date(event.occurredAt).toISOString()}
                           className="text-[11px] tabular-nums text-[var(--ru-color-text-subtle)]"
                         >
-                          {eventDateFormatter.format(event.occurredAt)}
+                          {formatEventDate(event.occurredAt, language)}
                         </time>
                         {isUndone && (
                           <span
                             data-testid="tournament-event-undone"
                             className="rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ru-color-text-muted)]"
                           >
-                            Отменено
+                            {t("Отменено")}
                           </span>
                         )}
                       </div>
@@ -208,11 +214,11 @@ export default function TournamentHistoryPanel({
                         <div className="mt-2">
                           <button
                             type="button"
-                            aria-label={getUndoAriaLabel(event)}
+                            aria-label={t(getUndoAriaLabel(event))}
                             onClick={() => onUndo(event.id)}
                             className="min-h-9 rounded-lg border border-[var(--ru-color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
                           >
-                            {getUndoButtonLabel(event)}
+                            {t(getUndoButtonLabel(event))}
                           </button>
                         </div>
                       )}
@@ -232,7 +238,9 @@ export default function TournamentHistoryPanel({
               }
               className="my-2 min-h-10 rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-semibold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
             >
-              Показать ещё {Math.min(12, orderedEvents.length - visibleCount)}
+              {t(
+                `Показать ещё ${Math.min(12, orderedEvents.length - visibleCount)}`,
+              )}
             </button>
           )}
         </div>

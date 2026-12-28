@@ -1,6 +1,10 @@
+"use client";
+
+import { useLanguage } from "@/i18n/LanguageProvider";
 import { appBuildInfo } from "@/lib/appBuildInfo";
 
 export default function Footer() {
+  const { t } = useLanguage();
   return (
     <footer
       data-testid="app-footer"
@@ -20,8 +24,8 @@ export default function Footer() {
           href={appBuildInfo.commitUrl}
           target="_blank"
           rel="noreferrer"
-          title={`Коммит сборки: ${appBuildInfo.commitSha}`}
-          aria-label={`Коммит сборки ${appBuildInfo.shortCommitSha}`}
+          title={`${t("Коммит сборки")}: ${appBuildInfo.commitSha}`}
+          aria-label={`${t("Коммит сборки")} ${appBuildInfo.shortCommitSha}`}
           className="font-mono transition-colors hover:text-[var(--ru-color-accent)] hover:underline"
         >
           {appBuildInfo.shortCommitSha}
