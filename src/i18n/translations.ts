@@ -606,6 +606,9 @@ const english: Record<string, string> = {
   "Аддон можно будет приобрести только в перерыве сразу после выбранного уровня. Один аддон на игрока.": "The add-on can only be purchased during the break immediately after the selected level. One add-on per player.",
   "Поздняя регистрация позволяет добавить нового участника. Это не то же самое, что ребай.": "Late registration lets you add a new player. It is not the same as a rebuy.",
   "Бай-ины участников. Ребаи и аддоны будут добавляться по ходу турнира.": "Player buy-ins. Rebuys and add-ons are added as the tournament progresses.",
+  "Загружаем турнир…": "Loading tournament…",
+  "При уменьшении разница перейдёт остальным активным игрокам, при увеличении она будет списана с них поровну.": "When reduced, the difference is distributed among the other active players. When increased, the extra chips are deducted from them equally.",
+  "Турнир завершён досрочно. Места оставшихся игроков не определены, поэтому выплаты им не рассчитаны.": "The tournament ended early. The remaining players' places are undetermined, so their payouts have not been calculated.",
 };
 
 export function translateText(language: AppLanguage, source: string): string {
