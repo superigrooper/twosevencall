@@ -273,15 +273,15 @@ export function TimerDisplay({
         <header className="flex shrink-0 items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="text-xs font-semibold tracking-wide text-[var(--ru-color-text-muted)]  sm:text-sm lg:text-base">
-              {structureName}
+              {t(structureName)}
             </div>
             <div
               data-testid="timer-level"
               className="mt-1 text-sm font-bold uppercase tracking-[0.16em] text-[var(--ru-color-text-muted)]  sm:text-lg lg:text-xl"
             >
               {currentData.isBreak
-                ? "СЕЙЧАС ПЕРЕРЫВ"
-                : `УРОВЕНЬ ${currentData.levelNum}`}
+                ? t("СЕЙЧАС ПЕРЕРЫВ")
+                : t(`Уровень ${currentData.levelNum}`)}
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -328,7 +328,7 @@ export function TimerDisplay({
             </div>
             <div className="mt-3 text-xs font-bold uppercase tracking-[0.16em] text-[var(--ru-color-text-muted)]  sm:text-sm lg:text-base">
               {currentData.isBreak
-                ? `ПЕРЕРЫВ · ${currentData.duration} МИН`
+                ? t(`Перерыв · ${currentData.duration} мин`)
                 : typeof currentData.ante === "number" && currentData.ante > 0
                   ? config.anteMode === "bb"
                     ? `BB ANTE: ${currentData.ante}`
@@ -360,10 +360,10 @@ export function TimerDisplay({
             </span>
             <span className="text-xl font-extrabold text-[var(--ru-color-text)]  sm:text-2xl lg:text-4xl">
               {immediateNextData?.isBreak
-                ? "ПЕРЕРЫВ"
+                ? t("Перерыв")
                 : immediateNextData
                   ? `${immediateNextData.sb} / ${immediateNextData.bb}`
-                  : "Финальный раунд"}
+                  : t("Финальный раунд")}
             </span>
           </div>
 
@@ -389,7 +389,7 @@ export function TimerDisplay({
                   : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)]"
               }`}
             >
-              {isPaused ? "Старт" : "Пауза"}
+              {isPaused ? t("Старт") : t("Пауза")}
             </button>
             <button
               type="button"
@@ -397,7 +397,7 @@ export function TimerDisplay({
               onClick={() => nextLevel(false)}
               className="min-w-0 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-2 py-3 text-sm font-bold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] sm:py-4 sm:text-base lg:text-lg"
             >
-              След. уровень
+              {t("След. уровень")}
             </button>
           </div>
         </footer>
@@ -414,7 +414,7 @@ export function TimerDisplay({
     >
       <div className="mb-3 flex flex-col items-center gap-1">
         <div className="text-xs font-semibold tracking-wide text-[var(--ru-color-text-muted)] ">
-          {structureName}
+          {t(structureName)}
         </div>
         {!theater && (
           <div
@@ -461,8 +461,8 @@ export function TimerDisplay({
         ${theater ? "text-lg tracking-[0.2em]" : "text-sm"}`}
       >
         {currentData.isBreak
-          ? "СЕЙЧАС ПЕРЕРЫВ"
-          : `Уровень ${currentData.levelNum}`}
+          ? t("СЕЙЧАС ПЕРЕРЫВ")
+          : t(`Уровень ${currentData.levelNum}`)}
       </div>
 
       <div
@@ -472,7 +472,7 @@ export function TimerDisplay({
         ${theater ? "text-5xl sm:text-6xl lg:text-7xl my-3" : "text-4xl md:text-5xl"}`}
       >
         {currentData.isBreak
-          ? "ОТДЫХ"
+          ? t("ОТДЫХ")
           : `${currentData.sb} / ${currentData.bb}`}
       </div>
 
@@ -490,8 +490,8 @@ export function TimerDisplay({
             : typeof currentData.ante === "number" && currentData.ante > 0
               ? config.anteMode === "bb"
                 ? `BB Ante: ${currentData.ante}`
-                : `Обычное анте: ${currentData.ante}`
-              : "Без анте"}
+                : t(`Анте: ${currentData.ante}`)
+              : t("Без анте")}
         </span>
       </div>
 
@@ -543,7 +543,7 @@ export function TimerDisplay({
             }`}
           onClick={() => setIsPaused(!isPaused)}
         >
-          {isPaused ? "Старт" : "Пауза"}
+          {isPaused ? t("Старт") : t("Пауза")}
         </button>
 
         <button
