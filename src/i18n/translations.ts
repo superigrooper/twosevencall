@@ -428,6 +428,8 @@ const english: Record<string, string> = {
   "Ссылка на пульт имеет неверный формат.": "The remote-control link is invalid.",
   "Компьютер организатора остаётся источником данных. Если телефон отключится без освобождения пульта, аренда завершится автоматически.": "The organiser's computer remains the source of truth. If the phone disconnects without releasing the remote, the control lease will expire automatically.",
   "В призах": "In the money",
+  да: "yes",
+  нет: "no",
   "ДО КОНЦА ТУРНИРА": "UNTIL THE END OF THE TOURNAMENT",
   "РЕБАИ НЕ ПРЕДУСМОТРЕНЫ": "REBUYS NOT AVAILABLE",
   "РЕБАЕВ НЕТ": "NO REBUYS",
