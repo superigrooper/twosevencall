@@ -463,7 +463,7 @@ export default function CalculatorPage() {
               href={`/tournaments/session?id=${encodeURIComponent(importedTournamentId)}`}
               className={`${secondaryButtonClass} shrink-0`}
             >
-              Вернуться к турниру
+              {t("Вернуться к турниру")}
             </Link>
           ) : null}
         </header>
@@ -534,7 +534,7 @@ export default function CalculatorPage() {
               <div>
                 <h2 className="text-base font-bold text-[var(--ru-color-text)]">{t("Игроки и стеки")}</h2>
                 <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                  {players.length} из {MAX_ICM_PLAYERS} игроков · всего фишек:{" "}
+                  {players.length} / {MAX_ICM_PLAYERS} {t("игроков")} · {t("всего фишек:")}{" "}
                   {formatNumber(totalStack)}
                 </p>
                 {importedTournamentId && importedSession ? (
@@ -542,9 +542,7 @@ export default function CalculatorPage() {
                     className="mt-1 text-xs leading-5 text-[var(--ru-color-text-muted)]"
                     data-testid="icm-imported-stacks-hint"
                   >
-                    Стек каждого игрока можно изменить вручную. Результаты ICM
-                    пересчитываются автоматически; общая сумма фишек должна
-                    сохраняться ({formatNumber(importedTotalStack)}).
+                    {t("Стек каждого игрока можно изменить вручную. Результаты ICM пересчитываются автоматически; общая сумма фишек должна сохраняться.")} ({formatNumber(importedTotalStack)}).
                   </p>
                 ) : null}
               </div>
@@ -565,7 +563,7 @@ export default function CalculatorPage() {
                   players.length >= MAX_ICM_PLAYERS
                 }
               >
-                + Добавить игрока
+                {t("+ Добавить игрока")}
               </button>
             </div>
 
@@ -592,7 +590,7 @@ export default function CalculatorPage() {
                   />
                   <NumberStepper
                     id={`icm-stack-${String(index + 1)}`}
-                    label={`Стек игрока ${String(index + 1)}`}
+                    label={t(`Стек игрока ${String(index + 1)}`)}
                     className={`${inputClass} w-full rounded-none border-x-0 text-right tabular-nums`}
                     value={player.stack}
                     min={0}
@@ -633,7 +631,7 @@ export default function CalculatorPage() {
                   payouts.length >= players.length
                 }
               >
-                + Добавить место
+                {t("+ Добавить место")}
               </button>
             </div>
 
@@ -647,11 +645,11 @@ export default function CalculatorPage() {
                     htmlFor={`payout-${String(index)}`}
                     className="col-start-1 row-start-1 min-w-0 text-sm font-medium text-[var(--ru-color-text-muted)]"
                   >
-                    {index + 1}-е место
+                    {t(`${index + 1}-е место`)}
                   </label>
                   <NumberStepper
                     id={`payout-${String(index)}`}
-                    label={`Приз за ${String(index + 1)}-е место`}
+                    label={t(`Приз за ${String(index + 1)}-е место`)}
                     testId={`payout-input-${String(index + 1)}`}
                     className={`${inputClass} w-full rounded-none border-x-0 text-right tabular-nums`}
                     value={payout}
@@ -727,7 +725,7 @@ export default function CalculatorPage() {
               <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">{t("ICM учитывает вероятности занять каждое оплачиваемое место, а не только долю фишек.")}</p>
             </div>
             <span className="rounded-md bg-[var(--ru-color-surface-muted)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text-muted)]">
-              Точный расчёт · до {MAX_ICM_PLAYERS} игроков
+              {t(`Точный расчёт · до ${MAX_ICM_PLAYERS} игроков`)}
             </span>
           </div>
 
@@ -770,7 +768,7 @@ export default function CalculatorPage() {
                               className="group border-b border-[var(--ru-color-border)] last:border-0 transition-colors hover:bg-[var(--ru-color-surface-muted)]/40"
                             >
                               <th className="sticky left-0 z-10 min-w-36 border-r border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-3 font-semibold text-[var(--ru-color-text)] group-hover:bg-[var(--ru-color-surface-muted)]/40">
-                                {result.name.trim() || "Без имени"}
+                                {result.name.trim() || t("Без имени")}
                               </th>
                               <td className="px-3 py-3 text-right tabular-nums text-[var(--ru-color-text-muted)]">
                                 {formatNumber(result.stack)}
@@ -778,7 +776,7 @@ export default function CalculatorPage() {
                               <td className="px-3 py-3 text-right tabular-nums text-[var(--ru-color-text-muted)]">
                                 {(result.firstPlaceProbability * 100)
                                   .toFixed(1)
-                                  .replace(".", ",")}
+                                  .replace(".", language === "en" ? "." : ",")}
                                 %
                               </td>
                               <td
