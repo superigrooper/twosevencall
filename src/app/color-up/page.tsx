@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import BackToListLink from "@/components/BackToListLink";
 import DraftNumberInput from "@/components/DraftNumberInput";
 import Footer from "@/components/Footer";
@@ -40,17 +40,22 @@ const tableHeaderClass =
 const tableRowClass =
   "border-b border-[var(--ru-color-border)] transition-colors hover:bg-[var(--ru-color-surface-muted)]/40 last:border-0";
 
-type ColorUpPagePlayer = ColorUpPlayer & { tournamentStack?: number };
+type ColorUpPagePlayer = ColorUpPlayer & {
+  tournamentStack?: number;
+  defaultNameIndex?: number;
+};
 
 function createPlayer(
   id: string,
   name: string,
   tournamentStack?: number,
+  defaultNameIndex?: number,
 ): ColorUpPagePlayer {
   return {
     id,
     name,
     ...(typeof tournamentStack === "number" ? { tournamentStack } : {}),
+    ...(typeof defaultNameIndex === "number" ? { defaultNameIndex } : {}),
     chipCounts: Object.fromEntries(
       DEFAULT_DENOMINATIONS.map((denomination) => [denomination, 0]),
     ),
@@ -91,9 +96,22 @@ export default function ColorUpPage() {
   const [denominations, setDenominations] = useState(DEFAULT_DENOMINATIONS);
   const [targetDenomination, setTargetDenomination] = useState(100);
   const [players, setPlayers] = useState<ColorUpPagePlayer[]>(() => [
-    createPlayer("player-1", t("Игрок 1")),
-    createPlayer("player-2", t("Игрок 2")),
+    createPlayer("player-1", t("Игрок 1"), undefined, 1),
+    createPlayer("player-2", t("Игрок 2"), undefined, 2),
   ]);
+
+  useEffect(() => {
+    setPlayers((current) =>
+      current.map((player) =>
+        typeof player.defaultNameIndex === "number"
+          ? {
+              ...player,
+              name: t(`Игрок ${String(player.defaultNameIndex)}`),
+            }
+          : player,
+      ),
+    );
+  }, [t]);
 
   const sortedDenominations = useMemo(
     () => [...denominations].sort((a, b) => a - b),
@@ -141,7 +159,12 @@ export default function ColorUpPage() {
   const addPlayer = () => {
     setPlayers((current) => [
       ...current,
-      createPlayer(createId(), t(`Игрок ${String(current.length + 1)}`)),
+      createPlayer(
+        createId(),
+        t(`Игрок ${String(current.length + 1)}`),
+        undefined,
+        current.length + 1,
+      ),
     ]);
   };
 
@@ -152,7 +175,9 @@ export default function ColorUpPage() {
   const updatePlayerName = (id: string, name: string) => {
     setPlayers((current) =>
       current.map((player) =>
-        player.id === id ? { ...player, name } : player,
+        player.id === id
+          ? { ...player, name, defaultNameIndex: undefined }
+          : player,
       ),
     );
   };
