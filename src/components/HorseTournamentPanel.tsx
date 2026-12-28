@@ -33,10 +33,10 @@ interface HorseTournamentPanelProps {
   onActivePlayersChange: (count: number) => void;
 }
 
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(
-    value,
-  );
+function formatNumber(value: number, language: "ru" | "en"): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", {
+    maximumFractionDigits: 0,
+  }).format(value);
 }
 
 function getBreakLevels(session: TournamentSession): number[] {
@@ -60,7 +60,7 @@ export default function HorseTournamentPanel({
   onSessionIdChange,
   onActivePlayersChange,
 }: HorseTournamentPanelProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const hasHydrated = useTournamentStore((state) => state._hasHydrated);
   const session = useTournamentStore(
     (state) =>
@@ -323,7 +323,7 @@ export default function HorseTournamentPanel({
           <h2 className="horse-section-title">{t("Турнир H.O.R.S.E.")}</h2>
           <p className="horse-footnote">
             {isDraft
-              ? "Черновик · регистрация открыта"
+              ? "{t("Черновик · регистрация открыта")}"
               : isRunning
                 ? "Турнир идёт"
                 : "Турнир завершён"}
@@ -332,7 +332,7 @@ export default function HorseTournamentPanel({
         <div className="rounded-lg border border-[var(--horse-border)] bg-[var(--horse-raised)] px-3 py-2 text-right">
           <p className="horse-overline">{t("Призовой фонд")}</p>
           <p className="text-lg font-bold tabular-nums">
-            {formatNumber(prizePool)}
+            {formatNumber(prizePool, language)}
           </p>
         </div>
       </div>
@@ -431,7 +431,7 @@ export default function HorseTournamentPanel({
                     key={String(row.levelNum)}
                     value={String(row.levelNum)}
                   >
-                    Уровень {row.levelNum}
+                    {t(`Уровень ${row.levelNum}`)}
                   </option>
                 ))}
             </select>
@@ -534,7 +534,7 @@ export default function HorseTournamentPanel({
                     key={String(row.levelNum)}
                     value={String(row.levelNum)}
                   >
-                    Уровень {row.levelNum}
+                    {t(`Уровень ${row.levelNum}`)}
                   </option>
                 ))}
             </select>
@@ -612,7 +612,7 @@ export default function HorseTournamentPanel({
               <option value="">{t("Не настроен")}</option>
               {breakLevels.map((level) => (
                 <option key={level} value={level}>
-                  Уровень {level}
+                  {t(`Уровень ${level}`)}
                 </option>
               ))}
             </select>
@@ -683,10 +683,10 @@ export default function HorseTournamentPanel({
       )}
 
       <div className="mb-4 flex flex-wrap gap-3 text-xs text-[var(--horse-muted)]">
-        <span>Всего зарегистрировано: {session.participants.length}</span>
-        <span>В игре: {activePlayers.length}</span>
+        <span>{t("Всего зарегистрировано:")} {session.participants.length}</span>
+        <span>{t("В игре:")} {activePlayers.length}</span>
         <span>
-          Выбыло:{" "}
+          {t("Выбыло:")}{" "}
           {
             session.participants.filter(
               (participant) => participant.status === "eliminated",
@@ -727,32 +727,32 @@ export default function HorseTournamentPanel({
                   <span className="rounded-md border border-[var(--horse-border)] px-2 py-0.5 text-[10px] font-semibold">
                     {session.status === "completed" &&
                     participant.finishPlace === 1
-                      ? "Победитель · 1 место"
+                      ? t("Победитель · 1 место")
                       : participant.status === "active"
-                        ? "В игре"
-                        : `Выбыл · ${participant.finishPlace ?? "—"} место`}
+                        ? t("В игре")
+                        : t(`Выбыл · ${participant.finishPlace ?? "—"} место`)}
                   </span>
                 </div>
                 <p className="horse-field-help mt-1">
-                  Бай-ины:{" "}
+                  {t("Бай-ины:")}{" "}
                   {
                     participant.entries.filter(
                       (entry) => entry.kind === "buy-in",
                     ).length
                   }{" "}
-                  · Ребаи:{" "}
+                  · {t("Ребаи:")}{" "}
                   {
                     participant.entries.filter(
                       (entry) => entry.kind === "rebuy",
                     ).length
                   }{" "}
-                  · Аддоны:{" "}
+                  · {t("Аддоны:")}{" "}
                   {
                     participant.entries.filter(
                       (entry) => entry.kind === "addon",
                     ).length
                   }{" "}
-                  · Взносы:{" "}
+                  · {t("Взносы:")}{" "}
                   {formatNumber(
                     participant.entries.reduce(
                       (total, entry) => total + entry.amount,
@@ -767,7 +767,7 @@ export default function HorseTournamentPanel({
                     </span>
                     <NumberStepper
                       id={`horse-stack-${participant.id}`}
-                      label={`Стек игрока ${participant.name}`}
+                      label={`${t("Стек игрока")} ${participant.name}`}
                       value={
                         stackDrafts[participant.id] ??
                         String(participant.currentStack ?? 0)
@@ -798,7 +798,7 @@ export default function HorseTournamentPanel({
                 )}
                 {!isDraft && typeof participant.currentStack === "number" && (
                   <p className="horse-field-help mt-1">
-                    Текущий стек: {formatNumber(participant.currentStack)}
+                    {t("Текущий стек:")} {formatNumber(participant.currentStack, language)}
                   </p>
                 )}
               </div>
@@ -930,7 +930,7 @@ export default function HorseTournamentPanel({
       )}
       {message && (
         <p role="status" className="horse-field-help mt-3">
-          {message}
+          {t(message)}
         </p>
       )}
       <TournamentHistoryPanel

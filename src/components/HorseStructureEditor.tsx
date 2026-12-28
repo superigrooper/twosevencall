@@ -18,8 +18,8 @@ interface HorseStructureEditorProps {
 const inputClassName = "horse-field horse-structure-number";
 const maximumSmallBet = Math.floor(Number.MAX_SAFE_INTEGER / 2);
 
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("ru-RU").format(value);
+function formatNumber(value: number, language: "ru" | "en"): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU").format(value);
 }
 
 function parseDraftLevels(values: string[]): number[] | null {
@@ -41,7 +41,7 @@ export default function HorseStructureEditor({
   levels,
   onApply,
 }: HorseStructureEditorProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [generationMode, setGenerationMode] =
     useState<HorseStructureGenerationMode>("standard");
   const [startSmallBet, setStartSmallBet] = useState(String(levels[0] ?? 2));
@@ -278,7 +278,7 @@ export default function HorseStructureEditor({
                   {t("Сетка Small Bet / Big Bet")}
                 </h4>
                 <p className="horse-muted mt-1 text-xs">
-                  Всего уровней: {draftValues.length}
+                  {t("Всего уровней:")} {draftValues.length}
                 </p>
               </div>
               <button
@@ -315,7 +315,7 @@ export default function HorseStructureEditor({
                       Number.isSafeInteger(parsedValue) &&
                       parsedValue > 0 &&
                       Number.isSafeInteger(parsedValue * 2)
-                        ? formatNumber(parsedValue * 2)
+                        ? formatNumber(parsedValue * 2, language)
                         : "—";
 
                     return (
@@ -328,7 +328,7 @@ export default function HorseStructureEditor({
                         </span>
                         <div className="min-w-0">
                           <HorseNumberInput
-                            label={`Small Bet, уровень ${index + 1}`}
+                            label={t(`Small Bet, уровень ${index + 1}`)}
                             value={value}
                             min={1}
                             max={maximumSmallBet}
@@ -350,7 +350,7 @@ export default function HorseStructureEditor({
                         <button
                           type="button"
                           onClick={() => removeLevel(index)}
-                          aria-label={`Удалить уровень ${index + 1}`}
+                          aria-label={t(`Удалить уровень ${index + 1}`)}
                           title={t("Удалить уровень")}
                           className="horse-remove-level col-start-3 flex h-9 w-9 items-center justify-center rounded-md transition-colors md:col-start-4"
                         >
@@ -395,10 +395,11 @@ export default function HorseStructureEditor({
             </div>
 
             <p className="horse-muted mt-3 text-xs">
-              {validationMessage ??
-                (isUnchanged
-                  ? "Структура совпадает с сохранённой."
-                  : "Черновик ещё не сохранён. Применение новой структуры начнёт турнир заново.")}
+              {validationMessage
+                ? t(validationMessage)
+                : isUnchanged
+                  ? t("Структура совпадает с сохранённой.")
+                  : t("Черновик ещё не сохранён. Применение новой структуры начнёт турнир заново.")}
             </p>
           </div>
         </div>

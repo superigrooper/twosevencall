@@ -13,22 +13,27 @@ interface HorseHistoryPanelProps {
   isTournamentFinished: boolean;
 }
 
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("ru-RU").format(value);
+function formatNumber(value: number, language: "ru" | "en"): string {
+  return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU").format(value);
 }
 
-function formatDuration(durationMs: number): string {
+function formatDuration(durationMs: number, language: "ru" | "en"): string {
   const totalMinutes = Math.floor(Math.max(0, durationMs) / 60_000);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
 
+  if (language === "en") {
+    if (hours === 0 && minutes === 0) return "less than a minute";
+    if (hours === 0) return `${minutes} min`;
+    return minutes === 0 ? `${hours} hr` : `${hours} hr ${minutes} min`;
+  }
   if (hours === 0 && minutes === 0) return "меньше минуты";
   if (hours === 0) return `${minutes} мин`;
   return minutes === 0 ? `${hours} ч` : `${hours} ч ${minutes} мин`;
 }
 
-function formatDate(timestamp: number): string {
-  return new Intl.DateTimeFormat("ru-RU", {
+function formatDate(timestamp: number, language: "ru" | "en"): string {
+  return new Intl.DateTimeFormat(language === "en" ? "en-US" : "ru-RU", {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(timestamp);
@@ -39,7 +44,7 @@ export default function HorseHistoryPanel({
   currentStats,
   isTournamentFinished,
 }: HorseHistoryPanelProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const totals = HORSE_DISCIPLINES.map((discipline) =>
     history.reduce(
       (total, entry) => ({
@@ -97,7 +102,7 @@ export default function HorseHistoryPanel({
             data-testid="horse-history-total-hands"
             className="mt-1 text-2xl font-black tabular-nums text-gray-900 navy:text-slate-100"
           >
-            {formatNumber(totalHands)}
+            {formatNumber(totalHands, language)}
           </p>
         </div>
         <div className="horse-stat-card rounded-xl p-4">
@@ -108,7 +113,7 @@ export default function HorseHistoryPanel({
             data-testid="horse-history-total-runs"
             className="mt-1 text-2xl font-black tabular-nums text-gray-900 navy:text-slate-100"
           >
-            {formatNumber(totalRuns)}
+            {formatNumber(totalRuns, language)}
           </p>
         </div>
       </div>
@@ -134,13 +139,13 @@ export default function HorseHistoryPanel({
                   </p>
                 </div>
                 <p className="horse-discipline-stat-total mt-3 text-lg font-black tabular-nums">
-                  {formatNumber(stat.hands)}
+                  {formatNumber(stat.hands, language)}
                   <span className="ml-1 text-[10px] font-semibold text-gray-400">
                     {t("раздач")}
                   </span>
                 </p>
                 <p className="text-[10px] text-gray-500 navy:text-slate-400">
-                  Завершено отрезков: {formatNumber(stat.completedRuns)}
+                  {t("Завершено отрезков:")} {formatNumber(stat.completedRuns, language)}
                 </p>
               </div>
             );
@@ -154,8 +159,8 @@ export default function HorseHistoryPanel({
             {t("Текущий незавершённый турнир")}
           </p>
           <p className="mt-1 text-xs text-gray-500 navy:text-slate-400">
-            Уже отмечено раздач: {formatNumber(currentTotalHands)}. Они попадут
-            в историю только после полного завершения турнира.
+            {t("Уже отмечено раздач:")} {formatNumber(currentTotalHands, language)}.{" "}
+            {t("Они попадут в историю только после полного завершения турнира.")}
           </p>
         </div>
       )}
@@ -184,17 +189,17 @@ export default function HorseHistoryPanel({
                       {entry.presetName}
                     </p>
                     <p className="horse-muted mt-1 text-xs">
-                      {formatDate(entry.completedAt)} ·{" "}
-                      {entry.playersCountAtStart} игроков ·{" "}
-                      {formatDuration(entry.durationMs)}
+                      {formatDate(entry.completedAt, language)} ·{" "}
+                      {entry.playersCountAtStart} {t("игроков")} ·{" "}
+                      {formatDuration(entry.durationMs, language)}
                     </p>
                   </div>
                   <div className="text-right">
                     <p className="horse-history-entry-total text-sm font-black tabular-nums">
-                      {formatNumber(entry.totalHands)} раздач
+                      {formatNumber(entry.totalHands, language)} {t("раздач")}
                     </p>
                     <p className="text-[10px] text-gray-400">
-                      {entry.smallBetLevels.length} уровней ставок
+                      {entry.smallBetLevels.length} {t("уровней ставок")}
                     </p>
                   </div>
                 </summary>
@@ -211,17 +216,17 @@ export default function HorseHistoryPanel({
                             {discipline.letter} · {discipline.name}
                           </p>
                           <p className="mt-1 text-xs font-black tabular-nums text-gray-900 navy:text-slate-100">
-                            {formatNumber(stat.hands)} раздач
+                            {formatNumber(stat.hands, language)} {t("раздач")}
                           </p>
                           <p className="text-[10px] text-gray-500 navy:text-slate-400">
-                            {formatNumber(stat.completedRuns)} отрезков
+                            {formatNumber(stat.completedRuns, language)} {t("отрезков")}
                           </p>
                         </div>
                       );
                     })}
                   </div>
                   <p className="mt-3 text-[10px] text-gray-400 navy:text-slate-500">
-                    Начало: {formatDate(entry.startedAt)} · Полных кругов на
+                    Начало: {formatDate(entry.startedAt, language)} · Полных кругов на
                     уровень: {entry.cyclesPerBlindLevel}
                   </p>
                 </div>
