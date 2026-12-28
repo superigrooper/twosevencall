@@ -733,7 +733,8 @@ const english: Record<string, string> = {
   "Для связи": "Contact",
   Понятно: "Got it",
   Установить: "Install",
-  "Черновики и шаблоны — в чём разница": "Drafts and templates — what's the difference",
+  "Черновики и шаблоны — в чём разница":
+    "Drafts and templates — what's the difference",
   Управление: "Controls",
   Пробел: "Space",
   и: "and",
