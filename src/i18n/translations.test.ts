@@ -21,6 +21,14 @@ describe("English translations", () => {
     );
   });
 
+  it("translates generated accessibility labels", () => {
+    expect(translateText("en", "Имя игрока 3")).toBe("Player name 3");
+    expect(translateText("en", "Удалить игрока Alex")).toBe("Remove player Alex");
+    expect(translateText("en", "Количество фишек 500 у игрока 2")).toBe(
+      "Number of 500 chips for player 2",
+    );
+  });
+
   it("leaves unknown values untouched instead of inventing a translation", () => {
     expect(translateText("en", "Player provided tournament name")).toBe(
       "Player provided tournament name",
