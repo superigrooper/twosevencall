@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/i18n/LanguageProvider";
+
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ConfigForm from "@/components/ConfigForm";
@@ -11,6 +13,7 @@ import type { Theme } from "@/types/poker";
 import getThemeClass from "@/utils/getThemeClass";
 
 export default function Home() {
+  const { t } = useLanguage();
   const theme: Theme = usePokerStore((state) => state.theme);
   const hasHydrated = usePokerStore((state) => state._hasHydrated);
   const [isTheaterMode, setIsTheaterMode] = useState(false);
@@ -108,7 +111,7 @@ export default function Home() {
             href="/"
             className="inline-flex min-h-9 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)]"
           >
-            На главную
+            {t("На главную")}
           </Link>
           <div className="flex items-center gap-3">
             <ThemeSelector />
@@ -117,7 +120,7 @@ export default function Home() {
               onClick={exitTheaterMode}
               className="inline-flex min-h-9 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)]"
             >
-              ↩ Выйти из полноэкранного режима
+              {t("↩ Выйти из полноэкранного режима")}
             </button>
           </div>
         </div>
@@ -131,7 +134,7 @@ export default function Home() {
         transition-colors
         duration-200`}
       >
-        <h1 className="sr-only">Быстрая игра</h1>
+        <h1 className="sr-only">{t("Быстрая игра")}</h1>
         {!isTheaterMode && !isTvMode && (
           <>
             <div className="grid grid-cols-2 gap-2 sm:gap-3">
@@ -146,7 +149,7 @@ export default function Home() {
                 aria-pressed={activePanel === "presets"}
                 className={`min-h-10 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${activePanel === "presets" ? "border-[var(--ru-color-accent)] bg-[var(--ru-color-accent)] text-[var(--ru-color-on-accent)]" : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)]"}`}
               >
-                Пресеты
+                {t("Пресеты")}
               </button>
               <button
                 ref={settingsButtonRef}
@@ -159,7 +162,7 @@ export default function Home() {
                 aria-pressed={activePanel === "settings"}
                 className={`min-h-10 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${activePanel === "settings" ? "border-[var(--ru-color-accent)] bg-[var(--ru-color-accent)] text-[var(--ru-color-on-accent)]" : "border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)]"}`}
               >
-                Настройки
+                {t("Настройки")}
               </button>
             </div>
 
