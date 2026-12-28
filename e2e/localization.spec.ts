@@ -232,6 +232,18 @@ test.describe("Active TV publisher localization", () => {
       /\/tournaments\/remote\?id=/,
     );
     await expectNoRussianUiText(page, "active TV publisher and mobile remote sharing");
+
+    const tvPage = await page.context().newPage();
+    await tvPage.addInitScript(() => {
+      window.localStorage.setItem("twosevencall:language", "en");
+    });
+    const tvUrl = await page.getByTestId("tournament-tv-share-url").inputValue();
+    await tvPage.goto(tvUrl);
+    await expect(tvPage.getByTestId("tournament-tv-viewer")).toBeVisible({
+      timeout: 15_000,
+    });
+    await expectNoRussianUiText(tvPage, "live TV viewer screen");
+    await tvPage.close();
   });
 });
 
