@@ -278,7 +278,7 @@ export default function HorseTournamentPanel({
     });
     const errors = useTournamentStore.getState().startTournament(session.id);
     if (errors.length > 0) {
-      setMessage(errors.join(" "));
+      setMessage(errors.map(t).join(" "));
       return;
     }
     useTournamentStore.getState().pauseTournament(session.id);
