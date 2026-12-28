@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import AppIcon, { type AppIconName } from "@/components/AppIcon";
 import { useLanguage } from "@/i18n/LanguageProvider";
