@@ -119,9 +119,7 @@ export default function Home() {
               type="button"
               onClick={exitTheaterMode}
               className="inline-flex min-h-9 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ru-color-text)] hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)]"
-            >
-              ↩ Выйти из полноэкранного режима
-            </button>
+            >{t("↩ Выйти из полноэкранного режима")}</button>
           </div>
         </div>
       )}
