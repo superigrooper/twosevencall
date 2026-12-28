@@ -61,13 +61,13 @@ export default function GuidePage() {
               href="/tournaments"
               className="inline-flex min-h-11 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-4 py-3 text-sm font-medium text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-accent)]"
             >
-              Мои турниры
+              {t("Мои турниры")}
             </Link>
             <Link
               href="/timer"
               className="inline-flex min-h-11 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-4 py-3 text-sm font-medium text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-accent)]"
             >
-              Быстрая игра
+              {t("Быстрая игра")}
             </Link>
             <Link
               href="/horse"
@@ -79,7 +79,7 @@ export default function GuidePage() {
               href="/tools"
               className="inline-flex min-h-11 items-center rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-4 py-3 text-sm font-medium text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-accent)]"
             >
-              Инструменты
+              {t("Инструменты")}
             </Link>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-4 py-3">
@@ -101,7 +101,7 @@ export default function GuidePage() {
               href={section.href}
               className="rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-xs font-medium text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:bg-[var(--ru-color-surface-muted)] hover:text-[var(--ru-color-accent)]"
             >
-              {section.label}
+              {t(section.label)}
             </a>
           ))}
         </nav>
