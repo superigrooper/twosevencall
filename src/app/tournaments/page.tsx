@@ -122,7 +122,7 @@ export default function TournamentsPage() {
             href="/tournaments/new"
             className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-lg bg-[var(--ru-color-accent)] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--ru-color-accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] navy:text-[#111827] sm:w-auto"
           >
-            Создать турнир
+            {t("Создать турнир")}
           </Link>
         </header>
 
@@ -182,7 +182,7 @@ export default function TournamentsPage() {
                       >
                         {session.status === "running" && session.timer.isPaused
                           ? t("На паузе")
-                          : statusLabels[session.status]}
+                          : t(statusLabels[session.status])}
                       </span>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--ru-color-text-muted)]">
@@ -190,7 +190,7 @@ export default function TournamentsPage() {
                         {t("Игроков:")} {session.participants.length}
                       </span>
                       <span>
-                        Бай-ин:{" "}
+                        {t("Бай-ин:")}{" "}
                         {formatNumber(session.settings.buyIn.price, language)}
                       </span>
                     </div>
@@ -236,7 +236,7 @@ export default function TournamentsPage() {
                         href={`/tournaments/new?draft=${encodeURIComponent(session.id)}`}
                         className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[var(--ru-color-accent)] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--ru-color-accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] navy:text-[#111827]"
                       >
-                        Продолжить
+                        {t("Продолжить")}
                       </Link>
                     ) : (
                       <Link
@@ -320,7 +320,7 @@ export default function TournamentsPage() {
                       }
                       className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[var(--ru-color-accent)] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--ru-color-accent-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)] navy:text-[#111827]"
                     >
-                      Использовать
+                      {t("Использовать")}
                     </button>
                     <button
                       type="button"
@@ -339,7 +339,7 @@ export default function TournamentsPage() {
                       }
                       className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[var(--ru-color-border)] px-3 py-2 text-xs font-semibold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-danger)] hover:text-[var(--ru-color-danger)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
                     >
-                      Удалить
+                      {t("Удалить")}
                     </button>
                   </div>
                 </article>
