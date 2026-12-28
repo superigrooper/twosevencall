@@ -1013,7 +1013,7 @@ export function translateText(language: AppLanguage, source: string): string {
 
   const undoAria = source.match(/^Отменить (позднюю регистрацию|покупку ребая|покупку аддона|переименование турнира|переименование игрока|изменение стека|возвращение игрока|выбытие игрока) (.+)$/);
   if (undoAria) {
-    const action = {
+    const actionLabels: Record<string, string> = {
       "позднюю регистрацию": "late registration",
       "покупку ребая": "rebuy purchase",
       "покупку аддона": "add-on purchase",
@@ -1022,7 +1022,8 @@ export function translateText(language: AppLanguage, source: string): string {
       "изменение стека": "stack change",
       "возвращение игрока": "player reinstatement",
       "выбытие игрока": "player elimination",
-    }[undoAria[1]];
+    };
+    const action = actionLabels[undoAria[1]] ?? undoAria[1];
     return "Undo " + action + " for " + (undoAria[2] === "игрока" ? "player" : undoAria[2]);
   }
   const entriesCount = source.match(/^(\d+) записей$/);
