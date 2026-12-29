@@ -1,4 +1,4 @@
-import { DatabaseSync } from "node:sqlite";
+import Database from "better-sqlite3";
 import type {
   CommitTournamentCommandInput,
   CommitTournamentCommandResult,
@@ -110,14 +110,22 @@ function toReceipt(row: SqliteReceiptRow): TournamentCommandReceipt {
 export class SqliteTournamentSessionRepository
   implements TournamentSessionRepository
 {
-  private readonly database: DatabaseSync;
+  private readonly database: Database.Database;
 
   constructor(databasePath: string) {
-    this.database = new DatabaseSync(databasePath);
-    this.database.exec("PRAGMA foreign_keys = ON");
-    this.database.exec(`PRAGMA busy_timeout = ${SQLITE_BUSY_TIMEOUT_MS}`);
-    this.database.exec("PRAGMA journal_mode = WAL");
-    this.migrate();
+    this.database = new Database(databasePath, {
+      timeout: SQLITE_BUSY_TIMEOUT_MS,
+    });
+
+    try {
+      this.database.pragma("foreign_keys = ON");
+      this.database.pragma(`busy_timeout = ${SQLITE_BUSY_TIMEOUT_MS}`);
+      this.database.pragma("journal_mode = WAL");
+      this.migrate();
+    } catch (error) {
+      this.database.close();
+      throw error;
+    }
   }
 
   async get(sessionId: string): Promise<VersionedTournamentSession | null> {
@@ -290,15 +298,22 @@ export class SqliteTournamentSessionRepository
     });
   }
 
+  /**
+   * Creates a consistent file backup using SQLite's online backup API.
+   * The destination path is owned by the caller.
+   */
+  async backupTo(destinationPath: string): Promise<void> {
+    await this.database.backup(destinationPath);
+  }
+
   close(): void {
     this.database.close();
   }
 
   private migrate(): void {
-    const versionRow = this.database.prepare("PRAGMA user_version").get() as
-      | { user_version: number }
-      | undefined;
-    const currentVersion = Number(versionRow?.user_version ?? 0);
+    const currentVersion = Number(
+      this.database.pragma("user_version", { simple: true }) ?? 0,
+    );
 
     if (currentVersion > DATABASE_SCHEMA_VERSION) {
       throw new Error(
@@ -436,20 +451,7 @@ export class SqliteTournamentSessionRepository
   }
 
   private withTransaction<Result>(callback: () => Result): Result {
-    this.database.exec("BEGIN IMMEDIATE");
-
-    try {
-      const result = callback();
-      this.database.exec("COMMIT");
-      return result;
-    } catch (error) {
-      try {
-        this.database.exec("ROLLBACK");
-      } catch {
-        // Preserve the original transaction error.
-      }
-      throw error;
-    }
+    return this.database.transaction(callback).immediate();
   }
 }
 

@@ -9,6 +9,9 @@ on:
       - "docs/adr/0002-sqlite-driver-evaluation.md"
       - ".github/workflows/sqlite-spike.yml"
       - ".gitignore"
+      - "src/server/infrastructure/sqlite/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
   pull_request:
     branches:
       - "foundation/**"
@@ -17,6 +20,9 @@ on:
       - "docs/adr/0002-sqlite-driver-evaluation.md"
       - ".github/workflows/sqlite-spike.yml"
       - ".gitignore"
+      - "src/server/infrastructure/sqlite/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
   workflow_dispatch:
 
 permissions:
@@ -59,6 +65,14 @@ jobs:
         env:
           BETTER_SQLITE3_ROOT: .sqlite-spike-deps
         run: node spikes/sqlite-driver/run.mjs
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Install project dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run production adapter integration tests
+        run: pnpm exec vitest run src/server/infrastructure/sqlite/sqliteTournamentSessionRepository.test.ts
 
   # Apple Silicon runners currently have reduced hosted capacity. Keep the
   # check available for an explicit rerun without blocking the required PR matrix.
@@ -83,3 +97,11 @@ jobs:
         env:
           BETTER_SQLITE3_ROOT: .sqlite-spike-deps
         run: node spikes/sqlite-driver/run.mjs
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Install project dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run production adapter integration tests
+        run: pnpm exec vitest run src/server/infrastructure/sqlite/sqliteTournamentSessionRepository.test.ts

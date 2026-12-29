@@ -1,20 +1,21 @@
 # ADR 0002: оценка SQLite-драйвера для локального сервера
 
-- **Статус:** proposed; сравнительный spike, выбор драйвера не принят.
+- **Статус:** accepted for the current local-server SQLite adapter.
 - **Дата:** 2026-12-29.
-- **Рабочая ветка:** feature/sqlite-storage-spike.
+- **Выбранный драйвер:** `better-sqlite3@13.2.0`.
+- **Реализация:** `src/server/infrastructure/sqlite/sqliteTournamentSessionRepository.ts`.
 - **Связанные документы:** docs/LOCAL_SERVER_ARCHITECTURE.md и docs/adr/0001-local-server-application-boundaries.md.
 
 ## Цель
 
-До добавления SQLite в production runtime сравнить два кандидата на одинаковых операциях:
+Для обоснованного выбора до реализации persistence adapter сравнить два кандидата на одинаковых операциях:
 
 1. встроенный модуль Node.js `node:sqlite`;
 2. `better-sqlite3@13.2.0`.
 
 Spike должен проверить не только «умеет ли драйвер выполнить SELECT», а критический для TWOSEVENCALL набор: file-backed база, миграция, JSON-агрегат, foreign keys, WAL, busy timeout, атомарный command commit, идемпотентность, revision conflict, rollback, backup/reopen и целостность.
 
-Эксперимент живёт в `spikes/sqlite-driver/`; пакет не становится зависимостью приложения до отдельного решения.
+Сравнительный harness живёт в `spikes/sqlite-driver/`. По результатам сравнения отдельным этапом принят `better-sqlite3@13.2.0` как runtime-зависимость серверного persistence-слоя. Сам harness по-прежнему устанавливает сравниваемый пакет изолированно в `.sqlite-spike-deps/`.
 
 ## Кандидаты
 
@@ -40,7 +41,7 @@ https://nodejs.org/api/sqlite.html
 
 ### B. better-sqlite3
 
-Для spike зафиксирована версия 13.2.0. Ветка 13 использует Node-API/N-API, что снижает зависимость бинарного addon от конкретного Node ABI. Однако это всё ещё native package: нужно проверить фактическую установку, наличие prebuilt binary и fallback-компиляцию для целевых ОС и архитектур.
+Для spike зафиксирована версия 13.2.0. Ветка 13 использует Node-API/N-API, что снижает зависимость бинарного addon от конкретного Node ABI. Это всё ещё native package: фактическая установка и сценарии adapter проверяются на целевых ОС/архитектурах; наличие prebuilt binary не отменяет отдельной проверки fallback-компиляции для desktop release.
 
 Официальные release notes:
 https://github.com/WiseLibs/better-sqlite3/releases
@@ -95,7 +96,7 @@ https://github.com/actions/runner-images
 10. Создать backup через SQLite, закрыть и повторно открыть оригинал и backup; сверить revision, агрегат, события и receipts.
 11. Выполнить серию коротких транзакций и зафиксировать длительность. Benchmark диагностический, без жёсткого порога и без утверждения о production throughput.
 
-Схема spike намеренно минимальна и не является финальной production схемой. Физическая модель будет уточнена при реализации SQLite adapter.
+Схема сравнительного spike намеренно минимальна и не является финальной production-схемой. Файловый adapter использует отдельную schema version и migration boundary; её дальнейшая нормализация и расширение остаются отдельной задачей.
 
 ## Обязательная семантика TWOSEVENCALL
 
@@ -108,43 +109,53 @@ https://github.com/actions/runner-images
 - Realtime notification будет публиковаться только после успешного commit (это проверяется на application-layer этапе, не этим driver spike).
 - При импорте старой сессии необходимо сохранить `processedRemoteCommands`: текущая web-модель использует этот ledger для дедупликации команд мобильного пульта. Перенос в новую таблицу receipts не должен забывать старые command IDs.
 
-## Временное решение для первого adapter prototype
+## Принятое решение и текущая реализация
 
-Для первой файловой реализации repository используется встроенный `node:sqlite`. Причины:
+Для локального серверного SQLite adapter выбран и подключён `better-sqlite3@13.2.0`.
 
-- Node runtime уже предоставляет SQLite API без отдельного native npm addon;
-- не требуется добавлять production dependency и менять pnpm lockfile на этапе первого прототипа;
-- репозиторий зависит от собственного persistence contract, поэтому конкретный драйвер изолирован в infrastructure adapter;
-- тот же repository contract уже проверен на idempotency, revision conflict и legacy remote receipts.
+Основания:
 
-Это **не окончательное решение для desktop release**. Встроенный модуль остаётся Stability 1.2 — Release Candidate в используемой документации Node. Перед выпуском desktop shell необходимо повторно оценить стабильность API и провести smoke test на выбранной версии Node sidecar.
+- `node:sqlite` в проверенной версии Node.js 26.15.1 всё ещё имел статус Stability 1.2 — Release Candidate;
+- `better-sqlite3@13.2.0` успешно устанавливался и проходил одинаковые сценарии на Linux x64, Windows x64, macOS Intel и macOS ARM64;
+- в диагностических прогонах по 200 коротких транзакций `better-sqlite3` показал больше writes/s на всех четырёх runner targets; это вспомогательный результат, не production benchmark;
+- API транзакций и online backup подходят для изоляции persistence-механики внутри infrastructure adapter.
 
-`better-sqlite3@13.2.0` остаётся альтернативой: его spike прошёл на Linux x64, Windows x64 и macOS Intel. Apple Silicon проверка остаётся отдельной ручной задачей из-за недоступности hosted runner. Если стабильность `node:sqlite` или производительность окажутся неудовлетворительными, драйвер можно заменить за тем же repository boundary.
+Текущая реализация:
+
+- `SqliteTournamentSessionRepository` использует `better-sqlite3`, WAL, foreign keys и busy timeout;
+- изменение агрегата, добавление новых событий и command receipt выполняются в одной `BEGIN IMMEDIATE`-совместимой транзакции через `.transaction().immediate()`;
+- сохранены optimistic revision checks, payload-bound idempotency и импорт legacy `processedRemoteCommands`;
+- `backupTo()` использует SQLite online backup API; integration test закрывает исходную базу, открывает backup, проверяет повторную команду и успешную новую запись после восстановления.
+
+Версия пакета зафиксирована в root `package.json` и `pnpm-lock.yaml`. Типы `@types/better-sqlite3` добавлены в devDependencies.
+
+Это решение относится к persistence adapter, а не ко всему локальному режиму. Путь базы передаётся адаптеру вызывающим кодом; выбор пользовательского каталога, lifecycle локального хоста, API Route Handlers, LAN pairing и подключение TV/phone clients остаются отдельными этапами. Web-профиль и его Zustand/localStorage persistence не меняются.
+
+До выпуска desktop-пакета отдельно проверить фактическую упаковку native binary, запуск sidecar на чистых Windows/macOS системах и полный цикл backup/restore реальной турнирной базы.
 
 ## Не входит в этот spike
 
 - выбор Tauri или Electron;
 - изменение web-профиля и Zustand persist;
-- production SQLite repository;
+- подключение repository к lifecycle локального сервера;
 - API endpoints и LAN pairing;
 - полная нормализация турнирного агрегата;
 - измерение высокой конкурентной нагрузки;
 - выпуск Windows/macOS установщиков.
 
-## Критерии решения
+## Проверенные критерии выбора
 
-Выбор драйвера будет сделан после того, как:
+Решение принято по следующим подтверждённым критериям:
 
-- одинаковый набор тестов проходит на Ubuntu x64, Windows x64, macOS Intel и macOS ARM64 (ARM64 запускается отдельно, если hosted runner доступен);
-- backup и reopen дают целостный результат;
-- transaction/rollback и idempotency semantics подтверждены;
-- native package либо отсутствует (node:sqlite), либо имеет воспроизводимую установку для всех целевых архитектур;
-- проверены затраты синхронной работы на representative write/read workload;
-- оценено соответствие стабильности runtime, поддержки Node 26 и планируемой desktop упаковки.
+- сравнительный harness прошёл одинаковый набор сценариев на Ubuntu x64, Windows x64, macOS Intel и macOS ARM64;
+- backup/reopen, транзакции, rollback и idempotency semantics проверены для обоих драйверов;
+- `better-sqlite3@13.2.0` успешно установился и прошёл сценарии на всех четырёх целевых runner targets;
+- синхронная работа оценена коротким диагностическим workload; этот benchmark не заменяет нагрузочные испытания;
+- риск статуса Release Candidate у `node:sqlite` сопоставлен с дополнительным native-package риском `better-sqlite3`.
 
-Если встроенный модуль остаётся Release Candidate в используемой LTS-линейке, это будет явным риском, а не скрытой деталью реализации. Если better-sqlite3 не имеет prebuilt binary для нужной архитектуры, fallback build и его toolchain должны быть проверены и документированы до принятия.
+Остаются отдельные release-проверки: fallback native build при отсутствии prebuilt binary, упаковка native addon вместе с desktop sidecar и запуск на чистых системах. Эти проверки не блокировали выбор драйвера для серверного adapter, но обязательны перед выпуском desktop-установщика.
 
-### Результаты CI (29 декабря 2026)
+### Результаты сравнительного CI (29 декабря 2026)
 
 Оба драйвера прошли все 14 сценариев на всех четырёх целевых архитектурах. На каждом target успешно проверены file-backed база, WAL/foreign keys/busy timeout, миграция, JSON aggregate, атомарная команда, duplicate и payload-hash mismatch, revision conflict, legacy remote-command receipts, foreign key constraint, rollback, integrity check, backup/reopen и возможность записи после восстановления.
 
@@ -159,19 +170,8 @@ Benchmark — один диагностический прогон по 200 ко
 
 PR #209 прошёл Biome, unit tests с coverage, production build, Playwright, Service Worker regression test, CodeQL и обязательную PR-матрицу. Отдельный push-run на `macos-26` подтвердил фактическую архитектуру `darwin/arm64`; установка `better-sqlite3@13.2.0` и все SQLite-сценарии завершились успешно.
 
-## Решение для следующего этапа
+## Границы принятого решения
 
-Для первого production SQLite adapter локального сервера выбирается `better-sqlite3@13.2.0`.
+Выбор `better-sqlite3@13.2.0` разрешает использовать этот пакет в server-side persistence adapter и продолжать реализацию локального режима. Он не означает, что приложение уже использует SQLite как источник истины: adapter пока не подключён к lifecycle хоста, API Route Handlers или LAN pairing. Web-профиль остаётся на прежнем browser persistence.
 
-Основания:
-
-1. `node:sqlite` в Node.js 26.15.1 всё ещё имеет Stability 1.2 — Release Candidate, хотя сама ветка Node.js 26 уже находится в LTS.
-2. `better-sqlite3` 13 использует Node-API/N-API; пакет устанавливается и проходит один и тот же контрактный набор на Linux x64, Windows x64, macOS Intel и macOS ARM64.
-3. Оба драйвера прошли все функциональные и восстановительные проверки, но в этих диагностических прогонах `better-sqlite3` показал больше writes/s на каждом target.
-4. У `better-sqlite3` есть удобные транзакционные helpers; их можно использовать внутри адаптера, не пропуская детали драйвера в application/domain слои.
-
-Решение разрешает следующий отдельный этап — добавить `better-sqlite3` как серверную зависимость и реализовать `TournamentSessionRepository` adapter. Оно не означает, что драйвер уже подключён к приложению или что готов desktop installer.
-
-До выпуска desktop-пакета отдельно проверить фактическую упаковку native binary, запуск sidecar на чистых Windows/macOS системах, резервное копирование и восстановление реальной tournament database. Веб-профиль и его browser persistence остаются без изменений.
-
-Выбор Tauri/Electron и финальная нормализация SQLite-схемы в этом ADR не принимаются.
+Следующие отдельные этапы — lifecycle локального сервера и безопасный выбор каталога данных, HTTP API с проверкой команд на сервере, LAN pairing для TV/mobile clients, а затем desktop packaging и clean-machine smoke tests. Выбор Tauri/Electron и финальная нормализация схемы в этом ADR не принимаются.

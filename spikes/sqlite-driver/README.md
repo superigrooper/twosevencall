@@ -2,7 +2,7 @@
 
 This directory compares the built-in Node.js SQLite module with better-sqlite3 using the same file-backed schema and transaction scenarios.
 
-**This is an isolated experiment.** It does not add either driver to the TWOSEVENCALL production dependencies and does not change application storage.
+**This directory contains the isolated comparison harness.** It installs a temporary copy of `better-sqlite3` under `.sqlite-spike-deps/` to compare it with `node:sqlite`. The application separately uses the selected `better-sqlite3@13.2.0` dependency in its server-side SQLite repository. The web profile and browser storage are not changed.
 
 ## Requirements
 
@@ -37,13 +37,13 @@ Both drivers run the same checks:
 - stale revision conflict;
 - rollback after a deliberately failed event insert;
 - foreign key enforcement and integrity check;
-- file close/reopen and backup via VACUUM INTO;
+- file close/reopen and backup via `VACUUM INTO` in the comparative harness;
 - a small fixed number of representative writes for diagnostic timing.
 
-The timing output is comparative only. There is deliberately no pass/fail performance threshold.
+The timing output is comparative only. There is deliberately no pass/fail performance threshold. The production repository uses the `better-sqlite3` online backup API and has a separate backup/reopen integration test.
 
 ## CI
 
-The sqlite-spike.yml workflow runs the required PR matrix on Node.js 26 across Linux x64, Windows x64 and macOS Intel. The separate macOS ARM64 job (macos-26) runs on pushes to feature/sqlite-* branches and through workflow_dispatch, so it does not block the required PR matrix. ARM64 compatibility remains required before the desktop installer is released. The native package is installed only under .sqlite-spike-deps, outside the root dependency graph.
+The sqlite-spike.yml workflow runs the required PR matrix on Node.js 26 across Linux x64, Windows x64 and macOS Intel. The separate macOS ARM64 job (macos-26) runs on pushes to feature/sqlite-* branches and through workflow_dispatch, so it does not block the required PR matrix. ARM64 compatibility remains required before the desktop installer is released. The comparative harness installs its temporary driver copy under `.sqlite-spike-deps`. The same workflow also installs the root project dependencies and runs `SqliteTournamentSessionRepository` integration tests on each target, including the dedicated Apple Silicon run.
 
-Results do not select a production driver automatically. The decision and remaining risks must be recorded in docs/adr/0002-sqlite-driver-evaluation.md.
+The accepted driver decision is `better-sqlite3@13.2.0`; see `docs/adr/0002-sqlite-driver-evaluation.md`. The comparison harness remains useful for reproducible cross-platform checks, while native desktop packaging and clean-machine sidecar tests are still separate release requirements.

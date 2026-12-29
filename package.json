@@ -32,10 +32,12 @@
     "react-hook-form": "^7.85.0",
     "zod": "^4.6.7",
     "zustand": "^5.1.1",
-    "@redis/client": "6.4.0"
+    "@redis/client": "6.4.0",
+    "better-sqlite3": "13.2.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
+    "@types/better-sqlite3": "9.6.0",
     "axe-core": "4.14.1",
     "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "^4",
