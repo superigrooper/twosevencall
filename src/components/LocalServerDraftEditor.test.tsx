@@ -262,6 +262,6 @@ describe("LocalServerDraftEditor", () => {
     expect(
       screen.getByRole("heading", { name: "Changed elsewhere" }),
     ).toBeTruthy();
-    expect(screen.getByText("r3")).toBeTruthy();
+    expect(screen.getByText("Локальный черновик · r3")).toBeTruthy();
   });
 });

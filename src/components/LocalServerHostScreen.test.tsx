@@ -25,11 +25,27 @@ function setupLocalHost(templates: Array<{ id: string; name: string }> = []) {
         return jsonResponse(
           {
             session: {
+              format: "raise-up-tournament-session",
+              schemaVersion: 1,
               id: "local-session-1",
+              templateId: null,
               name: inputData.name,
               status: "draft",
+              settings: createDefaultTournamentSettings(),
+              participants: [],
+              timer: {
+                currentRowIndex: 0,
+                secondsRemaining: 600,
+                isPaused: true,
+                updatedAt: 1_798_500_000_000,
+              },
+              events: [],
+              processedRemoteCommands: [],
+              createdAt: 1_798_500_000_000,
               updatedAt: 1_798_500_000_000,
-              gameType: inputData.gameType,
+              startedAt: null,
+              completedAt: null,
+              ...(inputData.gameType === "horse" ? { gameType: "horse" } : {}),
             },
             revision: 0,
           },
