@@ -44,8 +44,7 @@ export const tournamentHostCommandSchema = z.discriminatedUnion("type", [
 export type TournamentHostCommand = z.infer<typeof tournamentHostCommandSchema>;
 
 export type TournamentApplicationCommand =
-  | TournamentTvRemoteCommand
-  | TournamentHostCommand;
+  TournamentTvRemoteCommand | TournamentHostCommand;
 
 export const tournamentApplicationCommandSchema = z.union([
   tournamentTvRemoteCommandSchema,
