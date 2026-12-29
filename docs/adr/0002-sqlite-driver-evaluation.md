@@ -131,15 +131,34 @@ https://github.com/actions/runner-images
 
 Если встроенный модуль остаётся Release Candidate в используемой LTS-линейке, это будет явным риском, а не скрытой деталью реализации. Если better-sqlite3 не имеет prebuilt binary для нужной архитектуры, fallback build и его toolchain должны быть проверены и документированы до принятия.
 
-### Предварительные результаты CI (29 декабря 2026)
+### Результаты CI (29 декабря 2026)
 
-На PR-коммите `10e46286955441dc2cd236ed825c84dd0a683162` оба драйвера прошли все 14 сценариев на трёх завершённых targets:
+Оба драйвера прошли все 14 сценариев на всех четырёх целевых архитектурах. На каждом target успешно проверены file-backed база, WAL/foreign keys/busy timeout, миграция, JSON aggregate, атомарная команда, duplicate и payload-hash mismatch, revision conflict, legacy remote-command receipts, foreign key constraint, rollback, integrity check, backup/reopen и возможность записи после восстановления.
 
-- Ubuntu x64 — success;
-- Windows x64 — success;
-- macOS Intel — success;
-- macOS ARM64 — не подтверждён: предыдущий `macos-15` runner не был назначен, и задание отменилось в очереди. Следующая отдельная попытка использует `macos-26`.
+| Target | `node:sqlite` (writes/s) | `better-sqlite3` (writes/s) | Результат |
+| --- | ---: | ---: | --- |
+| Linux x64 | 1,558.5 | 4,277.2 | оба прошли |
+| Windows x64 | 199.1 | 1,570.5 | оба прошли |
+| macOS Intel | 1,007.9 | 1,784.8 | оба прошли |
+| macOS ARM64 | 2,304.7 | 5,947.1 | оба прошли |
 
-На этом же коммите общий CI (включая Playwright и Service Worker regression test), CodeQL и обязательная PR-матрица завершились успешно. Результаты ARM64 не считаются подтверждёнными, пока отдельный job не завершится успешно.
+Benchmark — один диагностический прогон по 200 коротким транзакциям на каждом runner. Значения не являются прогнозом production throughput и не должны использоваться как самостоятельный критерий производительности.
 
-До прохождения оставшихся критериев ни один вариант не считается окончательно выбранным.
+PR #209 прошёл Biome, unit tests с coverage, production build, Playwright, Service Worker regression test, CodeQL и обязательную PR-матрицу. Отдельный push-run на `macos-26` подтвердил фактическую архитектуру `darwin/arm64`; установка `better-sqlite3@13.2.0` и все SQLite-сценарии завершились успешно.
+
+## Решение для следующего этапа
+
+Для первого production SQLite adapter локального сервера выбирается `better-sqlite3@13.2.0`.
+
+Основания:
+
+1. `node:sqlite` в Node.js 26.15.1 всё ещё имеет Stability 1.2 — Release Candidate, хотя сама ветка Node.js 26 уже находится в LTS.
+2. `better-sqlite3` 13 использует Node-API/N-API; пакет устанавливается и проходит один и тот же контрактный набор на Linux x64, Windows x64, macOS Intel и macOS ARM64.
+3. Оба драйвера прошли все функциональные и восстановительные проверки, но в этих диагностических прогонах `better-sqlite3` показал больше writes/s на каждом target.
+4. У `better-sqlite3` есть удобные транзакционные helpers; их можно использовать внутри адаптера, не пропуская детали драйвера в application/domain слои.
+
+Решение разрешает следующий отдельный этап — добавить `better-sqlite3` как серверную зависимость и реализовать `TournamentSessionRepository` adapter. Оно не означает, что драйвер уже подключён к приложению или что готов desktop installer.
+
+До выпуска desktop-пакета отдельно проверить фактическую упаковку native binary, запуск sidecar на чистых Windows/macOS системах, резервное копирование и восстановление реальной tournament database. Веб-профиль и его browser persistence остаются без изменений.
+
+Выбор Tauri/Electron и финальная нормализация SQLite-схемы в этом ADR не принимаются.
