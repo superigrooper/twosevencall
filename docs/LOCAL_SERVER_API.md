@@ -266,6 +266,16 @@ an eliminated player returns them to the active list and recalculates the
 remaining finish places. All actions use optimistic revisions, idempotency
 receipts and the shared domain transition rules.
 
+The local live screen also exposes a browsable operation history, newest first,
+with the event time, actor name and device label when recorded. The Host-only
+`tournament.event.undo` command accepts an `eventId`; the server re-evaluates
+the existing undo-safety rules against the current session revision before
+applying it. An unsafe or already compensated event is rejected with HTTP 422.
+A successful undo appends a compensation event that references the original
+event, preserving the complete audit trail instead of deleting or rewriting
+history. The same shared domain transition is used by the browser tournament
+store and the local server.
+
 ## Persistence and notifications
 
 SQLite remains the source of truth. The local runtime composes the SQLite
@@ -284,5 +294,6 @@ cloud TV synchronization are not used by this local API.
 - Phone/TV pairing, device management and separate viewer/remote capabilities.
 - LAN discovery, HTTPS certificates and firewall integration.
 - SSE delivery to remote devices.
-- Compensating undo and a browsable tournament event history, ICM settlement and report exports. Participant operations are available on the live screen, but their durable event records are not yet exposed as an interactive history.
+- ICM settlement and report exports.
+
 - Desktop shell and installer packaging.
