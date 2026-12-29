@@ -254,9 +254,7 @@ export default function LocalServerDraftEditor({
     const trimmedName = renamingParticipantName.trim();
     if (!trimmedName || isBusy) return;
     if (trimmedName.length > 80) {
-      setErrorMessage(
-        t("Имя игрока должно содержать не более 80 символов."),
-      );
+      setErrorMessage(t("Имя игрока должно содержать не более 80 символов."));
       return;
     }
 

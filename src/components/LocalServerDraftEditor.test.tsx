@@ -175,7 +175,11 @@ describe("LocalServerDraftEditor", () => {
 
     const annaRow = screen.getByText("Anna").closest("li");
     expect(annaRow).toBeTruthy();
-    fireEvent.click(within(annaRow as HTMLElement).getByRole("button", { name: "Переименовать" }));
+    fireEvent.click(
+      within(annaRow as HTMLElement).getByRole("button", {
+        name: "Переименовать",
+      }),
+    );
     fireEvent.change(screen.getByLabelText("Новое имя участника"), {
       target: { value: "Anna P." },
     });
@@ -185,18 +189,34 @@ describe("LocalServerDraftEditor", () => {
     fireEvent.change(screen.getByLabelText("Имя игрока"), {
       target: { value: "Vera" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Добавить участника" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Добавить участника" }),
+    );
     expect(await screen.findByText("Vera")).toBeTruthy();
 
     const borisRow = screen.getByText("Boris").closest("li");
     expect(borisRow).toBeTruthy();
-    fireEvent.click(within(borisRow as HTMLElement).getByRole("button", { name: "Удалить" }));
-    expect(await screen.findByRole("button", { name: "Восстановить последнего удалённого игрока" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Восстановить последнего удалённого игрока" }));
+    fireEvent.click(
+      within(borisRow as HTMLElement).getByRole("button", { name: "Удалить" }),
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: "Восстановить последнего удалённого игрока",
+      }),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Восстановить последнего удалённого игрока",
+      }),
+    );
     expect(await screen.findByText("Boris")).toBeTruthy();
 
-    const requests = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
-    expect(requests.map((request) => request.expectedRevision)).toEqual([0, 1, 2, 3, 4]);
+    const requests = fetchMock.mock.calls.map(([, init]) =>
+      JSON.parse(String(init?.body)),
+    );
+    expect(requests.map((request) => request.expectedRevision)).toEqual([
+      0, 1, 2, 3, 4,
+    ]);
     expect(requests.map((request) => request.command.type)).toEqual([
       "tournament.draft.update",
       "participant.draft.rename",
@@ -213,16 +233,20 @@ describe("LocalServerDraftEditor", () => {
   it("refreshes the editor from the server after a stale revision conflict", async () => {
     const initial = createInitialRecord();
     const fetchMock = vi.fn().mockResolvedValue(
-      jsonResponse({
-        status: "conflict",
-        current: {
-          ...initial,
-          revision: 3,
-          session: { ...initial.session, name: "Changed elsewhere" },
+      jsonResponse(
+        {
+          status: "conflict",
+          current: {
+            ...initial,
+            revision: 3,
+            session: { ...initial.session, name: "Changed elsewhere" },
+          },
+          error: "revision_conflict",
+          message:
+            "Турнир уже изменился. Обновите состояние и повторите действие.",
         },
-        error: "revision_conflict",
-        message: "Турнир уже изменился. Обновите состояние и повторите действие.",
-      }, 409),
+        409,
+      ),
     );
     vi.stubGlobal("fetch", fetchMock);
     render(<EditorHarness initial={initial} />);
@@ -232,8 +256,14 @@ describe("LocalServerDraftEditor", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Добавить участника" }));
 
-    expect(await screen.findByText("Турнир уже изменился. Обновите состояние и повторите действие.")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Changed elsewhere" })).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "Турнир уже изменился. Обновите состояние и повторите действие.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Changed elsewhere" }),
+    ).toBeTruthy();
     expect(screen.getByText("r3")).toBeTruthy();
   });
 });
