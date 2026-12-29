@@ -52,13 +52,15 @@ describe("English translations", () => {
 
   it("translates local live participant operations and their results", () => {
     expect(translateText("en", "Зарегистрировать")).toBe("Register");
-    expect(translateText("en", "Активные игроки отсортированы по размеру стека.")).toBe(
-      "Active players are sorted by stack size.",
-    );
+    expect(
+      translateText("en", "Активные игроки отсортированы по размеру стека."),
+    ).toBe("Active players are sorted by stack size.");
     expect(translateText("en", "Ребай")).toBe("Rebuy");
     expect(translateText("en", "Аддон")).toBe("Add-on");
     expect(translateText("en", "Изменить стек")).toBe("Edit stack");
-    expect(translateText("en", "Стек игрока Anna")).toBe("Stack for player Anna");
+    expect(translateText("en", "Стек игрока Anna")).toBe(
+      "Stack for player Anna",
+    );
     expect(translateText("en", "Участник зарегистрирован.")).toBe(
       "Player registered.",
     );
@@ -72,13 +74,17 @@ describe("English translations", () => {
         "en",
         "Перед выбытием укажите текущие стеки всех активных игроков.",
       ),
-    ).toBe("Enter the current stacks for all active players before eliminating anyone.");
+    ).toBe(
+      "Enter the current stacks for all active players before eliminating anyone.",
+    );
     expect(
       translateText(
         "en",
         "Это последнее выбытие. Турнир завершится автоматически.",
       ),
-    ).toBe("This is the final elimination. The tournament will complete automatically.");
+    ).toBe(
+      "This is the final elimination. The tournament will complete automatically.",
+    );
   });
 
   it("translates composed tournament history details", () => {

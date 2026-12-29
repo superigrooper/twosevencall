@@ -1,6 +1,13 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
 import DraftNumberInput from "@/components/DraftNumberInput";
@@ -13,9 +20,9 @@ import {
 } from "@/lib/localServerClient";
 import type { TournamentApplicationCommand } from "@/lib/tournamentApplicationCommand";
 import {
+  calculateTournamentPrizePool,
   canParticipantPurchaseAddon,
   canParticipantRebuy,
-  calculateTournamentPrizePool,
   getTournamentActionAvailability,
 } from "@/lib/tournamentModel";
 import { getTournamentRemainingSeconds } from "@/lib/tournamentTimer";
@@ -31,7 +38,6 @@ type ParticipantDialogAction = {
   type: "rebuy" | "addon" | "eliminate" | "reinstate";
   participantId: string;
 } | null;
-
 
 function createCommandId(): string {
   return `cmd_${globalThis.crypto.randomUUID().replace(/-/g, "")}`;
@@ -110,9 +116,12 @@ export default function LocalServerRunningSession({
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [lateRegistrationName, setLateRegistrationName] = useState("");
-  const [editingStackParticipantId, setEditingStackParticipantId] = useState<string | null>(null);
+  const [editingStackParticipantId, setEditingStackParticipantId] = useState<
+    string | null
+  >(null);
   const [stackDraft, setStackDraft] = useState("0");
-  const [participantDialog, setParticipantDialog] = useState<ParticipantDialogAction>(null);
+  const [participantDialog, setParticipantDialog] =
+    useState<ParticipantDialogAction>(null);
   const busyRef = useRef(false);
   const lastSyncAttemptRef = useRef<{
     revision: number;
@@ -169,9 +178,9 @@ export default function LocalServerRunningSession({
         (participant.currentStack ?? -1) >= 0,
     );
   const pendingParticipant = participantDialog
-    ? session.participants.find(
+    ? (session.participants.find(
         (participant) => participant.id === participantDialog.participantId,
-      ) ?? null
+      ) ?? null)
     : null;
 
   useEffect(() => {
@@ -283,9 +292,7 @@ export default function LocalServerRunningSession({
     }
   };
 
-  const handleLateRegistration = async (
-    event: FormEvent<HTMLFormElement>,
-  ) => {
+  const handleLateRegistration = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const name = lateRegistrationName.trim();
     if (!name || !actionAvailability.canRegisterLate || isBusy) return;
@@ -313,7 +320,9 @@ export default function LocalServerRunningSession({
   const saveParticipantStack = async (participantId: string) => {
     const stack = Number(stackDraft);
     if (!Number.isSafeInteger(stack) || stack < 0) {
-      setErrorMessage(t("Размер стека должен быть целым неотрицательным числом."));
+      setErrorMessage(
+        t("Размер стека должен быть целым неотрицательным числом."),
+      );
       return;
     }
 
@@ -369,10 +378,14 @@ export default function LocalServerRunningSession({
     : "";
   const dialogDescription = participantDialog
     ? {
-        rebuy: "Ребай будет добавлен в финансовый журнал игрока и призовой фонд.",
-        addon: "Аддон будет добавлен в финансовый журнал игрока и призовой фонд.",
-        eliminate: "Оставшиеся фишки игрока будут поровну распределены между остальными активными участниками.",
-        reinstate: "Игрок вернётся в игру, а места ранее выбывших участников будут пересчитаны.",
+        rebuy:
+          "Ребай будет добавлен в финансовый журнал игрока и призовой фонд.",
+        addon:
+          "Аддон будет добавлен в финансовый журнал игрока и призовой фонд.",
+        eliminate:
+          "Оставшиеся фишки игрока будут поровну распределены между остальными активными участниками.",
+        reinstate:
+          "Игрок вернётся в игру, а места ранее выбывших участников будут пересчитаны.",
       }[participantDialog.type]
     : "";
   const dialogConfirmLabel = participantDialog
@@ -599,7 +612,9 @@ export default function LocalServerRunningSession({
                 value={lateRegistrationName}
                 maxLength={80}
                 disabled={isBusy || !actionAvailability.canRegisterLate}
-                onChange={(event) => setLateRegistrationName(event.target.value)}
+                onChange={(event) =>
+                  setLateRegistrationName(event.target.value)
+                }
                 placeholder={t("Имя нового игрока")}
                 className="min-h-10 min-w-0 flex-1 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-focus)] disabled:opacity-50"
               />
@@ -635,7 +650,9 @@ export default function LocalServerRunningSession({
               activeParticipants.length > 1 &&
               !canEliminateParticipant && (
                 <p className="mt-1 text-xs text-[var(--ru-color-warning)]">
-                  {t("Перед выбытием укажите текущие стеки всех активных игроков.")}
+                  {t(
+                    "Перед выбытием укажите текущие стеки всех активных игроков.",
+                  )}
                 </p>
               )}
           </div>
@@ -889,14 +906,16 @@ export default function LocalServerRunningSession({
               <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
                 {t("Стоимость")}:{" "}
                 {formatNumber(session.settings.rebuy.price, language)} ·{" "}
-                {t("Фишки")}: {formatNumber(session.settings.rebuy.chips, language)}
+                {t("Фишки")}:{" "}
+                {formatNumber(session.settings.rebuy.chips, language)}
               </p>
             )}
             {participantDialog.type === "addon" && (
               <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
                 {t("Стоимость")}:{" "}
                 {formatNumber(session.settings.addon.price, language)} ·{" "}
-                {t("Фишки")}: {formatNumber(session.settings.addon.chips, language)}
+                {t("Фишки")}:{" "}
+                {formatNumber(session.settings.addon.chips, language)}
               </p>
             )}
             {participantDialog.type === "eliminate" &&

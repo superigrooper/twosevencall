@@ -272,7 +272,9 @@ describe("LocalServerRunningSession", () => {
     ]);
     expect(requests.map((request) => request.expectedRevision)).toEqual([0, 1]);
     expect(requests[0].command.name).toBe("Vera");
-    expect(requests[1].command.participantId).toBe(initial.session.participants[0].id);
+    expect(requests[1].command.participantId).toBe(
+      initial.session.participants[0].id,
+    );
   });
 
   it("records an add-on only in the configured break after its level", async () => {
@@ -328,7 +330,9 @@ describe("LocalServerRunningSession", () => {
     const fetchMock = setupRunningApi(initial);
     render(<RunningSessionHarness initial={initial} />);
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Изменить стек" })[0]);
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Изменить стек" })[0],
+    );
     const stackInput = screen.getByLabelText("Стек игрока Anna");
     fireEvent.change(stackInput, { target: { value: "12000" } });
     fireEvent.blur(stackInput);
@@ -336,7 +340,9 @@ describe("LocalServerRunningSession", () => {
     expect(await screen.findByText("Стек игрока обновлён.")).toBeTruthy();
 
     fireEvent.click(screen.getAllByRole("button", { name: "Выбытие" })[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Подтвердить выбытие" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Подтвердить выбытие" }),
+    );
     expect(await screen.findByText("3. Anna")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Вернуть в игру" }));
@@ -352,9 +358,7 @@ describe("LocalServerRunningSession", () => {
       "participant.reinstate",
     ]);
     expect(requests.map((request) => request.expectedRevision)).toEqual([
-      0,
-      1,
-      2,
+      0, 1, 2,
     ]);
   });
 });
