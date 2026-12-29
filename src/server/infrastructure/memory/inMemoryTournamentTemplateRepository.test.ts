@@ -44,6 +44,47 @@ function createSession(
 }
 
 describe("InMemoryTournamentSessionRepository templates", () => {
+  it("uses the current draft revision when saving and creating from a template", async () => {
+    const repository = new InMemoryTournamentSessionRepository();
+    const source = createSession("template-source", null);
+    const template = createTemplate("atomic-template");
+
+    await repository.create(source);
+    expect(
+      await repository.createTemplateFromDraft(
+        template,
+        source.id,
+        1,
+      ),
+    ).toBeNull();
+
+    const saved = await repository.createTemplateFromDraft(
+      template,
+      source.id,
+      0,
+    );
+    expect(saved).toEqual(template);
+
+    const linkedSession = createSession(
+      "template-derived-session",
+      template.id,
+    );
+    expect(
+      await repository.createSessionFromTemplate(linkedSession),
+    ).toEqual({ session: linkedSession, revision: 0 });
+
+    const missingTemplateSession = createSession(
+      "missing-template-session",
+      "missing-template",
+    );
+    expect(
+      await repository.createSessionFromTemplate(missingTemplateSession),
+    ).toBeNull();
+    expect(
+      await repository.get(missingTemplateSession.id),
+    ).toBeNull();
+  });
+
   it("creates, lists, updates and deletes templates while revising linked sessions", async () => {
     const repository = new InMemoryTournamentSessionRepository();
     const template = createTemplate();
