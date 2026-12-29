@@ -135,8 +135,7 @@ export function isLocalServerHostAuthenticated(
 }
 
 export type LocalServerJsonBodyResult =
-  | { ok: true; value: unknown }
-  | { ok: false; response: NextResponse };
+  { ok: true; value: unknown } | { ok: false; response: NextResponse };
 
 export async function readLocalServerJsonBody(
   request: NextRequest,

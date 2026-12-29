@@ -30,9 +30,7 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-function currentValue(
-  current: { session: unknown; revision: number } | null,
-) {
+function currentValue(current: { session: unknown; revision: number } | null) {
   return current
     ? { session: current.session, revision: current.revision }
     : null;
