@@ -46,11 +46,13 @@ https://nodejs.org/api/sqlite.html
 https://github.com/WiseLibs/better-sqlite3/releases
 
 Плюсы:
+
 - зрелый SQLite API и транзакционные helpers;
 - широкое использование в Node.js-приложениях;
 - N-API уменьшает проблемы совместимости с разными Node/Electron версиями.
 
 Риски:
+
 - дополнительный native addon в desktop-пакете;
 - размер, установка и обновление бинарников;
 - необходимо проверить поддержку целевых Windows/macOS архитектур и сборку при отсутствии prebuilt binary;
