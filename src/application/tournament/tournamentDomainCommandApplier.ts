@@ -17,9 +17,9 @@ import {
   isTournamentDraftCommand,
   isTournamentStartCommand,
 } from "@/lib/tournamentApplicationCommand";
+import { normalizeTournamentSettings } from "@/store/migrateTournamentStore";
 import type { TournamentIdGenerator } from "@/server/ports/tournamentIdGenerator";
 import type { TournamentEventActor } from "@/types/tournamentEventActor";
-import { normalizeTournamentSettings } from "@/store/migrateTournamentStore";
 
 export interface TournamentDomainCommandApplierDependencies {
   idGenerator: TournamentIdGenerator;
