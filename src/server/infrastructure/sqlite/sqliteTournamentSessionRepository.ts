@@ -135,10 +135,7 @@ function parseTemplateState(
 }
 
 function toTournamentTemplate(row: SqliteTemplateRow): TournamentTemplate {
-  if (
-    !Number.isSafeInteger(row.schema_version) ||
-    row.schema_version < 1
-  ) {
+  if (!Number.isSafeInteger(row.schema_version) || row.schema_version < 1) {
     throw new Error(`Tournament template "${row.id}" has invalid metadata.`);
   }
 
@@ -588,9 +585,7 @@ export class SqliteTournamentSessionRepository
     });
   }
 
-  private getTemplateSync(
-    templateId: string,
-  ): TournamentTemplate | null {
+  private getTemplateSync(templateId: string): TournamentTemplate | null {
     const row = this.database
       .prepare(
         `SELECT id, schema_version, template_json, created_at, updated_at
