@@ -137,10 +137,7 @@ describe("English translations", () => {
         /\bt\(\s*"((?:\\.|[^"\\])*)"\s*\)/g;
 
       for (const match of fileContent.matchAll(translationCallPattern)) {
-        const source =
-          match[1] !== undefined
-            ? JSON.parse(`"${match[1]}"`)
-            : match[2];
+        const source = JSON.parse(`"${match[1]}"`);
         if (
           /[А-Яа-яЁё]/u.test(source) &&
           translateText("en", source) === source
