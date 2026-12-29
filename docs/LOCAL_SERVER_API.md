@@ -64,7 +64,9 @@ complete `settings` and optional `players`. A request may instead provide
 only `templateId` and optional `name` / `gameType` / `players` to create
 a fresh draft from a stored template.
 
-- `name` is required; it is trimmed and limited to 80 characters.
+- `name` is required for a custom draft and trimmed/limited to 80
+  characters; for a template draft it is optional and defaults to the template
+  name.
 - `gameType` is optional and accepts `standard` or `horse`.
 - `settings` is required for a custom draft and validated with the same
   settings normalizer used for persisted browser data. Blind rows,
