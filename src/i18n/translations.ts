@@ -933,6 +933,11 @@ const english: Record<string, string> = {
   Изменить: "Edit",
   "Скрыть редактор сетки": "Hide structure editor",
   "Настроить сетку вручную": "Configure structure manually",
+  "Добавить уровень или перерыв": "Add a level or break",
+  "Добавить уровень": "Add level",
+  "Добавить перерыв": "Add break",
+  "Добавить блок": "Add block",
+  "Пересчитать ниже: последующие ББ, начиная с": "Recalculate below: subsequent BBs starting from",
   "Ребаи разрешены до завершения уровня":
     "Rebuys are available until the end of level",
   "Они будут закрыты при начале следующего уровня.":
