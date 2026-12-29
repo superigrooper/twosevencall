@@ -285,7 +285,7 @@ test.describe("Backup localization", () => {
     await expectNoRussianUiText(page, "validated backup preview");
 
     await page.getByRole("button", { name: "Restore from file" }).click();
-    const restoreDialog = page.getByRole("alertdialog");
+    const restoreDialog = page.getByRole("dialog");
     await expect(restoreDialog).toBeVisible();
     await expectNoRussianUiText(page, "backup restore confirmation");
     await restoreDialog.getByRole("button", { name: "Cancel" }).click();
