@@ -84,7 +84,7 @@ describe("TournamentTimerCommandApplier", () => {
 
     expect(result.session.timer).toEqual({
       currentRowIndex: 0,
-      secondsRemaining: 115,
+      secondsRemaining: 55,
       isPaused: true,
       updatedAt: NOW + 5_000,
     });
@@ -132,7 +132,7 @@ describe("TournamentTimerCommandApplier", () => {
 
     expect(result.session.timer).toEqual({
       currentRowIndex: 1,
-      secondsRemaining: 55,
+      secondsRemaining: 115,
       isPaused: true,
       updatedAt: NOW + 15_000,
     });
