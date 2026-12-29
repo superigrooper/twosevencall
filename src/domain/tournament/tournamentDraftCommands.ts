@@ -1,4 +1,3 @@
-import { canRestoreDraftParticipantRemoval } from "@/lib/tournamentEventPresentation";
 import { cloneStructureSpec } from "@/utils/structureSpec";
 import type {
   NewTournamentEvent,
@@ -73,6 +72,62 @@ function rejected(
   message: string,
 ): ApplyTournamentDraftCommandResult {
   return { status: "rejected", session, message };
+}
+
+function hasExistingCompensation(
+  session: TournamentSession,
+  eventId: string,
+): boolean {
+  return session.events.some(
+    (item) => "undoesEventId" in item && item.undoesEventId === eventId,
+  );
+}
+
+export function canRestoreDraftParticipantRemoval(
+  session: TournamentSession,
+  event: Extract<TournamentEvent, { type: "participant-removed" }>,
+): boolean {
+  const participant = event.participantSnapshot;
+  const entry = participant?.entries[0];
+  if (
+    session.status !== "draft" ||
+    !participant ||
+    event.participantIndex === undefined ||
+    !Number.isSafeInteger(event.participantIndex) ||
+    event.participantIndex < 0 ||
+    event.participantIndex > session.participants.length ||
+    participant.id !== event.participantId ||
+    participant.name !== event.participantName ||
+    participant.status !== "active" ||
+    participant.eliminatedAtLevel !== null ||
+    participant.finishPlace !== null ||
+    participant.entries.length !== 1 ||
+    !entry ||
+    entry.kind !== "buy-in" ||
+    entry.levelNumber !== null ||
+    (participant.currentStack !== undefined &&
+      participant.currentStack !== entry.chips) ||
+    hasExistingCompensation(session, event.id)
+  ) {
+    return false;
+  }
+
+  const eventIndex = session.events.findIndex((item) => item.id === event.id);
+  if (
+    eventIndex < 0 ||
+    session.participants.some((item) => item.id === event.participantId)
+  ) {
+    return false;
+  }
+
+  return !session.events.slice(eventIndex + 1).some((item) => {
+    if (item.type === "participant-removed") {
+      return !hasExistingCompensation(session, item.id);
+    }
+    return (
+      "participantId" in item && item.participantId === event.participantId
+    );
+  });
 }
 
 /**
