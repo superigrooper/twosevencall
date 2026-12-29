@@ -5,6 +5,7 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
 import { POST as logout } from "@/app/api/local/auth/logout/route";
+import { POST as createDraftSession } from "@/app/api/local/sessions/route";
 import { POST as postCommand } from "@/app/api/local/sessions/[id]/commands/route";
 import { GET as getSession } from "@/app/api/local/sessions/[id]/route";
 import { GET as getSessions } from "@/app/api/local/sessions/route";
@@ -12,6 +13,7 @@ import {
   closeLocalServerRuntime,
   getLocalServerRuntime,
 } from "@/server/runtime/localServerRuntime";
+import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import { LOCAL_SERVER_HOST_SESSION_COOKIE } from "@/server/security/localServerHostSession";
 import type { TournamentSession } from "@/types/tournament";
 
@@ -114,6 +116,137 @@ afterEach(() => {
 });
 
 describe("local server HTTP API", () => {
+  it("creates a server-owned draft from validated setup input", async () => {
+    const dataDirectory = createTemporaryDirectory();
+    vi.stubEnv("TWOSEVENCALL_MODE", "local");
+    vi.stubEnv("TWOSEVENCALL_DATA_DIR", dataDirectory);
+    vi.stubEnv("TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN", BOOTSTRAP_TOKEN);
+
+    const cookie = await bootstrapHost();
+    const settings = createDefaultTournamentSettings();
+    const response = await createDraftSession(
+      createRequest("/api/local/sessions", {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({
+          name: "  Local API draft  ",
+          settings,
+          players: [" Anna ", "", " Boris "],
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(201);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    const payload = (await response.json()) as {
+      session: TournamentSession;
+      revision: number;
+    };
+    expect(payload.revision).toBe(0);
+    expect(payload.session).toMatchObject({
+      format: "raise-up-tournament-session",
+      schemaVersion: 1,
+      id: expect.stringMatching(/^tournament-/),
+      templateId: null,
+      name: "Local API draft",
+      status: "draft",
+      timer: { currentRowIndex: 0, isPaused: true },
+      startedAt: null,
+      completedAt: null,
+      processedRemoteCommands: [],
+    });
+    expect(payload.session.participants.map((player) => player.name)).toEqual([
+      "Anna",
+      "Boris",
+    ]);
+    expect(payload.session.participants[0]).toMatchObject({
+      status: "active",
+      currentStack: settings.buyIn.startingStack,
+      entries: [
+        {
+          kind: "buy-in",
+          amount: settings.buyIn.price,
+          chips: settings.buyIn.startingStack,
+          levelNumber: null,
+        },
+      ],
+    });
+    expect(payload.session.events).toHaveLength(2);
+    expect(payload.session.events[0]).toMatchObject({
+      type: "participant-registered",
+      registrationSource: "draft",
+      actor: {
+        source: "app",
+        actorName: "Tournament host",
+        deviceId: "local-host",
+        deviceLabel: "Local manager",
+      },
+    });
+
+    const stored = await getLocalServerRuntime()?.repository.get(
+      payload.session.id,
+    );
+    expect(stored).toEqual({ session: payload.session, revision: 0 });
+  });
+
+  it("rejects draft creation without host access or with invalid/forged setup data", async () => {
+    const dataDirectory = createTemporaryDirectory();
+    vi.stubEnv("TWOSEVENCALL_MODE", "local");
+    vi.stubEnv("TWOSEVENCALL_DATA_DIR", dataDirectory);
+    vi.stubEnv("TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN", BOOTSTRAP_TOKEN);
+
+    const settings = createDefaultTournamentSettings();
+    const unauthenticated = await createDraftSession(
+      createRequest("/api/local/sessions", {
+        method: "POST",
+        body: JSON.stringify({ name: "No access", settings }),
+      }),
+    );
+    expect(unauthenticated.status).toBe(401);
+
+    const cookie = await bootstrapHost();
+    const invalidSettings = await createDraftSession(
+      createRequest("/api/local/sessions", {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({
+          name: "Invalid settings",
+          settings: {
+            ...settings,
+            buyIn: { ...settings.buyIn, startingStack: 0 },
+          },
+        }),
+      }),
+    );
+    expect(invalidSettings.status).toBe(400);
+    await expect(invalidSettings.json()).resolves.toMatchObject({
+      error: "invalid_tournament_settings",
+    });
+
+    const forgedAggregate = await createDraftSession(
+      createRequest("/api/local/sessions", {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({
+          name: "Forged aggregate",
+          settings,
+          session: {
+            id: "attacker-controlled",
+            status: "completed",
+            events: [{ type: "tournament-completed" }],
+          },
+        }),
+      }),
+    );
+    expect(forgedAggregate.status).toBe(400);
+    await expect(forgedAggregate.json()).resolves.toMatchObject({
+      error: "invalid_draft",
+    });
+
+    expect(await getLocalServerRuntime()?.repository.list()).toEqual([]);
+  });
+
+
   it("requires a same-origin request and a configured bootstrap secret", async () => {
     const dataDirectory = createTemporaryDirectory();
     vi.stubEnv("TWOSEVENCALL_MODE", "local");
