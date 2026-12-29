@@ -189,9 +189,7 @@ describe("LocalServerDraftEditor", () => {
     fireEvent.change(screen.getByLabelText("Имя игрока"), {
       target: { value: "Vera" },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Добавить участника" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Добавить участника" }));
     expect(await screen.findByText("Vera")).toBeTruthy();
 
     const borisRow = screen.getByText("Boris").closest("li");
