@@ -109,6 +109,9 @@ function getCompletionBlindLabel(
       ].join(" · ");
     }
 
+    if (currentRow.labelText === "Перерыв") {
+      return language === "en" ? "Break" : "Перерыв";
+    }
     return currentRow.labelText || (language === "en" ? "Break" : "Перерыв");
   }
 
@@ -667,9 +670,11 @@ function ReportContent() {
                       data-blind-status={status.value}
                     >
                       <td className="font-semibold">
-                        {row.isBreak
-                          ? row.labelText || "Перерыв"
-                          : `Уровень ${String(row.levelNum)}`}
+                        {t(
+                          row.isBreak
+                            ? row.labelText || "Перерыв"
+                            : `Уровень ${String(row.levelNum)}`,
+                        )}
                       </td>
                       <td>
                         {row.isBreak ? "—" : formatNumber(row.sb as number)}
