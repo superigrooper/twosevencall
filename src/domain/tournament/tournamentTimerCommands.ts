@@ -146,7 +146,9 @@ function reject(
   return { status: "rejected", session, message };
 }
 
-function applied(session: TournamentSession): ApplyTournamentTimerCommandResult {
+function applied(
+  session: TournamentSession,
+): ApplyTournamentTimerCommandResult {
   return { status: "applied", session, message: null };
 }
 
@@ -194,9 +196,7 @@ export function applyTournamentTimerCommand(
           isPaused: true,
           updatedAt: occurredAt,
         },
-        ...(pauseEvent
-          ? { events: [...recovered.events, pauseEvent] }
-          : {}),
+        ...(pauseEvent ? { events: [...recovered.events, pauseEvent] } : {}),
         updatedAt: occurredAt,
       });
     }
