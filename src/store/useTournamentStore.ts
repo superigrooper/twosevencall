@@ -850,7 +850,9 @@ export const useTournamentStore = create<TournamentStore>()(
 
         const createdParticipant = result.session.participants.find(
           (participant) =>
-            !session.participants.some((existing) => existing.id === participant.id),
+            !session.participants.some(
+              (existing) => existing.id === participant.id,
+            ),
         );
         if (!createdParticipant) return null;
 
