@@ -25,9 +25,7 @@ export class InMemoryTournamentSessionRepository
   private readonly sessions = new Map<string, VersionedTournamentSession>();
   private readonly receipts = new Map<string, TournamentCommandReceipt>();
 
-  async get(
-    sessionId: string,
-  ): Promise<VersionedTournamentSession | null> {
+  async get(sessionId: string): Promise<VersionedTournamentSession | null> {
     const current = this.sessions.get(sessionId);
     return current ? clone(current) : null;
   }
