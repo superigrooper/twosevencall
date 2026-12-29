@@ -1,3 +1,4 @@
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { resolveLocalServerConfig } from "@/server/config/localServerConfig";
 
@@ -21,9 +22,11 @@ describe("resolveLocalServerConfig", () => {
       "/opt/twosevencall",
     );
 
+    const dataDirectory = resolve("/opt/twosevencall", "./runtime-data");
+
     expect(config).toEqual({
-      dataDirectory: "/opt/twosevencall/runtime-data",
-      databasePath: "/opt/twosevencall/runtime-data/tournament.sqlite",
+      dataDirectory,
+      databasePath: join(dataDirectory, "tournament.sqlite"),
     });
   });
 
@@ -37,10 +40,10 @@ describe("resolveLocalServerConfig", () => {
       "/profile",
     );
 
-    expect(config?.dataDirectory).toBe("/profile/roaming/TWOSEVENCALL");
-    expect(config?.databasePath).toBe(
-      "/profile/roaming/TWOSEVENCALL/tournament.sqlite",
-    );
+    const dataDirectory = join("/profile/roaming", "TWOSEVENCALL");
+
+    expect(config?.dataDirectory).toBe(dataDirectory);
+    expect(config?.databasePath).toBe(join(dataDirectory, "tournament.sqlite"));
   });
 
   it("uses macOS Application Support by default", () => {
@@ -51,7 +54,7 @@ describe("resolveLocalServerConfig", () => {
     );
 
     expect(config?.dataDirectory).toBe(
-      "/Users/test-user/Library/Application Support/TWOSEVENCALL",
+      join("/Users/test-user", "Library", "Application Support", "TWOSEVENCALL"),
     );
   });
 
@@ -65,7 +68,9 @@ describe("resolveLocalServerConfig", () => {
       "/home/test-user",
     );
 
-    expect(config?.dataDirectory).toBe("/var/lib/user-data/twosevencall");
+    expect(config?.dataDirectory).toBe(
+      join("/var/lib/user-data", "twosevencall"),
+    );
   });
 
   it("uses the standard Linux user data directory when XDG_DATA_HOME is absent", () => {
@@ -75,6 +80,8 @@ describe("resolveLocalServerConfig", () => {
       "/home/test-user",
     );
 
-    expect(config?.dataDirectory).toBe("/home/test-user/.local/share/twosevencall");
+    expect(config?.dataDirectory).toBe(
+      join("/home/test-user", ".local", "share", "twosevencall"),
+    );
   });
 });
