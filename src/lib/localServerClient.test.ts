@@ -4,6 +4,7 @@ import {
   detectLocalServerProfile,
   listLocalServerSessions,
   LocalServerApiError,
+  submitLocalServerCommand,
 } from "@/lib/localServerClient";
 
 afterEach(() => {
@@ -158,6 +159,78 @@ describe("local server host API", () => {
       details: {
         error: "unauthorized",
       },
+    });
+  });
+
+
+  it("returns rejected command receipts as typed domain results", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            status: "rejected",
+            current: null,
+            receipt: {
+              commandId: "command-1234567890",
+              status: "rejected",
+              revision: 3,
+              code: "draft_required",
+              message: "Турнир уже запущен.",
+              processedAt: 123,
+            },
+            code: "draft_required",
+            message: "Турнир уже запущен.",
+          }),
+          {
+            status: 422,
+            headers: { "Content-Type": "application/json" },
+          },
+        ),
+      ),
+    );
+
+    await expect(
+      submitLocalServerCommand("session-1", {
+        commandId: "command-1234567890",
+        expectedRevision: 3,
+        command: { type: "tournament.start" },
+      }),
+    ).resolves.toMatchObject({
+      status: "rejected",
+      receipt: { code: "draft_required", revision: 3 },
+    });
+  });
+
+  it("returns revision conflicts with the latest server state", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            status: "conflict",
+            current: { session: { id: "session-1" }, revision: 4 },
+            error: "revision_conflict",
+            message: "Турнир уже изменился.",
+          }),
+          {
+            status: 409,
+            headers: { "Content-Type": "application/json" },
+          },
+        ),
+      ),
+    );
+
+    await expect(
+      submitLocalServerCommand("session-1", {
+        commandId: "command-1234567890",
+        expectedRevision: 3,
+        command: { type: "tournament.start" },
+      }),
+    ).resolves.toMatchObject({
+      status: "conflict",
+      current: { revision: 4 },
+      error: "revision_conflict",
     });
   });
 
