@@ -115,9 +115,12 @@ describe("English translations", () => {
         if (entry.isDirectory()) {
           collectSourceFiles(filePath);
         } else if (
-          /\\.tsx?$/.test(entry.name) &&
-          !/\\.(?:test|spec)\\.tsx?$/.test(entry.name) &&
-          !/\\.d\\.ts$/.test(entry.name)
+          (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) &&
+          !entry.name.endsWith(".test.ts") &&
+          !entry.name.endsWith(".test.tsx") &&
+          !entry.name.endsWith(".spec.ts") &&
+          !entry.name.endsWith(".spec.tsx") &&
+          !entry.name.endsWith(".d.ts")
         ) {
           sourceFiles.push(filePath);
         }
@@ -156,7 +159,7 @@ describe("English translations", () => {
           ) {
             const source = argument.text;
             if (
-              /\\p{Script=Cyrillic}/u.test(source) &&
+              /[А-Яа-яЁё]/u.test(source) &&
               translateText("en", source) === source
             ) {
               const line =
