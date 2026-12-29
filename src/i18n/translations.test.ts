@@ -40,13 +40,11 @@ describe("English translations", () => {
     expect(translateText("en", "Стоимость")).toBe("Cost");
     expect(translateText("en", "место")).toBe("place");
     expect(translateText("en", "Уменьшить значение поля Процент 3 места")).toBe(
-      "Decrease value for field Percentage for place 3",
+      "Decrease value for Place 3 percentage",
     );
     expect(translateText("en", "Домашняя")).toBe("Home");
     expect(translateText("en", "Стандартная")).toBe("Standard");
-    expect(translateText("en", "Процент 3 места")).toBe(
-      "Place 3 percentage",
-    );
+    expect(translateText("en", "Процент 3 места")).toBe("Place 3 percentage");
     expect(translateText("en", "Удалить призовое место 4")).toBe(
       "Remove payout place 4",
     );
