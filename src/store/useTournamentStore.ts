@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createTournamentDraftSession } from "@/domain/tournament/tournamentDraftFactory";
+import { applyTournamentStartCommand } from "@/domain/tournament/tournamentStartCommand";
 import {
   applyTournamentParticipantCommand,
   isTournamentParticipantRemoteCommand,
@@ -15,10 +16,7 @@ import {
   canUndoTournamentEvent,
 } from "@/lib/tournamentEventPresentation";
 import { getTournamentIcmSettlementPreview } from "@/lib/tournamentIcmSettlement";
-import {
-  calculateTournamentPrizePool,
-  validateTournamentForStart,
-} from "@/lib/tournamentModel";
+import { calculateTournamentPrizePool } from "@/lib/tournamentModel";
 import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
 import migrateTournamentStore from "@/store/migrateTournamentStore";
 import type {
@@ -759,35 +757,24 @@ export const useTournamentStore = create<TournamentStore>()(
 
       startTournament: (sessionId, now = Date.now()) => {
         const session = getSession(get().sessions, sessionId);
-        if (!session || session.status !== "draft") {
+        if (!session) {
           return ["Турнир не найден или уже был запущен."];
         }
 
-        const errors = validateTournamentForStart(
-          session.name,
-          session.settings,
-          session.participants,
-        );
-        if (errors.length > 0) return errors;
-
-        const firstRow = session.settings.blindStructure.rows[0];
-        const event = createEvent({ type: "tournament-started" }, now);
+        const result = applyTournamentStartCommand({
+          session,
+          occurredAt: now,
+          actor: getTournamentEventActor("app"),
+          createEventId: () => createId("event"),
+        });
+        if (result.status !== "applied") return result.errors;
 
         set((state) => ({
-          sessions: updateSession(state.sessions, sessionId, (current) => ({
-            ...current,
-            status: "running",
-            timer: {
-              currentRowIndex: 0,
-              secondsRemaining: firstRow.duration * 60,
-              isPaused: false,
-              updatedAt: now,
-            },
-            events: [...current.events, event],
-            startedAt: now,
-            completedAt: null,
-            updatedAt: now,
-          })),
+          sessions: updateSession(
+            state.sessions,
+            sessionId,
+            () => result.session,
+          ),
           activeSessionId: sessionId,
         }));
         return [];
