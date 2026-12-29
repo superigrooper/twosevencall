@@ -58,10 +58,7 @@ export async function POST(request: NextRequest) {
   if (!body.ok) return body.response;
 
   const parsed = createTemplateRequestSchema.safeParse(body.value);
-  if (
-    !parsed.success ||
-    !isLocalServerSessionId(parsed.data.sessionId)
-  ) {
+  if (!parsed.success || !isLocalServerSessionId(parsed.data.sessionId)) {
     return localServerError(
       "invalid_template",
       "Параметры нового шаблона имеют неверный формат.",
@@ -94,9 +91,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const settings = normalizeTournamentSettings(
-      current.session.settings,
-    );
+    const settings = normalizeTournamentSettings(current.session.settings);
     if (!settings) {
       return localServerError(
         "invalid_tournament_settings",
