@@ -1336,7 +1336,7 @@ export default function NewTournamentPage() {
                   <optgroup label={t("Стандартные")}>
                     {defaultPresets.map((preset) => (
                       <option key={preset.id} value={preset.id}>
-                        {preset.name.trim()}
+                        {t(preset.name.trim())}
                       </option>
                     ))}
                   </optgroup>
