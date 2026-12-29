@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import StorageRecoveryNotice from "@/components/StorageRecoveryNotice";
 import { useLocalServerProfile } from "@/components/LocalServerProfileProvider";
+import StorageRecoveryNotice from "@/components/StorageRecoveryNotice";
 import { useHorseStore } from "@/store/useHorseStore";
 import { usePokerStore } from "@/store/usePokerStore";
 import { useTournamentStore } from "@/store/useTournamentStore";
@@ -83,7 +83,6 @@ function getSystemTheme(): Theme {
 }
 
 export function HydrationProvider({ children }: { children: React.ReactNode }) {
-  const hasHydrated = usePokerStore((state) => state._hasHydrated);
   const { state: profileState } = useLocalServerProfile();
   const isWebProfile =
     profileState.status === "ready" && profileState.profile === "web";
@@ -165,7 +164,7 @@ export function HydrationProvider({ children }: { children: React.ReactNode }) {
     };
 
     void hydrate();
-  }, [hasHydrated, isWebProfile, profileState.status]);
+  }, [isWebProfile, profileState.status]);
 
   // Cross-tab synchronization is limited to stores owned by the active profile.
   useEffect(() => {
