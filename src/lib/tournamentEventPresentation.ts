@@ -1,8 +1,8 @@
 import type { AppLanguage } from "@/i18n/translations";
-
-export { canRestoreDraftParticipantRemoval } from "@/domain/tournament/tournamentDraftCommands";
 import { getTournamentRemainingSeconds } from "@/lib/tournamentTimer";
 import type { TournamentEvent, TournamentSession } from "@/types/tournament";
+
+export { canRestoreDraftParticipantRemoval } from "@/domain/tournament/tournamentDraftCommands";
 
 function formatNumber(value: number, language: AppLanguage = "ru"): string {
   return new Intl.NumberFormat(language === "en" ? "en-US" : "ru-RU", {
