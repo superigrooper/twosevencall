@@ -1646,6 +1646,68 @@ const english: Record<string, string> = {
   "Перед запуском сервер проверит настройки, состав участников и структуру блайндов.":
     "Before starting, the server will validate the settings, player list and blind structure. The timer screen will open after the tournament starts.",
   "Открыть результаты": "Open results",
+  "Участник зарегистрирован.": "Player registered.",
+  "Ребай записан.": "Rebuy recorded.",
+  "Аддон записан.": "Add-on recorded.",
+  "Стек игрока обновлён.": "Player stack updated.",
+  "Игрок отмечен как выбывший.": "Player marked as eliminated.",
+  "Игрок возвращён в игру.": "Player returned to the game.",
+  "Изменения турнира сохранены.": "Tournament changes saved.",
+  "Не удалось сохранить состояние турнира.": "Could not save tournament state.",
+  "Добавьте игрока с обычным бай-ином и стартовым стеком.":
+    "Add a player with the standard buy-in and starting stack.",
+  "Поздняя регистрация сейчас закрыта.":
+    "Late registration is currently closed.",
+  Зарегистрировать: "Register",
+  "Активные игроки отсортированы по размеру стека.":
+    "Active players are sorted by stack size.",
+  Да: "Yes",
+  Нет: "No",
+  Свернуть: "Collapse",
+  Выбытие: "Eliminate",
+  "Новый стек": "New stack",
+  "Восстановление игрока": "Player reinstatement",
+  "Ребай будет добавлен в финансовый журнал игрока и призовой фонд.":
+    "The rebuy will be recorded in the player's financial ledger and prize pool.",
+  "Аддон будет добавлен в финансовый журнал игрока и призовой фонд.":
+    "The add-on will be recorded in the player's financial ledger and prize pool.",
+  "Оставшиеся фишки игрока будут поровну распределены между остальными активными участниками.":
+    "The player's remaining chips will be evenly redistributed among the other active players.",
+  "Игрок вернётся в игру, а места ранее выбывших участников будут пересчитаны.":
+    "The player will return to the game, and previously eliminated players' places will be recalculated.",
+  "Вернуть игрока": "Reinstate player",
+  "Это последнее выбытие. Турнир завершится автоматически.":
+    "This is the final elimination. The tournament will complete automatically.",
+  "Размер стека должен быть целым неотрицательным числом.":
+    "The stack must be a non-negative whole number.",
+  "Активный игрок не найден.": "Active player not found.",
+  "Ребай для этого игрока сейчас недоступен.":
+    "A rebuy is not currently available for this player.",
+  "Аддон для этого игрока сейчас недоступен.":
+    "An add-on is not currently available for this player.",
+  "Сначала исправьте некорректное исходное значение стека.":
+    "Correct the existing stack value first.",
+  "Нет других активных игроков для перераспределения фишек.":
+    "There are no other active players to redistribute chips to.",
+  "Укажите текущие стеки всех активных игроков до перераспределения фишек.":
+    "Enter the current stacks for all active players before redistributing chips.",
+  "Не удалось рассчитать равное распределение фишек.":
+    "Could not calculate an even chip distribution.",
+  "Не удалось определить стек одного из активных игроков.":
+    "Could not determine the stack of one of the active players.",
+  "У остальных игроков недостаточно фишек для такого увеличения стека.":
+    "The other players do not have enough chips for this stack increase.",
+  "Распределение приводит к недопустимому размеру стека.":
+    "The distribution would result in an invalid stack size.",
+  "Игрока нельзя выбыть в текущем состоянии турнира.":
+    "The player cannot be eliminated in the current tournament state.",
+  "Укажите текущие стеки всех активных игроков: выбытие требует перераспределения фишек.":
+    "Enter the current stacks for all active players: elimination requires chip redistribution.",
+  "Выбывший игрок не найден.": "Eliminated player not found.",
+  "Турнир уже не запущен.": "The tournament is no longer running.",
+
+  "Перед выбытием укажите текущие стеки всех активных игроков.":
+    "Enter the current stacks for all active players before eliminating anyone.",
 };
 
 const backupStorageLabels: Record<string, string> = {
