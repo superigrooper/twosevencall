@@ -310,14 +310,22 @@ export default function BackupPage() {
               {t("Файл резервной копии")}
             </label>
             <div className="rounded-lg border border-dashed border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-3">
-              <input
-                id="backup-file"
-                data-testid="backup-file-input"
-                type="file"
-                accept=".json,application/json"
-                onChange={handleFileChange}
-                className="block min-h-10 w-full min-w-0 cursor-pointer text-sm text-[var(--ru-color-text-muted)] file:mr-3 file:rounded-md file:border file:border-[var(--ru-color-border)] file:bg-[var(--ru-color-surface)] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[var(--ru-color-text)] file:transition-colors hover:file:border-[var(--ru-color-accent)]"
-              />
+              <div className="flex flex-wrap items-center gap-3">
+                <input
+                  id="backup-file"
+                  data-testid="backup-file-input"
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={handleFileChange}
+                  className="peer sr-only"
+                />
+                <label
+                  htmlFor="backup-file"
+                  className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-xs font-semibold text-[var(--ru-color-text)] transition-colors hover:border-[var(--ru-color-accent)] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ru-color-accent)]"
+                >
+                  {t("Выбрать файл")}
+                </label>
+              </div>
               <p className="mt-2 text-xs text-[var(--ru-color-text-muted)]">
                 {t("JSON, не более 25 МБ")}
               </p>
