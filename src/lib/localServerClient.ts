@@ -107,8 +107,7 @@ function getErrorDetails(
 ): { code: string; message: string } {
   if (isRecord(payload)) {
     return {
-      code:
-        typeof payload.error === "string" ? payload.error : "http_error",
+      code: typeof payload.error === "string" ? payload.error : "http_error",
       message:
         typeof payload.message === "string"
           ? payload.message
@@ -215,9 +214,7 @@ export async function detectLocalServerProfile(): Promise<LocalServerProfileStat
   return { profile: "unavailable", code };
 }
 
-export function bootstrapLocalServerHost(
-  bootstrapToken: string,
-): Promise<{
+export function bootstrapLocalServerHost(bootstrapToken: string): Promise<{
   authenticated: true;
   role: "host";
   expiresInSeconds: number;
@@ -316,10 +313,9 @@ export function deleteLocalServerTemplate(templateId: string): Promise<{
   return requestJson<{
     deleted: true;
     updatedSessions: Array<{ sessionId: string; revision: number }>;
-  }>(
-    `/api/local/templates/${encodeURIComponent(templateId)}`,
-    { method: "DELETE" },
-  );
+  }>(`/api/local/templates/${encodeURIComponent(templateId)}`, {
+    method: "DELETE",
+  });
 }
 
 export function submitLocalServerCommand(
