@@ -34,6 +34,14 @@ export class InMemoryTournamentSessionRepository
     return clone([...this.sessions.values()]);
   }
 
+  async getCommandReceipt(
+    sessionId: string,
+    commandId: string,
+  ): Promise<TournamentCommandReceipt | null> {
+    const receipt = this.receipts.get(getReceiptKey(sessionId, commandId));
+    return receipt ? clone(receipt) : null;
+  }
+
   async create(
     session: TournamentSession,
   ): Promise<VersionedTournamentSession> {
