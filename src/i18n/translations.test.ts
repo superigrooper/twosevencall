@@ -154,7 +154,10 @@ describe("English translations", () => {
         "Указана некорректная дата резервной копии.",
         "The backup contains an invalid date.",
       ],
-      ["Файл не содержит корректный JSON.", "The file does not contain valid JSON."],
+      [
+        "Файл не содержит корректный JSON.",
+        "The file does not contain valid JSON.",
+      ],
       [
         "Не удалось восстановить резервную копию и полностью вернуть прежние данные. Проверьте свободное место в хранилище.",
         "The backup could not be restored, and the previous data could not be fully recovered. Check the available storage space.",
