@@ -1,8 +1,5 @@
 import type { VersionedTournamentSession } from "@/server/ports/tournamentSessionRepository";
-import type {
-  TournamentSession,
-  TournamentTemplate,
-} from "@/types/tournament";
+import type { TournamentSession, TournamentTemplate } from "@/types/tournament";
 
 export interface DeleteTournamentTemplateResult {
   deleted: boolean;
@@ -24,7 +21,9 @@ export interface TournamentTemplateRepository {
     sourceSessionId: string,
     expectedRevision: number,
   ): Promise<TournamentTemplate | null>;
-  updateTemplate(template: TournamentTemplate): Promise<TournamentTemplate | null>;
+  updateTemplate(
+    template: TournamentTemplate,
+  ): Promise<TournamentTemplate | null>;
   createSessionFromTemplate(
     session: TournamentSession,
   ): Promise<VersionedTournamentSession | null>;
