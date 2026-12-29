@@ -37,9 +37,9 @@ afterEach(() => {
 
 describe("LocalServerProfileGate", () => {
   it("keeps the existing web application when the local profile is disabled", () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(null, { status: 404 }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 404 }));
     vi.stubGlobal("fetch", fetchMock);
 
     renderGate("web");
@@ -78,11 +78,9 @@ describe("LocalServerProfileGate", () => {
         ),
       )
       .mockResolvedValueOnce(
-        jsonResponse(
-          {
-            templates: [],
-          },
-        ),
+        jsonResponse({
+          templates: [],
+        }),
       )
       .mockResolvedValueOnce(
         jsonResponse({
