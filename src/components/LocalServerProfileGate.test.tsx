@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import LocalServerProfileGate from "@/components/LocalServerProfileGate";
 import { LocalServerProfileProvider } from "@/components/LocalServerProfileProvider";
@@ -13,10 +13,10 @@ function jsonResponse(payload: unknown, status = 200) {
   });
 }
 
-function renderGate() {
+function renderGate(initialProfile: "web" | "local") {
   return render(
     <LanguageProvider>
-      <LocalServerProfileProvider>
+      <LocalServerProfileProvider initialProfile={initialProfile}>
         <LocalServerProfileGate>
           <p>WEB PROFILE CONTENT</p>
         </LocalServerProfileGate>
@@ -37,10 +37,25 @@ describe("LocalServerProfileGate", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    renderGate();
+    renderGate("web");
 
-    expect(await screen.findByText("WEB PROFILE CONTENT")).toBeTruthy();
+    expect(screen.getByText("WEB PROFILE CONTENT")).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+
+  it("fails closed when the server says local mode but the local API is disabled", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(null, { status: 404 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderGate("local");
+
+    expect(
+      await screen.findByText("Локальный сервер недоступен"),
+    ).toBeTruthy();
+    expect(screen.queryByText("WEB PROFILE CONTENT")).toBeNull();
   });
 
   it("requires Host authentication and loads SQLite sessions after bootstrap", async () => {
@@ -91,7 +106,7 @@ describe("LocalServerProfileGate", () => {
       .mockResolvedValueOnce(jsonResponse({ templates: [] }));
     vi.stubGlobal("fetch", fetchMock);
 
-    renderGate();
+    renderGate("local");
 
     const tokenInput = await screen.findByLabelText("Bootstrap-секрет");
     expect(screen.queryByText("WEB PROFILE CONTENT")).toBeNull();
