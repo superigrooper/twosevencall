@@ -453,6 +453,93 @@ describe("SqliteTournamentSessionRepository", () => {
     }
   });
 
+  it("atomically saves templates from the expected draft revision and creates linked sessions only while the template exists", async () => {
+    const databasePath = createDatabasePath();
+    const source = createSession("template-source");
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+    const candidate = {
+      ...createTemplate("atomic-template"),
+      settings: { untrusted: true } as unknown as TournamentTemplate["settings"],
+    };
+
+    try {
+      await repository.create(source);
+
+      expect(
+        await repository.createTemplateFromDraft(
+          candidate,
+          source.id,
+          1,
+        ),
+      ).toBeNull();
+
+      const saved = await repository.createTemplateFromDraft(
+        candidate,
+        source.id,
+        0,
+      );
+      expect(saved).toMatchObject({
+        id: candidate.id,
+        settings: source.settings,
+      });
+      expect(saved).not.toHaveProperty("settings.untrusted");
+
+      const linkedSession = {
+        ...createSession("template-derived-session"),
+        templateId: candidate.id,
+      };
+      const created = await repository.createSessionFromTemplate(
+        linkedSession,
+      );
+      expect(created).toEqual({ session: linkedSession, revision: 0 });
+
+      const runningSource = {
+        ...source,
+        status: "running" as const,
+        updatedAt: NOW + 1,
+      };
+      const started = await repository.commitCommand({
+        sessionId: source.id,
+        commandId: "template-source-start",
+        payloadHash: "template-source-start-hash",
+        expectedRevision: 0,
+        processedAt: NOW + 1,
+        outcome: { status: "applied", session: runningSource },
+      });
+      expect(started.status).toBe("applied");
+
+      expect(
+        await repository.createTemplateFromDraft(
+          { ...candidate, id: "template-after-start" },
+          source.id,
+          1,
+        ),
+      ).toBeNull();
+
+      const deletion = await repository.deleteTemplate(candidate.id, NOW + 2);
+      expect(deletion).toMatchObject({
+        deleted: true,
+        updatedSessions: [
+          {
+            session: { id: linkedSession.id, templateId: null },
+            revision: 1,
+          },
+        ],
+      });
+      expect(
+        await repository.createSessionFromTemplate({
+          ...createSession("must-not-be-created"),
+          templateId: candidate.id,
+        }),
+      ).toBeNull();
+      expect(
+        await repository.get("must-not-be-created"),
+      ).toBeNull();
+    } finally {
+      repository.close();
+    }
+  });
+
   it("upgrades an existing schema-v1 database without changing saved sessions", async () => {
     const databasePath = createDatabasePath();
     const session = createSession("legacy-session");
