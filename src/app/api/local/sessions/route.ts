@@ -8,6 +8,7 @@ import {
   readLocalServerJsonBody,
   requestHasLocalServerSameOrigin,
 } from "@/server/http/localServerHttp";
+import { isLocalServerSessionId } from "@/server/http/localServerContracts";
 import { RandomUuidTournamentIdGenerator } from "@/server/infrastructure/crypto/randomUuidTournamentIdGenerator";
 import { normalizeTournamentSettings } from "@/store/migrateTournamentStore";
 import type { CreateTournamentDraftInput } from "@/types/tournament";
@@ -18,12 +19,23 @@ export const dynamic = "force-dynamic";
 const CREATE_DRAFT_BODY_MAX_BYTES = 256 * 1024;
 const createDraftRequestSchema = z
   .object({
-    name: z.string().max(160),
+    name: z.string().max(160).optional(),
     gameType: z.enum(["standard", "horse"]).optional(),
-    settings: z.unknown(),
+    settings: z.unknown().optional(),
+    templateId: z.string().max(128).optional(),
     players: z.array(z.string().max(80)).max(500).optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (value) =>
+      value.templateId
+        ? value.settings === undefined
+        : value.settings !== undefined && value.name !== undefined,
+    {
+      message:
+        "Укажите либо templateId, либо настройки турнира и его название.",
+    },
+  );
 
 export async function GET(request: NextRequest) {
   const access = getLocalServerHostAccess(request);
@@ -75,7 +87,41 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const settings = normalizeTournamentSettings(parsed.data.settings);
+  let settings = null;
+  let templateId: string | null = null;
+  let templateName: string | null = null;
+
+  if (parsed.data.templateId !== undefined) {
+    if (!isLocalServerSessionId(parsed.data.templateId)) {
+      return localServerError(
+        "invalid_template_id",
+        "Идентификатор шаблона имеет неверный формат.",
+        400,
+      );
+    }
+
+    try {
+      const template = await access.runtime.templateRepository.getTemplate(
+        parsed.data.templateId,
+      );
+      if (!template) {
+        return localServerError("template_not_found", "Шаблон не найден.", 404);
+      }
+
+      settings = normalizeTournamentSettings(template.settings);
+      templateId = template.id;
+      templateName = template.name;
+    } catch {
+      return localServerError(
+        "local_storage_unavailable",
+        "Не удалось прочитать шаблон турнира.",
+        503,
+      );
+    }
+  } else {
+    settings = normalizeTournamentSettings(parsed.data.settings);
+  }
+
   if (!settings) {
     return localServerError(
       "invalid_tournament_settings",
@@ -85,8 +131,9 @@ export async function POST(request: NextRequest) {
   }
 
   const input: CreateTournamentDraftInput = {
-    name: parsed.data.name,
+    name: parsed.data.name ?? templateName ?? "Новый турнир",
     settings,
+    ...(templateId ? { templateId } : {}),
     ...(parsed.data.gameType ? { gameType: parsed.data.gameType } : {}),
     ...(parsed.data.players ? { players: parsed.data.players } : {}),
   };
