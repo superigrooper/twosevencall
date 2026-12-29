@@ -142,12 +142,22 @@ export default function LocalServerHostScreen() {
   const handleCreateDraft = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const name = draftName.trim();
-    if (!name || isBusy) return;
+    if (isBusy) return;
+    if (!name) {
+      setErrorMessage(t("Укажите название турнира."));
+      return;
+    }
 
     const players = draftPlayersText
       .split(/\r?\n/)
       .map((playerName) => playerName.trim())
       .filter(Boolean);
+    if (players.length > 500 || players.some((playerName) => playerName.length > 80)) {
+      setErrorMessage(
+        t("Не более 500 игроков; имя каждого игрока должно содержать не более 80 символов."),
+      );
+      return;
+    }
     const input: LocalServerCreateDraftInput = draftTemplateId
       ? {
           templateId: draftTemplateId,
