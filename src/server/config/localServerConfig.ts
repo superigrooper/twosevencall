@@ -6,6 +6,13 @@ export interface LocalServerConfig {
   databasePath: string;
 }
 
+export interface LocalServerEnvironment {
+  TWOSEVENCALL_MODE?: string;
+  TWOSEVENCALL_DATA_DIR?: string;
+  APPDATA?: string;
+  XDG_DATA_HOME?: string;
+}
+
 /**
  * Resolves local-server paths only when the process has explicitly opted in.
  *
@@ -13,7 +20,7 @@ export interface LocalServerConfig {
  * app updates cannot overwrite tournament data.
  */
 export function resolveLocalServerConfig(
-  env: NodeJS.ProcessEnv = process.env,
+  env: LocalServerEnvironment = process.env,
   platform: NodeJS.Platform = process.platform,
   homeDirectory = homedir(),
   workingDirectory = process.cwd(),
@@ -34,7 +41,7 @@ export function resolveLocalServerConfig(
 }
 
 function getDefaultDataDirectory(
-  env: NodeJS.ProcessEnv,
+  env: LocalServerEnvironment,
   platform: NodeJS.Platform,
   homeDirectory: string,
 ): string {
