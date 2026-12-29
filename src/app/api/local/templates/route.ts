@@ -116,9 +116,19 @@ export async function POST(request: NextRequest) {
       createdAt: now,
       updatedAt: now,
     };
-    const created = await access.runtime.templateRepository.createTemplate(
-      template,
-    );
+    const created =
+      await access.runtime.templateRepository.createTemplateFromDraft(
+        template,
+        current.session.id,
+        current.revision,
+      );
+    if (!created) {
+      return localServerError(
+        "revision_conflict",
+        "Черновик изменился или турнир уже запущен. Обновите состояние и повторите сохранение.",
+        409,
+      );
+    }
 
     return localServerJson({ template: created }, 201);
   } catch {
