@@ -1,16 +1,26 @@
 import { mkdirSync } from "node:fs";
+import { TournamentCommandService } from "@/application/tournament/tournamentCommandService";
+import { TournamentDomainCommandApplier } from "@/application/tournament/tournamentDomainCommandApplier";
 import {
   type LocalServerConfig,
   resolveLocalServerConfig,
 } from "@/server/config/localServerConfig";
+import { RandomUuidTournamentIdGenerator } from "@/server/infrastructure/crypto/randomUuidTournamentIdGenerator";
+import { Sha256TournamentCommandPayloadHasher } from "@/server/infrastructure/crypto/sha256TournamentCommandPayloadHasher";
+import { InMemoryTournamentRevisionPublisher } from "@/server/infrastructure/memory/inMemoryTournamentRevisionPublisher";
 import {
   openSqliteTournamentSessionRepository,
   type SqliteTournamentSessionRepository,
 } from "@/server/infrastructure/sqlite/sqliteTournamentSessionRepository";
 
+const LOCAL_SERVER_RUNTIME_VERSION = 1;
+
 export interface LocalServerRuntime {
+  runtimeVersion: typeof LOCAL_SERVER_RUNTIME_VERSION;
   config: LocalServerConfig;
   repository: SqliteTournamentSessionRepository;
+  commandService: TournamentCommandService;
+  revisionPublisher: InMemoryTournamentRevisionPublisher;
 }
 
 type RuntimeGlobal = typeof globalThis & {
@@ -20,30 +30,51 @@ type RuntimeGlobal = typeof globalThis & {
 const runtimeGlobal = globalThis as RuntimeGlobal;
 
 /**
- * Opens the local SQLite repository on demand.
+ * Opens the local SQLite repository and its application services on demand.
  *
  * The singleton survives Next.js development reloads and ensures route
- * handlers in the same Node.js process share one database connection.
+ * handlers in the same Node.js process share one database connection and one
+ * in-memory revision publisher.
  */
 export function getLocalServerRuntime(): LocalServerRuntime | null {
   const config = resolveLocalServerConfig();
   if (!config) return null;
 
   const current = runtimeGlobal.__twosevencallLocalServerRuntime;
-  if (current?.config.databasePath === config.databasePath) {
+  if (
+    current?.runtimeVersion === LOCAL_SERVER_RUNTIME_VERSION &&
+    current.config.databasePath === config.databasePath
+  ) {
     return current;
   }
 
   current?.repository.close();
   mkdirSync(config.dataDirectory, { recursive: true });
 
-  const runtime: LocalServerRuntime = {
+  const repository = openSqliteTournamentSessionRepository(config.databasePath);
+  const revisionPublisher = new InMemoryTournamentRevisionPublisher();
+  const commandService = new TournamentCommandService({
+    repository,
+    applier: new TournamentDomainCommandApplier({
+      idGenerator: new RandomUuidTournamentIdGenerator(),
+    }),
+    clock: {
+      now: () => Date.now(),
+    },
+    payloadHasher: new Sha256TournamentCommandPayloadHasher(),
+    revisionPublisher,
+  });
+
+  const localRuntime: LocalServerRuntime = {
+    runtimeVersion: LOCAL_SERVER_RUNTIME_VERSION,
     config,
-    repository: openSqliteTournamentSessionRepository(config.databasePath),
+    repository,
+    commandService,
+    revisionPublisher,
   };
 
-  runtimeGlobal.__twosevencallLocalServerRuntime = runtime;
-  return runtime;
+  runtimeGlobal.__twosevencallLocalServerRuntime = localRuntime;
+  return localRuntime;
 }
 
 /** Closes the connection; exported for deterministic runtime integration tests. */
