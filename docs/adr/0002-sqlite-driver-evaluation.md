@@ -108,6 +108,19 @@ https://github.com/actions/runner-images
 - Realtime notification будет публиковаться только после успешного commit (это проверяется на application-layer этапе, не этим driver spike).
 - При импорте старой сессии необходимо сохранить `processedRemoteCommands`: текущая web-модель использует этот ledger для дедупликации команд мобильного пульта. Перенос в новую таблицу receipts не должен забывать старые command IDs.
 
+## Временное решение для первого adapter prototype
+
+Для первой файловой реализации repository используется встроенный `node:sqlite`. Причины:
+
+- Node runtime уже предоставляет SQLite API без отдельного native npm addon;
+- не требуется добавлять production dependency и менять pnpm lockfile на этапе первого прототипа;
+- репозиторий зависит от собственного persistence contract, поэтому конкретный драйвер изолирован в infrastructure adapter;
+- тот же repository contract уже проверен на idempotency, revision conflict и legacy remote receipts.
+
+Это **не окончательное решение для desktop release**. Встроенный модуль остаётся Stability 1.2 — Release Candidate в используемой документации Node. Перед выпуском desktop shell необходимо повторно оценить стабильность API и провести smoke test на выбранной версии Node sidecar.
+
+`better-sqlite3@13.2.0` остаётся альтернативой: его spike прошёл на Linux x64, Windows x64 и macOS Intel. Apple Silicon проверка остаётся отдельной ручной задачей из-за недоступности hosted runner. Если стабильность `node:sqlite` или производительность окажутся неудовлетворительными, драйвер можно заменить за тем же repository boundary.
+
 ## Не входит в этот spike
 
 - выбор Tauri или Electron;
