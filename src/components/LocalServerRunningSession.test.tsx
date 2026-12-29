@@ -102,6 +102,7 @@ function setupRunningApi(initial: LocalServerSessionRecord) {
         actor: {
           id: "local-host",
           role: "host",
+          source: "app",
           actorName: "Tournament host",
         },
       });
