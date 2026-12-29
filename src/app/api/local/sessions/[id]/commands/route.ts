@@ -1,9 +1,9 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import {
-  tournamentTvRemoteCommandIdSchema,
-  tournamentTvRemoteCommandSchema,
-} from "@/lib/tournamentTvRemote";
+  tournamentApplicationCommandSchema,
+} from "@/lib/tournamentApplicationCommand";
+import { tournamentTvRemoteCommandIdSchema } from "@/lib/tournamentTvRemote";
 import { getLocalServerHostAccess } from "@/server/http/localServerApiAccess";
 import { isLocalServerSessionId } from "@/server/http/localServerContracts";
 import {
@@ -22,7 +22,7 @@ const commandRequestSchema = z
   .object({
     commandId: tournamentTvRemoteCommandIdSchema,
     expectedRevision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
-    command: tournamentTvRemoteCommandSchema,
+    command: tournamentApplicationCommandSchema,
   })
   .strict();
 
