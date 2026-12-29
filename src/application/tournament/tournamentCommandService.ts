@@ -144,7 +144,7 @@ function createCanonicalPayload(input: {
 }
 
 function resolveActor(
-  actor: AuthenticatedTournamentActor,
+  actor: AuthenticatedTournamentActor | null | undefined,
 ): TournamentCommandActor | null {
   if (
     !actor ||
@@ -176,7 +176,6 @@ function invalidCommand(message: string): TournamentCommandExecutionResult {
 }
 
 function mapReceiptResult(
-  status: "duplicate" | "idempotency-key-reuse",
   current: VersionedTournamentSession | null,
   receipt: TournamentCommandReceipt,
   payloadHash: string,
@@ -184,11 +183,9 @@ function mapReceiptResult(
   const isSamePayload =
     receipt.payloadHash === null || receipt.payloadHash === payloadHash;
 
-  if (status === "duplicate" || isSamePayload) {
-    return { status: "duplicate", current, receipt };
-  }
-
-  return { status: "idempotency-key-reuse", current, receipt };
+  return isSamePayload
+    ? { status: "duplicate", current, receipt }
+    : { status: "idempotency-key-reuse", current, receipt };
 }
 
 export class TournamentCommandService {
@@ -242,12 +239,7 @@ export class TournamentCommandService {
 
     if (previousReceipt) {
       const current = await this.dependencies.repository.get(input.sessionId);
-      return mapReceiptResult(
-        "duplicate",
-        current,
-        previousReceipt,
-        payloadHash,
-      );
+      return mapReceiptResult(current, previousReceipt, payloadHash);
     }
 
     const current = await this.dependencies.repository.get(input.sessionId);
@@ -288,7 +280,6 @@ export class TournamentCommandService {
       committed.status === "idempotency-key-reuse"
     ) {
       return mapReceiptResult(
-        committed.status,
         committed.current,
         committed.receipt,
         payloadHash,
