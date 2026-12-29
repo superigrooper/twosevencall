@@ -223,7 +223,9 @@ export default function TournamentHistoryPanel({
                       event.type === "timer-resumed" ||
                       event.type === "timer-level-changed" ||
                       event.type === "timer-adjusted") &&
-                      showUndoActions && onUndo && canUndo && (
+                      showUndoActions &&
+                      onUndo &&
+                      canUndo && (
                         <div className="mt-2">
                           <button
                             type="button"
