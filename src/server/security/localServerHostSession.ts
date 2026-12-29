@@ -16,6 +16,10 @@ interface LocalServerHostSessionPayload {
   nonce: string;
 }
 
+interface LocalServerBootstrapEnvironment {
+  TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN?: string;
+}
+
 function readExistingSecret(dataDirectory: string): Buffer {
   const secret = readFileSync(join(dataDirectory, SECRET_FILE_NAME));
   if (secret.byteLength !== SECRET_BYTES) {
@@ -65,7 +69,7 @@ function getExistingSecret(dataDirectory: string): Buffer | null {
 }
 
 export function getConfiguredLocalServerBootstrapToken(
-  env: NodeJS.ProcessEnv = process.env,
+  env: LocalServerBootstrapEnvironment = process.env,
 ): string | null {
   const token = env.TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN?.trim();
   return token && TOKEN_PATTERN.test(token) ? token : null;
