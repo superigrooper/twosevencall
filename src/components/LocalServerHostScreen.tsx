@@ -152,9 +152,14 @@ export default function LocalServerHostScreen() {
       .split(/\r?\n/)
       .map((playerName) => playerName.trim())
       .filter(Boolean);
-    if (players.length > 500 || players.some((playerName) => playerName.length > 80)) {
+    if (
+      players.length > 500 ||
+      players.some((playerName) => playerName.length > 80)
+    ) {
       setErrorMessage(
-        t("Не более 500 игроков; имя каждого игрока должно содержать не более 80 символов."),
+        t(
+          "Не более 500 игроков; имя каждого игрока должно содержать не более 80 символов.",
+        ),
       );
       return;
     }

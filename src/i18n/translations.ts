@@ -1546,7 +1546,6 @@ const english: Record<string, string> = {
     "Tournament draft created and saved to SQLite.",
   "Не удалось создать черновик турнира. Проверьте параметры и повторите попытку.":
     "Could not create the tournament draft. Check the settings and try again.",
-  "Укажите название турнира.": "Enter a tournament name.",
   "Не более 500 игроков; имя каждого игрока должно содержать не более 80 символов.":
     "Use no more than 500 players; each name must be 80 characters or fewer.",
   "Проверяем профиль приложения…": "Checking application profile…",
