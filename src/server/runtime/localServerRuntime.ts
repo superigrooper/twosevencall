@@ -8,11 +8,11 @@ import {
 import { RandomUuidTournamentIdGenerator } from "@/server/infrastructure/crypto/randomUuidTournamentIdGenerator";
 import { Sha256TournamentCommandPayloadHasher } from "@/server/infrastructure/crypto/sha256TournamentCommandPayloadHasher";
 import { InMemoryTournamentRevisionPublisher } from "@/server/infrastructure/memory/inMemoryTournamentRevisionPublisher";
-import type { TournamentTemplateRepository } from "@/server/ports/tournamentTemplateRepository";
 import {
   openSqliteTournamentSessionRepository,
   type SqliteTournamentSessionRepository,
 } from "@/server/infrastructure/sqlite/sqliteTournamentSessionRepository";
+import type { TournamentTemplateRepository } from "@/server/ports/tournamentTemplateRepository";
 
 const LOCAL_SERVER_RUNTIME_VERSION = 2;
 
