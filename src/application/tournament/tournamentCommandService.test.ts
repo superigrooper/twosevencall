@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { InMemoryTournamentSessionRepository } from "@/server/infrastructure/memory/inMemoryTournamentSessionRepository";
-import { TournamentCommandService } from "@/application/tournament/tournamentCommandService";
 import type {
   AuthenticatedTournamentActor,
   TournamentCommandApplier,
   TournamentCommandOutcome,
 } from "@/application/tournament/tournamentCommandService";
+import { TournamentCommandService } from "@/application/tournament/tournamentCommandService";
+import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
+import { InMemoryTournamentSessionRepository } from "@/server/infrastructure/memory/inMemoryTournamentSessionRepository";
 import type { TournamentClock } from "@/server/ports/tournamentClock";
 import type { TournamentCommandPayloadHasher } from "@/server/ports/tournamentCommandPayloadHasher";
 import type { TournamentRevisionPublisher } from "@/server/ports/tournamentRevisionPublisher";
 import type { TournamentSession } from "@/types/tournament";
-import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
 
 const NOW = 1_767_000_000_000;
 const SESSION_ID = "session-1";
@@ -47,7 +47,9 @@ function createSession(): TournamentSession {
 }
 
 function createHarness(options?: {
-  apply?: (input: Parameters<TournamentCommandApplier["apply"]>[0]) => TournamentCommandOutcome | Promise<TournamentCommandOutcome>;
+  apply?: (
+    input: Parameters<TournamentCommandApplier["apply"]>[0],
+  ) => TournamentCommandOutcome | Promise<TournamentCommandOutcome>;
   publish?: () => Promise<void>;
 }) {
   const repository = new InMemoryTournamentSessionRepository();
@@ -206,7 +208,10 @@ describe("TournamentCommandService", () => {
       deviceId: "phone-1",
     };
     const apply = vi.fn(
-      ({ session, occurredAt }: Parameters<TournamentCommandApplier["apply"]>[0]) => ({
+      ({
+        session,
+        occurredAt,
+      }: Parameters<TournamentCommandApplier["apply"]>[0]) => ({
         status: "applied" as const,
         session: { ...session, updatedAt: occurredAt },
       }),
@@ -235,9 +240,8 @@ describe("TournamentCommandService", () => {
     });
     await failingPublisherHarness.repository.create(createSession());
 
-    const result = await failingPublisherHarness.service.execute(
-      createInput(),
-    );
+    const result =
+      await failingPublisherHarness.service.execute(createInput());
 
     expect(result.status).toBe("applied");
     if (result.status !== "applied") return;
@@ -249,7 +253,9 @@ describe("TournamentCommandService", () => {
   it("rejects malformed command payloads before reading or mutating the repository", async () => {
     const result = await harness.service.execute(
       createInput({
-        command: { type: "unknown.command" } as unknown as TournamentTvRemoteCommand,
+        command: {
+          type: "unknown.command",
+        } as unknown as TournamentTvRemoteCommand,
       }),
     );
 
