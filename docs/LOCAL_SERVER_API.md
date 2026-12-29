@@ -54,16 +54,8 @@ match; session creation and command submission also require the host cookie.
 ## Create a tournament draft
 
 `POST /api/local/sessions` accepts a strict JSON object containing only setup
-data:
-
-```json
-{
-  "name": "Friday Tournament",
-  "gameType": "standard",
-  "settings": {},
-  "players": ["Anna", "Boris"]
-}
-```
+data. Its top-level fields are `name`, optional `gameType`, complete
+`settings` and optional `players`. An empty `settings` object is not valid.
 
 - `name` is required; it is trimmed and limited to 80 characters.
 - `gameType` is optional and accepts `standard` or `horse`.
