@@ -11,6 +11,7 @@ import {
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
 import DraftNumberInput from "@/components/DraftNumberInput";
+import TournamentHistoryPanel from "@/components/TournamentHistoryPanel";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   getLocalServerSession,
@@ -872,6 +873,13 @@ export default function LocalServerRunningSession({
           </div>
         )}
       </section>
+
+      <TournamentHistoryPanel
+        session={session}
+        onUndo={(eventId) =>
+          void executeCommand({ type: "tournament.event.undo", eventId })
+        }
+      />
 
       {participantDialog && pendingParticipant && (
         <AppDialog
