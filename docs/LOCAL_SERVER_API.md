@@ -4,6 +4,10 @@ This document describes the first authenticated HTTP API for the explicit
 `TWOSEVENCALL_MODE=local` profile. It does not change the existing web profile
 or its browser storage.
 
+## Client module
+
+The typed browser-side API wrapper lives in `src/lib/localServerClient.ts`. It centralizes no-store same-origin requests, profile detection through the health endpoint, Host bootstrap/logout, session and template operations, revisioned commands, and structured HTTP errors. The bootstrap secret is sent only in the Authorization header and is not persisted by the client module.
+
 ## Host authentication
 
 The host API uses a bootstrap secret supplied through the process environment:
