@@ -229,7 +229,9 @@ test.describe("Backup localization", () => {
     await expect(
       page.getByRole("heading", { name: "Data and backups" }),
     ).toBeVisible();
-    await expect(page.getByText("Choose a file", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Choose a file", { exact: true }),
+    ).toBeVisible();
 
     const persistenceStatus = page.getByTestId("storage-persistence-status");
     await expect(persistenceStatus).toContainText(
