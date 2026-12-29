@@ -117,8 +117,7 @@ function apply(
     command,
     occurredAt: options?.occurredAt ?? NOW + 1,
     actor: options?.actor ?? remoteActor,
-    createId: (prefix) =>
-      [prefix, "generated", ++nextId].join("-"),
+    createId: (prefix) => [prefix, "generated", ++nextId].join("-"),
   });
 }
 
@@ -320,11 +319,9 @@ describe("applyTournamentParticipantCommand", () => {
     expect(result.status).toBe("applied");
     if (result.status !== "applied") return;
 
-    expect(result.session.participants.map((item) => item.currentStack)).toEqual([
-      10_200,
-      9_900,
-      9_900,
-    ]);
+    expect(
+      result.session.participants.map((item) => item.currentStack),
+    ).toEqual([10_200, 9_900, 9_900]);
     expect(
       result.session.participants.reduce(
         (total, item) => total + (item.currentStack ?? 0),
@@ -485,13 +482,10 @@ describe("applyTournamentParticipantCommand", () => {
   });
 
   it("rejects commands for inactive tournaments and unknown participants", () => {
-    const completed = apply(
-      session([], { status: "completed" }),
-      {
-        type: "participant.register-late",
-        name: "Григорий",
-      },
-    );
+    const completed = apply(session([], { status: "completed" }), {
+      type: "participant.register-late",
+      name: "Григорий",
+    });
     expect(completed).toMatchObject({
       status: "rejected",
       message: "Турнир уже не запущен.",
