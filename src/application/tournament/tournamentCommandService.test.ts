@@ -240,8 +240,7 @@ describe("TournamentCommandService", () => {
     });
     await failingPublisherHarness.repository.create(createSession());
 
-    const result =
-      await failingPublisherHarness.service.execute(createInput());
+    const result = await failingPublisherHarness.service.execute(createInput());
 
     expect(result.status).toBe("applied");
     if (result.status !== "applied") return;
