@@ -8,17 +8,19 @@ import {
 import { RandomUuidTournamentIdGenerator } from "@/server/infrastructure/crypto/randomUuidTournamentIdGenerator";
 import { Sha256TournamentCommandPayloadHasher } from "@/server/infrastructure/crypto/sha256TournamentCommandPayloadHasher";
 import { InMemoryTournamentRevisionPublisher } from "@/server/infrastructure/memory/inMemoryTournamentRevisionPublisher";
+import type { TournamentTemplateRepository } from "@/server/ports/tournamentTemplateRepository";
 import {
   openSqliteTournamentSessionRepository,
   type SqliteTournamentSessionRepository,
 } from "@/server/infrastructure/sqlite/sqliteTournamentSessionRepository";
 
-const LOCAL_SERVER_RUNTIME_VERSION = 1;
+const LOCAL_SERVER_RUNTIME_VERSION = 2;
 
 export interface LocalServerRuntime {
   runtimeVersion: typeof LOCAL_SERVER_RUNTIME_VERSION;
   config: LocalServerConfig;
   repository: SqliteTournamentSessionRepository;
+  templateRepository: TournamentTemplateRepository;
   commandService: TournamentCommandService;
   revisionPublisher: InMemoryTournamentRevisionPublisher;
 }
@@ -69,6 +71,7 @@ export function getLocalServerRuntime(): LocalServerRuntime | null {
     runtimeVersion: LOCAL_SERVER_RUNTIME_VERSION,
     config,
     repository,
+    templateRepository: repository,
     commandService,
     revisionPublisher,
   };
