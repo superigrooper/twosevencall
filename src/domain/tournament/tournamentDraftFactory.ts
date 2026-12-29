@@ -1,4 +1,3 @@
-import { cloneStructureSpec } from "@/utils/structureSpec";
 import type {
   CreateTournamentDraftInput,
   NewTournamentEvent,
@@ -9,6 +8,7 @@ import type {
   TournamentSettings,
 } from "@/types/tournament";
 import type { TournamentEventActor } from "@/types/tournamentEventActor";
+import { cloneStructureSpec } from "@/utils/structureSpec";
 
 export interface CreateTournamentDraftSessionOptions {
   now: number;
