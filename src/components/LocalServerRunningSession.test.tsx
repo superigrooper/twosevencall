@@ -16,9 +16,9 @@ import { LanguageProvider } from "@/i18n/LanguageProvider";
 import type { LocalServerSessionRecord } from "@/lib/localServerClient";
 import type { TournamentApplicationCommand } from "@/lib/tournamentApplicationCommand";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
+import { canUndoTournamentEvent } from "@/lib/tournamentEventPresentation";
 import { ensureBreakAfterLevel } from "@/lib/tournamentModel";
 import type { TournamentEventActor } from "@/types/tournamentEventActor";
-import { canUndoTournamentEvent } from "@/lib/tournamentEventPresentation";
 
 const NOW = Date.now();
 const ACTOR: TournamentEventActor = {
@@ -257,13 +257,11 @@ describe("LocalServerRunningSession", () => {
       oneEntry: registeredPlayer?.entries.length === 1,
       entryIsBuyIn: buyInEntry?.kind === "buy-in",
       entryLevelIsNull: buyInEntry?.levelNumber === null,
-      entryTimeMatches:
-        buyInEntry?.createdAt === registrationEvent?.occurredAt,
+      entryTimeMatches: buyInEntry?.createdAt === registrationEvent?.occurredAt,
       stackMatches: registeredPlayer?.currentStack === buyInEntry?.chips,
-      activeCount:
-        currentSession?.participants.filter(
-          (participant) => participant.status === "active",
-        ).length,
+      activeCount: currentSession?.participants.filter(
+        (participant) => participant.status === "active",
+      ).length,
       undoAllowed:
         currentSession && registrationEvent
           ? canUndoTournamentEvent(currentSession, registrationEvent)
