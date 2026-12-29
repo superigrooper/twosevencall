@@ -73,7 +73,7 @@ src/
 1. Принять command envelope и проверить схему.
 2. Определить актёра по серверной capability; не доверять роли или actor source, переданным клиентом.
 3. Открыть транзакцию.
-4. Проверить idempotency receipt для пары sessionId + commandId.
+4. Проверить idempotency receipt для пары sessionId + commandId. Receipt также хранит hash канонического payload, вычисленный сервером.
 5. Загрузить актуальный агрегат и проверить expectedRevision.
 6. Выполнить существующее доменное правило.
 7. Сохранить новый агрегат, историю событий и receipt в одной транзакции.
@@ -83,7 +83,7 @@ src/
 
 Если процесс завершился после commit, но до SSE-уведомления, клиент восстановит состояние через GET при reconnect. Поэтому realtime-событие первой версии — сигнал о новой revision, а не единственное место доставки данных.
 
-Повтор той же команды с тем же commandId возвращает сохранённый receipt и не выполняет бизнес-операцию повторно. Конфликт revision — отдельный результат, не ошибка валидации.
+Повтор той же команды с тем же commandId и тем же payloadHash возвращает сохранённый receipt и не выполняет бизнес-операцию повторно. Тот же commandId с другим payloadHash отклоняется как idempotency-key reuse; это не duplicate и не должно изменять состояние. Для legacy processedRemoteCommands, у которых старый формат не содержит payload hash, импортируется receipt с null hash: такой commandId остаётся заблокированным от повторного применения, сохраняя прежнюю гарантию дедупликации. Конфликт revision — отдельный результат, не ошибка валидации.
 
 ### 5. Определить минимальные application contracts
 
@@ -92,6 +92,7 @@ src/
 ```ts
 type CommandContext = {
   commandId: string;
+  payloadHash: string;
   sessionId: string;
   expectedRevision: number;
   actor: AuthenticatedTournamentActor;
@@ -108,6 +109,7 @@ type AuthenticatedTournamentActor = {
 type CommandResult =
   | { status: "applied"; revision: number; session: TournamentSession }
   | { status: "duplicate"; revision: number; receipt: CommandReceipt }
+  | { status: "idempotency-key-reuse"; receipt: CommandReceipt }
   | { status: "conflict"; currentRevision: number }
   | { status: "rejected"; code: string; message: string };
 
@@ -163,7 +165,7 @@ Actor identity извлекается из аутентифицированно�
 
 SSE payload содержит только безопасную информацию вроде sessionId, revision и типа изменения. Клиент после события запрашивает актуальный снимок по роли. На старте не требуется гарантировать доставку каждого SSE-пакета: серверное состояние и revision долговечны, транспорт лишь будит клиента.
 
-Командный HTTP payload должен включать commandId, expectedRevision и типизированную команду. Идентичность актора, разрешения, серверное время и результат идемпотентности формирует сервер.
+Командный HTTP payload должен включать commandId, expectedRevision и типизированную команду. Сервер вычисляет SHA-256 hash канонического command payload; клиент не должен задавать доверенный payloadHash. Пара sessionId + commandId с тем же hash является безопасным повтором, а с другим hash даёт отдельную ошибку повторного использования ключа. Идентичность актора, разрешения, серверное время и результат идемпотентности формирует сервер.
 
 ## Существующий Zustand store и переход
 
@@ -208,7 +210,7 @@ Use cases должны получать уже аутентифицирован�
 До SQLite необходимо проверить application semantics на in-memory fake repository/transaction adapter:
 
 1. успешная команда изменяет агрегат ровно один раз и увеличивает revision;
-2. повтор commandId возвращает прежний receipt и не дублирует событие/финансовую запись;
+2. повтор commandId с тем же payloadHash возвращает прежний receipt и не дублирует событие/финансовую запись;
 3. устаревшая expectedRevision даёт conflict, а состояние не меняется;
 4. ошибка доменного правила не сохраняет частичных изменений;
 5. ошибка записи не публикует realtime событие;
