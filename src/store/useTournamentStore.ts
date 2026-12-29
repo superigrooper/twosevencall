@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { createTournamentDraftSession } from "@/domain/tournament/tournamentDraftFactory";
 import {
   applyTournamentParticipantCommand,
   isTournamentParticipantRemoteCommand,
@@ -375,61 +376,18 @@ export const useTournamentStore = create<TournamentStore>()(
       ...createInitialState(),
 
       createDraft: (input: CreateTournamentDraftInput, now = Date.now()) => {
-        const name = input.name.trim().slice(0, 80) || "Новый турнир";
-        const settings = cloneSettings(input.settings);
-        const participants = (input.players ?? [])
-          .map((playerName) => playerName.trim())
-          .filter(Boolean)
-          .map((playerName) => createParticipant(playerName, settings, now));
-        const events = participants.map((participant) =>
-          createEvent(
-            {
-              type: "participant-registered",
-              participantId: participant.id,
-              participantName: participant.name,
-              entryId: participant.entries[0]?.id,
-              registrationSource: "draft",
-              amount: participant.entries[0]?.amount,
-              chips: participant.entries[0]?.chips,
-            },
-            now,
-          ),
-        );
-        const sessionId = createId("tournament");
-        const firstRow = settings.blindStructure.rows[0];
-
-        const session: TournamentSession = {
-          format: "raise-up-tournament-session",
-          schemaVersion: 1,
-          ...(input.gameType === "horse" ? { gameType: "horse" as const } : {}),
-          id: sessionId,
-          templateId: input.templateId ?? null,
-          name,
-          status: "draft",
-          settings,
-          participants,
-          timer: {
-            currentRowIndex: 0,
-            secondsRemaining: firstRow
-              ? firstRow.duration * 60
-              : settings.blindStructure.config.levelDuration * 60,
-            isPaused: true,
-            updatedAt: now,
-          },
-          events,
-          processedRemoteCommands: [],
-          createdAt: now,
-          updatedAt: now,
-          startedAt: null,
-          completedAt: null,
-        };
+        const session = createTournamentDraftSession(input, {
+          now,
+          createId,
+          actor: getTournamentEventActor("app"),
+        });
 
         set((state) => ({
           sessions: [session, ...state.sessions],
           activeSessionId:
-            input.gameType === "horse" ? state.activeSessionId : sessionId,
+            input.gameType === "horse" ? state.activeSessionId : session.id,
         }));
-        return sessionId;
+        return session.id;
       },
 
       createDraftFromTemplate: (templateId: string, name, now = Date.now()) => {
