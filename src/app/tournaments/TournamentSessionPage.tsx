@@ -975,7 +975,7 @@ export default function TournamentSessionPage({
                   }`}
                 >
                   {session.status === "completed"
-                    ? "ТУРНИР ЗАВЕРШЁН"
+                    ? t("ТУРНИР ЗАВЕРШЁН")
                     : formatTime(remainingSeconds)}
                 </div>
               </div>
@@ -1044,9 +1044,9 @@ export default function TournamentSessionPage({
                 >
                   {nextRow
                     ? nextRow.isBreak
-                      ? "ПЕРЕРЫВ"
+                      ? t("ПЕРЕРЫВ")
                       : `${formatNumber(Number(nextRow.sb))} / ${formatNumber(Number(nextRow.bb))}`
-                    : "Финальный раунд"}
+                    : t("Финальный раунд")}
                 </span>
               </div>
 
@@ -1411,9 +1411,8 @@ export default function TournamentSessionPage({
                               : "text-[11px] text-[var(--ru-color-text-muted)] "
                           }
                         >
-                          {t(
-                            `Ребаи: ${rebuyCount} · Аддон: ${hasAddon ? "да" : "нет"}`,
-                          )}
+                          {t("Ребаи:")} {rebuyCount} · {t("Аддон:")}{" "}
+                          {t(hasAddon ? "да" : "нет")}
                         </p>
                         <div className="flex flex-wrap items-center gap-2">
                           <span

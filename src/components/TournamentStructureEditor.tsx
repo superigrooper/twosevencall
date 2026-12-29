@@ -386,7 +386,7 @@ export default function TournamentStructureEditor({
   const exportStructureJson = () => {
     try {
       const file = createTournamentStructureJson({
-        name: presetName.trim() || "Моя структура",
+        name: presetName.trim() || t("Моя структура"),
         config: draftConfig,
         customBlindValues: draftCustomBlindValues,
         generationRule: draftGenerationRule,
@@ -564,7 +564,7 @@ export default function TournamentStructureEditor({
                 insertDraftRow(index, false);
                 setActiveMobileMenuIndex(null);
               }}
-              aria-label={`Добавить уровень ${positionLabel}`}
+              aria-label={t(`Добавить уровень ${positionLabel}`)}
               className={insertionActionClassName}
             >
               {t("+ Уровень")}
@@ -579,7 +579,8 @@ export default function TournamentStructureEditor({
                 insertDraftRow(index, true);
                 setActiveMobileMenuIndex(null);
               }}
-              aria-label={`Добавить перерыв ${positionLabel}`}
+              aria-label={t(`Добавить перерыв ${positionLabel}`)}
+              data-testid="tournament-structure-insert-break"
               className={insertionActionClassName}
             >
               {t("+ Перерыв")}
@@ -639,13 +640,15 @@ export default function TournamentStructureEditor({
         </label>
         <div className="min-w-0">
           <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-            {draftGenerationRule.mode === "increment"
-              ? "Добавлять к ББ"
-              : draftGenerationRule.mode === "percentage"
-                ? "Рост, %"
-                : draftGenerationRule.mode === "multiplier"
-                  ? "Умножать на"
-                  : "Параметр роста"}
+            {t(
+              draftGenerationRule.mode === "increment"
+                ? "Добавлять к ББ"
+                : draftGenerationRule.mode === "percentage"
+                  ? "Рост, %"
+                  : draftGenerationRule.mode === "multiplier"
+                    ? "Умножать на"
+                    : "Параметр роста",
+            )}
           </span>
           <DraftNumberInput
             ariaLabel="Параметр роста"
@@ -728,7 +731,7 @@ export default function TournamentStructureEditor({
           }}
           className="h-4 w-4 accent-[var(--ru-color-accent)]"
         />
-        Разрешить нестандартные значения блайндов
+        {t("Разрешить нестандартные значения блайндов")}
       </label>
 
       <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-xs font-semibold text-[var(--ru-color-text-subtle)]">
@@ -739,9 +742,11 @@ export default function TournamentStructureEditor({
           </strong>
         </span>
         <span>
-          {draftCustomBlindValues
-            ? "Нестандартные значения"
-            : "Стандартная сетка"}
+          {t(
+            draftCustomBlindValues
+              ? "Нестандартные значения"
+              : "Стандартная сетка",
+          )}
         </span>
       </div>
 
@@ -799,7 +804,7 @@ export default function TournamentStructureEditor({
                 {row.isBreak ? (
                   <div className="col-span-2 grid min-w-0 grid-cols-1 items-end gap-3 sm:grid-cols-2">
                     <div className="flex min-h-9 min-w-0 items-center rounded-md bg-[var(--ru-color-surface-muted)] px-3 text-xs font-bold uppercase tracking-wider text-[var(--ru-color-warning)]">
-                      Перерыв
+                      {t("Перерыв")}
                     </div>
                     <div className="min-w-0">
                       <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
@@ -856,7 +861,9 @@ export default function TournamentStructureEditor({
 
                     <div className="min-w-0">
                       <span className="mb-1 block text-[11px] font-bold uppercase text-[var(--ru-color-text-subtle)]">
-                        {draftConfig.anteMode === "bb" ? "BB Ante:" : "Анте:"}
+                        {t(
+                          draftConfig.anteMode === "bb" ? "BB Ante:" : "Анте:",
+                        )}
                       </span>
                       <ValidatedNumberInput
                         controlLabel={`Анте, ${t(row.labelText)}`}
@@ -897,11 +904,11 @@ export default function TournamentStructureEditor({
                         onClick={() => handleRecalculateFollowingBlinds(index)}
                         data-testid="tournament-structure-recalculate"
                         aria-label={`${t("Пересчитать ниже: последующие ББ, начиная с")} ${t(row.labelText)}`}
-                        title={
+                        title={t(
                           draftCustomBlindValues
                             ? "Пересчитать последующие ББ с шагом 1"
-                            : "Пересчитать последующие ББ по стандартной сетке"
-                        }
+                            : "Пересчитать последующие ББ по стандартной сетке",
+                        )}
                         className="min-h-8 w-full rounded-md border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-1 text-[10px] font-bold text-[var(--ru-color-text-subtle)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] disabled:cursor-not-allowed disabled:opacity-30 sm:w-auto"
                       >
                         {t("Пересчитать ниже")}
@@ -923,14 +930,14 @@ export default function TournamentStructureEditor({
           onClick={() => insertDraftRow(draftGrid.length, false)}
           className="flex-1 cursor-pointer rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] py-3 text-xs font-bold uppercase tracking-wider text-[var(--ru-color-text-muted)] transition-all hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
         >
-          Добавить уровень в конец списка
+          {t("Добавить уровень в конец списка")}
         </button>
         <button
           type="button"
           onClick={() => insertDraftRow(draftGrid.length, true)}
           className="flex-1 cursor-pointer rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] py-3 text-xs font-bold uppercase tracking-wider text-[var(--ru-color-text-muted)] transition-all hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-warning)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ru-color-focus)]"
         >
-          Добавить перерыв в конец списка
+          {t("Добавить перерыв в конец списка")}
         </button>
       </div>
 
@@ -945,14 +952,14 @@ export default function TournamentStructureEditor({
             disabled={draftGrid.length === 0 || draftGrid.length > 200}
             className="min-h-10 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)] disabled:cursor-not-allowed disabled:opacity-40"
           >
-            ↓ Скачать JSON
+            {t("↓ Скачать JSON")}
           </button>
           <button
             type="button"
             onClick={() => structureFileInputRef.current?.click()}
             className="min-h-10 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-xs font-bold text-[var(--ru-color-text-muted)] transition-colors hover:border-[var(--ru-color-accent)] hover:text-[var(--ru-color-accent)]"
           >
-            ↑ Загрузить JSON
+            {t("↑ Загрузить JSON")}
           </button>
         </div>
         <input

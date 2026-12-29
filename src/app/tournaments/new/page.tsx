@@ -1336,7 +1336,7 @@ export default function NewTournamentPage() {
                   <optgroup label={t("Стандартные")}>
                     {defaultPresets.map((preset) => (
                       <option key={preset.id} value={preset.id}>
-                        {preset.name.trim()}
+                        {t(preset.name.trim())}
                       </option>
                     ))}
                   </optgroup>
@@ -1545,7 +1545,7 @@ export default function NewTournamentPage() {
                           }
                         >
                           <td className="overflow-hidden text-ellipsis whitespace-nowrap px-1.5 py-2 font-semibold text-[var(--ru-color-text)] sm:px-3">
-                            {row.labelText}
+                            {t(row.labelText)}
                           </td>
                           <td className="overflow-hidden text-ellipsis whitespace-nowrap px-1 py-2 tabular-nums sm:px-3">
                             {row.sb}

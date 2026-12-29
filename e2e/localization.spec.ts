@@ -10,8 +10,30 @@ const englishRoutes = [
   { path: "/calculator", label: "ICM calculator" },
   { path: "/color-up", label: "chip colour-up" },
   { path: "/guide", label: "app guide" },
+  { path: "/info", label: "legacy info redirect" },
+  {
+    path: "/timer/constructor",
+    label: "legacy structure constructor redirect",
+  },
   { path: "/backup", label: "backup page" },
   { path: "/contacts", label: "contacts page" },
+] as const;
+
+const englishDeepLinkRoutes = [
+  {
+    path: "/tournaments/session?id=missing",
+    label: "tournament session deep link",
+  },
+  {
+    path: "/tournaments/report?id=missing",
+    label: "tournament report deep link",
+  },
+  {
+    path: "/tournaments/missing",
+    label: "legacy tournament session deep link",
+  },
+  { path: "/tournaments/tv?id=invalid", label: "TV viewer deep link" },
+  { path: "/tournaments/remote?id=invalid", label: "mobile remote deep link" },
 ] as const;
 
 async function expectNoRussianUiText(page: Page, context: string) {
@@ -170,6 +192,202 @@ test.describe("English localization coverage", () => {
       await expectNoRussianUiText(page, route.path);
     });
   }
+});
+
+test.describe("English localization in deep-link states", () => {
+  for (const route of englishDeepLinkRoutes) {
+    test(`${route.label} contains no untranslated Russian UI text`, async ({
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        window.localStorage.setItem("twosevencall:language", "en");
+      });
+      await page.goto(route.path);
+      await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      await expectNoRussianUiText(page, route.path);
+    });
+  }
+});
+
+test.describe("Tournament structure editor localization", () => {
+  test("keeps the editor, mobile insertion menu, and JSON errors in English", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("twosevencall:language", "en");
+    });
+    await page.goto("/tournaments/new");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+    await page
+      .getByTestId("tournament-setup-progress")
+      .getByRole("button", { name: "2 Blinds", exact: true })
+      .click();
+    await page
+      .getByRole("button", {
+        name: "Configure structure manually",
+        exact: true,
+      })
+      .click();
+    const editor = page.getByTestId("tournament-structure-editor");
+    await expect(editor).toBeVisible();
+    await expectNoRussianUiText(page, "tournament structure editor");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await editor
+      .getByTestId("tournament-structure-insert-trigger")
+      .first()
+      .click();
+    await expect(
+      editor.getByTestId("tournament-structure-insertion-menu"),
+    ).toBeVisible();
+    await expectNoRussianUiText(page, "mobile structure insertion menu");
+
+    await editor
+      .getByTestId("tournament-structure-insertion-menu")
+      .getByTestId("tournament-structure-insert-break")
+      .click();
+    await expectNoRussianUiText(page, "structure editor with inserted break");
+
+    await editor
+      .getByRole("checkbox", { name: "Allow custom blind values" })
+      .check();
+    await expectNoRussianUiText(
+      page,
+      "structure editor with custom blind values",
+    );
+
+    await editor.getByTestId("tournament-structure-json-input").setInputFiles({
+      name: "broken-structure.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{not-json"),
+    });
+    await expect(
+      editor.getByTestId("tournament-structure-json-status"),
+    ).toContainText("Could not read the file: it is not valid JSON.");
+    await expectNoRussianUiText(page, "structure editor JSON validation error");
+  });
+});
+
+test.describe("H.O.R.S.E. active tournament localization", () => {
+  test("translates registration notifications and the running tournament panel", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("twosevencall:language", "en");
+    });
+    await page.goto("/horse");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+    await page.getByLabel("Player name").fill("Alice");
+    await page.getByRole("button", { name: "Add player", exact: true }).click();
+    await expect(
+      page.getByText("Player “Alice” added.", { exact: true }),
+    ).toBeVisible();
+    await expectNoRussianUiText(page, "H.O.R.S.E. first player added");
+
+    await page.getByLabel("Player name").fill("Boris");
+    await page.getByRole("button", { name: "Add player", exact: true }).click();
+    await expect(
+      page.getByText("Player “Boris” added.", { exact: true }),
+    ).toBeVisible();
+    await page.getByRole("checkbox", { name: "Late registration" }).check();
+    await expectNoRussianUiText(page, "H.O.R.S.E. registration settings");
+
+    await page
+      .getByRole("button", { name: "Start tournament", exact: true })
+      .click();
+    await expect(
+      page.getByText("H.O.R.S.E. tournament started.", { exact: true }),
+    ).toBeVisible();
+    await expectNoRussianUiText(page, "H.O.R.S.E. running tournament");
+
+    await page.getByPlaceholder("Name for late registration").fill("Charlie");
+    await page
+      .getByRole("button", { name: "Late registration", exact: true })
+      .click();
+    await expect(
+      page.getByText("Player “Charlie” registered.", { exact: true }),
+    ).toBeVisible();
+    await expectNoRussianUiText(page, "H.O.R.S.E. late registration");
+  });
+});
+
+test.describe("Active TV publisher localization", () => {
+  test("keeps the active TV and mobile remote sharing panel in English", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("twosevencall:language", "en");
+    });
+    await page.goto("/tournaments/new");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+    await page.getByLabel("Tournament name").fill("TV localization test");
+    const addPlayer = page.getByRole("button", { name: /Add player/ }).first();
+    await page.getByLabel("New player name").fill("Anna");
+    await addPlayer.click();
+    await page.getByLabel("New player name").fill("Boris");
+    await addPlayer.click();
+
+    for (let step = 0; step < 4; step += 1) {
+      await page.getByRole("button", { name: /^Next:/ }).click();
+    }
+
+    await page
+      .getByRole("button", { name: "Start tournament", exact: true })
+      .click();
+    await expect(page.getByTestId("timer-card")).toBeVisible();
+    await expect(page.getByTestId("tournament-tv-publisher")).toBeVisible();
+    await expectNoRussianUiText(page, "running tournament manager session");
+
+    await page
+      .getByRole("button", { name: "Start TV broadcast", exact: true })
+      .click();
+    await expect(page.getByTestId("tournament-tv-share-url")).toHaveValue(
+      /\/tournaments\/tv\?id=/,
+    );
+    await expect(page.getByTestId("tournament-remote-share-url")).toHaveValue(
+      /\/tournaments\/remote\?id=/,
+    );
+    await expectNoRussianUiText(
+      page,
+      "active TV publisher and mobile remote sharing",
+    );
+
+    const tvPage = await page.context().newPage();
+    await tvPage.addInitScript(() => {
+      window.localStorage.setItem("twosevencall:language", "en");
+    });
+    const tvUrl = await page
+      .getByTestId("tournament-tv-share-url")
+      .inputValue();
+    await tvPage.goto(tvUrl);
+    await expect(tvPage.getByTestId("tournament-tv-viewer")).toBeVisible({
+      timeout: 15_000,
+    });
+    await expectNoRussianUiText(tvPage, "live TV viewer screen");
+    await tvPage.close();
+
+    const remotePage = await page.context().newPage();
+    await remotePage.addInitScript(() => {
+      window.localStorage.setItem("twosevencall:language", "en");
+    });
+    const remoteUrl = await page
+      .getByTestId("tournament-remote-share-url")
+      .inputValue();
+    await remotePage.goto(remoteUrl);
+    await expect(
+      remotePage.getByTestId("tournament-remote-status"),
+    ).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(
+      remotePage.getByTestId("tournament-remote-player"),
+    ).toBeVisible();
+    await expectNoRussianUiText(remotePage, "active mobile remote controller");
+    await remotePage.close();
+  });
 });
 
 test.describe("Quick game interactive localization", () => {

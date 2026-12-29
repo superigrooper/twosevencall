@@ -102,7 +102,7 @@ export default function ValidatedNumberInput({
       <input
         ref={inputRef}
         id={id}
-        aria-label={id ? undefined : controlLabel}
+        aria-label={id ? undefined : controlLabel ? t(controlLabel) : undefined}
         type="number"
         inputMode={allowDecimal ? "decimal" : "numeric"}
         min={min}

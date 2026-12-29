@@ -220,12 +220,30 @@ const english: Record<string, string> = {
   "Имя для поздней регистрации": "Name for late registration",
   "Вернуть в игру": "Reinstate",
   "Новый турнир H.O.R.S.E.": "New H.O.R.S.E. tournament",
+  "Не удалось добавить игрока. Проверьте имя и лимит списка.":
+    "Could not add the player. Check the name and player limit.",
+  "Поздняя регистрация сейчас недоступна.":
+    "Late registration is currently unavailable.",
+  "Стек должен быть целым неотрицательным числом.":
+    "The stack must be a non-negative integer.",
+  "Не удалось обновить стек. Проверьте доступность фишек у остальных игроков.":
+    "Could not update the stack. Check chip availability for the other players.",
+  "Турнир H.O.R.S.E. запущен.": "H.O.R.S.E. tournament started.",
+  "Создан новый черновик турнира H.O.R.S.E.":
+    "New H.O.R.S.E. tournament draft created.",
   "Турниров в истории": "Tournaments in history",
   "Всего раздач": "Total hands",
   "Завершено отрезков": "Completed rounds",
   "Статистика по дисциплинам": "Game statistics",
   "Текущий незавершённый турнир": "Current unfinished tournament",
   "Последние завершённые турниры": "Recently completed tournaments",
+  "Уже отмечено раздач:": "Hands recorded so far:",
+  "уровней ставок": "Small Bet levels",
+  "Начало:": "Started:",
+  "Полных кругов на уровень:": "Full cycles per level:",
+  "Удалить структуру": "Delete structure",
+  "Уменьшить значение": "Decrease value",
+  "Увеличить значение": "Increase value",
   "Подготавливаем турнир…": "Preparing tournament…",
   "Создание турнира": "Create tournament",
   "Черновик сохраняется автоматически": "Draft is saved automatically",
@@ -423,7 +441,16 @@ const english: Record<string, string> = {
   "Удалить покупку ребая игрока": "Remove rebuy purchase for player",
   "Удалить покупку аддона игрока": "Remove add-on purchase for player",
   "Призовые места не заданы": "Payout places are not set",
+  Баббл: "Bubble",
+  "Ссылка недействительна или доступ отозван. Попросите организатора показать новый QR-код.":
+    "This link is invalid or access has been revoked. Ask the organiser to show a new QR code.",
+  "Ссылка на пульт имеет неверный формат.":
+    "The remote-control link is invalid.",
+  "Компьютер организатора остаётся источником данных. Если телефон отключится без освобождения пульта, аренда завершится автоматически.":
+    "The organiser's computer remains the source of truth. If the phone disconnects without releasing the remote, the control lease will expire automatically.",
   "В призах": "In the money",
+  да: "yes",
+  нет: "no",
   "ДО КОНЦА ТУРНИРА": "UNTIL THE END OF THE TOURNAMENT",
   "РЕБАИ НЕ ПРЕДУСМОТРЕНЫ": "REBUYS NOT AVAILABLE",
   "РЕБАЕВ НЕТ": "NO REBUYS",
@@ -445,6 +472,8 @@ const english: Record<string, string> = {
   "СТРУКТУРА ЗАВЕРШЕНА": "STRUCTURE COMPLETED",
   "Без анте": "No ante",
   "Финальный раунд": "Final round",
+  "Таймер уровня": "Level timer",
+  "Уровень не задан": "Level not set",
   "Выплата по ICM": "ICM payout",
   "Победитель · 1 место": "Winner · 1st place",
   "В игре": "In play",
@@ -493,6 +522,10 @@ const english: Record<string, string> = {
   "Есть неизвестные стеки": "Some stacks are unknown",
   "Участники и результаты": "Players and results",
   "Бай-ины": "Buy-ins",
+  "Бай-ины:": "Buy-ins:",
+  "Аддоны:": "Add-ons:",
+  "Взносы:": "Paid in:",
+  "Текущий стек:": "Current stack:",
   "Сделка ICM": "ICM deal",
   "Не указан": "Not specified",
   "Финансовый журнал": "Financial ledger",
@@ -540,6 +573,13 @@ const english: Record<string, string> = {
   "Отметить выбытие?": "Mark as eliminated?",
   "TWOSEVENCALL · ТВ-ЭКРАН": "TWOSEVENCALL · TV DISPLAY",
   "Подключаем трансляцию": "Connecting to stream",
+  "Трансляция работает": "Broadcast is running",
+  "Нет соединения с сервером": "No connection to the broadcast server",
+  "Управление в другой вкладке": "Control is active in another tab",
+  "Трансляция истекла": "Broadcast has expired",
+  "Передать управление другому устройству без ожидания окончания аренды.":
+    "Transfer control to another device without waiting for the lease to end.",
+  "В эфире": "On air",
   "Не удалось подключиться": "Unable to connect",
   "Трансляция остановлена": "Stream stopped",
   "Последний сигнал:": "Last heartbeat:",
@@ -671,6 +711,11 @@ const english: Record<string, string> = {
   "Отменить корректировку времени": "Undo time adjustment",
   "Отменить действие": "Undo action",
   "Подключаем мобильный пульт…": "Connecting mobile remote…",
+  "Подключаем ТВ-экран…": "Connecting the TV display…",
+  "Скопировать ссылку": "Copy link",
+  "Ссылка скопирована": "Link copied",
+  "Выделите ссылку и скопируйте вручную":
+    "Select the link and copy it manually",
   Инструменты: "Tools",
   Контакты: "Contacts",
   Темно: "Dark",
@@ -896,6 +941,19 @@ const english: Record<string, string> = {
   Изменить: "Edit",
   "Скрыть редактор сетки": "Hide structure editor",
   "Настроить сетку вручную": "Configure structure manually",
+  "Моя структура": "My structure",
+  "Добавить уровень или перерыв": "Add a level or break",
+  "Добавить уровень": "Add level",
+  "Добавить перерыв": "Add break",
+  "Добавить блок": "Add block",
+  "Здесь доступны ранее сохранённые пользовательские структуры; новые можно сохранить в редакторе ниже.":
+    "Previously saved user structures are available here; you can save new ones in the editor below.",
+  "Показаны первые 14 строк. Полная сетка сохранена в турнире.":
+    "The first 14 rows are shown. The full structure is saved with the tournament.",
+  "Добавляй уровни и перерывы вручную или загружай готовую структуру JSON.":
+    "Add levels and breaks manually, or load a ready-made structure from JSON.",
+  "Пересчитать ниже: последующие ББ, начиная с":
+    "Recalculate below: subsequent BBs starting from",
   "Ребаи разрешены до завершения уровня":
     "Rebuys are available until the end of level",
   "Они будут закрыты при начале следующего уровня.":
@@ -936,6 +994,37 @@ const english: Record<string, string> = {
   "↓ Скачать JSON": "↓ Download JSON",
   "↑ Загрузить JSON": "↑ Upload JSON",
   "Сохранить сетку для турнира": "Save structure for tournament",
+  "JSON-файл слишком большой.": "The JSON file is too large.",
+  "Не удалось прочитать файл: это некорректный JSON.":
+    "Could not read the file: it is not valid JSON.",
+  "JSON-файл должен содержать объект структуры RAISE-UP.":
+    "The JSON file must contain a RAISE-UP structure object.",
+  "Это не JSON-файл структуры турнира RAISE-UP.":
+    "This is not a RAISE-UP tournament structure JSON file.",
+  "Название структуры в JSON должно содержать от 1 до 50 символов.":
+    "The structure name in the JSON file must contain between 1 and 50 characters.",
+  "В JSON отсутствует корректная дата экспорта.":
+    "The JSON file does not contain a valid export date.",
+  "В JSON не указан режим кастомных значений блайндов.":
+    "The JSON file does not specify whether custom blind values are enabled.",
+  "В настройках используются нестандартные ББ, но кастомные значения блайндов выключены.":
+    "The settings use non-standard BB values, but custom blind values are disabled.",
+  "В JSON указано некорректное правило генерации блайндов.":
+    "The JSON file contains an invalid blind generation rule.",
+  "В JSON указана некорректная спецификация структуры блайндов.":
+    "The JSON file contains an invalid blind structure specification.",
+  "Сетка уровней в JSON не соответствует спецификации структуры.":
+    "The level structure in the JSON file does not match its structure specification.",
+  "В JSON отсутствуют параметры турнира.":
+    "Tournament settings are missing from the JSON file.",
+  "Параметр «Использовать анте» должен быть логическим значением.":
+    "The “Use ante” setting must be a boolean value.",
+  "Неизвестный режим анте в JSON-файле.":
+    "The JSON file contains an unknown ante mode.",
+  "В JSON должна быть непустая сетка уровней.":
+    "The JSON file must contain a non-empty level structure.",
+  "В сетке должен быть хотя бы один игровой уровень.":
+    "The structure must contain at least one game level.",
   "JSON включает сетку уровней, перерывы, параметры турнира и режим блайндов.":
     "JSON includes the level structure, breaks, tournament settings, and blind mode.",
   "JSON-файл подготовлен. В нём сохранены текущая сетка и параметры редактора.":
@@ -957,6 +1046,12 @@ const english: Record<string, string> = {
   "Параметр роста": "Growth parameter",
   "Нестандартные значения": "Custom values",
   "Стандартная сетка": "Standard structure",
+  "BB Ante:": "BB Ante:",
+  "перед первым блоком": "before the first block",
+  "после последнего блока": "after the last block",
+  "следующим блоком": "the next block",
+  "Импорт отменён. Текущие изменения остались в редакторе.":
+    "Import was cancelled. The current changes remain in the editor.",
   "Длительность, Перерыв": "Duration, Break",
   "Длительность,": "Duration,",
   "Удалить перерыв": "Remove break",
@@ -1151,6 +1246,7 @@ const english: Record<string, string> = {
     "All settings changes apply only to this draft.",
   "Выбыло:": "Eliminated:",
   раздач: "hands",
+  отрезков: "segments",
   "Завершено отрезков:": "Completed segments:",
   "Рассчитайте денежную долю каждого участника по текущим стекам и распределению призовых мест. Данные можно ввести вручную или загрузить из активного турнира.":
     "Calculate each player's monetary share using current stacks and the payout structure. Enter the data manually or load it from an active tournament.",
@@ -1516,6 +1612,71 @@ export function translateText(language: AppLanguage, source: string): string {
   if (playersReadySummary)
     return `${playersReadySummary[1]} players are ready to import.`;
 
+  const addLevelPosition = source.match(/^Добавить уровень (.+)$/);
+  if (addLevelPosition)
+    return `Add level ${translateText("en", addLevelPosition[1])}`;
+  const addBreakPosition = source.match(/^Добавить перерыв (.+)$/);
+  if (addBreakPosition)
+    return `Add break ${translateText("en", addBreakPosition[1])}`;
+  const insertionBeforePosition = source.match(/^перед (.+)$/);
+  if (insertionBeforePosition)
+    return `before ${translateText("en", insertionBeforePosition[1])}`;
+  const insertionAfterPosition = source.match(/^после (.+)$/);
+  if (insertionAfterPosition)
+    return `after ${translateText("en", insertionAfterPosition[1])}`;
+  const breakDurationControl = source.match(/^Длительность, Перерыв (\d+)$/);
+  if (breakDurationControl) return `Duration, break ${breakDurationControl[1]}`;
+  const rowDurationControl = source.match(/^Длительность, (.+)$/);
+  if (rowDurationControl)
+    return `Duration, ${translateText("en", rowDurationControl[1])}`;
+  const removeBreakControl = source.match(/^Удалить перерыв (\d+)$/);
+  if (removeBreakControl) return `Remove break ${removeBreakControl[1]}`;
+  const removeRowControl = source.match(/^Удалить строку (.+)$/);
+  if (removeRowControl)
+    return `Remove row ${translateText("en", removeRowControl[1])}`;
+  const bigBlindControl = source.match(/^Большой блайнд, (.+)$/);
+  if (bigBlindControl)
+    return `Big blind, ${translateText("en", bigBlindControl[1])}`;
+  const smallBlindControl = source.match(/^Малый блайнд, (.+)$/);
+  if (smallBlindControl)
+    return `Small blind, ${translateText("en", smallBlindControl[1])}`;
+  const anteControl = source.match(/^Анте, (.+)$/);
+  if (anteControl) return `Ante, ${translateText("en", anteControl[1])}`;
+
+  const jsonPositiveField = source.match(
+    /^В поле «(.+)» должно быть положительное число\.$/,
+  );
+  if (jsonPositiveField)
+    return `The “${jsonPositiveField[1]}” field must be a positive number.`;
+  const jsonIntegerField = source.match(
+    /^В поле «(.+)» должно быть целое число от (\d+) до (\d+)\.$/,
+  );
+  if (jsonIntegerField)
+    return `The “${jsonIntegerField[1]}” field must be an integer from ${jsonIntegerField[2]} to ${jsonIntegerField[3]}.`;
+  const tooManyStructureBlocks = source.match(
+    /^В сетке слишком много блоков\. Максимум — (\d+)\.$/,
+  );
+  if (tooManyStructureBlocks)
+    return `There are too many blocks in the structure. Maximum: ${tooManyStructureBlocks[1]}.`;
+  const invalidStructureBlock = source.match(
+    /^Блок №(\d+) имеет неверный формат\.$/,
+  );
+  if (invalidStructureBlock)
+    return `Block #${invalidStructureBlock[1]} has an invalid format.`;
+  const unnamedBreakBlock = source.match(
+    /^В блоке №(\d+) не указано название перерыва\.$/,
+  );
+  if (unnamedBreakBlock) return `Break #${unnamedBreakBlock[1]} has no name.`;
+  const unnamedLevelBlock = source.match(
+    /^В блоке №(\d+) не указано название уровня\.$/,
+  );
+  if (unnamedLevelBlock) return `Level #${unnamedLevelBlock[1]} has no name.`;
+  const customBlindMismatch = source.match(
+    /^В блоке №(\d+) используется нестандартный ББ, но в файле выключены кастомные значения блайндов\.$/,
+  );
+  if (customBlindMismatch)
+    return `Block #${customBlindMismatch[1]} uses a non-standard BB, but custom blind values are disabled in the file.`;
+
   const bubble = source.match(/^(\d+) до баббла$/);
   if (bubble) return bubble[1] + " to bubble";
   const rebuyLevel = source.match(/^ДО УРОВНЯ (\d+)$/);
@@ -1539,6 +1700,16 @@ export function translateText(language: AppLanguage, source: string): string {
     );
   const addonDetails = source.match(/^\+(\d+) фишек · один раз на игрока$/);
   if (addonDetails) return "+" + addonDetails[1] + " chips · once per player";
+  const playerRegistered = source.match(/^Игрок «(.+)» зарегистрирован\.$/);
+  if (playerRegistered) return `Player “${playerRegistered[1]}” registered.`;
+  const horseStackUpdated = source.match(/^Стек игрока «(.+)» обновлён\.$/);
+  if (horseStackUpdated) return `Stack for “${horseStackUpdated[1]}” updated.`;
+  const horseRebuyRecorded = source.match(/^Ребай игрока «(.+)» записан\.$/);
+  if (horseRebuyRecorded)
+    return `Rebuy for “${horseRebuyRecorded[1]}” recorded.`;
+  const horseAddonRecorded = source.match(/^Аддон игрока «(.+)» записан\.$/);
+  if (horseAddonRecorded)
+    return `Add-on for “${horseAddonRecorded[1]}” recorded.`;
   const playerAdded = source.match(/^Игрок «(.+)» добавлен\.$/);
   if (playerAdded) return "Player “" + playerAdded[1] + "” added.";
   const eliminatedPlayer = source.match(
