@@ -19,8 +19,17 @@ export interface LocalServerEnvironment {
  * The data directory is outside the installation and repository directories so
  * app updates cannot overwrite tournament data.
  */
+function getProcessEnvironment(): LocalServerEnvironment {
+  return {
+    TWOSEVENCALL_MODE: process.env.TWOSEVENCALL_MODE,
+    TWOSEVENCALL_DATA_DIR: process.env.TWOSEVENCALL_DATA_DIR,
+    APPDATA: process.env.APPDATA,
+    XDG_DATA_HOME: process.env.XDG_DATA_HOME,
+  };
+}
+
 export function resolveLocalServerConfig(
-  env: LocalServerEnvironment = process.env,
+  env: LocalServerEnvironment = getProcessEnvironment(),
   platform: NodeJS.Platform = process.platform,
   homeDirectory = homedir(),
   workingDirectory = process.cwd(),
