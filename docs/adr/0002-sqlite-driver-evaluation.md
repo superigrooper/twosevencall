@@ -1,8 +1,9 @@
 # ADR 0002: оценка SQLite-драйвера для локального сервера
 
-- **Статус:** proposed; сравнительный spike, выбор драйвера не принят.
+- **Статус:** accepted for the current local-server SQLite adapter.
 - **Дата:** 2026-12-29.
-- **Рабочая ветка:** feature/sqlite-storage-spike.
+- **Выбранный драйвер:** `better-sqlite3@13.2.0`.
+- **Реализация:** `src/server/infrastructure/sqlite/sqliteTournamentSessionRepository.ts`.
 - **Связанные документы:** docs/LOCAL_SERVER_ARCHITECTURE.md и docs/adr/0001-local-server-application-boundaries.md.
 
 ## Цель
@@ -14,7 +15,7 @@
 
 Spike должен проверить не только «умеет ли драйвер выполнить SELECT», а критический для TWOSEVENCALL набор: file-backed база, миграция, JSON-агрегат, foreign keys, WAL, busy timeout, атомарный command commit, идемпотентность, revision conflict, rollback, backup/reopen и целостность.
 
-Эксперимент живёт в `spikes/sqlite-driver/`; пакет не становится зависимостью приложения до отдельного решения.
+Сравнительный harness живёт в `spikes/sqlite-driver/`. По результатам сравнения отдельным этапом принят `better-sqlite3@13.2.0` как runtime-зависимость серверного persistence-слоя. Сам harness по-прежнему устанавливает сравниваемый пакет изолированно в `.sqlite-spike-deps/`.
 
 ## Кандидаты
 
@@ -108,24 +109,35 @@ https://github.com/actions/runner-images
 - Realtime notification будет публиковаться только после успешного commit (это проверяется на application-layer этапе, не этим driver spike).
 - При импорте старой сессии необходимо сохранить `processedRemoteCommands`: текущая web-модель использует этот ledger для дедупликации команд мобильного пульта. Перенос в новую таблицу receipts не должен забывать старые command IDs.
 
-## Временное решение для первого adapter prototype
+## Принятое решение и текущая реализация
 
-Для первой файловой реализации repository используется встроенный `node:sqlite`. Причины:
+Для локального серверного SQLite adapter выбран и подключён `better-sqlite3@13.2.0`.
 
-- Node runtime уже предоставляет SQLite API без отдельного native npm addon;
-- не требуется добавлять production dependency и менять pnpm lockfile на этапе первого прототипа;
-- репозиторий зависит от собственного persistence contract, поэтому конкретный драйвер изолирован в infrastructure adapter;
-- тот же repository contract уже проверен на idempotency, revision conflict и legacy remote receipts.
+Основания:
 
-Это **не окончательное решение для desktop release**. Встроенный модуль остаётся Stability 1.2 — Release Candidate в используемой документации Node. Перед выпуском desktop shell необходимо повторно оценить стабильность API и провести smoke test на выбранной версии Node sidecar.
+- `node:sqlite` в проверенной версии Node.js 26.15.1 всё ещё имел статус Stability 1.2 — Release Candidate;
+- `better-sqlite3@13.2.0` успешно устанавливался и проходил одинаковые сценарии на Linux x64, Windows x64, macOS Intel и macOS ARM64;
+- в диагностических прогонах по 200 коротких транзакций `better-sqlite3` показал больше writes/s на всех четырёх runner targets; это вспомогательный результат, не production benchmark;
+- API транзакций и online backup подходят для изоляции persistence-механики внутри infrastructure adapter.
 
-`better-sqlite3@13.2.0` остаётся альтернативой: его spike прошёл на Linux x64, Windows x64 и macOS Intel. Apple Silicon проверка остаётся отдельной ручной задачей из-за недоступности hosted runner. Если стабильность `node:sqlite` или производительность окажутся неудовлетворительными, драйвер можно заменить за тем же repository boundary.
+Текущая реализация:
+
+- `SqliteTournamentSessionRepository` использует `better-sqlite3`, WAL, foreign keys и busy timeout;
+- изменение агрегата, добавление новых событий и command receipt выполняются в одной `BEGIN IMMEDIATE`-совместимой транзакции через `.transaction().immediate()`;
+- сохранены optimistic revision checks, payload-bound idempotency и импорт legacy `processedRemoteCommands`;
+- `backupTo()` использует SQLite online backup API; integration test закрывает исходную базу, открывает backup, проверяет повторную команду и успешную новую запись после восстановления.
+
+Версия пакета зафиксирована в root `package.json` и `pnpm-lock.yaml`. Типы `@types/better-sqlite3` добавлены в devDependencies.
+
+Это решение относится к persistence adapter, а не ко всему локальному режиму. Путь базы передаётся адаптеру вызывающим кодом; выбор пользовательского каталога, lifecycle локального хоста, API Route Handlers, LAN pairing и подключение TV/phone clients остаются отдельными этапами. Web-профиль и его Zustand/localStorage persistence не меняются.
+
+До выпуска desktop-пакета отдельно проверить фактическую упаковку native binary, запуск sidecar на чистых Windows/macOS системах и полный цикл backup/restore реальной турнирной базы.
 
 ## Не входит в этот spike
 
 - выбор Tauri или Electron;
 - изменение web-профиля и Zustand persist;
-- production SQLite repository;
+- подключение repository к lifecycle локального сервера;
 - API endpoints и LAN pairing;
 - полная нормализация турнирного агрегата;
 - измерение высокой конкурентной нагрузки;
@@ -133,9 +145,9 @@ https://github.com/actions/runner-images
 
 ## Критерии решения
 
-Выбор драйвера будет сделан после того, как:
+Выбор драйвера принят после того, как:
 
-- одинаковый набор тестов проходит на Ubuntu x64, Windows x64, macOS Intel и macOS ARM64 (ARM64 запускается отдельно, если hosted runner доступен);
+- сравнительный harness прошёл одинаковый набор сценариев на Ubuntu x64, Windows x64, macOS Intel и macOS ARM64;
 - backup и reopen дают целостный результат;
 - transaction/rollback и idempotency semantics подтверждены;
 - native package либо отсутствует (node:sqlite), либо имеет воспроизводимую установку для всех целевых архитектур;
@@ -172,6 +184,6 @@ PR #209 прошёл Biome, unit tests с coverage, production build, Playwright
 
 Решение разрешает следующий отдельный этап — добавить `better-sqlite3` как серверную зависимость и реализовать `TournamentSessionRepository` adapter. Оно не означает, что драйвер уже подключён к приложению или что готов desktop installer.
 
-До выпуска desktop-пакета отдельно проверить фактическую упаковку native binary, запуск sidecar на чистых Windows/macOS системах, резервное копирование и восстановление реальной tournament database. Веб-профиль и его browser persistence остаются без изменений.
+До выпуска desktop-пакета отдельно проверить фактическую упаковку native binary, запуск sidecar на чистых Windows/macOS системах и резервное копирование/восстановление реальной tournament database. Эти пункты не закрыты одним только driver spike или adapter integration test. Веб-профиль и его browser persistence остаются без изменений.
 
 Выбор Tauri/Electron и финальная нормализация SQLite-схемы в этом ADR не принимаются.
