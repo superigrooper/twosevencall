@@ -9,6 +9,7 @@ import {
   isTournamentParticipantRemoteCommand,
 } from "@/domain/tournament/tournamentParticipantCommands";
 import { applyTournamentStartCommand } from "@/domain/tournament/tournamentStartCommand";
+import { applyTournamentUndoCommand } from "@/domain/tournament/tournamentUndoCommand";
 import {
   applyTournamentTimerCommand,
   applyTournamentTimerSyncCommand,
@@ -76,6 +77,36 @@ export class TournamentDomainCommandApplier
     const actor = createActor(input);
     const createId = (prefix: string) =>
       this.dependencies.idGenerator.create(prefix);
+
+    if (input.command.type === "tournament.event.undo") {
+      if (input.actor.role !== "host") {
+        return {
+          status: "rejected",
+          code: "HOST_COMMAND_REQUIRED",
+          message: "Эта операция доступна только организатору.",
+        };
+      }
+
+      const result = applyTournamentUndoCommand({
+        session: input.session,
+        eventId: input.command.eventId,
+        occurredAt: input.occurredAt,
+        actor,
+        createEventId: () => createId("event"),
+      });
+      if (result.status === "rejected") {
+        return {
+          status: "rejected",
+          code: "TOURNAMENT_UNDO_RULE",
+          message: result.message,
+        };
+      }
+
+      return {
+        status: "applied",
+        session: result.session,
+      };
+    }
 
     if (isTournamentDraftCommand(input.command)) {
       if (input.actor.role !== "host") {
