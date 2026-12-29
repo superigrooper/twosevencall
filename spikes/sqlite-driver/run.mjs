@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { mkdtempSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
@@ -8,7 +8,9 @@ import { Database as NodeDatabase } from "node:sqlite";
 
 const BETTER_SQLITE3_ROOT = process.env.BETTER_SQLITE3_ROOT;
 if (!BETTER_SQLITE3_ROOT) {
-  throw new Error("Set BETTER_SQLITE3_ROOT to the temporary better-sqlite3 install directory.");
+  throw new Error(
+    "Set BETTER_SQLITE3_ROOT to the temporary better-sqlite3 install directory.",
+  );
 }
 
 const betterRequire = createRequire(
@@ -106,9 +108,11 @@ function createSchema(database) {
       ON tournament_events(session_id, occurred_at, event_id);
   `);
 
-  database.prepare(
-    "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES (?, ?)",
-  ).run(1, NOW);
+  database
+    .prepare(
+      "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES (?, ?)",
+    )
+    .run(1, NOW);
   database.exec("PRAGMA user_version = 1");
 }
 
@@ -119,18 +123,20 @@ function getOne(database, sql, ...parameters) {
 
 function insertInitialSession(database, session) {
   database.transaction(() => {
-    database.prepare(`
+    database
+      .prepare(`
       INSERT INTO tournament_sessions (
         id, schema_version, revision, state_json, created_at, updated_at
       ) VALUES (?, ?, ?, ?, ?, ?)
-    `).run(
-      session.id,
-      session.schemaVersion,
-      0,
-      JSON.stringify(session),
-      session.createdAt,
-      session.updatedAt,
-    );
+    `)
+      .run(
+        session.id,
+        session.schemaVersion,
+        0,
+        JSON.stringify(session),
+        session.createdAt,
+        session.updatedAt,
+      );
 
     const insertLegacyReceipt = database.prepare(`
       INSERT INTO command_receipts (
@@ -161,36 +167,41 @@ function executeCommand(database, input) {
     );
 
     if (previous) {
-      return previous.payload_hash === null || previous.payload_hash === input.payloadHash
+      return previous.payload_hash === null ||
+        previous.payload_hash === input.payloadHash
         ? { status: "duplicate", revision: previous.revision }
         : { status: "idempotency-key-reuse" };
     }
 
-    const update = database.prepare(`
+    const update = database
+      .prepare(`
       UPDATE tournament_sessions
       SET state_json = ?, updated_at = ?, revision = revision + 1
       WHERE id = ? AND revision = ?
-    `).run(
-      JSON.stringify(input.session),
-      input.updatedAt,
-      input.sessionId,
-      input.expectedRevision,
-    );
+    `)
+      .run(
+        JSON.stringify(input.session),
+        input.updatedAt,
+        input.sessionId,
+        input.expectedRevision,
+      );
 
     if (Number(update.changes) !== 1) return { status: "conflict" };
 
     const nextRevision = input.expectedRevision + 1;
-    database.prepare(`
+    database
+      .prepare(`
       INSERT INTO command_receipts (
         session_id, command_id, payload_hash, status, revision, message, processed_at
       ) VALUES (?, ?, ?, 'applied', ?, NULL, ?)
-    `).run(
-      input.sessionId,
-      input.commandId,
-      input.payloadHash,
-      nextRevision,
-      input.processedAt,
-    );
+    `)
+      .run(
+        input.sessionId,
+        input.commandId,
+        input.payloadHash,
+        nextRevision,
+        input.processedAt,
+      );
 
     const insertEvent = database.prepare(`
       INSERT INTO tournament_events(event_id, session_id, event_json, occurred_at)
@@ -223,14 +234,28 @@ function createInitialSession() {
         id: "player-1",
         name: "Player 1",
         status: "active",
-        entries: [{ id: "entry-1", kind: "buy-in", amount: 100, chips: 10_000, levelNumber: 1, createdAt: NOW }],
+        entries: [
+          {
+            id: "entry-1",
+            kind: "buy-in",
+            amount: 100,
+            chips: 10_000,
+            levelNumber: 1,
+            createdAt: NOW,
+          },
+        ],
         currentStack: 10_000,
         registeredAt: NOW,
         eliminatedAtLevel: null,
         finishPlace: null,
       },
     ],
-    timer: { currentRowIndex: 0, secondsRemaining: 600, isPaused: false, updatedAt: NOW },
+    timer: {
+      currentRowIndex: 0,
+      secondsRemaining: 600,
+      isPaused: false,
+      updatedAt: NOW,
+    },
     events: [],
     processedRemoteCommands: [
       {
@@ -277,9 +302,15 @@ function runDriver(driver) {
     )[0];
 
     check("file-backed database and schema migration", () => {
-      assert.equal(Number(Object.values(getOne(database, "PRAGMA user_version"))[0]), 1);
       assert.equal(
-        Number(getOne(database, "SELECT COUNT(*) AS count FROM schema_migrations").count),
+        Number(Object.values(getOne(database, "PRAGMA user_version"))[0]),
+        1,
+      );
+      assert.equal(
+        Number(
+          getOne(database, "SELECT COUNT(*) AS count FROM schema_migrations")
+            .count,
+        ),
         1,
       );
     });
@@ -315,7 +346,10 @@ function runDriver(driver) {
         { status: "duplicate", revision: 0 },
       );
       assert.equal(
-        Number(getOne(database, "SELECT COUNT(*) AS count FROM command_receipts").count),
+        Number(
+          getOne(database, "SELECT COUNT(*) AS count FROM command_receipts")
+            .count,
+        ),
         1,
       );
     });
@@ -329,8 +363,18 @@ function runDriver(driver) {
       updatedAt: NOW + 1,
       processedAt: NOW + 1,
       events: [
-        { id: "event-1", type: "tournament-renamed", occurredAt: NOW + 1, actor: { source: "app" } },
-        { id: "event-2", type: "timer-paused", occurredAt: NOW + 2, actor: { source: "remote" } },
+        {
+          id: "event-1",
+          type: "tournament-renamed",
+          occurredAt: NOW + 1,
+          actor: { source: "app" },
+        },
+        {
+          id: "event-2",
+          type: "timer-paused",
+          occurredAt: NOW + 2,
+          actor: { source: "remote" },
+        },
       ],
     };
 
@@ -347,11 +391,17 @@ function runDriver(driver) {
       assert.equal(stored.revision, 1);
       assert.equal(JSON.parse(stored.state_json).name, "Updated tournament");
       assert.equal(
-        Number(getOne(database, "SELECT COUNT(*) AS count FROM command_receipts").count),
+        Number(
+          getOne(database, "SELECT COUNT(*) AS count FROM command_receipts")
+            .count,
+        ),
         2,
       );
       assert.equal(
-        Number(getOne(database, "SELECT COUNT(*) AS count FROM tournament_events").count),
+        Number(
+          getOne(database, "SELECT COUNT(*) AS count FROM tournament_events")
+            .count,
+        ),
         2,
       );
     });
@@ -362,18 +412,27 @@ function runDriver(driver) {
         revision: 1,
       });
       assert.equal(
-        Number(getOne(database, "SELECT COUNT(*) AS count FROM tournament_events").count),
+        Number(
+          getOne(database, "SELECT COUNT(*) AS count FROM tournament_events")
+            .count,
+        ),
         2,
       );
     });
 
     check("reusing a command ID with a different payload is rejected", () => {
       assert.deepEqual(
-        executeCommand(database, { ...firstInput, payloadHash: "sha256:different" }),
+        executeCommand(database, {
+          ...firstInput,
+          payloadHash: "sha256:different",
+        }),
         { status: "idempotency-key-reuse" },
       );
       assert.equal(
-        Number(getOne(database, "SELECT COUNT(*) AS count FROM command_receipts").count),
+        Number(
+          getOne(database, "SELECT COUNT(*) AS count FROM command_receipts")
+            .count,
+        ),
         2,
       );
     });
@@ -391,30 +450,43 @@ function runDriver(driver) {
       });
       assert.deepEqual(stale, { status: "conflict" });
       assert.equal(
-        Number(getOne(database, "SELECT COUNT(*) AS count FROM command_receipts").count),
+        Number(
+          getOne(database, "SELECT COUNT(*) AS count FROM command_receipts")
+            .count,
+        ),
         2,
       );
       assert.equal(
-        getOne(database, "SELECT revision FROM tournament_sessions WHERE id = ?", session.id).revision,
+        getOne(
+          database,
+          "SELECT revision FROM tournament_sessions WHERE id = ?",
+          session.id,
+        ).revision,
         1,
       );
     });
 
     check("foreign key constraints reject orphaned receipts", () => {
-      assert.throws(() => database.prepare(`
+      assert.throws(() =>
+        database
+          .prepare(`
         INSERT INTO command_receipts (
           session_id, command_id, payload_hash, status, revision, processed_at
         ) VALUES ('missing-session', 'orphan', 'hash', 'applied', 1, ?)
-      `).run(NOW + 4));
+      `)
+          .run(NOW + 4),
+      );
     });
 
-    check("a failed event insert rolls back aggregate and receipt writes", () => {
-      const before = getOne(
-        database,
-        "SELECT revision, state_json FROM tournament_sessions WHERE id = ?",
-        session.id,
-      );
-      database.exec(`
+    check(
+      "a failed event insert rolls back aggregate and receipt writes",
+      () => {
+        const before = getOne(
+          database,
+          "SELECT revision, state_json FROM tournament_sessions WHERE id = ?",
+          session.id,
+        );
+        database.exec(`
         CREATE TRIGGER fail_selected_event
         BEFORE INSERT ON tournament_events
         WHEN NEW.event_id = 'event-force-rollback'
@@ -423,39 +495,61 @@ function runDriver(driver) {
         END;
       `);
 
-      assert.throws(
-        () => executeCommand(database, {
-          sessionId: session.id,
-          commandId: "command-rollback",
-          payloadHash: "sha256:rollback",
-          expectedRevision: 1,
-          session: { ...JSON.parse(before.state_json), name: "Must roll back", updatedAt: NOW + 5 },
-          updatedAt: NOW + 5,
-          processedAt: NOW + 5,
-          events: [
-            { id: "event-before-failure", type: "first", occurredAt: NOW + 5 },
-            { id: "event-force-rollback", type: "failure", occurredAt: NOW + 6 },
-          ],
-        }),
-        /forced rollback/i,
-      );
+        assert.throws(
+          () =>
+            executeCommand(database, {
+              sessionId: session.id,
+              commandId: "command-rollback",
+              payloadHash: "sha256:rollback",
+              expectedRevision: 1,
+              session: {
+                ...JSON.parse(before.state_json),
+                name: "Must roll back",
+                updatedAt: NOW + 5,
+              },
+              updatedAt: NOW + 5,
+              processedAt: NOW + 5,
+              events: [
+                {
+                  id: "event-before-failure",
+                  type: "first",
+                  occurredAt: NOW + 5,
+                },
+                {
+                  id: "event-force-rollback",
+                  type: "failure",
+                  occurredAt: NOW + 6,
+                },
+              ],
+            }),
+          /forced rollback/i,
+        );
 
-      const after = getOne(
-        database,
-        "SELECT revision, state_json FROM tournament_sessions WHERE id = ?",
-        session.id,
-      );
-      assert.deepEqual(after, before);
-      assert.equal(
-        getOne(database, "SELECT command_id FROM command_receipts WHERE command_id = ?", "command-rollback"),
-        null,
-      );
-      assert.equal(
-        getOne(database, "SELECT event_id FROM tournament_events WHERE event_id = ?", "event-before-failure"),
-        null,
-      );
-      database.exec("DROP TRIGGER fail_selected_event");
-    });
+        const after = getOne(
+          database,
+          "SELECT revision, state_json FROM tournament_sessions WHERE id = ?",
+          session.id,
+        );
+        assert.deepEqual(after, before);
+        assert.equal(
+          getOne(
+            database,
+            "SELECT command_id FROM command_receipts WHERE command_id = ?",
+            "command-rollback",
+          ),
+          null,
+        );
+        assert.equal(
+          getOne(
+            database,
+            "SELECT event_id FROM tournament_events WHERE event_id = ?",
+            "event-before-failure",
+          ),
+          null,
+        );
+        database.exec("DROP TRIGGER fail_selected_event");
+      },
+    );
 
     const benchmarkStarted = performance.now();
     for (let index = 0; index < BENCHMARK_WRITES; index += 1) {
@@ -488,19 +582,31 @@ function runDriver(driver) {
       });
       assert.equal(result.status, "applied");
     }
-    const benchmarkMs = Number((performance.now() - benchmarkStarted).toFixed(2));
+    const benchmarkMs = Number(
+      (performance.now() - benchmarkStarted).toFixed(2),
+    );
     const expectedRevision = 1 + BENCHMARK_WRITES;
 
-    check("repeated short transactions preserve revision and event counts", () => {
-      assert.equal(
-        getOne(database, "SELECT revision FROM tournament_sessions WHERE id = ?", session.id).revision,
-        expectedRevision,
-      );
-      assert.equal(
-        Number(getOne(database, "SELECT COUNT(*) AS count FROM tournament_events").count),
-        2 + BENCHMARK_WRITES,
-      );
-    });
+    check(
+      "repeated short transactions preserve revision and event counts",
+      () => {
+        assert.equal(
+          getOne(
+            database,
+            "SELECT revision FROM tournament_sessions WHERE id = ?",
+            session.id,
+          ).revision,
+          expectedRevision,
+        );
+        assert.equal(
+          Number(
+            getOne(database, "SELECT COUNT(*) AS count FROM tournament_events")
+              .count,
+          ),
+          2 + BENCHMARK_WRITES,
+        );
+      },
+    );
 
     check("SQLite integrity check reports ok", () => {
       const integrity = getOne(database, "PRAGMA integrity_check");
@@ -518,34 +624,66 @@ function runDriver(driver) {
       backup = driver.open(backupPath);
       check("original database survives close and reopen", () => {
         assert.equal(
-          getOne(reopened, "SELECT revision FROM tournament_sessions WHERE id = ?", session.id).revision,
+          getOne(
+            reopened,
+            "SELECT revision FROM tournament_sessions WHERE id = ?",
+            session.id,
+          ).revision,
           expectedRevision,
         );
         assert.equal(
-          Number(getOne(reopened, "SELECT COUNT(*) AS count FROM command_receipts").count),
+          Number(
+            getOne(reopened, "SELECT COUNT(*) AS count FROM command_receipts")
+              .count,
+          ),
           BENCHMARK_WRITES + 2,
         );
       });
 
-      check("VACUUM INTO backup reopens with matching aggregate and ledger", () => {
-        assert.equal(
-          getOne(backup, "SELECT revision FROM tournament_sessions WHERE id = ?", session.id).revision,
-          expectedRevision,
-        );
-        assert.deepEqual(
-          getOne(backup, "SELECT state_json FROM tournament_sessions WHERE id = ?", session.id),
-          getOne(reopened, "SELECT state_json FROM tournament_sessions WHERE id = ?", session.id),
-        );
-        assert.equal(
-          Number(getOne(backup, "SELECT COUNT(*) AS count FROM tournament_events").count),
-          2 + BENCHMARK_WRITES,
-        );
-        assert.equal(
-          Number(getOne(backup, "SELECT COUNT(*) AS count FROM command_receipts").count),
-          BENCHMARK_WRITES + 2,
-        );
-        assert.ok(Object.values(getOne(backup, "PRAGMA integrity_check")).includes("ok"));
-      });
+      check(
+        "VACUUM INTO backup reopens with matching aggregate and ledger",
+        () => {
+          assert.equal(
+            getOne(
+              backup,
+              "SELECT revision FROM tournament_sessions WHERE id = ?",
+              session.id,
+            ).revision,
+            expectedRevision,
+          );
+          assert.deepEqual(
+            getOne(
+              backup,
+              "SELECT state_json FROM tournament_sessions WHERE id = ?",
+              session.id,
+            ),
+            getOne(
+              reopened,
+              "SELECT state_json FROM tournament_sessions WHERE id = ?",
+              session.id,
+            ),
+          );
+          assert.equal(
+            Number(
+              getOne(backup, "SELECT COUNT(*) AS count FROM tournament_events")
+                .count,
+            ),
+            2 + BENCHMARK_WRITES,
+          );
+          assert.equal(
+            Number(
+              getOne(backup, "SELECT COUNT(*) AS count FROM command_receipts")
+                .count,
+            ),
+            BENCHMARK_WRITES + 2,
+          );
+          assert.ok(
+            Object.values(getOne(backup, "PRAGMA integrity_check")).includes(
+              "ok",
+            ),
+          );
+        },
+      );
 
       check("database can be reopened and remains writable", () => {
         const current = getOne(
@@ -558,10 +696,20 @@ function runDriver(driver) {
           commandId: "command-after-reopen",
           payloadHash: "sha256:after-reopen",
           expectedRevision: current.revision,
-          session: { ...JSON.parse(current.state_json), name: "After reopen", updatedAt: NOW + 999 },
+          session: {
+            ...JSON.parse(current.state_json),
+            name: "After reopen",
+            updatedAt: NOW + 999,
+          },
           updatedAt: NOW + 999,
           processedAt: NOW + 999,
-          events: [{ id: "event-after-reopen", type: "after-reopen", occurredAt: NOW + 999 }],
+          events: [
+            {
+              id: "event-after-reopen",
+              type: "after-reopen",
+              occurredAt: NOW + 999,
+            },
+          ],
         });
         assert.equal(writable.status, "applied");
       });
@@ -580,7 +728,9 @@ function runDriver(driver) {
       benchmark: {
         writes: BENCHMARK_WRITES,
         elapsedMs: benchmarkMs,
-        writesPerSecond: Number((BENCHMARK_WRITES / (benchmarkMs / 1000)).toFixed(1)),
+        writesPerSecond: Number(
+          (BENCHMARK_WRITES / (benchmarkMs / 1000)).toFixed(1),
+        ),
       },
     };
   } finally {
@@ -590,13 +740,20 @@ function runDriver(driver) {
 }
 
 const results = drivers.map(runDriver);
-console.log(JSON.stringify({
-  purpose: "comparative SQLite driver spike; no production driver is selected",
-  runtime: {
-    node: process.version,
-    platform: process.platform,
-    architecture: process.arch,
-    napi: process.versions.napi ?? null,
-  },
-  results,
-}, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      purpose:
+        "comparative SQLite driver spike; no production driver is selected",
+      runtime: {
+        node: process.version,
+        platform: process.platform,
+        architecture: process.arch,
+        napi: process.versions.napi ?? null,
+      },
+      results,
+    },
+    null,
+    2,
+  ),
+);
