@@ -346,7 +346,7 @@ describe("TournamentDomainCommandApplier", () => {
     expect(result).toMatchObject({
       status: "rejected",
       code: "TOURNAMENT_RULE",
-      message: "Команда не поддерживается.",
+      message: "Эта операция ещё не подключена к локальному серверу.",
     });
   });
 
