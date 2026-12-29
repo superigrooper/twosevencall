@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -54,9 +54,7 @@ describe("GET /api/local/health", () => {
   it("returns a generic unavailable response when the SQLite data directory cannot be opened", async () => {
     const dataDirectory = createTemporaryDirectory();
     const blockingFile = join(dataDirectory, "not-a-directory");
-    await import("node:fs").then(({ writeFileSync }) =>
-      writeFileSync(blockingFile, "file"),
-    );
+    writeFileSync(blockingFile, "file");
     vi.stubEnv("TWOSEVENCALL_MODE", "local");
     vi.stubEnv("TWOSEVENCALL_DATA_DIR", join(blockingFile, "child"));
 
