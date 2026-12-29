@@ -4,7 +4,7 @@ import { join } from "node:path";
 import Database from "better-sqlite3";
 import { afterEach, describe, expect, it } from "vitest";
 import { openSqliteTournamentSessionRepository } from "@/server/infrastructure/sqlite/sqliteTournamentSessionRepository";
-import type { TournamentSession } from "@/types/tournament";
+import type { TournamentSession, TournamentTemplate } from "@/types/tournament";
 
 const NOW = Date.UTC(2026, 11, 29, 10, 0, 0);
 const temporaryDirectories: string[] = [];
@@ -25,6 +25,19 @@ function createEvent(id: string, occurredAt = NOW) {
       actorName: "SQLite integration test",
     },
   } as unknown as TournamentSession["events"][number];
+}
+
+
+function createTemplate(id = "template-1"): TournamentTemplate {
+  return {
+    format: "raise-up-tournament-template",
+    schemaVersion: 1,
+    id,
+    name: "Friday structure",
+    settings: {} as TournamentTemplate["settings"],
+    createdAt: NOW,
+    updatedAt: NOW,
+  };
 }
 
 function createSession(
@@ -373,6 +386,113 @@ describe("SqliteTournamentSessionRepository", () => {
     }
   });
 
+  it("persists, renames and deletes templates while clearing linked session references", async () => {
+    const databasePath = createDatabasePath();
+    const session = {
+      ...createSession(),
+      templateId: "template-1",
+    };
+    const template = createTemplate();
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+
+    try {
+      await repository.createTemplate(template);
+      await repository.create(session);
+
+      const renamed = await repository.updateTemplate({
+        ...template,
+        name: "Saturday structure",
+        updatedAt: NOW + 1,
+      });
+      expect(renamed).toMatchObject({
+        ...template,
+        name: "Saturday structure",
+        updatedAt: NOW + 1,
+      });
+
+      const deletion = await repository.deleteTemplate(template.id, NOW + 2);
+      expect(deletion).toEqual({
+        deleted: true,
+        updatedSessions: [
+          {
+            session: {
+              ...session,
+              templateId: null,
+              updatedAt: NOW + 2,
+            },
+            revision: 1,
+          },
+        ],
+      });
+      expect(await repository.getTemplate(template.id)).toBeNull();
+      expect(await repository.get(session.id)).toEqual({
+        session: {
+          ...session,
+          templateId: null,
+          updatedAt: NOW + 2,
+        },
+        revision: 1,
+      });
+      expect(await repository.deleteTemplate(template.id, NOW + 3)).toEqual({
+        deleted: false,
+        updatedSessions: [],
+      });
+    } finally {
+      repository.close();
+    }
+
+    const reopened = openSqliteTournamentSessionRepository(databasePath);
+    try {
+      expect(await reopened.listTemplates()).toEqual([]);
+      expect(await reopened.get(session.id)).toMatchObject({
+        revision: 1,
+        session: { templateId: null },
+      });
+    } finally {
+      reopened.close();
+    }
+  });
+
+  it("upgrades an existing schema-v1 database without changing saved sessions", async () => {
+    const databasePath = createDatabasePath();
+    const session = createSession("legacy-session");
+    const initialRepository =
+      openSqliteTournamentSessionRepository(databasePath);
+    await initialRepository.create(session);
+    initialRepository.close();
+
+    const legacyDatabase = new Database(databasePath);
+    try {
+      legacyDatabase.exec(
+        `DROP TABLE tournament_templates;
+         DELETE FROM schema_migrations WHERE version = 2;
+         PRAGMA user_version = 1;`,
+      );
+    } finally {
+      legacyDatabase.close();
+    }
+
+    const upgradedRepository =
+      openSqliteTournamentSessionRepository(databasePath);
+    try {
+      expect(await upgradedRepository.get(session.id)).toEqual({
+        session,
+        revision: 0,
+      });
+      expect(await upgradedRepository.listTemplates()).toEqual([]);
+      const inspection = new Database(databasePath);
+      try {
+        expect(
+          inspection.pragma("user_version", { simple: true }),
+        ).toBe(2);
+      } finally {
+        inspection.close();
+      }
+    } finally {
+      upgradedRepository.close();
+    }
+  });
+
   it("creates a backup that can be reopened, replayed and written to", async () => {
     const databasePath = createDatabasePath();
     const backupPath = `${databasePath}.backup`;
@@ -383,8 +503,10 @@ describe("SqliteTournamentSessionRepository", () => {
       name: "Committed before backup",
       updatedAt: NOW + 1,
     };
+    const template = createTemplate("backup-template");
 
     try {
+      await repository.createTemplate(template);
       await repository.create(session);
       const committed = await repository.commitCommand({
         sessionId: session.id,
@@ -408,6 +530,9 @@ describe("SqliteTournamentSessionRepository", () => {
         session: committedSession,
         revision: 1,
       });
+      expect(await restoredRepository.getTemplate(template.id)).toEqual(
+        template,
+      );
 
       const replay = await restoredRepository.commitCommand({
         sessionId: session.id,
