@@ -57,34 +57,27 @@ export function LocalServerProfileProvider({
       ? { status: "ready", profile: "web" }
       : { status: "checking" },
   );
-  const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
-    let active = true;
-
+  const runProfileCheck = useCallback(() => {
     if (initialProfile === "web") {
       setState({ status: "ready", profile: "web" });
-      return () => {
-        active = false;
-      };
+      return;
     }
 
     setState({ status: "checking" });
-
     void detectLocalServerProfile().then((profile) => {
-      if (active) setState(resolveState(profile, initialProfile));
+      setState(resolveState(profile, initialProfile));
     });
+  }, [initialProfile]);
 
-    return () => {
-      active = false;
-    };
-  }, [attempt, initialProfile]);
+  useEffect(() => {
+    runProfileCheck();
+  }, [runProfileCheck]);
 
-  const retry = useCallback(() => {
-    setAttempt((current) => current + 1);
-  }, []);
-
-  const value = useMemo(() => ({ state, retry }), [state, retry]);
+  const value = useMemo(
+    () => ({ state, retry: runProfileCheck }),
+    [state, runProfileCheck],
+  );
 
   return (
     <LocalServerProfileContext.Provider value={value}>
