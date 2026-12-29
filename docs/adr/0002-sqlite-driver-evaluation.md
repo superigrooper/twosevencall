@@ -8,7 +8,7 @@
 
 ## Цель
 
-До добавления SQLite в production runtime сравнить два кандидата на одинаковых операциях:
+Для обоснованного выбора до реализации persistence adapter сравнить два кандидата на одинаковых операциях:
 
 1. встроенный модуль Node.js `node:sqlite`;
 2. `better-sqlite3@13.2.0`.
@@ -41,7 +41,7 @@ https://nodejs.org/api/sqlite.html
 
 ### B. better-sqlite3
 
-Для spike зафиксирована версия 13.2.0. Ветка 13 использует Node-API/N-API, что снижает зависимость бинарного addon от конкретного Node ABI. Однако это всё ещё native package: нужно проверить фактическую установку, наличие prebuilt binary и fallback-компиляцию для целевых ОС и архитектур.
+Для spike зафиксирована версия 13.2.0. Ветка 13 использует Node-API/N-API, что снижает зависимость бинарного addon от конкретного Node ABI. Это всё ещё native package: фактическая установка и сценарии adapter проверяются на целевых ОС/архитектурах; наличие prebuilt binary не отменяет отдельной проверки fallback-компиляции для desktop release.
 
 Официальные release notes:
 https://github.com/WiseLibs/better-sqlite3/releases
@@ -96,7 +96,7 @@ https://github.com/actions/runner-images
 10. Создать backup через SQLite, закрыть и повторно открыть оригинал и backup; сверить revision, агрегат, события и receipts.
 11. Выполнить серию коротких транзакций и зафиксировать длительность. Benchmark диагностический, без жёсткого порога и без утверждения о production throughput.
 
-Схема spike намеренно минимальна и не является финальной production схемой. Физическая модель будет уточнена при реализации SQLite adapter.
+Схема сравнительного spike намеренно минимальна и не является финальной production-схемой. Файловый adapter использует отдельную schema version и migration boundary; её дальнейшая нормализация и расширение остаются отдельной задачей.
 
 ## Обязательная семантика TWOSEVENCALL
 
@@ -143,20 +143,19 @@ https://github.com/actions/runner-images
 - измерение высокой конкурентной нагрузки;
 - выпуск Windows/macOS установщиков.
 
-## Критерии решения
+## Проверенные критерии выбора
 
-Выбор драйвера принят после того, как:
+Решение принято по следующим подтверждённым критериям:
 
 - сравнительный harness прошёл одинаковый набор сценариев на Ubuntu x64, Windows x64, macOS Intel и macOS ARM64;
-- backup и reopen дают целостный результат;
-- transaction/rollback и idempotency semantics подтверждены;
-- native package либо отсутствует (node:sqlite), либо имеет воспроизводимую установку для всех целевых архитектур;
-- проверены затраты синхронной работы на representative write/read workload;
-- оценено соответствие стабильности runtime, поддержки Node 26 и планируемой desktop упаковки.
+- backup/reopen, транзакции, rollback и idempotency semantics проверены для обоих драйверов;
+- `better-sqlite3@13.2.0` успешно установился и прошёл сценарии на всех четырёх целевых runner targets;
+- синхронная работа оценена коротким диагностическим workload; этот benchmark не заменяет нагрузочные испытания;
+- риск статуса Release Candidate у `node:sqlite` сопоставлен с дополнительным native-package риском `better-sqlite3`.
 
-Если встроенный модуль остаётся Release Candidate в используемой LTS-линейке, это будет явным риском, а не скрытой деталью реализации. Если better-sqlite3 не имеет prebuilt binary для нужной архитектуры, fallback build и его toolchain должны быть проверены и документированы до принятия.
+Остаются отдельные release-проверки: fallback native build при отсутствии prebuilt binary, упаковка native addon вместе с desktop sidecar и запуск на чистых системах. Эти проверки не блокировали выбор драйвера для серверного adapter, но обязательны перед выпуском desktop-установщика.
 
-### Результаты CI (29 декабря 2026)
+### Результаты сравнительного CI (29 декабря 2026)
 
 Оба драйвера прошли все 14 сценариев на всех четырёх целевых архитектурах. На каждом target успешно проверены file-backed база, WAL/foreign keys/busy timeout, миграция, JSON aggregate, атомарная команда, duplicate и payload-hash mismatch, revision conflict, legacy remote-command receipts, foreign key constraint, rollback, integrity check, backup/reopen и возможность записи после восстановления.
 
@@ -171,19 +170,8 @@ Benchmark — один диагностический прогон по 200 ко
 
 PR #209 прошёл Biome, unit tests с coverage, production build, Playwright, Service Worker regression test, CodeQL и обязательную PR-матрицу. Отдельный push-run на `macos-26` подтвердил фактическую архитектуру `darwin/arm64`; установка `better-sqlite3@13.2.0` и все SQLite-сценарии завершились успешно.
 
-## Решение для следующего этапа
+## Границы принятого решения
 
-Для первого production SQLite adapter локального сервера выбирается `better-sqlite3@13.2.0`.
+Выбор `better-sqlite3@13.2.0` разрешает использовать этот пакет в server-side persistence adapter и продолжать реализацию локального режима. Он не означает, что приложение уже использует SQLite как источник истины: adapter пока не подключён к lifecycle хоста, API Route Handlers или LAN pairing. Web-профиль остаётся на прежнем browser persistence.
 
-Основания:
-
-1. `node:sqlite` в Node.js 26.15.1 всё ещё имеет Stability 1.2 — Release Candidate, хотя сама ветка Node.js 26 уже находится в LTS.
-2. `better-sqlite3` 13 использует Node-API/N-API; пакет устанавливается и проходит один и тот же контрактный набор на Linux x64, Windows x64, macOS Intel и macOS ARM64.
-3. Оба драйвера прошли все функциональные и восстановительные проверки, но в этих диагностических прогонах `better-sqlite3` показал больше writes/s на каждом target.
-4. У `better-sqlite3` есть удобные транзакционные helpers; их можно использовать внутри адаптера, не пропуская детали драйвера в application/domain слои.
-
-Решение разрешает следующий отдельный этап — добавить `better-sqlite3` как серверную зависимость и реализовать `TournamentSessionRepository` adapter. Оно не означает, что драйвер уже подключён к приложению или что готов desktop installer.
-
-До выпуска desktop-пакета отдельно проверить фактическую упаковку native binary, запуск sidecar на чистых Windows/macOS системах и резервное копирование/восстановление реальной tournament database. Эти пункты не закрыты одним только driver spike или adapter integration test. Веб-профиль и его browser persistence остаются без изменений.
-
-Выбор Tauri/Electron и финальная нормализация SQLite-схемы в этом ADR не принимаются.
+Следующие отдельные этапы — lifecycle локального сервера и безопасный выбор каталога данных, HTTP API с проверкой команд на сервере, LAN pairing для TV/mobile clients, а затем desktop packaging и clean-machine smoke tests. Выбор Tauri/Electron и финальная нормализация схемы в этом ADR не принимаются.
