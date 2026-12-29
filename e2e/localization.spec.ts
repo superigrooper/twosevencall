@@ -243,7 +243,10 @@ test.describe("Tournament structure editor localization", () => {
     ).toBeVisible();
     await expectNoRussianUiText(page, "mobile structure insertion menu");
 
-    await editor.getByRole("button", { name: "+ Break", exact: true }).click();
+    await editor
+      .getByTestId("tournament-structure-insertion-menu")
+      .getByTestId("tournament-structure-insert-break")
+      .click();
     await expectNoRussianUiText(page, "structure editor with inserted break");
 
     await editor
