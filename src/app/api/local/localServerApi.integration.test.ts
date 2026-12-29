@@ -125,6 +125,11 @@ describe("local server HTTP API", () => {
     vi.stubEnv("TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN", BOOTSTRAP_TOKEN);
 
     const cookie = await bootstrapHost();
+    const notifications: Array<{ sessionId: string; revision: number }> = [];
+    const localRuntime = getLocalServerRuntime();
+    const unsubscribe = localRuntime?.revisionPublisher.subscribe((item) => {
+      notifications.push(item);
+    });
     const settings = createDefaultTournamentSettings();
     const response = await createDraftSession(
       createRequest("/api/local/sessions", {
@@ -189,6 +194,10 @@ describe("local server HTTP API", () => {
       payload.session.id,
     );
     expect(stored).toEqual({ session: payload.session, revision: 0 });
+    expect(notifications).toEqual([
+      { sessionId: payload.session.id, revision: 0 },
+    ]);
+    unsubscribe?.();
   });
 
   it("rejects draft creation without host access or with invalid/forged setup data", async () => {
