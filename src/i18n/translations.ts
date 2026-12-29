@@ -934,6 +934,7 @@ const english: Record<string, string> = {
   Изменить: "Edit",
   "Скрыть редактор сетки": "Hide structure editor",
   "Настроить сетку вручную": "Configure structure manually",
+  "Моя структура": "My structure",
   "Добавить уровень или перерыв": "Add a level or break",
   "Добавить уровень": "Add level",
   "Добавить перерыв": "Add break",
