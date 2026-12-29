@@ -14,7 +14,7 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const COMMAND_BODY_MAX_BYTES = 16 * 1024;
+const COMMAND_BODY_MAX_BYTES = 256 * 1024;
 
 const commandRequestSchema = z
   .object({
