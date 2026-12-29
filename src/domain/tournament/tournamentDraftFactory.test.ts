@@ -71,14 +71,14 @@ describe("createTournamentDraftSession", () => {
         finishPlace: null,
       },
       {
-        id: "player-4",
+        id: "player-3",
         name: "Boris",
-        entries: [{ id: "entry-5", kind: "buy-in" }],
+        entries: [{ id: "entry-4", kind: "buy-in" }],
       },
     ]);
     expect(session.events).toMatchObject([
       {
-        id: "event-3",
+        id: "event-5",
         type: "participant-registered",
         participantId: "player-1",
         participantName: "Anna",
@@ -92,9 +92,9 @@ describe("createTournamentDraftSession", () => {
       {
         id: "event-6",
         type: "participant-registered",
-        participantId: "player-4",
+        participantId: "player-3",
         participantName: "Boris",
-        entryId: "entry-5",
+        entryId: "entry-4",
         actor: ACTOR,
       },
     ]);
