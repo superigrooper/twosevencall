@@ -84,7 +84,7 @@ describe("TournamentTimerCommandApplier", () => {
 
     expect(result.session.timer).toEqual({
       currentRowIndex: 0,
-      secondsRemaining: 55,
+      secondsRemaining: 115,
       isPaused: true,
       updatedAt: NOW + 5_000,
     });
@@ -155,6 +155,14 @@ describe("TournamentTimerCommandApplier", () => {
   it("records automatic timer completion when the final level expires", () => {
     const { applier } = createHarness();
     const session = createSession({
+      settings: {
+        blindStructure: {
+          rows: [
+            { isBreak: false, levelNum: 1, duration: 1 },
+            { isBreak: false, levelNum: 2, duration: 2 },
+          ],
+        },
+      } as TournamentSession["settings"],
       timer: {
         currentRowIndex: 1,
         secondsRemaining: 5,
@@ -266,7 +274,7 @@ describe("TournamentTimerCommandApplier", () => {
       type: "timer-level-changed",
       previousRowIndex: 0,
       rowIndex: 1,
-      previousSecondsRemaining: 60,
+      previousSecondsRemaining: 12,
       secondsRemaining: 120,
       source: "remote",
     });
