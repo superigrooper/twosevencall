@@ -1525,6 +1525,29 @@ const english: Record<string, string> = {
   "Пока нет локальных турниров": "There are no local tournaments yet",
   "Создание турниров и шаблонов будет подключено в следующем шаге локального интерфейса.":
     "Tournament and template creation will be connected in the next local-interface step.",
+  "Создайте первый черновик турнира с помощью кнопки выше.":
+    "Create the first tournament draft using the button above.",
+  "Новый локальный черновик": "New local draft",
+  "Тип игры": "Game type",
+  Стандартный: "Standard",
+  "Источник настроек": "Settings source",
+  "Стандартные настройки": "Default settings",
+  "Игроки — по одному имени на строку (необязательно)":
+    "Players — one name per line (optional)",
+  "Имена игроков": "Player names",
+  "Настройки выбранного шаблона будут скопированы в новый черновик.":
+    "The selected template settings will be copied into the new draft.",
+  "Для нового турнира будут использованы стандартные настройки TWOSEVENCALL. Настройки структуры, взносов и выплат можно будет отредактировать в следующем локальном редакторе.":
+    "New tournaments use the standard TWOSEVENCALL settings. Blind structure, buy-in and payout settings will be editable in the next local editor.",
+  "Создаём…": "Creating…",
+  "Создать черновик": "Create draft",
+  Отменить: "Cancel",
+  "Черновик турнира создан и сохранён в SQLite.":
+    "Tournament draft created and saved to SQLite.",
+  "Не удалось создать черновик турнира. Проверьте параметры и повторите попытку.":
+    "Could not create the tournament draft. Check the settings and try again.",
+  "Не более 500 игроков; имя каждого игрока должно содержать не более 80 символов.":
+    "Use no more than 500 players; each name must be 80 characters or fewer.",
   "Проверяем профиль приложения…": "Checking application profile…",
   "Не удалось открыть локальную базу SQLite.":
     "Could not open the local SQLite database.",
