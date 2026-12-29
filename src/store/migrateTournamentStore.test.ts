@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import migrateTournamentStore from "@/store/migrateTournamentStore";
+import migrateTournamentStore, { normalizeTournamentSettings } from "@/store/migrateTournamentStore";
 import type { TournamentRow } from "@/types/poker";
 import { DEFAULT_BLIND_GENERATION_RULE } from "@/types/poker";
 import type {
@@ -170,6 +170,22 @@ function createTemplate(): TournamentTemplate {
 }
 
 describe("migrateTournamentStore", () => {
+  it("exposes the same validated settings normalization used for persisted state", () => {
+    const settings = createSettings();
+    const normalized = normalizeTournamentSettings(settings);
+
+    expect(normalized).not.toBeNull();
+    expect(normalized?.buyIn).toEqual(settings.buyIn);
+    expect(normalized?.blindStructure.rows).toEqual(settings.blindStructure.rows);
+
+    expect(
+      normalizeTournamentSettings({
+        ...settings,
+        buyIn: { ...settings.buyIn, startingStack: 0 },
+      }),
+    ).toBeNull();
+  });
+
   it("preserves valid templates, sessions, timer progress and event history", () => {
     const template = createTemplate();
     const session = createSession();
