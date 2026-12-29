@@ -278,8 +278,12 @@ describe("LocalServerDraftEditor", () => {
     expect(request.command.settings.blindStructure.rows).toHaveLength(
       initialRowCount + 1,
     );
+    const initialLevelCount =
+      initial.session.settings.blindStructure.rows.filter(
+        (row) => !row.isBreak,
+      ).length;
     expect(request.command.settings.blindStructure.spec.levelIds).toHaveLength(
-      initialRowCount + 1,
+      initialLevelCount + 1,
     );
   });
 
