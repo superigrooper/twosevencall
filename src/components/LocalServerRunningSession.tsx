@@ -41,18 +41,19 @@ function formatBlindValue(value: number | string, language: "ru" | "en") {
   return typeof value === "number" ? formatNumber(value, language) : value;
 }
 
-function getRowTitle(row: TournamentRow, language: "ru" | "en") {
-  if (row.isBreak) return language === "en" ? "Break" : "Перерыв";
-  return language === "en"
-    ? `Level ${row.levelNum}`
-    : `Уровень ${row.levelNum}`;
+function getRowTitle(row: TournamentRow, t: (source: string) => string) {
+  return row.isBreak ? t("Перерыв") : t(`Уровень ${row.levelNum}`);
 }
 
-function getRowBlinds(row: TournamentRow, language: "ru" | "en") {
+function getRowBlinds(
+  row: TournamentRow,
+  language: "ru" | "en",
+  t: (source: string) => string,
+) {
   const smallBlind = formatBlindValue(row.sb, language);
   const bigBlind = formatBlindValue(row.bb, language);
   const ante = formatBlindValue(row.ante, language);
-  if (row.isBreak) return language === "en" ? "Scheduled break" : "Плановый перерыв";
+  if (row.isBreak) return t("Плановый перерыв");
   return ante === "—" || ante === "0"
     ? `${smallBlind} / ${bigBlind}`
     : `${smallBlind} / ${bigBlind} · ${language === "en" ? "Ante" : "Анте"} ${ante}`;
@@ -276,7 +277,9 @@ export default function LocalServerRunningSession({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-[var(--ru-color-text-muted)]">
-              {currentRow ? getRowTitle(currentRow, language) : t("Структура завершена")}
+              <span data-testid="local-tournament-current-level">
+                {currentRow ? getRowTitle(currentRow, t) : t("Структура завершена")}
+              </span>
             </span>
             <span
               className={`rounded-md border px-2 py-1 text-xs font-semibold ${session.status === "completed" ? "border-[var(--ru-color-success)]/40 text-[var(--ru-color-success)]" : timer.isPaused ? "border-[var(--ru-color-warning)]/40 text-[var(--ru-color-warning)]" : "border-[var(--ru-color-success)]/40 text-[var(--ru-color-success)]"}`}
@@ -288,7 +291,7 @@ export default function LocalServerRunningSession({
           {currentRow && (
             <>
               <p className="mt-4 text-3xl font-semibold tracking-tight text-[var(--ru-color-text)] sm:text-4xl">
-                {getRowBlinds(currentRow, language)}
+                {getRowBlinds(currentRow, language, t)}
               </p>
               <p
                 data-testid="local-tournament-countdown"
@@ -302,7 +305,7 @@ export default function LocalServerRunningSession({
                     {t("Следующий уровень")}
                   </p>
                   <p className="mt-1 text-sm font-semibold text-[var(--ru-color-text)]">
-                    {getRowTitle(nextRow, language)} · {getRowBlinds(nextRow, language)}
+                    {getRowTitle(nextRow, t)} · {getRowBlinds(nextRow, language, t)}
                   </p>
                 </div>
               )}

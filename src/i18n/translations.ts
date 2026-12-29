@@ -1622,6 +1622,7 @@ const english: Record<string, string> = {
   Стандартная: "Standard",
   Ровная: "Flat",
   "В пользу победителя": "Top-heavy",
+
   "Локальный турнир": "Local tournament",
   "Состояние и таймер сохраняются на локальном сервере.": "State and timer are saved on the local server.",
   "Таймер турнира": "Tournament timer",

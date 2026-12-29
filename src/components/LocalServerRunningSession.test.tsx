@@ -5,6 +5,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -180,7 +181,9 @@ describe("LocalServerRunningSession", () => {
     ).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Следующий уровень" }));
-    expect(await screen.findByText("Уровень 2")).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getByTestId("local-tournament-current-level").textContent).toBe("Уровень 2");
+    });
 
     const requests = fetchMock.mock.calls.map(([, init]) =>
       JSON.parse(String(init?.body)),
@@ -201,7 +204,9 @@ describe("LocalServerRunningSession", () => {
 
     render(<RunningSessionHarness initial={initial} />);
 
-    expect(await screen.findByText("Уровень 2")).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getByTestId("local-tournament-current-level").textContent).toBe("Уровень 2");
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const request = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));

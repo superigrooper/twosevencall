@@ -20,7 +20,6 @@ import { LanguageProvider } from "@/i18n/LanguageProvider";
 import type { LocalServerSessionRecord } from "@/lib/localServerClient";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import { normalizeTournamentSettings } from "@/store/migrateTournamentStore";
-import type { TournamentApplicationCommand } from "@/lib/tournamentApplicationCommand";
 import type { TournamentEventActor } from "@/types/tournamentEventActor";
 
 const ACTOR: TournamentEventActor = {
