@@ -20,17 +20,36 @@ export interface LocalServerCommandReceipt {
   processedAt: number;
 }
 
-export interface LocalServerCommandResponse {
-  status: "applied" | "rejected" | "duplicate";
-  current: LocalServerSessionRecord | null;
-  receipt: LocalServerCommandReceipt;
-  notification?: {
-    sessionId: string;
-    revision: number;
-  };
-  code?: string | null;
-  message?: string | null;
-}
+export type LocalServerCommandResponse =
+  | {
+      status: "applied" | "duplicate";
+      current: LocalServerSessionRecord | null;
+      receipt: LocalServerCommandReceipt;
+      notification?: {
+        sessionId: string;
+        revision: number;
+      };
+    }
+  | {
+      status: "rejected";
+      current: LocalServerSessionRecord | null;
+      receipt: LocalServerCommandReceipt;
+      code: string | null;
+      message: string | null;
+    }
+  | {
+      status: "conflict";
+      current: LocalServerSessionRecord | null;
+      error: "revision_conflict";
+      message: string;
+    }
+  | {
+      status: "idempotency-key-reuse";
+      current: LocalServerSessionRecord | null;
+      receipt: LocalServerCommandReceipt;
+      error: "idempotency_key_reuse";
+      message: string;
+    };
 
 export type LocalServerCreateDraftInput =
   | {
@@ -106,6 +125,7 @@ function getErrorDetails(
 async function requestJson<T>(
   path: string,
   init: RequestInit = {},
+  acceptedErrorStatuses: number[] = [],
 ): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
@@ -134,7 +154,7 @@ async function requestJson<T>(
   }
 
   const payload: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
+  if (!response.ok && !acceptedErrorStatuses.includes(response.status)) {
     const error = getErrorDetails(payload, response.status);
     throw new LocalServerApiError(
       error.code,
@@ -210,7 +230,11 @@ export function bootstrapLocalServerHost(
     );
   }
 
-  return requestJson("/api/local/auth/bootstrap", {
+  return requestJson<{
+    authenticated: true;
+    role: "host";
+    expiresInSeconds: number;
+  }>("/api/local/auth/bootstrap", {
     method: "POST",
     headers: {
       Authorization: \`Bearer \${bootstrapToken}\`,
@@ -219,7 +243,9 @@ export function bootstrapLocalServerHost(
 }
 
 export function logoutLocalServerHost(): Promise<{ authenticated: false }> {
-  return requestJson("/api/local/auth/logout", { method: "POST" });
+  return requestJson<{ authenticated: false }>("/api/local/auth/logout", {
+    method: "POST",
+  });
 }
 
 export async function listLocalServerSessions(): Promise<
@@ -242,7 +268,7 @@ export function getLocalServerSession(
 export function createLocalServerDraft(
   input: LocalServerCreateDraftInput,
 ): Promise<LocalServerSessionRecord> {
-  return requestJson("/api/local/sessions", {
+  return requestJson<LocalServerSessionRecord>("/api/local/sessions", {
     method: "POST",
     body: JSON.stringify(input),
   });
@@ -261,7 +287,7 @@ export function createLocalServerTemplate(
   sessionId: string,
   name?: string,
 ): Promise<{ template: TournamentTemplate }> {
-  return requestJson("/api/local/templates", {
+  return requestJson<{ template: TournamentTemplate }>("/api/local/templates", {
     method: "POST",
     body: JSON.stringify({
       sessionId,
