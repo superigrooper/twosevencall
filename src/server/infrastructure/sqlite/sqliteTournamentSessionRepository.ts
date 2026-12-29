@@ -10,9 +10,14 @@ import type {
   ProcessedTournamentRemoteCommand,
   TournamentEvent,
   TournamentSession,
+  TournamentTemplate,
 } from "@/types/tournament";
+import type {
+  DeleteTournamentTemplateResult,
+  TournamentTemplateRepository,
+} from "@/server/ports/tournamentTemplateRepository";
 
-const DATABASE_SCHEMA_VERSION = 1;
+const DATABASE_SCHEMA_VERSION = 2;
 const SQLITE_BUSY_TIMEOUT_MS = 5_000;
 
 type SqliteSessionRow = {
@@ -20,6 +25,14 @@ type SqliteSessionRow = {
   schema_version: number;
   revision: number;
   state_json: string;
+  created_at: number;
+  updated_at: number;
+};
+
+type SqliteTemplateRow = {
+  id: string;
+  schema_version: number;
+  template_json: string;
   created_at: number;
   updated_at: number;
 };
@@ -88,6 +101,48 @@ function toVersionedSession(row: SqliteSessionRow): VersionedTournamentSession {
   };
 }
 
+function parseTemplateState(
+  serialized: string,
+  expectedId: string,
+  expectedSchemaVersion: number,
+): TournamentTemplate {
+  let value: unknown;
+
+  try {
+    value = JSON.parse(serialized);
+  } catch {
+    throw new Error("Stored tournament template contains invalid JSON.");
+  }
+
+  if (
+    !isRecord(value) ||
+    value.format !== "raise-up-tournament-template" ||
+    value.id !== expectedId ||
+    value.schemaVersion !== expectedSchemaVersion ||
+    !isRecord(value.settings) ||
+    typeof value.name !== "string" ||
+    !Number.isFinite(value.createdAt) ||
+    !Number.isFinite(value.updatedAt)
+  ) {
+    throw new Error(
+      `Tournament template "${expectedId}" has an invalid shape.`,
+    );
+  }
+
+  return value as unknown as TournamentTemplate;
+}
+
+function toTournamentTemplate(row: SqliteTemplateRow): TournamentTemplate {
+  if (
+    !Number.isSafeInteger(row.schema_version) ||
+    row.schema_version < 1
+  ) {
+    throw new Error(`Tournament template "${row.id}" has invalid metadata.`);
+  }
+
+  return parseTemplateState(row.template_json, row.id, row.schema_version);
+}
+
 function toReceipt(row: SqliteReceiptRow): TournamentCommandReceipt {
   return {
     sessionId: row.session_id,
@@ -108,7 +163,7 @@ function toReceipt(row: SqliteReceiptRow): TournamentCommandReceipt {
  * user-data directory or starts itself as part of the web application.
  */
 export class SqliteTournamentSessionRepository
-  implements TournamentSessionRepository
+  implements TournamentSessionRepository, TournamentTemplateRepository
 {
   private readonly database: Database.Database;
 
@@ -314,6 +369,133 @@ export class SqliteTournamentSessionRepository
     });
   }
 
+
+  async getTemplate(templateId: string): Promise<TournamentTemplate | null> {
+    const row = this.database
+      .prepare(
+        `SELECT id, schema_version, template_json, created_at, updated_at
+         FROM tournament_templates
+         WHERE id = ?`,
+      )
+      .get(templateId) as SqliteTemplateRow | undefined;
+
+    return row ? toTournamentTemplate(row) : null;
+  }
+
+  async listTemplates(): Promise<TournamentTemplate[]> {
+    const rows = this.database
+      .prepare(
+        `SELECT id, schema_version, template_json, created_at, updated_at
+         FROM tournament_templates
+         ORDER BY created_at DESC, id ASC`,
+      )
+      .all() as SqliteTemplateRow[];
+
+    return rows.map(toTournamentTemplate);
+  }
+
+  async createTemplate(
+    template: TournamentTemplate,
+  ): Promise<TournamentTemplate> {
+    this.database
+      .prepare(
+        `INSERT INTO tournament_templates (
+           id, schema_version, template_json, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(
+        template.id,
+        template.schemaVersion,
+        JSON.stringify(template),
+        template.createdAt,
+        template.updatedAt,
+      );
+
+    const created = await this.getTemplate(template.id);
+    if (!created) {
+      throw new Error("Created tournament template could not be loaded.");
+    }
+    return created;
+  }
+
+  async updateTemplate(
+    template: TournamentTemplate,
+  ): Promise<TournamentTemplate | null> {
+    const update = this.database
+      .prepare(
+        `UPDATE tournament_templates
+         SET schema_version = ?, template_json = ?, updated_at = ?
+         WHERE id = ?`,
+      )
+      .run(
+        template.schemaVersion,
+        JSON.stringify(template),
+        template.updatedAt,
+        template.id,
+      );
+
+    if (Number(update.changes) !== 1) return null;
+    return this.getTemplate(template.id);
+  }
+
+  async deleteTemplate(
+    templateId: string,
+    updatedAt: number,
+  ): Promise<DeleteTournamentTemplateResult> {
+    return this.withTransaction(() => {
+      const deletion = this.database
+        .prepare("DELETE FROM tournament_templates WHERE id = ?")
+        .run(templateId);
+      if (Number(deletion.changes) !== 1) {
+        return { deleted: false, updatedSessions: [] };
+      }
+
+      const rows = this.database
+        .prepare(
+          `SELECT id, schema_version, revision, state_json, created_at, updated_at
+           FROM tournament_sessions
+           ORDER BY created_at ASC, id ASC`,
+        )
+        .all() as SqliteSessionRow[];
+      const update = this.database.prepare(
+        `UPDATE tournament_sessions
+         SET state_json = ?, updated_at = ?, revision = ?
+         WHERE id = ? AND revision = ?`,
+      );
+      const updatedSessions: VersionedTournamentSession[] = [];
+
+      for (const row of rows) {
+        const current = toVersionedSession(row);
+        if (current.session.templateId !== templateId) continue;
+
+        const next = {
+          ...current.session,
+          templateId: null,
+          updatedAt,
+        };
+        const nextRevision = current.revision + 1;
+        const result = update.run(
+          JSON.stringify(next),
+          updatedAt,
+          nextRevision,
+          current.session.id,
+          current.revision,
+        );
+        if (Number(result.changes) !== 1) {
+          throw new Error(
+            "Tournament session revision changed while deleting its template.",
+          );
+        }
+        updatedSessions.push({
+          session: next,
+          revision: nextRevision,
+        });
+      }
+
+      return { deleted: true, updatedSessions };
+    });
+  }
+
   /**
    * Creates a consistent file backup using SQLite's online backup API.
    * The destination path is owned by the caller.
@@ -378,6 +560,17 @@ export class SqliteTournamentSessionRepository
 
         CREATE INDEX IF NOT EXISTS tournament_events_session_time
           ON tournament_events(session_id, occurred_at, event_id);
+
+        CREATE TABLE IF NOT EXISTS tournament_templates (
+          id TEXT PRIMARY KEY NOT NULL,
+          schema_version INTEGER NOT NULL CHECK (schema_version > 0),
+          template_json TEXT NOT NULL CHECK (json_valid(template_json)),
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+
+        CREATE INDEX IF NOT EXISTS tournament_templates_created
+          ON tournament_templates(created_at DESC, id ASC);
       `);
 
       this.database
