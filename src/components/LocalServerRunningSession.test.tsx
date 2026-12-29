@@ -239,9 +239,9 @@ describe("LocalServerRunningSession", () => {
     const registrationRow = screen
       .getAllByTestId("tournament-history-event")
       .find(
-          (item) =>
-            item.getAttribute("data-event-type") === "participant-registered",
-        );
+        (item) =>
+          item.getAttribute("data-event-type") === "participant-registered",
+      );
     expect(registrationRow?.getAttribute("data-undone")).toBe("true");
   });
 
