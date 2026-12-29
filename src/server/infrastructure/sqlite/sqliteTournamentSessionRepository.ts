@@ -7,15 +7,15 @@ import type {
   VersionedTournamentSession,
 } from "@/server/ports/tournamentSessionRepository";
 import type {
+  DeleteTournamentTemplateResult,
+  TournamentTemplateRepository,
+} from "@/server/ports/tournamentTemplateRepository";
+import type {
   ProcessedTournamentRemoteCommand,
   TournamentEvent,
   TournamentSession,
   TournamentTemplate,
 } from "@/types/tournament";
-import type {
-  DeleteTournamentTemplateResult,
-  TournamentTemplateRepository,
-} from "@/server/ports/tournamentTemplateRepository";
 
 const DATABASE_SCHEMA_VERSION = 2;
 const SQLITE_BUSY_TIMEOUT_MS = 5_000;
