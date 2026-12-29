@@ -309,6 +309,7 @@ describe("TournamentCommandService", () => {
       actorName: "Mobile remote",
       deviceId: "phone-1",
     };
+    const getSession = vi.spyOn(harness.repository, "get");
     const result = await harness.service.execute(
       createInput({
         command: { type: "participant.draft.add", name: "Anna" },
@@ -321,7 +322,7 @@ describe("TournamentCommandService", () => {
       code: "INVALID_COMMAND",
     });
     expect(harness.applier.apply).not.toHaveBeenCalled();
-    expect(harness.repository.get).not.toHaveBeenCalled();
+    expect(getSession).not.toHaveBeenCalled();
     expect(harness.revisionPublisher.publish).not.toHaveBeenCalled();
   });
 
