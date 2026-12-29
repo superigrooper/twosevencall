@@ -273,6 +273,34 @@ function updateSession(
   );
 }
 
+function applyParticipantStackChanges(
+  participants: TournamentParticipant[],
+  stackChanges: TournamentParticipantStackSnapshot[] | null,
+  fallbackParticipantId?: string,
+  fallbackStack?: number,
+): TournamentParticipant[] {
+  if (!stackChanges) {
+    if (!fallbackParticipantId || fallbackStack === undefined) {
+      return participants;
+    }
+    return participants.map((participant) =>
+      participant.id === fallbackParticipantId
+        ? { ...participant, currentStack: fallbackStack }
+        : participant,
+    );
+  }
+
+  const stacksByParticipant = new Map(
+    stackChanges.map((change) => [change.participantId, change.stack]),
+  );
+  return participants.map((participant) => {
+    const stack = stacksByParticipant.get(participant.id);
+    return stack === undefined
+      ? participant
+      : { ...participant, currentStack: stack };
+  });
+}
+
 function applyRemoteCommandToSession(
   session: TournamentSession,
   command: TournamentTvRemoteCommand,
