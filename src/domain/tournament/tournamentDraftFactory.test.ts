@@ -39,8 +39,7 @@ describe("createTournamentDraftSession", () => {
       status: "draft",
       timer: {
         currentRowIndex: 0,
-        secondsRemaining:
-          settings.blindStructure.rows[0].duration * 60,
+        secondsRemaining: settings.blindStructure.rows[0].duration * 60,
         isPaused: true,
         updatedAt: 1_767_000_000_000,
       },
