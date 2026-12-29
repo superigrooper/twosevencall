@@ -83,12 +83,16 @@ function setupRunningApi(initial: LocalServerSessionRecord) {
       };
 
       if (request.expectedRevision !== current.revision) {
-        return jsonResponse({
-          status: "conflict",
-          current,
-          error: "revision_conflict",
-          message: "Турнир уже изменился. Обновите состояние и повторите действие.",
-        }, 409);
+        return jsonResponse(
+          {
+            status: "conflict",
+            current,
+            error: "revision_conflict",
+            message:
+              "Турнир уже изменился. Обновите состояние и повторите действие.",
+          },
+          409,
+        );
       }
 
       const result = applier.apply({

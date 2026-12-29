@@ -70,9 +70,10 @@ export default function LocalServerRunningSession({
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const busyRef = useRef(false);
-  const lastSyncAttemptRef = useRef<{ revision: number; attemptedAt: number } | null>(
-    null,
-  );
+  const lastSyncAttemptRef = useRef<{
+    revision: number;
+    attemptedAt: number;
+  } | null>(null);
 
   const session = record.session;
   const rows = session.settings.blindStructure.rows;
@@ -81,7 +82,11 @@ export default function LocalServerRunningSession({
   const nextRow = rows[timer.currentRowIndex + 1] ?? null;
   const remainingSeconds =
     session.status === "running" && !timer.isPaused
-      ? getTournamentRemainingSeconds(timer.secondsRemaining, timer.updatedAt, now)
+      ? getTournamentRemainingSeconds(
+          timer.secondsRemaining,
+          timer.updatedAt,
+          now,
+        )
       : timer.secondsRemaining;
   const prizePool = useMemo(
     () => calculateTournamentPrizePool(session.participants),
@@ -91,7 +96,9 @@ export default function LocalServerRunningSession({
     () =>
       session.participants
         .filter((participant) => participant.status === "active")
-        .sort((a, b) => a.name.localeCompare(b.name, language === "en" ? "en" : "ru")),
+        .sort((a, b) =>
+          a.name.localeCompare(b.name, language === "en" ? "en" : "ru"),
+        ),
     [language, session.participants],
   );
   const finishedParticipants = useMemo(
@@ -148,7 +155,8 @@ export default function LocalServerRunningSession({
       } catch (error) {
         if (!quiet) {
           setErrorMessage(
-            error instanceof LocalServerApiError && error.code === "network_error"
+            error instanceof LocalServerApiError &&
+              error.code === "network_error"
               ? t("Не удалось связаться с локальным сервером.")
               : t("Не удалось сохранить состояние таймера."),
           );
@@ -216,11 +224,12 @@ export default function LocalServerRunningSession({
 
   const canControlTimer = session.status === "running" && !isBusy;
   const isTimerFinished = timer.isPaused && timer.secondsRemaining === 0;
-  const timerLabel = session.status === "completed"
-    ? t("Турнир завершён")
-    : timer.isPaused
-      ? t("На паузе")
-      : t("Идёт");
+  const timerLabel =
+    session.status === "completed"
+      ? t("Турнир завершён")
+      : timer.isPaused
+        ? t("На паузе")
+        : t("Идёт");
 
   return (
     <section
@@ -265,7 +274,10 @@ export default function LocalServerRunningSession({
         </p>
       )}
       {successMessage && (
-        <p role="status" className="mt-3 text-sm text-[var(--ru-color-success)]">
+        <p
+          role="status"
+          className="mt-3 text-sm text-[var(--ru-color-success)]"
+        >
           {successMessage}
         </p>
       )}
@@ -278,7 +290,9 @@ export default function LocalServerRunningSession({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-[var(--ru-color-text-muted)]">
               <span data-testid="local-tournament-current-level">
-                {currentRow ? getRowTitle(currentRow, t) : t("Структура завершена")}
+                {currentRow
+                  ? getRowTitle(currentRow, t)
+                  : t("Структура завершена")}
               </span>
             </span>
             <span
@@ -305,7 +319,8 @@ export default function LocalServerRunningSession({
                     {t("Следующий уровень")}
                   </p>
                   <p className="mt-1 text-sm font-semibold text-[var(--ru-color-text)]">
-                    {getRowTitle(nextRow, t)} · {getRowBlinds(nextRow, language, t)}
+                    {getRowTitle(nextRow, t)} ·{" "}
+                    {getRowBlinds(nextRow, language, t)}
                   </p>
                 </div>
               )}
@@ -343,8 +358,7 @@ export default function LocalServerRunningSession({
             <AppButton
               variant="secondary"
               disabled={
-                !canControlTimer ||
-                timer.currentRowIndex >= rows.length - 1
+                !canControlTimer || timer.currentRowIndex >= rows.length - 1
               }
               onClick={() => setLevel(timer.currentRowIndex + 1)}
             >
