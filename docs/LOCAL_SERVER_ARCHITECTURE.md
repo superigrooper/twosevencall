@@ -4,7 +4,7 @@
 
 **Статус:** SQLite persistence, runtime bootstrap, общий доменный command pipeline и базовый Host HTTP API реализованы. Создание и редактирование черновиков, а также хранение локальных шаблонов доступны через общий server application layer.
 
-Уже реализованы repository port, in-memory adapter, file-backed SQLite adapter на `better-sqlite3@13.2.0`, миграция схемы, WAL, атомарные command receipts, проверка revision/idempotency, online backup, явное включение локального профиля, пользовательский каталог данных и readiness endpoint. CI проверяет SQLite на Linux x64, Windows x64, macOS Intel и отдельном Apple Silicon runner.
+Уже реализованы repository port, in-memory adapter, file-backed SQLite adapter на `better-sqlite3@13.2.0`, миграция схемы v1→v2 для локальных шаблонов, WAL, атомарные command receipts, проверка revision/idempotency, online backup, явное включение локального профиля, пользовательский каталог данных и readiness endpoint. CI проверяет SQLite на Linux x64, Windows x64, macOS Intel и отдельном Apple Silicon runner.
 
 Application layer содержит порты часов, хеширования, генерации ID и публикации revision, общий command service и единый `TournamentDomainCommandApplier`. Чистые доменные функции `applyTournamentTimerCommand`, `applyTournamentParticipantCommand`, `applyTournamentStartCommand` и `applyTournamentDraftCommand` используются локальным application layer и Zustand-адаптером веб-версии. Общий participant handler покрывает позднюю регистрацию, ребаи, аддоны, сбалансированное перераспределение стеков, выбытие с передачей фишек и восстановление игрока с корректировкой мест. Фабрика `createTournamentDraftSession` одинаково формирует новые черновики для Zustand и локального API, включая buy-in ledger, события регистрации и начальное состояние таймера. Host API использует bootstrap-секрет, подписанную HttpOnly-сессию, Origin-проверку, строгие DTO и серверную actor attribution; доступны чтение сессий, создание и Host-only редактирование черновиков, запуск турнира, revisioned команды таймера/участников и CRUD локальных шаблонов в SQLite. Команды редактирования черновика и запуска не входят в схему мобильного пульта. Unit- и integration tests проверяют правила, авторизацию, атомарную запись и повторную доставку команд. LAN pairing для Viewer/Remote, SSE, UI-переключение на локальный профиль и desktop shell ещё не реализованы.
 
@@ -358,7 +358,7 @@ Desktop shell появляется после того, как локальны�
 - [x] создавать новые черновики из сохранённого шаблона с серверной проверкой настроек;
 - [x] при удалении шаблона атомарно очищать ссылки и увеличивать revision затронутых сессий;
 - [x] покрыть API интеграционными, миграционными и security-тестами без browser localStorage;
-- [ ] добавить остальные операции жизненного цикла турнира и поддержку локальных шаблонов по мере подключения UI.
+- [ ] добавить остальные операции жизненного цикла турнира по мере подключения UI.
 
 **Результат:** локальный сервер может аутентифицировать Host, создавать и редактировать черновики, сохранять и повторно использовать шаблоны, читать сессии, запускать проверенный турнир и выполнять базовые команды. Он не принимает произвольные клиентские snapshots и не зависит от Zustand/localStorage как постоянного хранилища.
 
