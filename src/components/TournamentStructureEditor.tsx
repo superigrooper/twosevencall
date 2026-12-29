@@ -386,7 +386,7 @@ export default function TournamentStructureEditor({
   const exportStructureJson = () => {
     try {
       const file = createTournamentStructureJson({
-        name: presetName.trim() || "Моя структура",
+        name: presetName.trim() || t("Моя структура"),
         config: draftConfig,
         customBlindValues: draftCustomBlindValues,
         generationRule: draftGenerationRule,
