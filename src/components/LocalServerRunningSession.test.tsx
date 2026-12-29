@@ -184,6 +184,20 @@ afterEach(() => {
 });
 
 describe("LocalServerRunningSession", () => {
+  it("shows persisted operation history with the responsible operator", () => {
+    const initial = createRunningRecord();
+    render(<RunningSessionHarness initial={initial} />);
+
+    fireEvent.click(screen.getByTestId("tournament-history-toggle"));
+
+    expect(screen.getByTestId("tournament-event-history")).toBeTruthy();
+    expect(screen.getAllByTestId("tournament-history-event").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Tournament host/).length).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("button", { name: /Отменить/ }),
+    ).toBeNull();
+  });
+
   it("persists pause and level changes through revisioned server commands", async () => {
     const initial = createRunningRecord();
     const fetchMock = setupRunningApi(initial);
