@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import { createTournamentDraftSession } from "@/domain/tournament/tournamentDraftFactory";
+import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import type { TournamentEventActor } from "@/types/tournamentEventActor";
 
 const ACTOR: TournamentEventActor = {
