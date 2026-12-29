@@ -76,6 +76,10 @@ export interface TournamentSessionRepository {
   get(sessionId: string): Promise<VersionedTournamentSession | null>;
   list(): Promise<VersionedTournamentSession[]>;
   create(session: TournamentSession): Promise<VersionedTournamentSession>;
+  getCommandReceipt(
+    sessionId: string,
+    commandId: string,
+  ): Promise<TournamentCommandReceipt | null>;
   commitCommand(
     input: CommitTournamentCommandInput,
   ): Promise<CommitTournamentCommandResult>;
