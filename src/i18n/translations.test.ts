@@ -140,6 +140,17 @@ describe("English translations", () => {
     }
   });
 
+  it("translates the backup restore preview warning", () => {
+    expect(
+      translateText(
+        "en",
+        "При восстановлении отсутствующие в копии хранилища будут очищены.",
+      ),
+    ).toBe(
+      "Any stores missing from the backup will be cleared during restoration.",
+    );
+  });
+
   it("translates backup validation and restore errors", () => {
     const translations = [
       [
@@ -223,7 +234,8 @@ describe("English translations", () => {
       const fileContent = readFileSync(filePath, "utf8");
       if (!fileContent.includes("useLanguage")) continue;
 
-      const translationCallPattern = /\bt\(\s*"((?:\\.|[^"\\])*)"\s*\)/g;
+      const translationCallPattern =
+        /\bt\(\s*"((?:\\.|[^"\\])*)"\s*,?\s*\)/g;
 
       for (const match of fileContent.matchAll(translationCallPattern)) {
         const source = JSON.parse(`"${match[1]}"`);
