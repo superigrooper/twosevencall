@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useLocalServerProfile } from "@/components/LocalServerProfileProvider";
 import StorageRecoveryNotice from "@/components/StorageRecoveryNotice";
 import { useHorseStore } from "@/store/useHorseStore";
 import { usePokerStore } from "@/store/usePokerStore";
@@ -82,7 +83,11 @@ function getSystemTheme(): Theme {
 }
 
 export function HydrationProvider({ children }: { children: React.ReactNode }) {
-  const hasHydrated = usePokerStore((state) => state._hasHydrated);
+  const { state: profileState } = useLocalServerProfile();
+  const isWebProfile =
+    profileState.status === "ready" && profileState.profile === "web";
+  const pokerHydrationStarted = useRef(false);
+  const tournamentHydrationStarted = useRef(false);
 
   useEffect(() => {
     const handleThemeChoice = (event: MouseEvent) => {
@@ -103,64 +108,68 @@ export function HydrationProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (hasHydrated) return;
+    if (profileState.status === "checking") return;
 
-    const hasStoredTheme = hasStoredThemePreference();
-
-    // Persist hydration is intentionally deferred until after the first
-    // React render so server and browser start from the same deterministic state.
     const hydrate = async () => {
-      try {
-        await usePokerStore.persist.rehydrate();
-      } catch (error) {
-        console.error(
-          "[HydrationProvider] Не удалось восстановить настройки.",
-          error,
-        );
+      if (!pokerHydrationStarted.current) {
+        pokerHydrationStarted.current = true;
+        const hasStoredTheme = hasStoredThemePreference();
+
+        try {
+          await usePokerStore.persist.rehydrate();
+        } catch (error) {
+          console.error(
+            "[HydrationProvider] Не удалось восстановить настройки.",
+            error,
+          );
+        } finally {
+          // A click can happen before React attaches the button handlers.
+          // Apply that early choice after persisted state has been merged.
+          const pendingTheme = window.__RAISE_UP_PENDING_THEME;
+          const hasPendingTheme =
+            pendingTheme === "navy" || pendingTheme === "light";
+          if (hasPendingTheme) {
+            usePokerStore.getState().setTheme(pendingTheme);
+            delete window.__RAISE_UP_PENDING_THEME;
+          }
+
+          // Keep the theme controls usable even if browser storage fails.
+          usePokerStore.getState().setHasHydrated(true);
+          window.__RAISE_UP_HYDRATED = true;
+
+          const state = usePokerStore.getState();
+          if (
+            !hasStoredTheme &&
+            !hasPendingTheme &&
+            !state._themeSelectedManually
+          ) {
+            state.setTheme(getSystemTheme());
+          }
+        }
       }
 
-      try {
-        await useTournamentStore.persist.rehydrate();
-      } catch (error) {
-        console.error(
-          "[HydrationProvider] Не удалось восстановить турниры.",
-          error,
-        );
-      } finally {
-        // A click can happen before React attaches the button handlers.
-        // Apply that early choice after persisted state has been merged.
-        const pendingTheme = window.__RAISE_UP_PENDING_THEME;
-        const hasPendingTheme =
-          pendingTheme === "navy" || pendingTheme === "light";
-        if (hasPendingTheme) {
-          usePokerStore.getState().setTheme(pendingTheme);
-          delete window.__RAISE_UP_PENDING_THEME;
+      if (isWebProfile && !tournamentHydrationStarted.current) {
+        tournamentHydrationStarted.current = true;
+        try {
+          await useTournamentStore.persist.rehydrate();
+        } catch (error) {
+          console.error(
+            "[HydrationProvider] Не удалось восстановить турниры.",
+            error,
+          );
         }
-
-        // Keep the theme controls usable even if browser storage fails.
-        usePokerStore.getState().setHasHydrated(true);
-        window.__RAISE_UP_HYDRATED = true;
-
-        const state = usePokerStore.getState();
-        if (
-          !hasStoredTheme &&
-          !hasPendingTheme &&
-          !state._themeSelectedManually
-        ) {
-          state.setTheme(getSystemTheme());
-        }
-
-        // Request persistent storage once so browsers can protect local tournament data.
+        // Request persistent storage only for the browser-owned web profile.
         void requestPersistentStorage();
       }
     };
 
     void hydrate();
-  }, [hasHydrated]);
+  }, [isWebProfile, profileState.status]);
 
-  // Перекрёстная синхронизация локальных stores между вкладками.
-  // Сравнение перед записью в storage helper дополнительно блокирует stale write.
+  // Cross-tab synchronization is limited to stores owned by the active profile.
   useEffect(() => {
+    if (profileState.status === "checking") return;
+
     let syncQueue = Promise.resolve();
 
     const handleStorage = (event: StorageEvent) => {
@@ -176,6 +185,8 @@ export function HydrationProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      if (event.key === "raise-up-tournaments" && !isWebProfile) return;
+
       syncQueue = syncQueue.then(async () => {
         try {
           if (event.key === "poker-timer") {
@@ -188,7 +199,7 @@ export function HydrationProvider({ children }: { children: React.ReactNode }) {
             const theme = usePokerStore.getState().theme;
             document.documentElement.classList.remove("dark", "navy", "light");
             document.documentElement.classList.add(theme);
-          } else if (event.key === "raise-up-tournaments") {
+          } else if (event.key === "raise-up-tournaments" && isWebProfile) {
             const tournamentState = useTournamentStore.getState();
             const activeSession = tournamentState.sessions.find(
               (session) => session.id === tournamentState.activeSessionId,
@@ -222,21 +233,19 @@ export function HydrationProvider({ children }: { children: React.ReactNode }) {
 
     window.addEventListener("storage", handleStorage);
     return () => window.removeEventListener("storage", handleStorage);
-  }, []);
+  }, [isWebProfile, profileState.status]);
 
-  // Подписка на изменение системной темы во время сессии
+  // Subscribe to system theme changes for the duration of the session.
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
-    const handleChange = (e: MediaQueryListEvent) => {
+    const handleChange = (event: MediaQueryListEvent) => {
       const currentTheme = usePokerStore.getState().theme;
-      const prevSystemTheme: Theme = e.matches ? "light" : "navy";
-      const newSystemTheme: Theme = e.matches ? "navy" : "light";
+      const previousSystemTheme: Theme = event.matches ? "light" : "navy";
+      const nextSystemTheme: Theme = event.matches ? "navy" : "light";
 
-      // Меняем тему только если пользователь не выбирал её вручную
-      // (признак: текущая тема совпадает с предыдущей системной)
-      if (currentTheme === prevSystemTheme) {
-        usePokerStore.getState().setTheme(newSystemTheme);
+      if (currentTheme === previousSystemTheme) {
+        usePokerStore.getState().setTheme(nextSystemTheme);
       }
     };
 
@@ -246,7 +255,7 @@ export function HydrationProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <StorageRecoveryNotice />
+      {isWebProfile && <StorageRecoveryNotice />}
       {children}
     </>
   );

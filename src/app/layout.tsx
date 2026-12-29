@@ -3,8 +3,11 @@ import { Inter } from "next/font/google";
 import "@/app/styles/globals.css";
 import AppTopBar from "@/components/AppTopBar";
 import { HydrationProvider } from "@/components/HydrationProvider";
+import LocalServerProfileGate from "@/components/LocalServerProfileGate";
+import { LocalServerProfileProvider } from "@/components/LocalServerProfileProvider";
 import SkipToContent from "@/components/SkipToContent";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
+import { resolveLocalServerConfig } from "@/server/config/localServerConfig";
 
 const inter = Inter({ subsets: ["latin", "cyrillic"] });
 
@@ -35,6 +38,8 @@ export const metadata: Metadata = {
   },
 };
 
+export const dynamic = "force-dynamic";
+
 export const viewport: Viewport = {
   themeColor: "#111827",
 };
@@ -44,6 +49,8 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const initialProfile = resolveLocalServerConfig() ? "local" : "web";
+
   return (
     <html lang="ru" suppressHydrationWarning>
       <head>
@@ -51,13 +58,15 @@ export default function RootLayout({
       </head>
       <body className={inter.className}>
         <LanguageProvider>
-          <HydrationProvider>
-            <SkipToContent />
-            <AppTopBar />
-            <div id="main-content" tabIndex={-1}>
-              {children}
-            </div>
-          </HydrationProvider>
+          <LocalServerProfileProvider initialProfile={initialProfile}>
+            <HydrationProvider>
+              <SkipToContent />
+              <AppTopBar />
+              <div id="main-content" tabIndex={-1}>
+                <LocalServerProfileGate>{children}</LocalServerProfileGate>
+              </div>
+            </HydrationProvider>
+          </LocalServerProfileProvider>
         </LanguageProvider>
       </body>
     </html>
