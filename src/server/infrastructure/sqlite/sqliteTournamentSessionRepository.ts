@@ -272,8 +272,7 @@ export class SqliteTournamentSessionRepository
         payloadHash: input.payloadHash,
         status: input.outcome.status,
         revision: nextRevision,
-        code:
-          input.outcome.status === "rejected" ? input.outcome.code : null,
+        code: input.outcome.status === "rejected" ? input.outcome.code : null,
         message: input.outcome.message ?? null,
         processedAt: input.processedAt,
       };
@@ -296,9 +295,9 @@ export class SqliteTournamentSessionRepository
   }
 
   private migrate(): void {
-    const versionRow = this.database
-      .prepare("PRAGMA user_version")
-      .get() as { user_version: number } | undefined;
+    const versionRow = this.database.prepare("PRAGMA user_version").get() as
+      | { user_version: number }
+      | undefined;
     const currentVersion = Number(versionRow?.user_version ?? 0);
 
     if (currentVersion > DATABASE_SCHEMA_VERSION) {
@@ -359,9 +358,7 @@ export class SqliteTournamentSessionRepository
     });
   }
 
-  private getSync(
-    sessionId: string,
-  ): VersionedTournamentSession | null {
+  private getSync(sessionId: string): VersionedTournamentSession | null {
     const row = this.database
       .prepare(
         `SELECT id, schema_version, revision, state_json, created_at, updated_at
