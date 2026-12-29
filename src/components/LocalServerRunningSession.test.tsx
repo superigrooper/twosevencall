@@ -241,6 +241,16 @@ describe("LocalServerRunningSession", () => {
     ).toBe(true);
 
     fireEvent.click(screen.getByTestId("tournament-history-toggle"));
+    const registrationRow = await waitFor(() =>
+      screen
+        .getAllByTestId("tournament-history-event")
+        .find(
+          (item) =>
+            item.getAttribute("data-event-target-name") === "Vera" &&
+            item.getAttribute("data-event-type") === "participant-registered",
+        ),
+    );
+    expect(registrationRow.getAttribute("data-can-undo")).toBe("true");
     fireEvent.click(
       await screen.findByRole("button", {
         name: /(?:Отменить регистрацию|Undo registration)/,
