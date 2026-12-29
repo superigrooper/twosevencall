@@ -449,9 +449,9 @@ describe("SqliteTournamentSessionRepository", () => {
 
       const inspection = new Database(backupPath);
       try {
-        expect(
-          inspection.pragma("integrity_check", { simple: true }),
-        ).toBe("ok");
+        expect(inspection.pragma("integrity_check", { simple: true })).toBe(
+          "ok",
+        );
       } finally {
         inspection.close();
       }
@@ -459,5 +459,4 @@ describe("SqliteTournamentSessionRepository", () => {
       restoredRepository.close();
     }
   });
-
 });
