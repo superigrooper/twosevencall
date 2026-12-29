@@ -27,7 +27,6 @@ function createEvent(id: string, occurredAt = NOW) {
   } as unknown as TournamentSession["events"][number];
 }
 
-
 function createTemplate(id = "template-1"): TournamentTemplate {
   return {
     format: "raise-up-tournament-template",
