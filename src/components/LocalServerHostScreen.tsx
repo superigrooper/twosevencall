@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
 import Footer from "@/components/Footer";
 import { useLanguage } from "@/i18n/LanguageProvider";
@@ -49,6 +49,8 @@ export default function LocalServerHostScreen() {
   const [templates, setTemplates] = useState<TournamentTemplate[]>([]);
   const [errorMessage, setErrorMessage] = useState("");
   const [isBusy, setIsBusy] = useState(false);
+  const translateRef = useRef(t);
+  translateRef.current = t;
 
   const loadWorkspace = useCallback(async () => {
     setIsBusy(true);
@@ -68,12 +70,12 @@ export default function LocalServerHostScreen() {
         setErrorMessage("");
       } else {
         setScreenState("unavailable");
-        setErrorMessage(getErrorMessage(error, t));
+        setErrorMessage(getErrorMessage(error, translateRef.current));
       }
     } finally {
       setIsBusy(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     void loadWorkspace();
