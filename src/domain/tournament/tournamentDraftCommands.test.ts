@@ -69,8 +69,24 @@ describe("applyTournamentDraftCommand", () => {
       name: "Saturday tournament",
       settings: { buyIn: { price: 25, startingStack: 12_000 } },
       participants: [
-        { name: "Anna", entries: [{ amount: 20, chips: 10_000 }] },
-        { name: "Boris", entries: [{ amount: 20, chips: 10_000 }] },
+        {
+          name: "Anna",
+          entries: [
+            {
+              amount: settings.buyIn.price,
+              chips: settings.buyIn.startingStack,
+            },
+          ],
+        },
+        {
+          name: "Boris",
+          entries: [
+            {
+              amount: settings.buyIn.price,
+              chips: settings.buyIn.startingStack,
+            },
+          ],
+        },
       ],
       events: [
         ...session.events,
