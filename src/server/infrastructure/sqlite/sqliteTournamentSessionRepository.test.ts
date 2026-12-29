@@ -466,7 +466,9 @@ describe("SqliteTournamentSessionRepository", () => {
     try {
       await repository.create(source);
 
-      expect(await repository.createTemplateFromDraft(candidate, source.id, 1)).toBeNull();
+      expect(
+        await repository.createTemplateFromDraft(candidate, source.id, 1),
+      ).toBeNull();
 
       const saved = await repository.createTemplateFromDraft(
         candidate,
