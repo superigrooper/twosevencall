@@ -2,11 +2,11 @@
 
 ## Статус документа
 
-**Статус:** SQLite persistence и runtime bootstrap реализованы; начат server application layer.
+**Статус:** SQLite persistence, runtime bootstrap и общий command pipeline реализованы; первые доменные переходы таймера извлечены в общий слой.
 
 Уже реализованы repository port, in-memory adapter, file-backed SQLite adapter на `better-sqlite3@13.2.0`, миграция схемы, WAL, атомарные command receipts, проверка revision/idempotency, online backup, явное включение локального профиля, пользовательский каталог данных и readiness endpoint. CI проверяет SQLite на Linux x64, Windows x64, macOS Intel и отдельном Apple Silicon runner.
 
-В application layer добавлены порты часов, хеширования и публикации revision, а также первый command service для существующего набора TV/remote-команд: проверка payload и authenticated actor, поиск receipt до выполнения, контроль expected revision, атомарный commit и realtime-инвалидация только после успешной записи. Следующий шаг — извлечение конкретных domain handlers из Zustand и подключение авторизации/API; UI-переключение и desktop shell пока не реализованы.
+Application layer содержит порты часов, хеширования, генерации ID и публикации revision, а также общий command service. Чистая доменная функция `applyTournamentTimerCommand` реализует pause, resume и выбор уровня; её используют и Zustand-адаптер веб-версии, и application adapter локального сервера. Это сохраняет единые правила таймера между профилями. Переходы учитывают восстановление прошедшего времени, перерывы, окончание последнего уровня и actor attribution. Unit-тесты покрывают domain/application adapter, а существующие store-тесты продолжают проверять удалённые команды браузерного режима. Локальный сервер пока явно отклоняет participant/financial commands: их общие обработчики ещё предстоит извлечь. HTTP API, LAN pairing, UI-переключение и desktop shell не реализованы.
 
 Документ описывает целевую архитектуру локального режима TWOSEVENCALL и правила поэтапного перехода от текущего браузерного хранения к серверному источнику истины. Это не описание уже реализованных возможностей. Все пункты, отмеченные как «предлагается», должны быть проверены и подтверждены на соответствующем этапе разработки.
 

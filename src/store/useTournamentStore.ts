@@ -1,5 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import {
+  applyTournamentTimerCommand,
+  isTournamentTimerRemoteCommand,
+} from "@/domain/tournament/tournamentTimerCommands";
 import { allocateChipsEvenly } from "@/lib/tournamentChipDistribution";
 import { getTournamentEventActor } from "@/lib/tournamentEventActor";
 import {
@@ -517,107 +521,19 @@ function applyRemoteCommandToSession(
     };
   }
 
+  if (isTournamentTimerRemoteCommand(command)) {
+    const result = applyTournamentTimerCommand({
+      session,
+      command,
+      occurredAt: now,
+      actor: getTournamentEventActor("remote"),
+      createEventId: () => createId("event"),
+    });
+
+    return result;
+  }
+
   switch (command.type) {
-    case "timer.pause": {
-      if (session.timer.isPaused) {
-        return { session, status: "applied", message: null };
-      }
-
-      const recovered = recoverSessionTimer(session, now);
-      const event = recovered.timer.isPaused
-        ? null
-        : createEvent(
-            {
-              type: "timer-paused",
-              rowIndex: recovered.timer.currentRowIndex,
-              secondsRemaining: recovered.timer.secondsRemaining,
-              source: "remote",
-            },
-            now,
-          );
-      return {
-        session: {
-          ...recovered,
-          timer: { ...recovered.timer, isPaused: true, updatedAt: now },
-          ...(event ? { events: [...recovered.events, event] } : {}),
-          updatedAt: now,
-        },
-        status: "applied",
-        message: null,
-      };
-    }
-
-    case "timer.resume": {
-      if (!session.timer.isPaused) {
-        return { session, status: "applied", message: null };
-      }
-      if (session.timer.secondsRemaining <= 0) {
-        return {
-          session,
-          status: "rejected",
-          message: "Таймер завершил последнюю ступень.",
-        };
-      }
-
-      const event = createEvent(
-        {
-          type: "timer-resumed",
-          rowIndex: session.timer.currentRowIndex,
-          secondsRemaining: session.timer.secondsRemaining,
-          source: "remote",
-        },
-        now,
-      );
-      return {
-        session: {
-          ...session,
-          timer: { ...session.timer, isPaused: false, updatedAt: now },
-          events: [...session.events, event],
-          updatedAt: now,
-        },
-        status: "applied",
-        message: null,
-      };
-    }
-
-    case "timer.set-level": {
-      const row = session.settings.blindStructure.rows[command.rowIndex];
-      if (!row) {
-        return {
-          session,
-          status: "rejected",
-          message: "Такого уровня нет в структуре блайндов.",
-        };
-      }
-
-      const event = createEvent(
-        {
-          type: "timer-level-changed",
-          previousRowIndex: session.timer.currentRowIndex,
-          rowIndex: command.rowIndex,
-          previousSecondsRemaining: session.timer.secondsRemaining,
-          secondsRemaining: row.duration * 60,
-          source: "remote",
-        },
-        now,
-      );
-      return {
-        session: {
-          ...session,
-          timer: {
-            ...session.timer,
-            currentRowIndex: command.rowIndex,
-            secondsRemaining: row.duration * 60,
-            updatedAt: now,
-          },
-          events: [...session.events, event],
-          updatedAt: now,
-        },
-        status: "applied",
-        message: null,
-      };
-    }
-
     case "participant.register-late": {
       const name = command.name.trim();
       if (
