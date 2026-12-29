@@ -135,12 +135,12 @@ https://github.com/actions/runner-images
 
 Оба драйвера прошли все 14 сценариев на всех четырёх целевых архитектурах. На каждом target успешно проверены file-backed база, WAL/foreign keys/busy timeout, миграция, JSON aggregate, атомарная команда, duplicate и payload-hash mismatch, revision conflict, legacy remote-command receipts, foreign key constraint, rollback, integrity check, backup/reopen и возможность записи после восстановления.
 
-| Target       | `node:sqlite` (writes/s) | `better-sqlite3` (writes/s) | Результат   |
-| ------------ | ----------------------: | --------------------------: | ----------- |
-| Linux x64    |                 1,558.5 |                     4,277.2 | оба прошли  |
-| Windows x64  |                   199.1 |                     1,570.5 | оба прошли  |
-| macOS Intel  |                 1,007.9 |                     1,784.8 | оба прошли  |
-| macOS ARM64  |                 2,304.7 |                     5,947.1 | оба прошли  |
+| Target      | `node:sqlite` (writes/s) | `better-sqlite3` (writes/s) | Результат  |
+| ----------- | -----------------------: | --------------------------: | ---------- |
+| Linux x64   |                  1,558.5 |                     4,277.2 | оба прошли |
+| Windows x64 |                    199.1 |                     1,570.5 | оба прошли |
+| macOS Intel |                  1,007.9 |                     1,784.8 | оба прошли |
+| macOS ARM64 |                  2,304.7 |                     5,947.1 | оба прошли |
 
 Benchmark — один диагностический прогон по 200 коротким транзакциям на каждом runner. Значения не являются прогнозом production throughput и не должны использоваться как самостоятельный критерий производительности.
 
