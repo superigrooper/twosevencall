@@ -1529,7 +1529,7 @@ const english: Record<string, string> = {
     "Create the first tournament draft using the button above.",
   "Новый локальный черновик": "New local draft",
   "Тип игры": "Game type",
-  "Стандартный": "Standard",
+  Стандартный: "Standard",
   "Источник настроек": "Settings source",
   "Стандартные настройки": "Default settings",
   "Игроки — по одному имени на строку (необязательно)":
@@ -1541,7 +1541,7 @@ const english: Record<string, string> = {
     "New tournaments use the standard TWOSEVENCALL settings. Blind structure, buy-in and payout settings will be editable in the next local editor.",
   "Создаём…": "Creating…",
   "Создать черновик": "Create draft",
-  "Отменить": "Cancel",
+  Отменить: "Cancel",
   "Черновик турнира создан и сохранён в SQLite.":
     "Tournament draft created and saved to SQLite.",
   "Не удалось создать черновик турнира. Проверьте параметры и повторите попытку.":

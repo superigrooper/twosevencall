@@ -10,7 +10,6 @@ import {
 import AppButton from "@/components/AppButton";
 import Footer from "@/components/Footer";
 import { useLanguage } from "@/i18n/LanguageProvider";
-import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import {
   bootstrapLocalServerHost,
   createLocalServerDraft,
@@ -21,6 +20,7 @@ import {
   listLocalServerTemplates,
   logoutLocalServerHost,
 } from "@/lib/localServerClient";
+import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import type {
   TournamentGameType,
   TournamentTemplate,
@@ -502,7 +502,9 @@ export default function LocalServerHostScreen() {
                     {t("Пока нет локальных турниров")}
                   </p>
                   <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                    {t("Создайте первый черновик турнира с помощью кнопки выше.")}
+                    {t(
+                      "Создайте первый черновик турнира с помощью кнопки выше.",
+                    )}
                   </p>
                 </div>
               ) : (

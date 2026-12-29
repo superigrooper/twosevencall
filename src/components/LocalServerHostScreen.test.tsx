@@ -62,8 +62,7 @@ function renderHostScreen() {
 function getCreateRequest(fetchMock: ReturnType<typeof setupLocalHost>) {
   const call = fetchMock.mock.calls.find(
     ([path, init]) =>
-      String(path) === "/api/local/sessions" &&
-      init?.method === "POST",
+      String(path) === "/api/local/sessions" && init?.method === "POST",
   );
   expect(call).toBeDefined();
   return JSON.parse(String(call?.[1]?.body)) as Record<string, unknown>;
