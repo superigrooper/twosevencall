@@ -8,6 +8,8 @@ export interface VersionedTournamentSession {
 export interface TournamentCommandReceipt {
   sessionId: string;
   commandId: string;
+  /** Null only for legacy remote-command receipts imported from the browser store. */
+  payloadHash: string | null;
   status: "applied" | "rejected";
   revision: number;
   code: string | null;
@@ -18,6 +20,8 @@ export interface TournamentCommandReceipt {
 export type CommitTournamentCommandInput = {
   sessionId: string;
   commandId: string;
+  /** SHA-256 of the canonical command envelope, calculated by the server. */
+  payloadHash: string;
   expectedRevision: number;
   processedAt: number;
   outcome:
@@ -46,6 +50,11 @@ export type CommitTournamentCommandResult =
     }
   | {
       status: "duplicate";
+      current: VersionedTournamentSession | null;
+      receipt: TournamentCommandReceipt;
+    }
+  | {
+      status: "idempotency-key-reuse";
       current: VersionedTournamentSession | null;
       receipt: TournamentCommandReceipt;
     }
