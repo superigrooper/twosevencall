@@ -375,7 +375,6 @@ export class SqliteTournamentSessionRepository
     });
   }
 
-
   async getTemplate(templateId: string): Promise<TournamentTemplate | null> {
     return this.getTemplateSync(templateId);
   }
@@ -579,11 +578,12 @@ export class SqliteTournamentSessionRepository
           ON tournament_templates(created_at DESC, id ASC);
       `);
 
-      this.database
-        .prepare(
-          "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES (?, ?)",
-        )
-        .run(DATABASE_SCHEMA_VERSION, Date.now());
+      const insertMigration = this.database.prepare(
+        "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES (?, ?)",
+      );
+      const migrationAppliedAt = Date.now();
+      if (currentVersion < 1) insertMigration.run(1, migrationAppliedAt);
+      if (currentVersion < 2) insertMigration.run(2, migrationAppliedAt);
       this.database.exec(`PRAGMA user_version = ${DATABASE_SCHEMA_VERSION}`);
     });
   }
