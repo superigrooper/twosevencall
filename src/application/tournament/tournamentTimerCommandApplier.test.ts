@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { TournamentTimerCommandApplier } from "@/application/tournament/tournamentTimerCommandApplier";
 import type { ApplyTournamentCommandInput } from "@/application/tournament/tournamentCommandService";
+import { TournamentTimerCommandApplier } from "@/application/tournament/tournamentTimerCommandApplier";
 import type { TournamentSession } from "@/types/tournament";
 
 const NOW = 1_767_000_000_000;
@@ -77,9 +77,7 @@ describe("TournamentTimerCommandApplier", () => {
     const { applier, idGenerator } = createHarness();
     const session = createSession();
 
-    const result = applier.apply(
-      createInput(session, { type: "timer.pause" }),
-    );
+    const result = applier.apply(createInput(session, { type: "timer.pause" }));
 
     expect(result.status).toBe("applied");
     if (result.status !== "applied") return;
@@ -120,9 +118,13 @@ describe("TournamentTimerCommandApplier", () => {
     });
 
     const result = applier.apply(
-      createInput(session, { type: "timer.pause" }, {
-        occurredAt: NOW + 15_000,
-      }),
+      createInput(
+        session,
+        { type: "timer.pause" },
+        {
+          occurredAt: NOW + 15_000,
+        },
+      ),
     );
 
     expect(result.status).toBe("applied");
@@ -162,9 +164,13 @@ describe("TournamentTimerCommandApplier", () => {
     });
 
     const result = applier.apply(
-      createInput(session, { type: "timer.pause" }, {
-        occurredAt: NOW + 10_000,
-      }),
+      createInput(
+        session,
+        { type: "timer.pause" },
+        {
+          occurredAt: NOW + 10_000,
+        },
+      ),
     );
 
     expect(result.status).toBe("applied");
@@ -349,14 +355,18 @@ describe("TournamentTimerCommandApplier", () => {
     });
 
     const result = applier.apply(
-      createInput(session, { type: "timer.resume" }, {
-        actor: {
-          id: "host-1",
-          role: "host",
-          source: "app",
-          actorName: "Tournament host",
+      createInput(
+        session,
+        { type: "timer.resume" },
+        {
+          actor: {
+            id: "host-1",
+            role: "host",
+            source: "app",
+            actorName: "Tournament host",
+          },
         },
-      }),
+      ),
     );
 
     expect(result.status).toBe("applied");
