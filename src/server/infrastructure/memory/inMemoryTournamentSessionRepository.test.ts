@@ -238,6 +238,41 @@ describe("InMemoryTournamentSessionRepository", () => {
     expect(duplicate.status).toBe("duplicate");
   });
 
+  it("allows only one command from the same expected revision", async () => {
+    const repository = new InMemoryTournamentSessionRepository();
+    const session = createSession();
+    await repository.create(session);
+
+    const results = await Promise.all([
+      repository.commitCommand({
+        sessionId: session.id,
+        commandId: "concurrent-command-1",
+        expectedRevision: 0,
+        processedAt: NOW + 1,
+        outcome: {
+          status: "applied",
+          session: { ...session, name: "First concurrent result" },
+        },
+      }),
+      repository.commitCommand({
+        sessionId: session.id,
+        commandId: "concurrent-command-2",
+        expectedRevision: 0,
+        processedAt: NOW + 2,
+        outcome: {
+          status: "applied",
+          session: { ...session, name: "Second concurrent result" },
+        },
+      }),
+    ]);
+
+    expect(results.map((result) => result.status).sort()).toEqual([
+      "applied",
+      "conflict",
+    ]);
+    expect((await repository.get(session.id))?.revision).toBe(1);
+  });
+
   it("returns not-found when a command targets an unknown session", async () => {
     const repository = new InMemoryTournamentSessionRepository();
 
