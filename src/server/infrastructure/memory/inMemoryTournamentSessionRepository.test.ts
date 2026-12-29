@@ -328,7 +328,7 @@ describe("InMemoryTournamentSessionRepository", () => {
       repository.commitCommand({
         sessionId: session.id,
         commandId: "concurrent-command-1",
-      payloadHash: "hash-concurrent-command-1",
+        payloadHash: "hash-concurrent-command-1",
         expectedRevision: 0,
         processedAt: NOW + 1,
         outcome: {
@@ -339,7 +339,7 @@ describe("InMemoryTournamentSessionRepository", () => {
       repository.commitCommand({
         sessionId: session.id,
         commandId: "concurrent-command-2",
-      payloadHash: "hash-concurrent-command-2",
+        payloadHash: "hash-concurrent-command-2",
         expectedRevision: 0,
         processedAt: NOW + 2,
         outcome: {
