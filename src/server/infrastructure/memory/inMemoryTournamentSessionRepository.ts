@@ -107,6 +107,31 @@ export class InMemoryTournamentSessionRepository
     return clone(created);
   }
 
+  async createTemplateFromDraft(
+    template: TournamentTemplate,
+    sourceSessionId: string,
+    expectedRevision: number,
+  ): Promise<TournamentTemplate | null> {
+    const source = this.sessions.get(sourceSessionId);
+    if (
+      !source ||
+      source.revision !== expectedRevision ||
+      source.session.status !== "draft"
+    ) {
+      return null;
+    }
+    if (this.templates.has(template.id)) {
+      throw new Error("Tournament template already exists.");
+    }
+
+    const created = clone({
+      ...template,
+      settings: source.session.settings,
+    });
+    this.templates.set(created.id, created);
+    return clone(created);
+  }
+
   async updateTemplate(
     template: TournamentTemplate,
   ): Promise<TournamentTemplate | null> {
@@ -115,6 +140,16 @@ export class InMemoryTournamentSessionRepository
     const updated = clone(template);
     this.templates.set(template.id, updated);
     return clone(updated);
+  }
+
+  async createSessionFromTemplate(
+    session: TournamentSession,
+  ): Promise<VersionedTournamentSession | null> {
+    if (!session.templateId || !this.templates.has(session.templateId)) {
+      return null;
+    }
+
+    return this.create(session);
   }
 
   async deleteTemplate(
