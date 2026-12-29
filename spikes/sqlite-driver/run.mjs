@@ -118,33 +118,35 @@ function getOne(database, sql, ...parameters) {
 }
 
 function insertInitialSession(database, session) {
-  database.prepare(`
-    INSERT INTO tournament_sessions (
-      id, schema_version, revision, state_json, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?)
-  `).run(
-    session.id,
-    session.schemaVersion,
-    0,
-    JSON.stringify(session),
-    session.createdAt,
-    session.updatedAt,
-  );
-
-  const insertLegacyReceipt = database.prepare(`
-    INSERT INTO command_receipts (
-      session_id, command_id, payload_hash, status, revision, message, processed_at
-    ) VALUES (?, ?, NULL, ?, 0, ?, ?)
-  `);
-  for (const command of session.processedRemoteCommands ?? []) {
-    insertLegacyReceipt.run(
+  database.transaction(() => {
+    database.prepare(`
+      INSERT INTO tournament_sessions (
+        id, schema_version, revision, state_json, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?)
+    `).run(
       session.id,
-      command.commandId,
-      command.status,
-      command.message,
-      command.processedAt,
+      session.schemaVersion,
+      0,
+      JSON.stringify(session),
+      session.createdAt,
+      session.updatedAt,
     );
-  }
+
+    const insertLegacyReceipt = database.prepare(`
+      INSERT INTO command_receipts (
+        session_id, command_id, payload_hash, status, revision, message, processed_at
+      ) VALUES (?, ?, NULL, ?, 0, ?, ?)
+    `);
+    for (const command of session.processedRemoteCommands ?? []) {
+      insertLegacyReceipt.run(
+        session.id,
+        command.commandId,
+        command.status,
+        command.message,
+        command.processedAt,
+      );
+    }
+  });
 }
 
 function executeCommand(database, input) {
