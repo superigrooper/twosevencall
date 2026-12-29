@@ -1448,7 +1448,8 @@ export function translateText(language: AppLanguage, source: string): string {
   );
   if (backupStorageReadError) {
     const storageLabel =
-      backupStorageLabels[backupStorageReadError[1]] ?? backupStorageReadError[1];
+      backupStorageLabels[backupStorageReadError[1]] ??
+      backupStorageReadError[1];
     return `Could not read local data for ${storageLabel}.`;
   }
   const backupStorageFormatError = source.match(
@@ -1456,7 +1457,8 @@ export function translateText(language: AppLanguage, source: string): string {
   );
   if (backupStorageFormatError) {
     const storageLabel =
-      backupStorageLabels[backupStorageFormatError[1]] ?? backupStorageFormatError[1];
+      backupStorageLabels[backupStorageFormatError[1]] ??
+      backupStorageFormatError[1];
     return `Local data for ${storageLabel} has an unsupported format.`;
   }
   if (source.includes(" · ")) {
