@@ -44,7 +44,7 @@ describe("HydrationProvider in the local profile", () => {
 
     render(
       <LanguageProvider>
-        <LocalServerProfileProvider>
+        <LocalServerProfileProvider initialProfile="local">
           <HydrationProvider>
             <p>Local shell</p>
           </HydrationProvider>

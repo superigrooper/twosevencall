@@ -7,6 +7,7 @@ import LocalServerProfileGate from "@/components/LocalServerProfileGate";
 import { LocalServerProfileProvider } from "@/components/LocalServerProfileProvider";
 import SkipToContent from "@/components/SkipToContent";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
+import { resolveLocalServerConfig } from "@/server/config/localServerConfig";
 
 const inter = Inter({ subsets: ["latin", "cyrillic"] });
 
@@ -37,6 +38,8 @@ export const metadata: Metadata = {
   },
 };
 
+export const dynamic = "force-dynamic";
+
 export const viewport: Viewport = {
   themeColor: "#111827",
 };
@@ -46,6 +49,8 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const initialProfile = resolveLocalServerConfig() ? "local" : "web";
+
   return (
     <html lang="ru" suppressHydrationWarning>
       <head>
@@ -53,7 +58,7 @@ export default function RootLayout({
       </head>
       <body className={inter.className}>
         <LanguageProvider>
-          <LocalServerProfileProvider>
+          <LocalServerProfileProvider initialProfile={initialProfile}>
             <HydrationProvider>
               <SkipToContent />
               <AppTopBar />

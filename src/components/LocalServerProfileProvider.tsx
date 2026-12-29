@@ -28,9 +28,16 @@ interface LocalServerProfileContextValue {
 const LocalServerProfileContext =
   createContext<LocalServerProfileContextValue | null>(null);
 
-function resolveState(profile: LocalServerProfileState): ResolvedProfile {
+function resolveState(
+  profile: LocalServerProfileState,
+  initialProfile: "web" | "local",
+): ResolvedProfile {
   if (profile.profile === "unavailable") {
     return { status: "unavailable", code: profile.code };
+  }
+
+  if (initialProfile === "local" && profile.profile === "web") {
+    return { status: "unavailable", code: "LOCAL_PROFILE_MISMATCH" };
   }
 
   return profile.profile === "local"
@@ -40,26 +47,38 @@ function resolveState(profile: LocalServerProfileState): ResolvedProfile {
 
 export function LocalServerProfileProvider({
   children,
+  initialProfile,
 }: {
   children: ReactNode;
+  initialProfile: "web" | "local";
 }) {
-  const [state, setState] = useState<ResolvedProfile>({
-    status: "checking",
-  });
+  const [state, setState] = useState<ResolvedProfile>(
+    initialProfile === "web"
+      ? { status: "ready", profile: "web" }
+      : { status: "checking" },
+  );
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
+
+    if (initialProfile === "web") {
+      setState({ status: "ready", profile: "web" });
+      return () => {
+        active = false;
+      };
+    }
+
     setState({ status: "checking" });
 
     void detectLocalServerProfile().then((profile) => {
-      if (active) setState(resolveState(profile));
+      if (active) setState(resolveState(profile, initialProfile));
     });
 
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, initialProfile]);
 
   const retry = useCallback(() => {
     setAttempt((current) => current + 1);

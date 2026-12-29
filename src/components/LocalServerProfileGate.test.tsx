@@ -40,11 +40,7 @@ describe("LocalServerProfileGate", () => {
     renderGate();
 
     expect(await screen.findByText("WEB PROFILE CONTENT")).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/local/health",
-      expect.objectContaining({ cache: "no-store" }),
-    );
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("requires Host authentication and loads SQLite sessions after bootstrap", async () => {
