@@ -498,17 +498,13 @@ describe("local server HTTP API", () => {
       actor: { deviceId: "local-host" },
     });
 
-    const invalidSettingsResponse = await execute(
-      5,
-      "cmd_draft_invalid_0001",
-      {
-        type: "tournament.draft.update",
-        settings: {
-          ...updatedSettings,
-          buyIn: { ...updatedSettings.buyIn, startingStack: 0 },
-        },
+    const invalidSettingsResponse = await execute(5, "cmd_draft_invalid_0001", {
+      type: "tournament.draft.update",
+      settings: {
+        ...updatedSettings,
+        buyIn: { ...updatedSettings.buyIn, startingStack: 0 },
       },
-    );
+    });
     expect(invalidSettingsResponse.status).toBe(422);
     await expect(invalidSettingsResponse.json()).resolves.toMatchObject({
       status: "rejected",
@@ -525,15 +521,11 @@ describe("local server HTTP API", () => {
     expect(started.current.revision).toBe(6);
     expect(started.current.session.status).toBe("running");
 
-    const editAfterStart = await execute(
-      6,
-      "cmd_draft_locked_0001",
-      {
-        type: "participant.draft.rename",
-        participantId: addedParticipant?.id,
-        name: "Must not change",
-      },
-    );
+    const editAfterStart = await execute(6, "cmd_draft_locked_0001", {
+      type: "participant.draft.rename",
+      participantId: addedParticipant?.id,
+      name: "Must not change",
+    });
     expect(editAfterStart.status).toBe(422);
     await expect(editAfterStart.json()).resolves.toMatchObject({
       status: "rejected",
