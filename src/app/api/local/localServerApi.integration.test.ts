@@ -8,8 +8,8 @@ import { POST as logout } from "@/app/api/local/auth/logout/route";
 import { POST as postCommand } from "@/app/api/local/sessions/[id]/commands/route";
 import { GET as getSession } from "@/app/api/local/sessions/[id]/route";
 import {
-  GET as getSessions,
   POST as createDraftSession,
+  GET as getSessions,
 } from "@/app/api/local/sessions/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import {
