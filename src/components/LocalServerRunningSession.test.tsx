@@ -18,6 +18,7 @@ import type { TournamentApplicationCommand } from "@/lib/tournamentApplicationCo
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import { ensureBreakAfterLevel } from "@/lib/tournamentModel";
 import type { TournamentEventActor } from "@/types/tournamentEventActor";
+import { canUndoTournamentEvent } from "@/lib/tournamentEventPresentation";
 
 const NOW = Date.now();
 const ACTOR: TournamentEventActor = {
@@ -158,8 +159,10 @@ function setupRunningApi(initial: LocalServerSessionRecord) {
 
 function RunningSessionHarness({
   initial,
+  onRecord,
 }: {
   initial: LocalServerSessionRecord;
+  onRecord?: (record: LocalServerSessionRecord) => void;
 }) {
   const [record, setRecord] = useState(initial);
   const [isOpen, setIsOpen] = useState(true);
@@ -170,7 +173,10 @@ function RunningSessionHarness({
         <LocalServerRunningSession
           record={record}
           onClose={() => setIsOpen(false)}
-          onUpdated={setRecord}
+          onUpdated={(nextRecord) => {
+            setRecord(nextRecord);
+            onRecord?.(nextRecord);
+          }}
         />
       )}
     </LanguageProvider>
@@ -208,13 +214,75 @@ describe("LocalServerRunningSession", () => {
       },
     };
     const fetchMock = setupRunningApi(initial);
-    render(<RunningSessionHarness initial={initial} />);
+    let updatedRecord: LocalServerSessionRecord | null = null;
+    render(
+      <RunningSessionHarness
+        initial={initial}
+        onRecord={(record) => {
+          updatedRecord = record;
+        }}
+      />,
+    );
 
     fireEvent.change(screen.getByLabelText("Имя нового игрока"), {
       target: { value: "Vera" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Зарегистрировать" }));
     expect(await screen.findByText("Vera")).toBeTruthy();
+
+    const currentSession = updatedRecord?.session;
+    const registrationEvent = currentSession?.events.at(-1);
+    const registeredPlayer =
+      registrationEvent?.type === "participant-registered"
+        ? currentSession?.participants.find(
+            (participant) => participant.id === registrationEvent.participantId,
+          )
+        : undefined;
+    const buyInEntry = registeredPlayer?.entries[0];
+    expect({
+      eventType: registrationEvent?.type,
+      registrationSource:
+        registrationEvent?.type === "participant-registered"
+          ? registrationEvent.registrationSource
+          : undefined,
+      status: currentSession?.status,
+      participantFound: Boolean(registeredPlayer),
+      participantNameMatches:
+        registeredPlayer?.name ===
+        (registrationEvent?.type === "participant-registered"
+          ? registrationEvent.participantName
+          : undefined),
+      registeredAtMatches:
+        registeredPlayer?.registeredAt === registrationEvent?.occurredAt,
+      oneEntry: registeredPlayer?.entries.length === 1,
+      entryIsBuyIn: buyInEntry?.kind === "buy-in",
+      entryLevelIsNull: buyInEntry?.levelNumber === null,
+      entryTimeMatches:
+        buyInEntry?.createdAt === registrationEvent?.occurredAt,
+      stackMatches: registeredPlayer?.currentStack === buyInEntry?.chips,
+      activeCount:
+        currentSession?.participants.filter(
+          (participant) => participant.status === "active",
+        ).length,
+      undoAllowed:
+        currentSession && registrationEvent
+          ? canUndoTournamentEvent(currentSession, registrationEvent)
+          : false,
+    }).toEqual({
+      eventType: "participant-registered",
+      registrationSource: "late",
+      status: "running",
+      participantFound: true,
+      participantNameMatches: true,
+      registeredAtMatches: true,
+      oneEntry: true,
+      entryIsBuyIn: true,
+      entryLevelIsNull: true,
+      entryTimeMatches: true,
+      stackMatches: true,
+      activeCount: 4,
+      undoAllowed: true,
+    });
 
     fireEvent.click(screen.getByTestId("tournament-history-toggle"));
     fireEvent.click(
