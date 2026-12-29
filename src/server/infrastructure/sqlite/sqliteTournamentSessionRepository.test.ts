@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import Database from "better-sqlite3";
 import { afterEach, describe, expect, it } from "vitest";
 import { openSqliteTournamentSessionRepository } from "@/server/infrastructure/sqlite/sqliteTournamentSessionRepository";
 import type { TournamentSession } from "@/types/tournament";
@@ -164,7 +164,7 @@ describe("SqliteTournamentSessionRepository", () => {
       });
       expect(result.receipt.payloadHash).toBe("hash-command-1");
 
-      const inspection = new DatabaseSync(databasePath);
+      const inspection = new Database(databasePath);
       try {
         expect(
           Number(
@@ -372,4 +372,91 @@ describe("SqliteTournamentSessionRepository", () => {
       repository.close();
     }
   });
+
+  it("creates a backup that can be reopened, replayed and written to", async () => {
+    const databasePath = createDatabasePath();
+    const backupPath = `${databasePath}.backup`;
+    const session = createSession();
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+    const committedSession = {
+      ...session,
+      name: "Committed before backup",
+      updatedAt: NOW + 1,
+    };
+
+    try {
+      await repository.create(session);
+      const committed = await repository.commitCommand({
+        sessionId: session.id,
+        commandId: "backup-command-1",
+        payloadHash: "hash-backup-command-1",
+        expectedRevision: 0,
+        processedAt: NOW + 1,
+        outcome: { status: "applied", session: committedSession },
+      });
+      expect(committed.status).toBe("applied");
+
+      await repository.backupTo(backupPath);
+    } finally {
+      repository.close();
+    }
+
+    const restoredRepository = openSqliteTournamentSessionRepository(backupPath);
+    try {
+      expect(await restoredRepository.get(session.id)).toEqual({
+        session: committedSession,
+        revision: 1,
+      });
+
+      const replay = await restoredRepository.commitCommand({
+        sessionId: session.id,
+        commandId: "backup-command-1",
+        payloadHash: "hash-backup-command-1",
+        expectedRevision: 1,
+        processedAt: NOW + 2,
+        outcome: {
+          status: "applied",
+          session: { ...committedSession, name: "Must not replay" },
+        },
+      });
+      expect(replay.status).toBe("duplicate");
+
+      const afterRestore = await restoredRepository.commitCommand({
+        sessionId: session.id,
+        commandId: "backup-command-2",
+        payloadHash: "hash-backup-command-2",
+        expectedRevision: 1,
+        processedAt: NOW + 3,
+        outcome: {
+          status: "applied",
+          session: {
+            ...committedSession,
+            name: "Writable after restore",
+            updatedAt: NOW + 3,
+          },
+        },
+      });
+      expect(afterRestore.status).toBe("applied");
+      expect(await restoredRepository.get(session.id)).toEqual({
+        session: {
+          ...committedSession,
+          name: "Writable after restore",
+          updatedAt: NOW + 3,
+        },
+        revision: 2,
+      });
+
+      const inspection = new Database(backupPath);
+      try {
+        expect(
+          inspection.pragma("integrity_check", { simple: true }),
+        ).toBe("ok");
+      } finally {
+        inspection.close();
+      }
+    } finally {
+      restoredRepository.close();
+    }
+  });
+
 });
