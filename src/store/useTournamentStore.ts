@@ -1,11 +1,11 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createTournamentDraftSession } from "@/domain/tournament/tournamentDraftFactory";
-import { applyTournamentStartCommand } from "@/domain/tournament/tournamentStartCommand";
 import {
   applyTournamentParticipantCommand,
   isTournamentParticipantRemoteCommand,
 } from "@/domain/tournament/tournamentParticipantCommands";
+import { applyTournamentStartCommand } from "@/domain/tournament/tournamentStartCommand";
 import {
   applyTournamentTimerCommand,
   isTournamentTimerRemoteCommand,
