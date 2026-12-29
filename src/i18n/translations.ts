@@ -322,18 +322,28 @@ const english: Record<string, string> = {
   "Отправляем запрос…": "Sending request…",
   "Постоянное хранилище предоставлено": "Persistent storage granted",
   "Запросить постоянное хранилище": "Request persistent storage",
-  "Резервная копия подготовлена и загружается на устройство.": "The backup has been prepared and is downloading to this device.",
+  "Резервная копия подготовлена и загружается на устройство.":
+    "The backup has been prepared and is downloading to this device.",
   "Выбрать файл": "Choose a file",
-  "Браузер предоставил постоянное хранилище для данных сайта.": "The browser has granted persistent storage for this site.",
-  "Браузер не предоставил постоянное хранилище.": "The browser did not grant persistent storage.",
-  "Этот браузер не поддерживает запрос постоянного хранилища. Регулярно сохраняйте резервные копии.": "This browser does not support persistent storage requests. Save backups regularly.",
-  "Не удалось проверить разрешение браузера.": "Could not check the browser's storage permission.",
-  "Файл не является резервной копией TWOSEVENCALL поддерживаемого формата.": "This file is not a supported TWOSEVENCALL backup.",
-  "Структура резервной копии повреждена или содержит неподдерживаемые данные.": "The backup file is damaged or contains unsupported data.",
-  "Указана некорректная дата резервной копии.": "The backup contains an invalid date.",
+  "Браузер предоставил постоянное хранилище для данных сайта.":
+    "The browser has granted persistent storage for this site.",
+  "Браузер не предоставил постоянное хранилище.":
+    "The browser did not grant persistent storage.",
+  "Этот браузер не поддерживает запрос постоянного хранилища. Регулярно сохраняйте резервные копии.":
+    "This browser does not support persistent storage requests. Save backups regularly.",
+  "Не удалось проверить разрешение браузера.":
+    "Could not check the browser's storage permission.",
+  "Файл не является резервной копией TWOSEVENCALL поддерживаемого формата.":
+    "This file is not a supported TWOSEVENCALL backup.",
+  "Структура резервной копии повреждена или содержит неподдерживаемые данные.":
+    "The backup file is damaged or contains unsupported data.",
+  "Указана некорректная дата резервной копии.":
+    "The backup contains an invalid date.",
   "Файл не содержит корректный JSON.": "The file does not contain valid JSON.",
-  "Не удалось восстановить резервную копию и полностью вернуть прежние данные. Проверьте свободное место в хранилище.": "The backup could not be restored, and the previous data could not be fully recovered. Check the available storage space.",
-  "Не удалось записать резервную копию. Исходные данные возвращены.": "The backup could not be written. Your original data has been restored.",
+  "Не удалось восстановить резервную копию и полностью вернуть прежние данные. Проверьте свободное место в хранилище.":
+    "The backup could not be restored, and the previous data could not be fully recovered. Check the available storage space.",
+  "Не удалось записать резервную копию. Исходные данные возвращены.":
+    "The backup could not be written. Your original data has been restored.",
   "Восстановить данные из файла": "Restore data from file",
   "Не удалось выполнить расчёт ICM.": "Could not calculate ICM.",
   "Выберите сохранённый турнир.": "Select a saved tournament.",
@@ -1434,7 +1444,7 @@ export function translateText(language: AppLanguage, source: string): string {
   const exact = english[source];
   if (exact) return exact;
   const backupStorageReadError = source.match(
-    /^Не удалось прочитать локальные данные: (.+)\\.$/,
+    /^Не удалось прочитать локальные данные: (.+)\.$/,
   );
   if (backupStorageReadError) {
     const storageLabel =
@@ -1442,7 +1452,7 @@ export function translateText(language: AppLanguage, source: string): string {
     return `Could not read local data for ${storageLabel}.`;
   }
   const backupStorageFormatError = source.match(
-    /^Локальные данные имеют неизвестный формат: (.+)\\.$/,
+    /^Локальные данные имеют неизвестный формат: (.+)\.$/,
   );
   if (backupStorageFormatError) {
     const storageLabel =
