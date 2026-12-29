@@ -334,7 +334,7 @@ describe("LocalServerDraftEditor", () => {
       target: { value: "3" },
     });
 
-    fireEvent.change(screen.getByLabelText("Схема выплат"), {
+    fireEvent.change(screen.getByDisplayValue("home"), {
       target: { value: "standard" },
     });
     const firstPlacePercentage = screen.getByLabelText("Процент 1 места");

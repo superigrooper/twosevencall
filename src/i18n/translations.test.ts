@@ -40,7 +40,7 @@ describe("English translations", () => {
     expect(translateText("en", "Стоимость")).toBe("Cost");
     expect(translateText("en", "место")).toBe("place");
     expect(translateText("en", "Уменьшить значение поля Процент 3 места")).toBe(
-      "Decrease value for Place 3 percentage",
+      "Decrease value for field Place 3 percentage",
     );
     expect(translateText("en", "Домашняя")).toBe("Home");
     expect(translateText("en", "Стандартная")).toBe("Standard");
