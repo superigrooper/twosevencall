@@ -121,7 +121,9 @@ function parseTemplateState(
     value.schemaVersion !== expectedSchemaVersion ||
     !isRecord(value.settings) ||
     typeof value.name !== "string" ||
+    typeof value.createdAt !== "number" ||
     !Number.isFinite(value.createdAt) ||
+    typeof value.updatedAt !== "number" ||
     !Number.isFinite(value.updatedAt)
   ) {
     throw new Error(
