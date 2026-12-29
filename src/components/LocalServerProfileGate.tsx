@@ -2,8 +2,8 @@
 
 import AppButton from "@/components/AppButton";
 import LocalServerHostScreen from "@/components/LocalServerHostScreen";
-import { useLanguage } from "@/i18n/LanguageProvider";
 import { useLocalServerProfile } from "@/components/LocalServerProfileProvider";
+import { useLanguage } from "@/i18n/LanguageProvider";
 
 export default function LocalServerProfileGate({
   children,
