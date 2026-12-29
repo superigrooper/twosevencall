@@ -76,65 +76,65 @@ function setupRunningApi(initial: LocalServerSessionRecord) {
   });
   const fetchMock = vi.fn(
     async (_input: RequestInfo | URL, init?: RequestInit) => {
-    const request = JSON.parse(String(init?.body)) as {
-      commandId: string;
-      expectedRevision: number;
-      command: TournamentApplicationCommand;
-    };
+      const request = JSON.parse(String(init?.body)) as {
+        commandId: string;
+        expectedRevision: number;
+        command: TournamentApplicationCommand;
+      };
 
-    if (request.expectedRevision !== current.revision) {
-      return jsonResponse({
-        status: "conflict",
-        current,
-        error: "revision_conflict",
-        message: "Турнир уже изменился. Обновите состояние и повторите действие.",
-      }, 409);
-    }
+      if (request.expectedRevision !== current.revision) {
+        return jsonResponse({
+          status: "conflict",
+          current,
+          error: "revision_conflict",
+          message: "Турнир уже изменился. Обновите состояние и повторите действие.",
+        }, 409);
+      }
 
-    const result = applier.apply({
-      session: current.session,
-      command: request.command,
-      occurredAt: Date.now(),
-      actor: {
-        id: "local-host",
-        role: "host",
-        actorName: "Tournament host",
-      },
-    });
+      const result = applier.apply({
+        session: current.session,
+        command: request.command,
+        occurredAt: Date.now(),
+        actor: {
+          id: "local-host",
+          role: "host",
+          actorName: "Tournament host",
+        },
+      });
 
-    if (result.status === "rejected") {
-      return jsonResponse({
-        status: "rejected",
-        current,
-        code: result.code,
-        message: result.message,
-        receipt: {
-          commandId: request.commandId,
+      if (result.status === "rejected") {
+        return jsonResponse({
           status: "rejected",
-          revision: current.revision,
+          current,
           code: result.code,
           message: result.message,
-          processedAt: Date.now(),
-        },
-      }, 422);
-    }
+          receipt: {
+            commandId: request.commandId,
+            status: "rejected",
+            revision: current.revision,
+            code: result.code,
+            message: result.message,
+            processedAt: Date.now(),
+          },
+        }, 422);
+      }
 
-    current = {
-      session: result.session,
-      revision: current.revision + 1,
-    };
-    return jsonResponse({
-      status: "applied",
-      current,
-      receipt: {
-        commandId: request.commandId,
+      current = {
+        session: result.session,
+        revision: current.revision + 1,
+      };
+      return jsonResponse({
         status: "applied",
-        revision: current.revision,
-        code: null,
-        message: null,
-        processedAt: current.session.updatedAt,
-      },
-    });
+        current,
+        receipt: {
+          commandId: request.commandId,
+          status: "applied",
+          revision: current.revision,
+          code: null,
+          message: null,
+          processedAt: current.session.updatedAt,
+        },
+      });
     },
   );
 

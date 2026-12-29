@@ -9,10 +9,10 @@ import {
   type LocalServerSessionRecord,
   submitLocalServerCommand,
 } from "@/lib/localServerClient";
+import type { TournamentApplicationCommand } from "@/lib/tournamentApplicationCommand";
 import { calculateTournamentPrizePool } from "@/lib/tournamentModel";
 import { getTournamentRemainingSeconds } from "@/lib/tournamentTimer";
 import type { TournamentRow } from "@/types/poker";
-import type { TournamentApplicationCommand } from "@/lib/tournamentApplicationCommand";
 
 interface LocalServerRunningSessionProps {
   record: LocalServerSessionRecord;
