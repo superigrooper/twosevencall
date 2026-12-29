@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import LocalServerDraftEditor from "@/components/LocalServerDraftEditor";
@@ -10,9 +16,9 @@ import {
 } from "@/domain/tournament/tournamentDraftCommands";
 import { createTournamentDraftSession } from "@/domain/tournament/tournamentDraftFactory";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
+import type { LocalServerSessionRecord } from "@/lib/localServerClient";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import { normalizeTournamentSettings } from "@/store/migrateTournamentStore";
-import type { LocalServerSessionRecord } from "@/lib/localServerClient";
 import type { TournamentEventActor } from "@/types/tournamentEventActor";
 
 const ACTOR: TournamentEventActor = {
@@ -49,62 +55,71 @@ function createInitialRecord(): LocalServerSessionRecord {
 function setupDraftApi(initial: LocalServerSessionRecord) {
   let current = initial;
   let nextId = 100;
-  const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-    const request = JSON.parse(String(init?.body)) as {
-      commandId: string;
-      expectedRevision: number;
-      command: TournamentDraftCommand;
-    };
+  const fetchMock = vi.fn(
+    async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const request = JSON.parse(String(init?.body)) as {
+        commandId: string;
+        expectedRevision: number;
+        command: TournamentDraftCommand;
+      };
 
-    if (request.expectedRevision !== current.revision) {
+      if (request.expectedRevision !== current.revision) {
+        return jsonResponse(
+          {
+            status: "conflict",
+            current,
+            error: "revision_conflict",
+            message:
+              "Турнир уже изменился. Обновите состояние и повторите действие.",
+          },
+          409,
+        );
+      }
+
+      const result = applyTournamentDraftCommand({
+        session: current.session,
+        command: request.command,
+        occurredAt: 1_767_000_000_100 + current.revision,
+        actor: ACTOR,
+        createId: (prefix) => `${prefix}-${++nextId}`,
+        normalizeSettings: normalizeTournamentSettings,
+      });
+
+      if (result.status === "rejected") {
+        return jsonResponse(
+          {
+            status: "rejected",
+            current,
+            code: "draft_command_rejected",
+            message: result.message,
+            receipt: {
+              commandId: request.commandId,
+              status: "rejected",
+              revision: current.revision,
+              code: "draft_command_rejected",
+              message: result.message,
+              processedAt: 1_767_000_000_100,
+            },
+          },
+          422,
+        );
+      }
+
+      current = { session: result.session, revision: current.revision + 1 };
       return jsonResponse({
-        status: "conflict",
+        status: "applied",
         current,
-        error: "revision_conflict",
-        message: "Турнир уже изменился. Обновите состояние и повторите действие.",
-      }, 409);
-    }
-
-    const result = applyTournamentDraftCommand({
-      session: current.session,
-      command: request.command,
-      occurredAt: 1_767_000_000_100 + current.revision,
-      actor: ACTOR,
-      createId: (prefix) => `${prefix}-${++nextId}`,
-      normalizeSettings: normalizeTournamentSettings,
-    });
-
-    if (result.status === "rejected") {
-      return jsonResponse({
-        status: "rejected",
-        current,
-        code: "draft_command_rejected",
-        message: result.message,
         receipt: {
           commandId: request.commandId,
-          status: "rejected",
+          status: "applied",
           revision: current.revision,
-          code: "draft_command_rejected",
-          message: result.message,
-          processedAt: 1_767_000_000_100,
+          code: null,
+          message: null,
+          processedAt: current.session.updatedAt,
         },
-      }, 422);
-    }
-
-    current = { session: result.session, revision: current.revision + 1 };
-    return jsonResponse({
-      status: "applied",
-      current,
-      receipt: {
-        commandId: request.commandId,
-        status: "applied",
-        revision: current.revision,
-        code: null,
-        message: null,
-        processedAt: current.session.updatedAt,
-      },
-    });
-  });
+      });
+    },
+  );
 
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -147,10 +162,16 @@ describe("LocalServerDraftEditor", () => {
     fireEvent.change(screen.getByLabelText("Стартовый стек"), {
       target: { value: "15000" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Сохранить параметры" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Сохранить параметры" }),
+    );
 
-    expect(await screen.findByText("Изменения черновика сохранены.")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Friday local event" })).toBeTruthy();
+    expect(
+      await screen.findByText("Изменения черновика сохранены."),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Friday local event" }),
+    ).toBeTruthy();
 
     const annaRow = screen.getByText("Anna").closest("li");
     expect(annaRow).toBeTruthy();

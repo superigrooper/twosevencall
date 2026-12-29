@@ -9,8 +9,8 @@ import {
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   LocalServerApiError,
-  submitLocalServerCommand,
   type LocalServerSessionRecord,
+  submitLocalServerCommand,
 } from "@/lib/localServerClient";
 
 interface LocalServerDraftEditorProps {
@@ -57,11 +57,13 @@ function NumberControl({
   };
 
   return (
-    <label
-      htmlFor={id}
-      className="block text-xs font-semibold tracking-wide text-[var(--ru-color-text-muted)]"
-    >
-      {label}
+    <div className="block">
+      <label
+        htmlFor={id}
+        className="block text-xs font-semibold tracking-wide text-[var(--ru-color-text-muted)]"
+      >
+        {label}
+      </label>
       <span className="mt-1.5 flex min-h-11 w-full items-stretch">
         <button
           type="button"
@@ -93,7 +95,7 @@ function NumberControl({
           +
         </button>
       </span>
-    </label>
+    </div>
   );
 }
 
@@ -102,10 +104,7 @@ function createCommandId(): string {
 }
 
 function getCommandError(error: unknown, t: (source: string) => string) {
-  if (
-    error instanceof LocalServerApiError &&
-    error.code === "network_error"
-  ) {
+  if (error instanceof LocalServerApiError && error.code === "network_error") {
     return t("Не удалось связаться с локальным сервером.");
   }
 
@@ -138,19 +137,16 @@ export default function LocalServerDraftEditor({
     setName(record.session.name);
     setBuyInPrice(String(record.session.settings.buyIn.price));
     setStartingStack(String(record.session.settings.buyIn.startingStack));
-  }, [
-    record.session.id,
-    record.revision,
-    record.session.name,
-    record.session.settings.buyIn,
-  ]);
+  }, [record.session.name, record.session.settings.buyIn]);
 
   const session = record.session;
-  const restorableRemoval = [...session.events].reverse().find(
-    (event) =>
-      event.type === "participant-removed" &&
-      canRestoreDraftParticipantRemoval(session, event),
-  );
+  const restorableRemoval = [...session.events]
+    .reverse()
+    .find(
+      (event) =>
+        event.type === "participant-removed" &&
+        canRestoreDraftParticipantRemoval(session, event),
+    );
 
   const executeCommand = async (command: TournamentDraftCommand) => {
     if (isBusy || session.status !== "draft") return false;
@@ -177,10 +173,7 @@ export default function LocalServerDraftEditor({
 
       if (response.status === "rejected") {
         setErrorMessage(
-          t(
-            response.message ??
-              "Не удалось сохранить изменения черновика.",
-          ),
+          t(response.message ?? "Не удалось сохранить изменения черновика."),
         );
         return false;
       }
@@ -238,9 +231,7 @@ export default function LocalServerDraftEditor({
     const trimmedName = newPlayerName.trim();
     if (!trimmedName || isBusy) return;
     if (trimmedName.length > 80) {
-      setErrorMessage(
-        t("Имя игрока должно содержать не более 80 символов."),
-      );
+      setErrorMessage(t("Имя игрока должно содержать не более 80 символов."));
       return;
     }
 
@@ -284,10 +275,7 @@ export default function LocalServerDraftEditor({
   };
 
   const handleRestoreParticipant = async () => {
-    if (
-      !restorableRemoval ||
-      restorableRemoval.type !== "participant-removed"
-    ) {
+    if (restorableRemoval?.type !== "participant-removed") {
       return;
     }
 
@@ -317,14 +305,12 @@ export default function LocalServerDraftEditor({
             {session.name}
           </h2>
           <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-            {t("Все сохранённые изменения записываются в SQLite на этом компьютере.")}
+            {t(
+              "Все сохранённые изменения записываются в SQLite на этом компьютере.",
+            )}
           </p>
         </div>
-        <AppButton
-          variant="secondary"
-          disabled={isBusy}
-          onClick={onClose}
-        >
+        <AppButton variant="secondary" disabled={isBusy} onClick={onClose}>
           {t("Закрыть редактор")}
         </AppButton>
       </div>
@@ -387,7 +373,9 @@ export default function LocalServerDraftEditor({
         </div>
 
         <p className="text-xs leading-5 text-[var(--ru-color-text-muted)]">
-          {t("Изменение бай-ина влияет на новых участников. Записи уже зарегистрированных игроков сохраняют исходные суммы и фишки.")}
+          {t(
+            "Изменение бай-ина влияет на новых участников. Записи уже зарегистрированных игроков сохраняют исходные суммы и фишки.",
+          )}
         </p>
 
         <div className="flex justify-end">
@@ -398,8 +386,7 @@ export default function LocalServerDraftEditor({
               !name.trim() ||
               (name.trim() === session.name &&
                 buyInPrice === String(session.settings.buyIn.price) &&
-                startingStack ===
-                  String(session.settings.buyIn.startingStack))
+                startingStack === String(session.settings.buyIn.startingStack))
             }
           >
             {isBusy ? t("Сохраняем…") : t("Сохранить параметры")}
@@ -436,7 +423,6 @@ export default function LocalServerDraftEditor({
                     }
                   >
                     <input
-                      autoFocus
                       aria-label={t("Новое имя участника")}
                       maxLength={80}
                       value={renamingParticipantName}
@@ -533,10 +519,7 @@ export default function LocalServerDraftEditor({
             placeholder={t("Имя игрока")}
             className={`${fieldClass} flex-1`}
           />
-          <AppButton
-            type="submit"
-            disabled={isBusy || !newPlayerName.trim()}
-          >
+          <AppButton type="submit" disabled={isBusy || !newPlayerName.trim()}>
             {isBusy ? t("Добавляем…") : t("Добавить участника")}
           </AppButton>
         </form>

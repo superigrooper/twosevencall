@@ -74,7 +74,8 @@ export default function LocalServerHostScreen() {
     useState<TournamentGameType>("standard");
   const [draftTemplateId, setDraftTemplateId] = useState("");
   const [draftPlayersText, setDraftPlayersText] = useState("");
-  const [editingSession, setEditingSession] = useState<LocalServerSessionRecord | null>(null);
+  const [editingSession, setEditingSession] =
+    useState<LocalServerSessionRecord | null>(null);
   const translateRef = useRef(t);
   translateRef.current = t;
 
@@ -90,9 +91,9 @@ export default function LocalServerHostScreen() {
       setSessions(nextSessions);
       setEditingSession((current) =>
         current
-          ? nextSessions.find(
+          ? (nextSessions.find(
               (item) => item.session.id === current.session.id,
-            ) ?? null
+            ) ?? null)
           : null,
       );
       setTemplates(nextTemplates);
@@ -160,9 +161,7 @@ export default function LocalServerHostScreen() {
     try {
       const current = await getLocalServerSession(sessionId);
       if (current.session.status !== "draft") {
-        setErrorMessage(
-          t("Редактировать можно только черновик турнира."),
-        );
+        setErrorMessage(t("Редактировать можно только черновик турнира."));
         return;
       }
       setEditingSession(current);
