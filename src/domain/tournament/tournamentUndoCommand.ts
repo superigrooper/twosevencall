@@ -84,7 +84,10 @@ export function applyTournamentUndoCommand(
   const { session, eventId, occurredAt } = input;
   const targetEvent = session.events.find((event) => event.id === eventId);
 
-  if (!targetEvent || !canUndoTournamentEvent(session, targetEvent, occurredAt)) {
+  if (
+    !targetEvent ||
+    !canUndoTournamentEvent(session, targetEvent, occurredAt)
+  ) {
     return rejected(session);
   }
 
