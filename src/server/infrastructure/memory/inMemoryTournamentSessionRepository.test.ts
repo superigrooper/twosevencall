@@ -113,6 +113,7 @@ describe("InMemoryTournamentSessionRepository", () => {
     const result = await repository.commitCommand({
       sessionId: session.id,
       commandId: "command-1",
+      payloadHash: "hash-command-1",
       expectedRevision: 0,
       processedAt: NOW + 1,
       outcome: { status: "applied", session: updatedSession },
@@ -135,6 +136,7 @@ describe("InMemoryTournamentSessionRepository", () => {
     const first = await repository.commitCommand({
       sessionId: session.id,
       commandId: "command-duplicate",
+      payloadHash: "hash-command-duplicate",
       expectedRevision: 0,
       processedAt: NOW + 1,
       outcome: {
@@ -147,6 +149,7 @@ describe("InMemoryTournamentSessionRepository", () => {
     const duplicate = await repository.commitCommand({
       sessionId: session.id,
       commandId: "command-duplicate",
+      payloadHash: "hash-command-duplicate",
       expectedRevision: 1,
       processedAt: NOW + 2,
       outcome: {
@@ -164,6 +167,82 @@ describe("InMemoryTournamentSessionRepository", () => {
     expect(duplicate.current?.revision).toBe(1);
   });
 
+  it("rejects reusing a command ID with a different payload hash", async () => {
+    const repository = new InMemoryTournamentSessionRepository();
+    const session = createSession();
+    await repository.create(session);
+
+    const first = await repository.commitCommand({
+      sessionId: session.id,
+      commandId: "command-payload-mismatch",
+      payloadHash: "hash-original-payload",
+      expectedRevision: 0,
+      processedAt: NOW + 1,
+      outcome: {
+        status: "applied",
+        session: { ...session, name: "Original command result" },
+      },
+    });
+    expect(first.status).toBe("applied");
+
+    const reused = await repository.commitCommand({
+      sessionId: session.id,
+      commandId: "command-payload-mismatch",
+      payloadHash: "hash-different-payload",
+      expectedRevision: 1,
+      processedAt: NOW + 2,
+      outcome: {
+        status: "applied",
+        session: { ...session, name: "Must not be applied" },
+      },
+    });
+
+    expect(reused.status).toBe("idempotency-key-reuse");
+    if (reused.status !== "idempotency-key-reuse") {
+      throw new Error("Expected an idempotency key reuse result.");
+    }
+    expect(reused.receipt.payloadHash).toBe("hash-original-payload");
+    expect(reused.current?.revision).toBe(1);
+    expect(reused.current?.session.name).toBe("Original command result");
+  });
+
+  it("imports legacy remote-command receipts and treats retries as duplicates", async () => {
+    const repository = new InMemoryTournamentSessionRepository();
+    const session = {
+      ...createSession(),
+      processedRemoteCommands: [
+        {
+          commandId: "legacy-remote-command",
+          status: "applied" as const,
+          message: null,
+          processedAt: NOW - 1_000,
+        },
+      ],
+    };
+    await repository.create(session);
+
+    const retry = await repository.commitCommand({
+      sessionId: session.id,
+      commandId: "legacy-remote-command",
+      payloadHash: "hash-after-import",
+      expectedRevision: 0,
+      processedAt: NOW,
+      outcome: {
+        status: "applied",
+        session: { ...session, name: "Must not be applied" },
+      },
+    });
+
+    expect(retry.status).toBe("duplicate");
+    if (retry.status !== "duplicate") {
+      throw new Error("Expected the legacy command to be recognized.");
+    }
+    expect(retry.receipt.payloadHash).toBeNull();
+    expect(retry.receipt.processedAt).toBe(NOW - 1_000);
+    expect(retry.current?.session.name).toBe("Test tournament");
+    expect(retry.current?.revision).toBe(0);
+  });
+
   it("rejects stale revisions without recording the command receipt", async () => {
     const repository = new InMemoryTournamentSessionRepository();
     const session = createSession();
@@ -172,6 +251,7 @@ describe("InMemoryTournamentSessionRepository", () => {
     const input = {
       sessionId: session.id,
       commandId: "command-conflict",
+      payloadHash: "hash-command-conflict",
       expectedRevision: 1,
       processedAt: NOW + 1,
       outcome: {
@@ -213,6 +293,7 @@ describe("InMemoryTournamentSessionRepository", () => {
     const input = {
       sessionId: session.id,
       commandId: "command-rejected",
+      payloadHash: "hash-command-rejected",
       expectedRevision: 0,
       processedAt: NOW + 1,
       outcome: {
@@ -247,6 +328,7 @@ describe("InMemoryTournamentSessionRepository", () => {
       repository.commitCommand({
         sessionId: session.id,
         commandId: "concurrent-command-1",
+        payloadHash: "hash-concurrent-command-1",
         expectedRevision: 0,
         processedAt: NOW + 1,
         outcome: {
@@ -257,6 +339,7 @@ describe("InMemoryTournamentSessionRepository", () => {
       repository.commitCommand({
         sessionId: session.id,
         commandId: "concurrent-command-2",
+        payloadHash: "hash-concurrent-command-2",
         expectedRevision: 0,
         processedAt: NOW + 2,
         outcome: {
@@ -279,6 +362,7 @@ describe("InMemoryTournamentSessionRepository", () => {
     const result = await repository.commitCommand({
       sessionId: "missing-session",
       commandId: "command-missing",
+      payloadHash: "hash-command-missing",
       expectedRevision: 0,
       processedAt: NOW,
       outcome: {

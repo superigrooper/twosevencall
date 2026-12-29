@@ -1,0 +1,84 @@
+name: SQLite driver spike
+
+on:
+  push:
+    branches:
+      - "feature/sqlite-storage-spike"
+    paths:
+      - "spikes/sqlite-driver/**"
+      - "docs/adr/0002-sqlite-driver-evaluation.md"
+      - ".github/workflows/sqlite-spike.yml"
+      - ".gitignore"
+  pull_request:
+    branches:
+      - "foundation/**"
+    paths:
+      - "spikes/sqlite-driver/**"
+      - "docs/adr/0002-sqlite-driver-evaluation.md"
+      - ".github/workflows/sqlite-spike.yml"
+      - ".gitignore"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sqlite-spike-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare-drivers:
+    name: Compare SQLite drivers (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            label: linux-x64
+          - os: windows-latest
+            label: windows-x64
+          - os: macos-15-intel
+            label: macos-x64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.1
+
+      - name: Install better-sqlite3 only in the spike directory
+        run: npm install --prefix .sqlite-spike-deps --no-save --no-package-lock --no-audit --no-fund better-sqlite3@13.2.0
+
+      - name: Run identical storage scenarios against both drivers
+        env:
+          BETTER_SQLITE3_ROOT: .sqlite-spike-deps
+        run: node spikes/sqlite-driver/run.mjs
+
+  # Apple Silicon runners currently have reduced hosted capacity. Keep the
+  # check available for an explicit rerun without blocking the required PR matrix.
+  compare-drivers-macos-arm64:
+    if: github.event_name == 'workflow_dispatch'
+    name: Compare SQLite drivers (macos-arm64)
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.1
+
+      - name: Install better-sqlite3 only in the spike directory
+        run: npm install --prefix .sqlite-spike-deps --no-save --no-package-lock --no-audit --no-fund better-sqlite3@13.2.0
+
+      - name: Run identical storage scenarios against both drivers
+        env:
+          BETTER_SQLITE3_ROOT: .sqlite-spike-deps
+        run: node spikes/sqlite-driver/run.mjs

@@ -46,6 +46,24 @@ export class InMemoryTournamentSessionRepository
       revision: 0,
     };
     this.sessions.set(session.id, created);
+
+    for (const legacyCommand of session.processedRemoteCommands ?? []) {
+      const receipt: TournamentCommandReceipt = {
+        sessionId: session.id,
+        commandId: legacyCommand.commandId,
+        payloadHash: null,
+        status: legacyCommand.status,
+        revision: 0,
+        code: null,
+        message: legacyCommand.message,
+        processedAt: legacyCommand.processedAt,
+      };
+      this.receipts.set(
+        getReceiptKey(session.id, legacyCommand.commandId),
+        receipt,
+      );
+    }
+
     return clone(created);
   }
 
@@ -57,11 +75,19 @@ export class InMemoryTournamentSessionRepository
     const current = this.sessions.get(input.sessionId) ?? null;
 
     if (previousReceipt) {
-      return {
-        status: "duplicate",
+      const result = {
         current: current ? clone(current) : null,
         receipt: clone(previousReceipt),
       };
+
+      if (
+        previousReceipt.payloadHash !== null &&
+        previousReceipt.payloadHash !== input.payloadHash
+      ) {
+        return { status: "idempotency-key-reuse", ...result };
+      }
+
+      return { status: "duplicate", ...result };
     }
 
     if (!current) {
@@ -89,6 +115,7 @@ export class InMemoryTournamentSessionRepository
     const receipt: TournamentCommandReceipt = {
       sessionId: input.sessionId,
       commandId: input.commandId,
+      payloadHash: input.payloadHash,
       status: input.outcome.status,
       revision: nextRevision,
       code: input.outcome.status === "rejected" ? input.outcome.code : null,
