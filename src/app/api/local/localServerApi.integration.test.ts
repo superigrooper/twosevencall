@@ -587,6 +587,41 @@ describe("local server HTTP API", () => {
     );
     expect(unauthenticated.status).toBe(401);
 
+    const unauthenticatedCreate = await createTemplate(
+      createRequest("/api/local/templates", {
+        method: "POST",
+        body: JSON.stringify({ sessionId: source.session.id }),
+      }),
+    );
+    expect(unauthenticatedCreate.status).toBe(401);
+
+    const forgedTemplate = await createTemplate(
+      createRequest("/api/local/templates", {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({
+          sessionId: source.session.id,
+          settings,
+        }),
+      }),
+    );
+    expect(forgedTemplate.status).toBe(400);
+
+    const runtime = getLocalServerRuntime();
+    const runningSession = {
+      ...createSession(),
+      id: "running-template-source",
+    };
+    await runtime?.repository.create(runningSession);
+    const runningSave = await createTemplate(
+      createRequest("/api/local/templates", {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({ sessionId: runningSession.id }),
+      }),
+    );
+    expect(runningSave.status).toBe(422);
+
     const savedResponse = await createTemplate(
       createRequest("/api/local/templates", {
         method: "POST",
