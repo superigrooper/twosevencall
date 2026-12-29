@@ -3,7 +3,7 @@ name: SQLite driver spike
 on:
   push:
     branches:
-      - "feature/sqlite-storage-spike"
+      - "feature/sqlite-*"
     paths:
       - "spikes/sqlite-driver/**"
       - "docs/adr/0002-sqlite-driver-evaluation.md"
@@ -62,9 +62,9 @@ jobs:
   # Apple Silicon runners currently have reduced hosted capacity. Keep the
   # check available for an explicit rerun without blocking the required PR matrix.
   compare-drivers-macos-arm64:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     name: Compare SQLite drivers (macos-arm64)
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 20
     steps:
       - name: Checkout repository
