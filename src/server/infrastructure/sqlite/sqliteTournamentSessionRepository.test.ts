@@ -401,7 +401,8 @@ describe("SqliteTournamentSessionRepository", () => {
       repository.close();
     }
 
-    const restoredRepository = openSqliteTournamentSessionRepository(backupPath);
+    const restoredRepository =
+      openSqliteTournamentSessionRepository(backupPath);
     try {
       expect(await restoredRepository.get(session.id)).toEqual({
         session: committedSession,
