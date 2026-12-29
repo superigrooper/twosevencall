@@ -234,8 +234,7 @@ describe("English translations", () => {
       const fileContent = readFileSync(filePath, "utf8");
       if (!fileContent.includes("useLanguage")) continue;
 
-      const translationCallPattern =
-        /\bt\(\s*"((?:\\.|[^"\\])*)"\s*,?\s*\)/g;
+      const translationCallPattern = /\bt\(\s*"((?:\\.|[^"\\])*)"\s*,?\s*\)/g;
 
       for (const match of fileContent.matchAll(translationCallPattern)) {
         const source = JSON.parse(`"${match[1]}"`);
