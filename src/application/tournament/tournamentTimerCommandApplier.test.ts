@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ApplyTournamentCommandInput } from "@/application/tournament/tournamentCommandService";
-import { TournamentTimerCommandApplier } from "@/application/tournament/tournamentTimerCommandApplier";
+import { TournamentDomainCommandApplier } from "@/application/tournament/tournamentDomainCommandApplier";
 import type { TournamentSession } from "@/types/tournament";
 
 const NOW = 1_767_000_000_000;
@@ -68,11 +68,11 @@ function createHarness() {
   };
   return {
     idGenerator,
-    applier: new TournamentTimerCommandApplier({ idGenerator }),
+    applier: new TournamentDomainCommandApplier({ idGenerator }),
   };
 }
 
-describe("TournamentTimerCommandApplier", () => {
+describe("TournamentDomainCommandApplier", () => {
   it("pauses a running timer and records an authenticated remote actor", () => {
     const { applier, idGenerator } = createHarness();
     const session = createSession();
@@ -334,20 +334,19 @@ describe("TournamentTimerCommandApplier", () => {
     }
   });
 
-  it("does not silently execute participant commands before their handlers are implemented", () => {
+  it("rejects command types that are not supported by the domain", () => {
     const { applier } = createHarness();
 
     const result = applier.apply(
       createInput(createSession(), {
-        type: "participant.rebuy",
-        participantId: "player-1",
-      }),
+        type: "future.command",
+      } as unknown as ApplyTournamentCommandInput["command"]),
     );
 
     expect(result).toMatchObject({
       status: "rejected",
       code: "TOURNAMENT_RULE",
-      message: "Эта операция ещё не подключена к локальному серверу.",
+      message: "Команда не поддерживается.",
     });
   });
 
