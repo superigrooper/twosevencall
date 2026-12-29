@@ -374,7 +374,11 @@ export const useTournamentStore = create<TournamentStore>()(
         if (result.status !== "applied") return;
 
         set((state) => ({
-          sessions: updateSession(state.sessions, sessionId, () => result.session),
+          sessions: updateSession(
+            state.sessions,
+            sessionId,
+            () => result.session,
+          ),
         }));
       },
 
@@ -393,7 +397,11 @@ export const useTournamentStore = create<TournamentStore>()(
         if (result.status !== "applied" || !result.participantId) return null;
 
         set((state) => ({
-          sessions: updateSession(state.sessions, sessionId, () => result.session),
+          sessions: updateSession(
+            state.sessions,
+            sessionId,
+            () => result.session,
+          ),
         }));
         return result.participantId;
       },
@@ -413,7 +421,11 @@ export const useTournamentStore = create<TournamentStore>()(
         if (result.status !== "applied") return;
 
         set((state) => ({
-          sessions: updateSession(state.sessions, sessionId, () => result.session),
+          sessions: updateSession(
+            state.sessions,
+            sessionId,
+            () => result.session,
+          ),
         }));
       },
 
@@ -432,7 +444,11 @@ export const useTournamentStore = create<TournamentStore>()(
         if (result.status !== "applied") return;
 
         set((state) => ({
-          sessions: updateSession(state.sessions, sessionId, () => result.session),
+          sessions: updateSession(
+            state.sessions,
+            sessionId,
+            () => result.session,
+          ),
         }));
       },
 
@@ -455,7 +471,11 @@ export const useTournamentStore = create<TournamentStore>()(
         if (result.status !== "applied") return false;
 
         set((state) => ({
-          sessions: updateSession(state.sessions, sessionId, () => result.session),
+          sessions: updateSession(
+            state.sessions,
+            sessionId,
+            () => result.session,
+          ),
         }));
         return true;
       },
