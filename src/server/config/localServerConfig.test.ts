@@ -54,7 +54,12 @@ describe("resolveLocalServerConfig", () => {
     );
 
     expect(config?.dataDirectory).toBe(
-      join("/Users/test-user", "Library", "Application Support", "TWOSEVENCALL"),
+      join(
+        "/Users/test-user",
+        "Library",
+        "Application Support",
+        "TWOSEVENCALL",
+      ),
     );
   });
 
