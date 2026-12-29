@@ -5,11 +5,11 @@ import type {
   TournamentSessionRepository,
   VersionedTournamentSession,
 } from "@/server/ports/tournamentSessionRepository";
-import type { TournamentSession, TournamentTemplate } from "@/types/tournament";
 import type {
   DeleteTournamentTemplateResult,
   TournamentTemplateRepository,
 } from "@/server/ports/tournamentTemplateRepository";
+import type { TournamentSession, TournamentTemplate } from "@/types/tournament";
 
 function clone<T>(value: T): T {
   return structuredClone(value);
