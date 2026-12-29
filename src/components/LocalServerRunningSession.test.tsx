@@ -276,13 +276,7 @@ describe("LocalServerRunningSession", () => {
       ),
     ).toBeTruthy();
 
-    const registrationRow = screen
-      .getAllByTestId("tournament-history-event")
-      .find(
-        (item) =>
-          item.getAttribute("data-event-type") === "participant-registered",
-      );
-    expect(registrationRow?.getAttribute("data-undone")).toBe("true");
+    expect(registrationRow.getAttribute("data-undone")).toBe("true");
   });
 
   it("persists pause and level changes through revisioned server commands", async () => {
