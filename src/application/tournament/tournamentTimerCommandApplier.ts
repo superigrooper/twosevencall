@@ -5,6 +5,7 @@ import type {
 } from "@/application/tournament/tournamentCommandService";
 import type { TournamentIdGenerator } from "@/server/ports/tournamentIdGenerator";
 import type {
+  NewTournamentEvent,
   TournamentEvent,
   TournamentSession,
 } from "@/types/tournament";
@@ -39,7 +40,7 @@ function createSystemActor(): TournamentEventActor {
 
 function createTimerEvent(
   idGenerator: TournamentIdGenerator,
-  event: Omit<TournamentEvent, "id" | "occurredAt" | "actor">,
+  event: NewTournamentEvent,
   occurredAt: number,
   actor: TournamentEventActor,
 ): TournamentEvent {
