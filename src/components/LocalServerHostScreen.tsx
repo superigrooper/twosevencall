@@ -1,6 +1,12 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import AppButton from "@/components/AppButton";
 import Footer from "@/components/Footer";
 import { useLanguage } from "@/i18n/LanguageProvider";
