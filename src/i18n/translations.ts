@@ -322,6 +322,8 @@ const english: Record<string, string> = {
   "Отправляем запрос…": "Sending request…",
   "Постоянное хранилище предоставлено": "Persistent storage granted",
   "Запросить постоянное хранилище": "Request persistent storage",
+  "При восстановлении отсутствующие в копии хранилища будут очищены.":
+    "Any stores missing from the backup will be cleared during restoration.",
   "Резервная копия подготовлена и загружается на устройство.":
     "The backup has been prepared and is downloading to this device.",
   "Выбрать файл": "Choose a file",
