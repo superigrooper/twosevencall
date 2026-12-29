@@ -37,10 +37,10 @@ Both drivers run the same checks:
 - stale revision conflict;
 - rollback after a deliberately failed event insert;
 - foreign key enforcement and integrity check;
-- file close/reopen and backup via VACUUM INTO;
+- file close/reopen and backup via `VACUUM INTO` in the comparative harness;
 - a small fixed number of representative writes for diagnostic timing.
 
-The timing output is comparative only. There is deliberately no pass/fail performance threshold.
+The timing output is comparative only. There is deliberately no pass/fail performance threshold. The production repository uses the `better-sqlite3` online backup API and has a separate backup/reopen integration test.
 
 ## CI
 
