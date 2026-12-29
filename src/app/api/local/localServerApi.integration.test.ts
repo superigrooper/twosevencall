@@ -6,6 +6,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
 import { POST as logout } from "@/app/api/local/auth/logout/route";
 import { POST as postCommand } from "@/app/api/local/sessions/[id]/commands/route";
+import { GET as getSession } from "@/app/api/local/sessions/[id]/route";
+import {
+  POST as createDraftSession,
+  GET as getSessions,
+} from "@/app/api/local/sessions/route";
 import {
   DELETE as removeTemplate,
   PATCH as renameTemplate,
@@ -14,11 +19,6 @@ import {
   GET as getTemplates,
   POST as createTemplate,
 } from "@/app/api/local/templates/route";
-import { GET as getSession } from "@/app/api/local/sessions/[id]/route";
-import {
-  POST as createDraftSession,
-  GET as getSessions,
-} from "@/app/api/local/sessions/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import {
   closeLocalServerRuntime,
