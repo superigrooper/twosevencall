@@ -331,7 +331,7 @@ Desktop shell появляется после того, как локальны�
 
 ### Этап 1. SQLite persistence
 
-<badge>Выполнено</badge>
+**Статус: выполнено.**
 
 - выбран `better-sqlite3@13.2.0`, решение зафиксировано в ADR 0002;
 - реализованы версионируемая схема, WAL, foreign keys, busy timeout и STRICT tables;
