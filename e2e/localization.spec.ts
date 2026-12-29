@@ -209,6 +209,87 @@ test.describe("English localization in deep-link states", () => {
   }
 });
 
+test.describe("Backup localization", () => {
+  test("keeps backup export, import, persistence states, and confirmation in English", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("twosevencall:language", "en");
+      Object.defineProperty(navigator, "storage", {
+        configurable: true,
+        value: {
+          persisted: async () => false,
+          persist: async () => false,
+        },
+      });
+    });
+    await page.goto("/backup");
+
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(
+      page.getByRole("heading", { name: "Data and backups" }),
+    ).toBeVisible();
+    await expect(page.getByText("Choose a file", { exact: true })).toBeVisible();
+
+    const persistenceStatus = page.getByTestId("storage-persistence-status");
+    await expect(persistenceStatus).toContainText(
+      "The browser supports persistent storage requests but has not granted one yet.",
+    );
+    await page
+      .getByRole("button", { name: "Request persistent storage" })
+      .click();
+    await expect(persistenceStatus).toHaveText(
+      "The browser did not grant persistent storage.",
+    );
+    await expectNoRussianUiText(page, "backup storage permission denied");
+
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download backup" }).click();
+    await downloadPromise;
+    await expect(page.getByTestId("backup-message")).toHaveText(
+      "The backup has been prepared and is downloading to this device.",
+    );
+    await expectNoRussianUiText(page, "backup export success message");
+
+    await page.getByTestId("backup-file-input").setInputFiles({
+      name: "broken-backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{broken"),
+    });
+    await expect(page.getByTestId("backup-message")).toHaveText(
+      "The file does not contain valid JSON.",
+    );
+    await expectNoRussianUiText(page, "backup JSON validation error");
+
+    const validBackup = {
+      app: "twosevencall",
+      schemaVersion: 1,
+      createdAt: "2026-12-29T08:00:00.000Z",
+      data: {
+        "poker-timer": null,
+        "horse-mode": null,
+        "raise-up-tournaments": null,
+        "raise-up-saved-player-lists-v1": null,
+      },
+    };
+    await page.getByTestId("backup-file-input").setInputFiles({
+      name: "valid-backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(validBackup)),
+    });
+    await expect(page.getByTestId("backup-preview")).toContainText(
+      "Ready to import",
+    );
+    await expectNoRussianUiText(page, "validated backup preview");
+
+    await page.getByRole("button", { name: "Restore from file" }).click();
+    const restoreDialog = page.getByRole("alertdialog");
+    await expect(restoreDialog).toBeVisible();
+    await expectNoRussianUiText(page, "backup restore confirmation");
+    await restoreDialog.getByRole("button", { name: "Cancel" }).click();
+  });
+});
+
 test.describe("Tournament structure editor localization", () => {
   test("keeps the editor, mobile insertion menu, and JSON errors in English", async ({
     page,
