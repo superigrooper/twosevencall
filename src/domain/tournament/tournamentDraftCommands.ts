@@ -138,6 +138,7 @@ export function applyTournamentDraftCommand(
     const name = command.name.trim().slice(0, 80);
     if (!name) return rejected(session, "Укажите имя игрока.");
 
+    const participantId = createId("player");
     const entry = {
       id: createId("entry"),
       kind: "buy-in" as const,
@@ -147,7 +148,7 @@ export function applyTournamentDraftCommand(
       createdAt: occurredAt,
     };
     const participant: TournamentParticipant = {
-      id: createId("player"),
+      id: participantId,
       name,
       status: "active",
       entries: [entry],
