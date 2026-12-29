@@ -1,5 +1,5 @@
-import type { TournamentTemplate } from "@/types/tournament";
 import type { VersionedTournamentSession } from "@/server/ports/tournamentSessionRepository";
+import type { TournamentTemplate } from "@/types/tournament";
 
 export interface DeleteTournamentTemplateResult {
   deleted: boolean;
