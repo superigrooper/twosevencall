@@ -1,0 +1,373 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { afterEach, describe, expect, it } from "vitest";
+import { openSqliteTournamentSessionRepository } from "@/server/infrastructure/sqlite/sqliteTournamentSessionRepository";
+import type { TournamentSession } from "@/types/tournament";
+
+const NOW = Date.UTC(2026, 11, 29, 10, 0, 0);
+const temporaryDirectories: string[] = [];
+
+function createDatabasePath(): string {
+  const directory = mkdtempSync(join(tmpdir(), "twosevencall-sqlite-"));
+  temporaryDirectories.push(directory);
+  return join(directory, "tournament.sqlite");
+}
+
+function createEvent(id: string, occurredAt = NOW) {
+  return {
+    id,
+    type: "tournament-test-event",
+    occurredAt,
+    actor: {
+      source: "system",
+      actorName: "SQLite integration test",
+    },
+  } as unknown as TournamentSession["events"][number];
+}
+
+function createSession(
+  id = "session-1",
+  options: {
+    events?: TournamentSession["events"];
+    processedRemoteCommands?: TournamentSession["processedRemoteCommands"];
+  } = {},
+): TournamentSession {
+  return {
+    format: "raise-up-tournament-session",
+    schemaVersion: 1,
+    id,
+    templateId: null,
+    name: "SQLite integration test",
+    status: "draft",
+    settings: {},
+    participants: [],
+    timer: {
+      currentRowIndex: 0,
+      secondsRemaining: 600,
+      isPaused: true,
+      updatedAt: NOW,
+    },
+    events: options.events ?? [],
+    processedRemoteCommands: options.processedRemoteCommands ?? [],
+    createdAt: NOW,
+    updatedAt: NOW,
+    startedAt: null,
+    completedAt: null,
+  } as unknown as TournamentSession;
+}
+
+afterEach(() => {
+  for (const directory of temporaryDirectories.splice(0)) {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+describe("SqliteTournamentSessionRepository", () => {
+  it("persists a session to a file and restores it after close and reopen", async () => {
+    const databasePath = createDatabasePath();
+    const session = createSession();
+    const firstRepository = openSqliteTournamentSessionRepository(databasePath);
+
+    await firstRepository.create(session);
+    firstRepository.close();
+
+    const reopenedRepository =
+      openSqliteTournamentSessionRepository(databasePath);
+    try {
+      const loaded = await reopenedRepository.get(session.id);
+
+      expect(loaded).toEqual({ session, revision: 0 });
+      expect(await reopenedRepository.list()).toEqual([{
+        session,
+        revision: 0,
+      }]);
+    } finally {
+      reopenedRepository.close();
+    }
+  });
+
+  it("imports legacy remote receipts and prevents an old command from running again", async () => {
+    const databasePath = createDatabasePath();
+    const session = createSession("session-legacy", {
+      processedRemoteCommands: [
+        {
+          commandId: "legacy-command-1",
+          status: "applied",
+          message: null,
+          processedAt: NOW - 1_000,
+        },
+      ],
+    });
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+
+    try {
+      await repository.create(session);
+      const result = await repository.commitCommand({
+        sessionId: session.id,
+        commandId: "legacy-command-1",
+        payloadHash: "hash-after-import",
+        expectedRevision: 0,
+        processedAt: NOW,
+        outcome: {
+          status: "applied",
+          session: { ...session, name: "Must not be applied" },
+        },
+      });
+
+      expect(result.status).toBe("duplicate");
+      if (result.status !== "duplicate") {
+        throw new Error("Expected the legacy command to be recognized.");
+      }
+      expect(result.receipt.payloadHash).toBeNull();
+      expect(result.receipt.processedAt).toBe(NOW - 1_000);
+      expect(result.current?.session.name).toBe(session.name);
+      expect(result.current?.revision).toBe(0);
+    } finally {
+      repository.close();
+    }
+  });
+
+  it("commits the aggregate, new events and command receipt in one revision", async () => {
+    const databasePath = createDatabasePath();
+    const session = createSession();
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+    const newEvent = createEvent("event-1", NOW + 1);
+
+    try {
+      await repository.create(session);
+      const updatedSession = {
+        ...session,
+        name: "Updated tournament",
+        updatedAt: NOW + 1,
+        events: [...session.events, newEvent],
+      };
+      const result = await repository.commitCommand({
+        sessionId: session.id,
+        commandId: "command-1",
+        payloadHash: "hash-command-1",
+        expectedRevision: 0,
+        processedAt: NOW + 1,
+        outcome: { status: "applied", session: updatedSession },
+      });
+
+      expect(result.status).toBe("applied");
+      if (result.status !== "applied") {
+        throw new Error("Expected the command to be applied.");
+      }
+      expect(result.current).toEqual({
+        session: updatedSession,
+        revision: 1,
+      });
+      expect(result.receipt.payloadHash).toBe("hash-command-1");
+
+      const inspection = new DatabaseSync(databasePath);
+      try {
+        expect(
+          Number(
+            (
+              inspection
+                .prepare("SELECT COUNT(*) AS count FROM tournament_events")
+                .get() as { count: number }
+            ).count,
+          ),
+        ).toBe(1);
+        expect(
+          Number(
+            (
+              inspection
+                .prepare("SELECT COUNT(*) AS count FROM command_receipts")
+                .get() as { count: number }
+            ).count,
+          ),
+        ).toBe(1);
+        expect(
+          (
+            inspection.prepare("PRAGMA integrity_check").get() as {
+              integrity_check: string;
+            }
+          ).integrity_check,
+        ).toBe("ok");
+      } finally {
+        inspection.close();
+      }
+    } finally {
+      repository.close();
+    }
+  });
+
+  it("returns duplicate for the same payload and rejects reuse with a different payload", async () => {
+    const databasePath = createDatabasePath();
+    const session = createSession();
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+
+    try {
+      await repository.create(session);
+      const first = await repository.commitCommand({
+        sessionId: session.id,
+        commandId: "command-idempotent",
+        payloadHash: "hash-original",
+        expectedRevision: 0,
+        processedAt: NOW + 1,
+        outcome: {
+          status: "applied",
+          session: { ...session, name: "First result", updatedAt: NOW + 1 },
+        },
+      });
+      expect(first.status).toBe("applied");
+
+      const duplicate = await repository.commitCommand({
+        sessionId: session.id,
+        commandId: "command-idempotent",
+        payloadHash: "hash-original",
+        expectedRevision: 1,
+        processedAt: NOW + 2,
+        outcome: {
+          status: "applied",
+          session: { ...session, name: "Must not be applied" },
+        },
+      });
+      expect(duplicate.status).toBe("duplicate");
+
+      const reused = await repository.commitCommand({
+        sessionId: session.id,
+        commandId: "command-idempotent",
+        payloadHash: "hash-different",
+        expectedRevision: 1,
+        processedAt: NOW + 3,
+        outcome: {
+          status: "applied",
+          session: { ...session, name: "Must not be applied either" },
+        },
+      });
+      expect(reused.status).toBe("idempotency-key-reuse");
+      if (reused.status !== "idempotency-key-reuse") {
+        throw new Error("Expected an idempotency key reuse result.");
+      }
+      expect(reused.current?.revision).toBe(1);
+      expect(reused.current?.session.name).toBe("First result");
+      expect(reused.receipt.payloadHash).toBe("hash-original");
+    } finally {
+      repository.close();
+    }
+  });
+
+  it("rejects stale revisions and records rejected commands without changing the session", async () => {
+    const databasePath = createDatabasePath();
+    const session = createSession();
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+
+    try {
+      await repository.create(session);
+      const conflict = await repository.commitCommand({
+        sessionId: session.id,
+        commandId: "stale-command",
+        payloadHash: "hash-stale",
+        expectedRevision: 1,
+        processedAt: NOW + 1,
+        outcome: {
+          status: "applied",
+          session: { ...session, name: "Stale update" },
+        },
+      });
+      expect(conflict.status).toBe("conflict");
+
+      const rejected = await repository.commitCommand({
+        sessionId: session.id,
+        commandId: "rejected-command",
+        payloadHash: "hash-rejected",
+        expectedRevision: 0,
+        processedAt: NOW + 2,
+        outcome: {
+          status: "rejected",
+          code: "invalid_transition",
+          message: "The requested transition is not allowed.",
+        },
+      });
+      expect(rejected.status).toBe("rejected");
+      if (rejected.status !== "rejected") {
+        throw new Error("Expected the command to be rejected.");
+      }
+      expect(rejected.current).toEqual({ session, revision: 0 });
+      expect(rejected.receipt.revision).toBe(0);
+      expect(rejected.receipt.code).toBe("invalid_transition");
+
+      const retry = await repository.commitCommand({
+        sessionId: session.id,
+        commandId: "rejected-command",
+        payloadHash: "hash-rejected",
+        expectedRevision: 0,
+        processedAt: NOW + 3,
+        outcome: {
+          status: "rejected",
+          code: "invalid_transition",
+          message: "Retry must return the original receipt.",
+        },
+      });
+      expect(retry.status).toBe("duplicate");
+    } finally {
+      repository.close();
+    }
+  });
+
+  it("rolls back the aggregate update and receipt when inserting a new event fails", async () => {
+    const databasePath = createDatabasePath();
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+    const firstSession = createSession("session-with-event", {
+      events: [createEvent("event-already-used")],
+    });
+    const targetSession = createSession("session-to-update");
+
+    try {
+      await repository.create(firstSession);
+      await repository.create(targetSession);
+
+      await expect(
+        repository.commitCommand({
+          sessionId: targetSession.id,
+          commandId: "command-rollback",
+          payloadHash: "hash-rollback",
+          expectedRevision: 0,
+          processedAt: NOW + 1,
+          outcome: {
+            status: "applied",
+            session: {
+              ...targetSession,
+              name: "Must roll back",
+              updatedAt: NOW + 1,
+              events: [
+                ...targetSession.events,
+                createEvent("event-already-used", NOW + 1),
+              ],
+            },
+          },
+        }),
+      ).rejects.toThrow();
+
+      expect(await repository.get(targetSession.id)).toEqual({
+        session: targetSession,
+        revision: 0,
+      });
+
+      const retry = await repository.commitCommand({
+        sessionId: targetSession.id,
+        commandId: "command-rollback",
+        payloadHash: "hash-rollback",
+        expectedRevision: 0,
+        processedAt: NOW + 2,
+        outcome: {
+          status: "applied",
+          session: {
+            ...targetSession,
+            name: "Successfully retried",
+            updatedAt: NOW + 2,
+          },
+        },
+      });
+      expect(retry.status).toBe("applied");
+    } finally {
+      repository.close();
+    }
+  });
+});
