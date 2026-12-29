@@ -10,7 +10,7 @@ The typed browser-side API wrapper lives in `src/lib/localServerClient.ts`. It c
 
 The authenticated Host screen can create a local draft directly in SQLite. The operator can choose the standard built-in tournament settings or a saved template, select the game type, and optionally provide one player name per line. The UI sends only the setup input to `POST /api/local/sessions`; generated IDs, ledger entries, events, and the initial paused timer remain server-owned. This flow does not read or write the browser tournament store.
 
-A saved draft can be opened from the Host screen and edited through the revisioned command endpoint. The current local editor supports the tournament name, buy-in price, starting stack, and draft participant list (add, rename, remove, and guarded restoration of the most recently removable player). Every operation submits the latest known revision and refreshes the client from the server response; a stale revision is surfaced as a conflict. The server continues to generate participant/entry/event IDs and keeps each existing player's original buy-in ledger entry unchanged when the buy-in rule is updated.
+A saved draft can be opened from the Host screen and edited through the revisioned command endpoint. The current local editor supports the tournament name, buy-in price, starting stack, and draft participant list (add, rename, remove, and guarded restoration of the most recently removable player). Every operation submits the latest known revision and refreshes the client from the server response; a stale revision is surfaced as a conflict. The server continues to generate participant/entry/event IDs and keeps each existing player's original buy-in ledger entry unchanged when the buy-in rule is updated. The local editor also opens the shared blind-structure editor for levels, breaks, durations, blind progression, ante and small-blind rules, and JSON import/export. Saving the grid submits the entire validated `blindStructure` through the same revisioned command; the browser-only "My structures" action is hidden in the local profile, so this workflow does not write tournament data to browser storage.
 
 ## Host authentication
 
@@ -244,5 +244,5 @@ cloud TV synchronization are not used by this local API.
 - Phone/TV pairing, device management and separate viewer/remote capabilities.
 - LAN discovery, HTTPS certificates and firewall integration.
 - SSE delivery to remote devices.
-- The full blind-structure, rebuy/add-on, late-registration and payout editor, plus the live tournament timer and operations UI for the local profile. The first local editor currently covers the tournament name, buy-in, starting stack and draft participants.
+- Rebuy/add-on rules, late registration and payouts, plus the live tournament timer and operations UI for the local profile. The local editor now supports the tournament name, buy-in, starting stack, blind structure, breaks and draft participants.
 - Desktop shell and installer packaging.

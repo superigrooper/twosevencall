@@ -1566,6 +1566,10 @@ const english: Record<string, string> = {
   "Восстановить последнего удалённого игрока": "Restore last removed player",
   "Добавляем…": "Adding…",
   "Добавить участника": "Add participant",
+  "Настроить структуру блайндов": "Configure blind structure",
+  "Свернуть редактор структуры": "Collapse structure editor",
+  "Уровни, перерывы, длительность и правила роста сохраняются на сервер после подтверждения.":
+    "Levels, breaks, duration and progression rules are saved to the server after confirmation.",
   "Изменения черновика сохранены.": "Draft changes saved.",
   "Не удалось сохранить изменения черновика.": "Could not save draft changes.",
   "Цена бай-ина должна быть целым неотрицательным числом.":

@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useState } from "react";
 import AppButton from "@/components/AppButton";
+import TournamentStructureEditor from "@/components/TournamentStructureEditor";
 import {
   canRestoreDraftParticipantRemoval,
   type TournamentDraftCommand,
@@ -132,6 +133,7 @@ export default function LocalServerDraftEditor({
   const [isBusy, setIsBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [isBlindStructureOpen, setIsBlindStructureOpen] = useState(false);
 
   useEffect(() => {
     setName(record.session.name);
@@ -396,6 +398,71 @@ export default function LocalServerDraftEditor({
           </AppButton>
         </div>
       </form>
+
+      <div className="mt-7 border-t border-[var(--ru-color-border)] pt-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-[var(--ru-color-text)]">
+              {t("Структура блайндов")}
+            </h3>
+            <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
+              {t(
+                "Уровни, перерывы, длительность и правила роста сохраняются на сервер после подтверждения.",
+              )}
+            </p>
+          </div>
+          <AppButton
+            variant="secondary"
+            disabled={isBusy}
+            aria-expanded={isBlindStructureOpen}
+            aria-controls={
+              isBlindStructureOpen ? "local-blind-structure-editor" : undefined
+            }
+            onClick={() => setIsBlindStructureOpen((current) => !current)}
+          >
+            {isBlindStructureOpen
+              ? t("Свернуть редактор структуры")
+              : t("Настроить структуру блайндов")}
+          </AppButton>
+        </div>
+
+        {isBlindStructureOpen && (
+          <div id="local-blind-structure-editor" className="mt-4">
+            <TournamentStructureEditor
+              rows={session.settings.blindStructure.rows}
+              config={session.settings.blindStructure.config}
+              customBlindValues={
+                session.settings.blindStructure.customBlindValues
+              }
+              generationRule={session.settings.blindStructure.generationRule}
+              structureSpec={session.settings.blindStructure.spec}
+              showUserPresets={false}
+              onSave={(
+                rows,
+                config,
+                customBlindValues,
+                generationRule,
+                structureSpec,
+              ) => {
+                void executeCommand({
+                  type: "tournament.draft.update",
+                  settings: {
+                    ...session.settings,
+                    blindStructure: {
+                      ...session.settings.blindStructure,
+                      rows,
+                      config,
+                      customBlindValues,
+                      generationRule,
+                      spec: structureSpec,
+                    },
+                  },
+                });
+              }}
+            />
+          </div>
+        )}
+      </div>
 
       <div className="mt-7 border-t border-[var(--ru-color-border)] pt-5">
         <div className="flex items-center justify-between gap-3">
