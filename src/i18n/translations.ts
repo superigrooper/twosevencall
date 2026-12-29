@@ -1246,6 +1246,7 @@ const english: Record<string, string> = {
     "All settings changes apply only to this draft.",
   "Выбыло:": "Eliminated:",
   раздач: "hands",
+  отрезков: "segments",
   "Завершено отрезков:": "Completed segments:",
   "Рассчитайте денежную долю каждого участника по текущим стекам и распределению призовых мест. Данные можно ввести вручную или загрузить из активного турнира.":
     "Calculate each player's monetary share using current stacks and the payout structure. Enter the data manually or load it from an active tournament.",
