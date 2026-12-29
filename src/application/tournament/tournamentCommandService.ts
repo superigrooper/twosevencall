@@ -1,8 +1,9 @@
 import {
-  type TournamentTvRemoteCommand,
-  tournamentTvRemoteCommandIdSchema,
-  tournamentTvRemoteCommandSchema,
-} from "@/lib/tournamentTvRemote";
+  isTournamentHostCommand,
+  type TournamentApplicationCommand,
+  tournamentApplicationCommandSchema,
+} from "@/lib/tournamentApplicationCommand";
+import { tournamentTvRemoteCommandIdSchema } from "@/lib/tournamentTvRemote";
 import type { TournamentClock } from "@/server/ports/tournamentClock";
 import type { TournamentCommandPayloadHasher } from "@/server/ports/tournamentCommandPayloadHasher";
 import type { TournamentRevisionPublisher } from "@/server/ports/tournamentRevisionPublisher";
@@ -37,7 +38,7 @@ export interface ExecuteTournamentCommandInput {
   sessionId: string;
   commandId: string;
   expectedRevision: number;
-  command: TournamentTvRemoteCommand;
+  command: TournamentApplicationCommand;
   /** Must be produced by the server's authentication/session layer. */
   actor: AuthenticatedTournamentActor;
 }
@@ -56,7 +57,7 @@ export type TournamentCommandOutcome =
 
 export interface ApplyTournamentCommandInput {
   session: TournamentSession;
-  command: TournamentTvRemoteCommand;
+  command: TournamentApplicationCommand;
   actor: TournamentCommandActor;
   occurredAt: number;
 }
@@ -135,7 +136,7 @@ function createCanonicalPayload(input: {
   sessionId: string;
   commandId: string;
   expectedRevision: number;
-  command: TournamentTvRemoteCommand;
+  command: TournamentApplicationCommand;
 }): string {
   const serialized = JSON.stringify(canonicalize(input));
   if (serialized === undefined) {
@@ -220,9 +221,14 @@ export class TournamentCommandService {
       return invalidContext("An authenticated tournament actor is required.");
     }
 
-    const command = tournamentTvRemoteCommandSchema.safeParse(input.command);
+    const command = tournamentApplicationCommandSchema.safeParse(input.command);
     if (!command.success) {
       return invalidCommand("The tournament command payload is invalid.");
+    }
+    if (actor.role === "remote" && isTournamentHostCommand(command.data)) {
+      return invalidCommand(
+        "This command is available to the tournament host only.",
+      );
     }
 
     const canonicalPayload = createCanonicalPayload({

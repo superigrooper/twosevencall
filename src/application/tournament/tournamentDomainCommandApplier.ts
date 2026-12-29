@@ -7,10 +7,12 @@ import {
   applyTournamentParticipantCommand,
   isTournamentParticipantRemoteCommand,
 } from "@/domain/tournament/tournamentParticipantCommands";
+import { applyTournamentStartCommand } from "@/domain/tournament/tournamentStartCommand";
 import {
   applyTournamentTimerCommand,
   isTournamentTimerRemoteCommand,
 } from "@/domain/tournament/tournamentTimerCommands";
+import { isTournamentHostCommand } from "@/lib/tournamentApplicationCommand";
 import type { TournamentIdGenerator } from "@/server/ports/tournamentIdGenerator";
 import type { TournamentEventActor } from "@/types/tournamentEventActor";
 
@@ -68,6 +70,35 @@ export class TournamentDomainCommandApplier
     const actor = createActor(input);
     const createId = (prefix: string) =>
       this.dependencies.idGenerator.create(prefix);
+
+    if (isTournamentHostCommand(input.command)) {
+      if (input.actor.role !== "host") {
+        return {
+          status: "rejected",
+          code: "HOST_COMMAND_REQUIRED",
+          message: "Эта операция доступна только организатору.",
+        };
+      }
+
+      const result = applyTournamentStartCommand({
+        session: input.session,
+        occurredAt: input.occurredAt,
+        actor,
+        createEventId: () => createId("event"),
+      });
+      if (result.status === "rejected") {
+        return {
+          status: "rejected",
+          code: "TOURNAMENT_START_VALIDATION",
+          message: result.errors.join(" "),
+        };
+      }
+
+      return {
+        status: "applied",
+        session: result.session,
+      };
+    }
 
     if (isTournamentTimerRemoteCommand(input.command)) {
       return toOutcome(
