@@ -112,13 +112,13 @@ function getErrorDetails(
       message:
         typeof payload.message === "string"
           ? payload.message
-          : \`Локальный сервер вернул HTTP \${status}.\`,
+          : `Локальный сервер вернул HTTP ${status}.`,
     };
   }
 
   return {
     code: "http_error",
-    message: \`Локальный сервер вернул HTTP \${status}.\`,
+    message: `Локальный сервер вернул HTTP ${status}.`,
   };
 }
 
@@ -210,7 +210,7 @@ export async function detectLocalServerProfile(): Promise<LocalServerProfileStat
   const code =
     isRecord(payload) && typeof payload.code === "string"
       ? payload.code
-      : \`http_\${response.status}\`;
+      : `http_${response.status}`;
 
   return { profile: "unavailable", code };
 }
@@ -237,7 +237,7 @@ export function bootstrapLocalServerHost(
   }>("/api/local/auth/bootstrap", {
     method: "POST",
     headers: {
-      Authorization: \`Bearer \${bootstrapToken}\`,
+      Authorization: `Bearer ${bootstrapToken}`,
     },
   });
 }
@@ -260,8 +260,8 @@ export async function listLocalServerSessions(): Promise<
 export function getLocalServerSession(
   sessionId: string,
 ): Promise<LocalServerSessionRecord> {
-  return requestJson(
-    \`/api/local/sessions/\${encodeURIComponent(sessionId)}\`,
+  return requestJson<LocalServerSessionRecord>(
+    `/api/local/sessions/${encodeURIComponent(sessionId)}`,
   );
 }
 
@@ -300,8 +300,8 @@ export function renameLocalServerTemplate(
   templateId: string,
   name: string,
 ): Promise<{ template: TournamentTemplate }> {
-  return requestJson(
-    \`/api/local/templates/\${encodeURIComponent(templateId)}\`,
+  return requestJson<{ template: TournamentTemplate }>(
+    `/api/local/templates/${encodeURIComponent(templateId)}`,
     {
       method: "PATCH",
       body: JSON.stringify({ name }),
@@ -313,8 +313,11 @@ export function deleteLocalServerTemplate(templateId: string): Promise<{
   deleted: true;
   updatedSessions: Array<{ sessionId: string; revision: number }>;
 }> {
-  return requestJson(
-    \`/api/local/templates/\${encodeURIComponent(templateId)}\`,
+  return requestJson<{
+    deleted: true;
+    updatedSessions: Array<{ sessionId: string; revision: number }>;
+  }>(
+    `/api/local/templates/${encodeURIComponent(templateId)}`,
     { method: "DELETE" },
   );
 }
@@ -323,11 +326,12 @@ export function submitLocalServerCommand(
   sessionId: string,
   input: LocalServerCommandInput,
 ): Promise<LocalServerCommandResponse> {
-  return requestJson(
-    \`/api/local/sessions/\${encodeURIComponent(sessionId)}/commands\`,
+  return requestJson<LocalServerCommandResponse>(
+    `/api/local/sessions/${encodeURIComponent(sessionId)}/commands`,
     {
       method: "POST",
       body: JSON.stringify(input),
     },
+    [409, 422],
   );
 }
