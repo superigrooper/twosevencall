@@ -16,8 +16,8 @@ import {
   PATCH as renameTemplate,
 } from "@/app/api/local/templates/[id]/route";
 import {
-  GET as getTemplates,
   POST as createTemplate,
+  GET as getTemplates,
 } from "@/app/api/local/templates/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import {
@@ -711,9 +711,7 @@ describe("local server HTTP API", () => {
     expect(deletedResponse.status).toBe(200);
     await expect(deletedResponse.json()).resolves.toEqual({
       deleted: true,
-      updatedSessions: [
-        { sessionId: fromTemplate.session.id, revision: 1 },
-      ],
+      updatedSessions: [{ sessionId: fromTemplate.session.id, revision: 1 }],
     });
 
     const stored = await getLocalServerRuntime()?.repository.get(
