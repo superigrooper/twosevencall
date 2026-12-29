@@ -257,6 +257,99 @@ describe("local server HTTP API", () => {
     expect(await getLocalServerRuntime()?.repository.list()).toEqual([]);
   });
 
+  it("starts a validated draft through the revisioned host command API", async () => {
+    const dataDirectory = createTemporaryDirectory();
+    vi.stubEnv("TWOSEVENCALL_MODE", "local");
+    vi.stubEnv("TWOSEVENCALL_DATA_DIR", dataDirectory);
+    vi.stubEnv("TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN", BOOTSTRAP_TOKEN);
+
+    const cookie = await bootstrapHost();
+    const settings = createDefaultTournamentSettings();
+    const createdResponse = await createDraftSession(
+      createRequest("/api/local/sessions", {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({
+          name: "Start API test",
+          settings,
+          players: ["Anna", "Boris"],
+        }),
+      }),
+    );
+    expect(createdResponse.status).toBe(201);
+    const created = (await createdResponse.json()) as {
+      session: TournamentSession;
+      revision: number;
+    };
+    expect(created.revision).toBe(0);
+    expect(created.session.status).toBe("draft");
+
+    const commandPath = `/api/local/sessions/${created.session.id}/commands`;
+    const context = {
+      params: Promise.resolve({ id: created.session.id }),
+    };
+    const body = JSON.stringify({
+      commandId: "cmd_start0123456789",
+      expectedRevision: 0,
+      command: { type: "tournament.start" },
+    });
+
+    const startedResponse = await postCommand(
+      createRequest(commandPath, {
+        method: "POST",
+        cookie,
+        body,
+      }),
+      context,
+    );
+    expect(startedResponse.status).toBe(200);
+    const started = (await startedResponse.json()) as {
+      status: string;
+      current: { session: TournamentSession; revision: number };
+    };
+    expect(started.status).toBe("applied");
+    expect(started.current.revision).toBe(1);
+    expect(started.current.session).toMatchObject({
+      status: "running",
+      timer: {
+        currentRowIndex: 0,
+        secondsRemaining: settings.blindStructure.rows[0].duration * 60,
+        isPaused: false,
+      },
+      startedAt: expect.any(Number),
+      completedAt: null,
+    });
+    expect(started.current.session.events.at(-1)).toMatchObject({
+      type: "tournament-started",
+      actor: {
+        source: "app",
+        actorName: "Tournament host",
+        deviceId: "local-host",
+      },
+    });
+
+    const duplicateResponse = await postCommand(
+      createRequest(commandPath, {
+        method: "POST",
+        cookie,
+        body,
+      }),
+      context,
+    );
+    expect(duplicateResponse.status).toBe(200);
+    await expect(duplicateResponse.json()).resolves.toMatchObject({
+      status: "duplicate",
+      current: { revision: 1, session: { status: "running" } },
+    });
+
+    const stored = await getLocalServerRuntime()?.repository.get(
+      created.session.id,
+    );
+    expect(stored?.revision).toBe(1);
+    expect(stored?.session.events.filter((event) => event.type === "tournament-started"))
+      .toHaveLength(1);
+  });
+
   it("requires a same-origin request and a configured bootstrap secret", async () => {
     const dataDirectory = createTemporaryDirectory();
     vi.stubEnv("TWOSEVENCALL_MODE", "local");
