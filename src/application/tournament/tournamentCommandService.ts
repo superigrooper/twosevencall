@@ -1,7 +1,7 @@
 import {
   isTournamentHostCommand,
-  tournamentApplicationCommandSchema,
   type TournamentApplicationCommand,
+  tournamentApplicationCommandSchema,
 } from "@/lib/tournamentApplicationCommand";
 import { tournamentTvRemoteCommandIdSchema } from "@/lib/tournamentTvRemote";
 import type { TournamentClock } from "@/server/ports/tournamentClock";
@@ -221,9 +221,7 @@ export class TournamentCommandService {
       return invalidContext("An authenticated tournament actor is required.");
     }
 
-    const command = tournamentApplicationCommandSchema.safeParse(
-      input.command,
-    );
+    const command = tournamentApplicationCommandSchema.safeParse(input.command);
     if (!command.success) {
       return invalidCommand("The tournament command payload is invalid.");
     }
