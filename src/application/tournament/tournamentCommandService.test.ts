@@ -254,7 +254,7 @@ describe("TournamentCommandService", () => {
       createInput({
         command: {
           type: "unknown.command",
-        } as unknown as TournamentTvRemoteCommand,
+        } as unknown as TournamentApplicationCommand,
       }),
     );
 
