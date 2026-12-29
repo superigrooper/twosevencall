@@ -97,8 +97,38 @@ Unknown fields (including caller-supplied actor identity) are rejected.
 The endpoint accepts the current shared remote commands from
 `tournamentTvRemote.ts`: timer pause/resume/set-level and participant late
 registration, rebuy, add-on, stack update, elimination and reinstatement. It
-also accepts the host-only application command `tournament.start`, which is
-not part of the mobile remote schema and cannot be submitted by a Remote actor.
+also accepts Host-only application commands that are not part of the mobile
+remote schema and cannot be submitted by a Remote actor: `tournament.start`,
+draft updates and draft participant operations.
+
+### Edit a tournament draft
+
+Draft edits use the same command envelope, revision checks and payload-bound
+idempotency as tournament start. The supported Host-only commands are:
+
+- `tournament.draft.update` — optionally update `name` and/or `settings`.
+  Settings are normalized with the same validator used when a draft is created.
+- `participant.draft.add` — register a player in the draft. The server
+  creates the player ID, buy-in entry and registration event using the
+  tournament's current buy-in rules.
+- `participant.draft.rename` — change a participant's name and append a
+  `participant-renamed` event.
+- `participant.draft.remove` — remove a participant while recording the
+  participant snapshot and original roster position in an immutable event.
+- `participant.draft.restore-removal` — append a compensation event and
+  restore that snapshot at its original position, only while the existing
+  history guard confirms no later operation makes restoration unsafe.
+
+All these commands are rejected after the tournament leaves `draft`. Invalid
+settings, missing participants and unavailable restorations return HTTP 422;
+the aggregate and revision are not changed. The server generates IDs and
+actor attribution. The request cannot supply a replacement participant list,
+event history or complete session snapshot. Command bodies are limited to
+256 KiB to allow validated blind structures to be submitted.
+
+The browser Zustand store and local server use the same pure draft command
+transitions, so buy-in ledger, participant history and restoration semantics
+stay aligned. Template persistence remains a separate stage.
 
 ### Start a tournament
 
