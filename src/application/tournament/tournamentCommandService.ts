@@ -3,14 +3,14 @@ import {
   tournamentTvRemoteCommandSchema,
   type TournamentTvRemoteCommand,
 } from "@/lib/tournamentTvRemote";
+import type { TournamentClock } from "@/server/ports/tournamentClock";
+import type { TournamentCommandPayloadHasher } from "@/server/ports/tournamentCommandPayloadHasher";
+import type { TournamentRevisionPublisher } from "@/server/ports/tournamentRevisionPublisher";
 import type {
   TournamentCommandReceipt,
   TournamentSessionRepository,
   VersionedTournamentSession,
 } from "@/server/ports/tournamentSessionRepository";
-import type { TournamentClock } from "@/server/ports/tournamentClock";
-import type { TournamentCommandPayloadHasher } from "@/server/ports/tournamentCommandPayloadHasher";
-import type { TournamentRevisionPublisher } from "@/server/ports/tournamentRevisionPublisher";
 import type { TournamentSession } from "@/types/tournament";
 
 export type AuthenticatedTournamentActor =
@@ -68,7 +68,9 @@ export interface TournamentCommandApplier {
    * The repository is the only commit boundary. Keeping this function
    * side-effect-free makes concurrent duplicate submissions safe.
    */
-  apply(input: ApplyTournamentCommandInput): Promise<TournamentCommandOutcome> | TournamentCommandOutcome;
+  apply(
+    input: ApplyTournamentCommandInput,
+  ): Promise<TournamentCommandOutcome> | TournamentCommandOutcome;
 }
 
 export type TournamentCommandExecutionResult =
@@ -263,7 +265,9 @@ export class TournamentCommandService {
       outcome.status === "applied" &&
       outcome.session.id !== input.sessionId
     ) {
-      throw new Error("Applied tournament session ID does not match the target.");
+      throw new Error(
+        "Applied tournament session ID does not match the target.",
+      );
     }
 
     const committed = await this.dependencies.repository.commitCommand({
