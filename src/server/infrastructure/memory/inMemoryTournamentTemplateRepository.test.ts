@@ -51,11 +51,7 @@ describe("InMemoryTournamentSessionRepository templates", () => {
 
     await repository.create(source);
     expect(
-      await repository.createTemplateFromDraft(
-        template,
-        source.id,
-        1,
-      ),
+      await repository.createTemplateFromDraft(template, source.id, 1),
     ).toBeNull();
 
     const saved = await repository.createTemplateFromDraft(
@@ -69,9 +65,10 @@ describe("InMemoryTournamentSessionRepository templates", () => {
       "template-derived-session",
       template.id,
     );
-    expect(
-      await repository.createSessionFromTemplate(linkedSession),
-    ).toEqual({ session: linkedSession, revision: 0 });
+    expect(await repository.createSessionFromTemplate(linkedSession)).toEqual({
+      session: linkedSession,
+      revision: 0,
+    });
 
     const missingTemplateSession = createSession(
       "missing-template-session",
@@ -80,9 +77,7 @@ describe("InMemoryTournamentSessionRepository templates", () => {
     expect(
       await repository.createSessionFromTemplate(missingTemplateSession),
     ).toBeNull();
-    expect(
-      await repository.get(missingTemplateSession.id),
-    ).toBeNull();
+    expect(await repository.get(missingTemplateSession.id)).toBeNull();
   });
 
   it("creates, lists, updates and deletes templates while revising linked sessions", async () => {
