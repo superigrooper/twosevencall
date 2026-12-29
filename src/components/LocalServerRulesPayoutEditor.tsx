@@ -579,7 +579,7 @@ export default function LocalServerRulesPayoutEditor({
 
         <section className={panelClass}>
           <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(240px,0.8fr)]">
-            <label className="block min-w-0">
+            <label htmlFor="local-payout-profile" className="block min-w-0">
               <span className={labelClass}>{t("Схема выплат")}</span>
               <select
                 id="local-payout-profile"

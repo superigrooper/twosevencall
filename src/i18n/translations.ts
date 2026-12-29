@@ -1752,7 +1752,7 @@ export function translateText(language: AppLanguage, source: string): string {
     return `Remove denomination ${removeNamedDenomination[1]}`;
   const payoutPercentageLabel = source.match(/^Процент (\d+) места$/);
   if (payoutPercentageLabel)
-    return `Percentage for place ${payoutPercentageLabel[1]}`;
+    return `Place ${payoutPercentageLabel[1]} percentage`;
   const throughLevel = source.match(/^До уровня (\d+)$/);
   if (throughLevel) return `Through level ${throughLevel[1]}`;
   const addOnBreakLevel = source.match(/^В перерыве после (\d+)$/);
@@ -2102,7 +2102,7 @@ export function translateText(language: AppLanguage, source: string): string {
   const increaseFieldValue = source.match(/^Увеличить значение поля (.+)$/);
   if (increaseFieldValue)
     return `Increase value for ${translateText("en", increaseFieldValue[1])}`;
-  const payoutPercentage = source.match(/^Процент (\\d+) места$/);
+  const payoutPercentage = source.match(/^Процент (\d+) места$/);
   if (payoutPercentage) return `Place ${payoutPercentage[1]} percentage`;
   const payoutPlaceRemoval = source.match(/^Удалить призовое место (\\d+)$/);
   if (payoutPlaceRemoval) return `Remove payout place ${payoutPlaceRemoval[1]}`;
