@@ -152,6 +152,22 @@ export class SqliteTournamentSessionRepository
     return rows.map(toVersionedSession);
   }
 
+  async getCommandReceipt(
+    sessionId: string,
+    commandId: string,
+  ): Promise<TournamentCommandReceipt | null> {
+    const row = this.database
+      .prepare(
+        `SELECT session_id, command_id, payload_hash, status, revision,
+                code, message, processed_at
+         FROM command_receipts
+         WHERE session_id = ? AND command_id = ?`,
+      )
+      .get(sessionId, commandId) as SqliteReceiptRow | undefined;
+
+    return row ? toReceipt(row) : null;
+  }
+
   async create(
     session: TournamentSession,
   ): Promise<VersionedTournamentSession> {
