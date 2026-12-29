@@ -322,6 +322,66 @@ const english: Record<string, string> = {
   "Отправляем запрос…": "Sending request…",
   "Постоянное хранилище предоставлено": "Persistent storage granted",
   "Запросить постоянное хранилище": "Request persistent storage",
+  "Стек каждого игрока можно изменить вручную. Результаты ICM пересчитываются автоматически; общая сумма фишек должна сохраняться.":
+    "Each player's stack can be adjusted manually. ICM results are recalculated automatically; the total number of chips must remain unchanged.",
+  "Эта сумма не распределяется сейчас и дополнительно достанется победителю. Выплаты по сделке в таблице рассчитаны из оставшейся части фонда.":
+    "This amount is not distributed now and will be awarded to the winner in addition. The deal payouts in the table are calculated from the remaining prize pool.",
+  "ICM — математическая оценка доли призового фонда при равной стоимости фишек. Chip chop делит фонд строго пропорционально стекам и не учитывает структуру выплат.":
+    "ICM mathematically estimates each player's share of the prize pool based on the equal value of chips. Chip chop divides the prize pool strictly in proportion to chip stacks and does not account for the payout structure.",
+  "После подтверждения турнир будет завершён, а рассчитанные выплаты и использованные стеки появятся в его итогах. Перед завершением можно вручную скорректировать стек каждого игрока: расчёт ICM обновляется автоматически. Общая сумма фишек должна сохраняться. Кнопка восстановления вернёт исходные стеки турнира.":
+    "After confirmation, the tournament will be completed, and the calculated payouts and stacks used will appear in its results. Before completion, you can manually adjust each player's stack; the ICM calculation updates automatically. The total number of chips must remain unchanged. The Restore button returns the tournament's original stacks.",
+  "При загрузке список игроков будет заменён; количество фишек по номиналам нужно заполнить вручную.":
+    "Loading will replace the player list; you must enter the number of chips for each denomination manually.",
+  "Укажите целое неотрицательное количество фишек.":
+    "Enter a non-negative whole number of chips.",
+  "Не удалось обновить стек. Проверьте, что стеки остальных активных игроков известны и при увеличении у них достаточно фишек.":
+    "Could not update the stack. Make sure the stacks of all other active players are known and that they have enough chips available if you are increasing this stack.",
+  "При уменьшении разница перейдёт остальным активным игрокам, при увеличении она будет списана с них поровну.":
+    "When decreasing a stack, the difference will be distributed among the other active players; when increasing it, the chips will be deducted from them equally.",
+  "Турнир завершён досрочно. Места оставшихся игроков не определены, поэтому выплаты им не рассчитаны.":
+    "The tournament ended early. The remaining players' places have not been determined, so their payouts have not been calculated.",
+  "Это действие уже нельзя отменить в текущем состоянии турнира.":
+    "This action can no longer be undone in the current tournament state.",
+  "Можно вернуться к игре, приостановить турнир и выйти в меню или перейти к расчёту ICM. При переходе к калькулятору данные сохраняются, а таймер останавливается.":
+    "You can return to the game, pause the tournament and return to the menu, or open the ICM calculator. When you open the calculator, the data is saved and the timer is stopped.",
+  "Можно вернуть исходную регистрацию и стартовый бай-ин, пока турнир не запущен.":
+    "The original registration and starting buy-in can be restored while the tournament has not started.",
+  "Сохранённые списки доступны только для чтения. Их исходные данные не будут перезаписаны в этой вкладке.":
+    "Saved lists are read-only. Their original data will not be overwritten in this tab.",
+  "Аддон можно будет приобрести только в перерыве сразу после выбранного уровня. Один аддон на игрока.":
+    "The add-on can be purchased only during the break immediately after the selected level. One add-on per player.",
+  "Поздняя регистрация позволяет добавить нового участника. Это не то же самое, что ребай.":
+    "Late registration lets you add a new player. It is not the same as a rebuy.",
+  "Бай-ины участников. Ребаи и аддоны будут добавляться по ходу турнира.":
+    "Player buy-ins. Rebuys and add-ons will be added during the tournament.",
+  "Список будет удалён из локального хранилища браузера. Это не повлияет на уже созданные турниры.":
+    "The list will be removed from this browser's local storage. Existing tournaments will not be affected.",
+  "Участник будет удалён из текущего черновика. До запуска турнира можно восстановить его исходную регистрацию и стартовый бай-ин.":
+    "The player will be removed from the current draft. Their original registration and starting buy-in can be restored before the tournament starts.",
+  "Турнир и все связанные с ним результаты будут удалены без возможности восстановления.":
+    "The tournament and all associated results will be permanently deleted.",
+  "Сохранённый шаблон будет удалён. Уже созданные турниры не изменятся.":
+    "The saved template will be deleted. Existing tournaments will not be affected.",
+  "Внимание: сумма записанных стеков отличается от количества фишек по журналу взносов. Это может быть следствием неполных данных старой сессии; отчёт показывает сохранённые значения без исправления истории.":
+    "Warning: the total of the recorded stacks differs from the chip count implied by the buy-in ledger. This may be due to incomplete data in an older session; the report displays the saved values without changing the history.",
+  "Каждая запись бай-ина, ребая и аддона приведена отдельно. Суммы берутся из неизменяемого журнала взносов.":
+    "Each buy-in, rebuy, and add-on entry is listed separately. Amounts are taken from the immutable buy-in ledger.",
+  "Структура и сохранённая сетка уровней будут удалены без возможности восстановления.":
+    "The structure and saved level schedule will be permanently deleted.",
+  "Они попадут в историю только после полного завершения турнира.":
+    "They will be added to the history only after the tournament has been completed.",
+  "Черновик ещё не сохранён. Применение новой структуры начнёт турнир заново.":
+    "The draft has not been saved yet. Applying a new structure will restart the tournament.",
+  "В Chrome открой меню ⋮ и выбери «Установить приложение» или «Добавить на главный экран».":
+    "In Chrome, open the ⋮ menu and select “Install app” or “Add to Home screen”.",
+  "В Safari нажми «Поделиться» в панели инструментов и выбери «Добавить в Dock».":
+    "In Safari, tap “Share” in the toolbar and select “Add to Dock”.",
+  "В Chrome открой меню ⋮ → «Трансляция, сохранение и отправка» → «Установить страницу как приложение». Также значок установки может появиться справа в адресной строке.":
+    "In Chrome, open the ⋮ menu → “Cast, save, and share” → “Install page as app”. An install icon may also appear on the right side of the address bar.",
+  "Открой меню браузера и найди команду «Установить приложение» или «Добавить на главный экран».":
+    "Open the browser menu and look for “Install app” or “Add to Home screen”.",
+  "Организатор остановил трансляцию или срок её действия истёк. Попросите организатора включить её заново.":
+    "The organiser stopped the broadcast or it has expired. Ask the organiser to start it again.",
   "При восстановлении отсутствующие в копии хранилища будут очищены.":
     "Any stores missing from the backup will be cleared during restoration.",
   "Резервная копия подготовлена и загружается на устройство.":
