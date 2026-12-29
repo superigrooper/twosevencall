@@ -134,7 +134,7 @@ describe("English translations", () => {
       if (!fileContent.includes("useLanguage")) continue;
 
       const translationCallPattern =
-        /\\bt\\(\\s*(?:"((?:\\\\.|[^"\\\\])*)"|`([^`$]*)`)\\s*\\)/g;
+        /\bt\(\s*"((?:\\.|[^"\\])*)"\s*\)/g;
 
       for (const match of fileContent.matchAll(translationCallPattern)) {
         const source =
@@ -146,7 +146,7 @@ describe("English translations", () => {
           translateText("en", source) === source
         ) {
           const line =
-            fileContent.slice(0, match.index ?? 0).split("\\n").length;
+            fileContent.slice(0, match.index ?? 0).split("\n").length;
           missingTranslations.push(
             `${relative(process.cwd(), filePath)}:${line} — ${source}`,
           );
