@@ -244,5 +244,5 @@ cloud TV synchronization are not used by this local API.
 - Phone/TV pairing, device management and separate viewer/remote capabilities.
 - LAN discovery, HTTPS certificates and firewall integration.
 - SSE delivery to remote devices.
-- The full blind-structure, rebuy/add-on, late-registration and payout editor, plus the live tournament timer and operations UI for the local profile. The first local editor currently covers the tournament name, buy-in, starting stack and draft participants.
+- Rebuy/add-on rules, late registration and payouts, plus the live tournament timer and operations UI for the local profile. The local editor now supports the tournament name, buy-in, starting stack, blind structure, breaks and draft participants.
 - Desktop shell and installer packaging.

@@ -415,7 +415,9 @@ export default function LocalServerDraftEditor({
             variant="secondary"
             disabled={isBusy}
             aria-expanded={isBlindStructureOpen}
-            aria-controls="local-blind-structure-editor"
+            aria-controls={
+              isBlindStructureOpen ? "local-blind-structure-editor" : undefined
+            }
             onClick={() => setIsBlindStructureOpen((current) => !current)}
           >
             {isBlindStructureOpen
