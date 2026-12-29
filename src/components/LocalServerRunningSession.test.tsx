@@ -215,12 +215,14 @@ describe("LocalServerRunningSession", () => {
       },
     };
     const fetchMock = setupRunningApi(initial);
-    let updatedRecord: LocalServerSessionRecord | null = null;
+    const updatedRecord: { current: LocalServerSessionRecord } = {
+      current: initial,
+    };
     render(
       <RunningSessionHarness
         initial={initial}
         onRecord={(record) => {
-          updatedRecord = record;
+          updatedRecord.current = record;
         }}
       />,
     );
@@ -231,7 +233,7 @@ describe("LocalServerRunningSession", () => {
     fireEvent.click(screen.getByRole("button", { name: "Зарегистрировать" }));
     expect(await screen.findByText("Vera")).toBeTruthy();
 
-    const currentSession = updatedRecord?.session;
+    const currentSession = updatedRecord.current.session;
     const registrationEvent = currentSession?.events.at(-1);
     expect(
       Boolean(
