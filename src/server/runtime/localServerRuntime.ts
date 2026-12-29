@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import {
-  resolveLocalServerConfig,
   type LocalServerConfig,
+  resolveLocalServerConfig,
 } from "@/server/config/localServerConfig";
 import {
   openSqliteTournamentSessionRepository,
