@@ -580,6 +580,7 @@ export default function TournamentStructureEditor({
                 setActiveMobileMenuIndex(null);
               }}
               aria-label={t(`Добавить перерыв ${positionLabel}`)}
+              data-testid="tournament-structure-insert-break"
               className={insertionActionClassName}
             >
               {t("+ Перерыв")}
