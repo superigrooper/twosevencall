@@ -43,29 +43,42 @@ to expose the host interface.
 - `POST /api/local/auth/bootstrap` — exchange the bootstrap secret for a host cookie.
 - `POST /api/local/auth/logout` — clear the host cookie.
 - `GET /api/local/sessions` — list persisted tournament sessions and revisions.
-- `POST /api/local/sessions` — create a new draft from validated setup input.
+- `POST /api/local/sessions` — create a draft from validated setup input or a saved template.
 - `GET /api/local/sessions/:id` — read one persisted session and revision.
+- `GET /api/local/templates` — list saved templates.
+- `POST /api/local/templates` — save a template from an existing draft.
+- `PATCH /api/local/templates/:id` — rename a saved template.
+- `DELETE /api/local/templates/:id` — delete a template and clear references from linked sessions.
 - `POST /api/local/sessions/:id/commands` — apply a validated timer, participant or host lifecycle command.
 
-The session list and detail endpoints require the host cookie. Bootstrap
-and every mutating request require an exact same-origin `Origin` / `Host`
-match; session creation and command submission also require the host cookie.
+Session and template reads require the host cookie. Bootstrap and every
+mutating request require an exact same-origin `Origin` / `Host` match;
+session creation, command submission and all template mutations also require
+the host cookie.
 
 ## Create a tournament draft
 
 `POST /api/local/sessions` accepts a strict JSON object containing only setup
-data. Its top-level fields are `name`, optional `gameType`, complete
-`settings` and optional `players`. An empty `settings` object is not valid.
+data. For a new custom draft its fields are `name`, optional `gameType`,
+complete `settings` and optional `players`. A request may instead provide
+only `templateId` and optional `name` / `gameType` / `players` to create
+a fresh draft from a stored template.
 
-- `name` is required; it is trimmed and limited to 80 characters.
+- `name` is required for a custom draft and trimmed/limited to 80
+  characters; for a template draft it is optional and defaults to the template
+  name.
 - `gameType` is optional and accepts `standard` or `horse`.
-- `settings` is required and validated with the same settings normalizer used
-  for persisted browser data. Blind rows, buy-in/rebuy/add-on rules and payout
-  settings are normalized before the aggregate is constructed.
+- `settings` is required for a custom draft and validated with the same
+  settings normalizer used for persisted browser data. Blind rows,
+  buy-in/rebuy/add-on rules and payout settings are normalized before the
+  aggregate is constructed.
+- `templateId` is an alternative to `settings`. The server loads the saved
+  template and uses its validated settings; the request cannot combine a
+  template ID with replacement settings.
 - `players` is optional, with at most 500 names of at most 80 characters.
   Blank names are ignored, matching the browser draft-creation behavior.
 - The request body is limited to 256 KiB. Unknown top-level properties are
-  rejected; `templateId` is not accepted until local template storage exists.
+  rejected.
 
 The server creates the session, participant and entry IDs, buy-in ledger
 entries, registration events and event actor. The initial state is always a
@@ -76,8 +89,50 @@ returns the created `session` and `revision` with HTTP 201.
 
 The web Zustand store and local API call the same pure draft factory, keeping
 initial player, ledger, event and timer semantics aligned between profiles.
-This endpoint creates only a new draft; importing existing browser sessions,
-templates and backups remains a separate migration feature.
+When `templateId` is supplied, the new aggregate records that template ID
+and receives fresh participant, entry and event IDs. Existing template data
+is never copied as a session snapshot. Importing existing browser sessions
+and backups remains a separate migration feature.
+
+## Local tournament templates
+
+Templates are stored in SQLite separately from tournament sessions. A template
+contains only a name and validated tournament settings; it does not contain
+players, financial entries, timer state or event history.
+
+### Save a template from a draft
+
+`POST /api/local/templates` accepts a strict object with `sessionId` and an
+optional `name`. The server reads the session itself and only saves settings
+when its status is `draft`. If no name is supplied, the draft name is used.
+The request cannot submit settings or a template snapshot of its own.
+
+### Rename a template
+
+`PATCH /api/local/templates/:id` accepts only `{ "name": "New name" }`.
+Names are trimmed and limited to 80 characters. Renaming a template does not
+rewrite sessions that were previously created from it; those sessions already
+have their own settings snapshot.
+
+### Delete a template
+
+`DELETE /api/local/templates/:id` removes the template and, in the same SQLite
+transaction, clears matching `templateId` references from saved sessions.
+Each changed session receives an updated timestamp and its revision increases
+by one. The local revision publisher is notified after the transaction commits.
+Deleting a missing template returns HTTP 404.
+
+### Create a draft from a template
+
+Send `POST /api/local/sessions` with `templateId` and omit `settings`.
+The server loads the template, validates its settings again and creates a new
+draft with fresh IDs, an empty roster and a paused timer. The new session keeps
+the template ID until the template is deleted. A caller may provide a new
+`name`; otherwise the template name is used.
+
+Template reads and mutations are Host-only. The SQLite schema migration from
+version 1 to version 2 creates template storage without changing existing
+tournament sessions. SQLite online backups include templates automatically.
 
 ## Command contract
 

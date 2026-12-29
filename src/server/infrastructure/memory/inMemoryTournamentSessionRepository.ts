@@ -5,7 +5,11 @@ import type {
   TournamentSessionRepository,
   VersionedTournamentSession,
 } from "@/server/ports/tournamentSessionRepository";
-import type { TournamentSession } from "@/types/tournament";
+import type {
+  DeleteTournamentTemplateResult,
+  TournamentTemplateRepository,
+} from "@/server/ports/tournamentTemplateRepository";
+import type { TournamentSession, TournamentTemplate } from "@/types/tournament";
 
 function clone<T>(value: T): T {
   return structuredClone(value);
@@ -20,9 +24,10 @@ function getReceiptKey(sessionId: string, commandId: string): string {
  * Production local mode must use a durable adapter.
  */
 export class InMemoryTournamentSessionRepository
-  implements TournamentSessionRepository
+  implements TournamentSessionRepository, TournamentTemplateRepository
 {
   private readonly sessions = new Map<string, VersionedTournamentSession>();
+  private readonly templates = new Map<string, TournamentTemplate>();
   private readonly receipts = new Map<string, TournamentCommandReceipt>();
 
   async get(sessionId: string): Promise<VersionedTournamentSession | null> {
@@ -73,6 +78,101 @@ export class InMemoryTournamentSessionRepository
     }
 
     return clone(created);
+  }
+
+  async getTemplate(templateId: string): Promise<TournamentTemplate | null> {
+    const template = this.templates.get(templateId);
+    return template ? clone(template) : null;
+  }
+
+  async listTemplates(): Promise<TournamentTemplate[]> {
+    return clone(
+      [...this.templates.values()].sort(
+        (left, right) =>
+          right.createdAt - left.createdAt || left.id.localeCompare(right.id),
+      ),
+    );
+  }
+
+  async createTemplate(
+    template: TournamentTemplate,
+  ): Promise<TournamentTemplate> {
+    if (this.templates.has(template.id)) {
+      throw new Error("Tournament template already exists.");
+    }
+
+    const created = clone(template);
+    this.templates.set(template.id, created);
+    return clone(created);
+  }
+
+  async createTemplateFromDraft(
+    template: TournamentTemplate,
+    sourceSessionId: string,
+    expectedRevision: number,
+  ): Promise<TournamentTemplate | null> {
+    const source = this.sessions.get(sourceSessionId);
+    if (
+      !source ||
+      source.revision !== expectedRevision ||
+      source.session.status !== "draft"
+    ) {
+      return null;
+    }
+    if (this.templates.has(template.id)) {
+      throw new Error("Tournament template already exists.");
+    }
+
+    const created = clone(template);
+    this.templates.set(created.id, created);
+    return clone(created);
+  }
+
+  async updateTemplate(
+    template: TournamentTemplate,
+  ): Promise<TournamentTemplate | null> {
+    if (!this.templates.has(template.id)) return null;
+
+    const updated = clone(template);
+    this.templates.set(template.id, updated);
+    return clone(updated);
+  }
+
+  async createSessionFromTemplate(
+    session: TournamentSession,
+  ): Promise<VersionedTournamentSession | null> {
+    if (!session.templateId || !this.templates.has(session.templateId)) {
+      return null;
+    }
+
+    return this.create(session);
+  }
+
+  async deleteTemplate(
+    templateId: string,
+    updatedAt: number,
+  ): Promise<DeleteTournamentTemplateResult> {
+    if (!this.templates.delete(templateId)) {
+      return { deleted: false, updatedSessions: [] };
+    }
+
+    const updatedSessions: VersionedTournamentSession[] = [];
+    for (const [sessionId, current] of this.sessions) {
+      if (current.session.templateId !== templateId) continue;
+
+      const next = {
+        session: {
+          ...current.session,
+          templateId: null,
+          updatedAt,
+        },
+        revision: current.revision + 1,
+      };
+      this.sessions.set(sessionId, clone(next));
+      updatedSessions.push(clone(next));
+    }
+
+    return { deleted: true, updatedSessions };
   }
 
   async commitCommand(

@@ -11,6 +11,14 @@ import {
   POST as createDraftSession,
   GET as getSessions,
 } from "@/app/api/local/sessions/route";
+import {
+  DELETE as removeTemplate,
+  PATCH as renameTemplate,
+} from "@/app/api/local/templates/[id]/route";
+import {
+  POST as createTemplate,
+  GET as getTemplates,
+} from "@/app/api/local/templates/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import {
   closeLocalServerRuntime,
@@ -547,6 +555,181 @@ describe("local server HTTP API", () => {
       status: "rejected",
       current: { revision: 6, session: { status: "running" } },
     });
+  });
+
+  it("persists host templates, creates drafts from them and unlinks them on deletion", async () => {
+    const dataDirectory = createTemporaryDirectory();
+    vi.stubEnv("TWOSEVENCALL_MODE", "local");
+    vi.stubEnv("TWOSEVENCALL_DATA_DIR", dataDirectory);
+    vi.stubEnv("TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN", BOOTSTRAP_TOKEN);
+
+    const cookie = await bootstrapHost();
+    const settings = createDefaultTournamentSettings();
+    const createdResponse = await createDraftSession(
+      createRequest("/api/local/sessions", {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({
+          name: "Template source draft",
+          settings,
+          players: ["Anna", "Boris"],
+        }),
+      }),
+    );
+    expect(createdResponse.status).toBe(201);
+    const source = (await createdResponse.json()) as {
+      session: TournamentSession;
+      revision: number;
+    };
+
+    const unauthenticated = await getTemplates(
+      createRequest("/api/local/templates"),
+    );
+    expect(unauthenticated.status).toBe(401);
+
+    const unauthenticatedCreate = await createTemplate(
+      createRequest("/api/local/templates", {
+        method: "POST",
+        body: JSON.stringify({ sessionId: source.session.id }),
+      }),
+    );
+    expect(unauthenticatedCreate.status).toBe(401);
+
+    const forgedTemplate = await createTemplate(
+      createRequest("/api/local/templates", {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({
+          sessionId: source.session.id,
+          settings,
+        }),
+      }),
+    );
+    expect(forgedTemplate.status).toBe(400);
+
+    const runtime = getLocalServerRuntime();
+    const runningSession = {
+      ...createSession(),
+      id: "running-template-source",
+    };
+    await runtime?.repository.create(runningSession);
+    const runningSave = await createTemplate(
+      createRequest("/api/local/templates", {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({ sessionId: runningSession.id }),
+      }),
+    );
+    expect(runningSave.status).toBe(422);
+
+    const savedResponse = await createTemplate(
+      createRequest("/api/local/templates", {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({
+          sessionId: source.session.id,
+          name: "Friday structure",
+        }),
+      }),
+    );
+    expect(savedResponse.status).toBe(201);
+    const saved = (await savedResponse.json()) as {
+      template: {
+        id: string;
+        name: string;
+        settings: TournamentSession["settings"];
+        createdAt: number;
+        updatedAt: number;
+      };
+    };
+    expect(saved.template).toMatchObject({
+      id: expect.stringMatching(/^template-/),
+      name: "Friday structure",
+      createdAt: expect.any(Number),
+      updatedAt: expect.any(Number),
+    });
+    expect(saved.template.settings).toEqual(source.session.settings);
+
+    const listResponse = await getTemplates(
+      createRequest("/api/local/templates", { cookie }),
+    );
+    expect(listResponse.status).toBe(200);
+    await expect(listResponse.json()).resolves.toMatchObject({
+      templates: [{ id: saved.template.id, name: "Friday structure" }],
+    });
+
+    const fromTemplateResponse = await createDraftSession(
+      createRequest("/api/local/sessions", {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({ templateId: saved.template.id }),
+      }),
+    );
+    expect(fromTemplateResponse.status).toBe(201);
+    const fromTemplate = (await fromTemplateResponse.json()) as {
+      session: TournamentSession;
+      revision: number;
+    };
+    expect(fromTemplate.revision).toBe(0);
+    expect(fromTemplate.session).toMatchObject({
+      name: "Friday structure",
+      templateId: saved.template.id,
+      status: "draft",
+      settings: saved.template.settings,
+      participants: [],
+      events: [],
+    });
+    expect(fromTemplate.session.id).not.toBe(source.session.id);
+
+    const templateContext = {
+      params: Promise.resolve({ id: saved.template.id }),
+    };
+    const renamedResponse = await renameTemplate(
+      createRequest(`/api/local/templates/${saved.template.id}`, {
+        method: "PATCH",
+        cookie,
+        body: JSON.stringify({ name: "Saturday structure" }),
+      }),
+      templateContext,
+    );
+    expect(renamedResponse.status).toBe(200);
+    await expect(renamedResponse.json()).resolves.toMatchObject({
+      template: { id: saved.template.id, name: "Saturday structure" },
+    });
+
+    const notifications: Array<{ sessionId: string; revision: number }> = [];
+    const unsubscribe = getLocalServerRuntime()?.revisionPublisher.subscribe(
+      (item) => notifications.push(item),
+    );
+    const deletedResponse = await removeTemplate(
+      createRequest(`/api/local/templates/${saved.template.id}`, {
+        method: "DELETE",
+        cookie,
+      }),
+      templateContext,
+    );
+    expect(deletedResponse.status).toBe(200);
+    await expect(deletedResponse.json()).resolves.toEqual({
+      deleted: true,
+      updatedSessions: [{ sessionId: fromTemplate.session.id, revision: 1 }],
+    });
+
+    const stored = await getLocalServerRuntime()?.repository.get(
+      fromTemplate.session.id,
+    );
+    expect(stored).toMatchObject({
+      revision: 1,
+      session: { templateId: null, updatedAt: expect.any(Number) },
+    });
+    expect(
+      await getLocalServerRuntime()?.templateRepository.getTemplate(
+        saved.template.id,
+      ),
+    ).toBeNull();
+    expect(notifications).toEqual([
+      { sessionId: fromTemplate.session.id, revision: 1 },
+    ]);
+    unsubscribe?.();
   });
 
   it("requires a same-origin request and a configured bootstrap secret", async () => {
