@@ -64,6 +64,7 @@ describe("English translations", () => {
       "Hands recorded so far:",
     );
     expect(translateText("en", "уровней ставок")).toBe("Small Bet levels");
+    expect(translateText("en", "отрезков")).toBe("segments");
     expect(translateText("en", "Начало:")).toBe("Started:");
     expect(translateText("en", "Полных кругов на уровень:")).toBe(
       "Full cycles per level:",
