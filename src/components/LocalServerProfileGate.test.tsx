@@ -1,11 +1,6 @@
 // @vitest-environment jsdom
 
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import LocalServerProfileGate from "@/components/LocalServerProfileGate";
 import { LocalServerProfileProvider } from "@/components/LocalServerProfileProvider";
@@ -49,16 +44,14 @@ describe("LocalServerProfileGate", () => {
   });
 
   it("fails closed when the server says local mode but the local API is disabled", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(null, { status: 404 }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 404 }));
     vi.stubGlobal("fetch", fetchMock);
 
     renderGate("local");
 
-    expect(
-      await screen.findByText("Локальный сервер недоступен"),
-    ).toBeTruthy();
+    expect(await screen.findByText("Локальный сервер недоступен")).toBeTruthy();
     expect(screen.queryByText("WEB PROFILE CONTENT")).toBeNull();
   });
 
