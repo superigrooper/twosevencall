@@ -1,9 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { getLocalServerHostAccess } from "@/server/http/localServerApiAccess";
-import {
-  isLocalServerSessionId,
-} from "@/server/http/localServerContracts";
+import { isLocalServerSessionId } from "@/server/http/localServerContracts";
 import {
   localServerError,
   localServerJson,
@@ -11,6 +9,7 @@ import {
   requestHasLocalServerSameOrigin,
 } from "@/server/http/localServerHttp";
 import { RandomUuidTournamentIdGenerator } from "@/server/infrastructure/crypto/randomUuidTournamentIdGenerator";
+import { normalizeTournamentSettings } from "@/store/migrateTournamentStore";
 import type { TournamentTemplate } from "@/types/tournament";
 
 export const runtime = "nodejs";
@@ -95,6 +94,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const settings = normalizeTournamentSettings(
+      current.session.settings,
+    );
+    if (!settings) {
+      return localServerError(
+        "invalid_tournament_settings",
+        "Настройки турнира не прошли проверку и не могут стать шаблоном.",
+        422,
+      );
+    }
+
     const now = Date.now();
     const idGenerator = new RandomUuidTournamentIdGenerator();
     const template: TournamentTemplate = {
@@ -102,7 +112,7 @@ export async function POST(request: NextRequest) {
       schemaVersion: 1,
       id: idGenerator.create("template"),
       name,
-      settings: structuredClone(current.session.settings),
+      settings,
       createdAt: now,
       updatedAt: now,
     };
