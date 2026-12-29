@@ -1,0 +1,218 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import LocalServerDraftEditor from "@/components/LocalServerDraftEditor";
+import {
+  applyTournamentDraftCommand,
+  type TournamentDraftCommand,
+} from "@/domain/tournament/tournamentDraftCommands";
+import { createTournamentDraftSession } from "@/domain/tournament/tournamentDraftFactory";
+import { LanguageProvider } from "@/i18n/LanguageProvider";
+import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
+import { normalizeTournamentSettings } from "@/store/migrateTournamentStore";
+import type { LocalServerSessionRecord } from "@/lib/localServerClient";
+import type { TournamentEventActor } from "@/types/tournamentEventActor";
+
+const ACTOR: TournamentEventActor = {
+  source: "app",
+  actorName: "Tournament host",
+  deviceId: "local-host",
+  deviceLabel: "Local manager",
+};
+
+function jsonResponse(payload: unknown, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function createInitialRecord(): LocalServerSessionRecord {
+  let nextId = 0;
+  const session = createTournamentDraftSession(
+    {
+      name: "Local draft",
+      settings: createDefaultTournamentSettings(),
+      players: ["Anna", "Boris"],
+    },
+    {
+      now: 1_767_000_000_000,
+      createId: (prefix) => `${prefix}-${++nextId}`,
+      actor: ACTOR,
+    },
+  );
+  return { session, revision: 0 };
+}
+
+function setupDraftApi(initial: LocalServerSessionRecord) {
+  let current = initial;
+  let nextId = 100;
+  const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const request = JSON.parse(String(init?.body)) as {
+      commandId: string;
+      expectedRevision: number;
+      command: TournamentDraftCommand;
+    };
+
+    if (request.expectedRevision !== current.revision) {
+      return jsonResponse({
+        status: "conflict",
+        current,
+        error: "revision_conflict",
+        message: "Турнир уже изменился. Обновите состояние и повторите действие.",
+      }, 409);
+    }
+
+    const result = applyTournamentDraftCommand({
+      session: current.session,
+      command: request.command,
+      occurredAt: 1_767_000_000_100 + current.revision,
+      actor: ACTOR,
+      createId: (prefix) => `${prefix}-${++nextId}`,
+      normalizeSettings: normalizeTournamentSettings,
+    });
+
+    if (result.status === "rejected") {
+      return jsonResponse({
+        status: "rejected",
+        current,
+        code: "draft_command_rejected",
+        message: result.message,
+        receipt: {
+          commandId: request.commandId,
+          status: "rejected",
+          revision: current.revision,
+          code: "draft_command_rejected",
+          message: result.message,
+          processedAt: 1_767_000_000_100,
+        },
+      }, 422);
+    }
+
+    current = { session: result.session, revision: current.revision + 1 };
+    return jsonResponse({
+      status: "applied",
+      current,
+      receipt: {
+        commandId: request.commandId,
+        status: "applied",
+        revision: current.revision,
+        code: null,
+        message: null,
+        processedAt: current.session.updatedAt,
+      },
+    });
+  });
+
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+function EditorHarness({ initial }: { initial: LocalServerSessionRecord }) {
+  const [record, setRecord] = useState(initial);
+  const [isOpen, setIsOpen] = useState(true);
+
+  return (
+    <LanguageProvider>
+      {isOpen && (
+        <LocalServerDraftEditor
+          record={record}
+          onClose={() => setIsOpen(false)}
+          onUpdated={setRecord}
+        />
+      )}
+    </LanguageProvider>
+  );
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("LocalServerDraftEditor", () => {
+  it("edits draft settings and participants through sequential revisioned commands", async () => {
+    const initial = createInitialRecord();
+    const fetchMock = setupDraftApi(initial);
+    render(<EditorHarness initial={initial} />);
+
+    fireEvent.change(screen.getByLabelText("Название турнира"), {
+      target: { value: "Friday local event" },
+    });
+    fireEvent.change(screen.getByLabelText("Цена бай-ина"), {
+      target: { value: "1500" },
+    });
+    fireEvent.change(screen.getByLabelText("Стартовый стек"), {
+      target: { value: "15000" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить параметры" }));
+
+    expect(await screen.findByText("Изменения черновика сохранены.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Friday local event" })).toBeTruthy();
+
+    const annaRow = screen.getByText("Anna").closest("li");
+    expect(annaRow).toBeTruthy();
+    fireEvent.click(within(annaRow as HTMLElement).getByRole("button", { name: "Переименовать" }));
+    fireEvent.change(screen.getByLabelText("Новое имя участника"), {
+      target: { value: "Anna P." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить имя" }));
+    expect(await screen.findByText("Anna P.")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Имя игрока"), {
+      target: { value: "Vera" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Добавить участника" }));
+    expect(await screen.findByText("Vera")).toBeTruthy();
+
+    const borisRow = screen.getByText("Boris").closest("li");
+    expect(borisRow).toBeTruthy();
+    fireEvent.click(within(borisRow as HTMLElement).getByRole("button", { name: "Удалить" }));
+    expect(await screen.findByRole("button", { name: "Восстановить последнего удалённого игрока" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Восстановить последнего удалённого игрока" }));
+    expect(await screen.findByText("Boris")).toBeTruthy();
+
+    const requests = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(requests.map((request) => request.expectedRevision)).toEqual([0, 1, 2, 3, 4]);
+    expect(requests.map((request) => request.command.type)).toEqual([
+      "tournament.draft.update",
+      "participant.draft.rename",
+      "participant.draft.add",
+      "participant.draft.remove",
+      "participant.draft.restore-removal",
+    ]);
+    expect(requests[0].command).toMatchObject({
+      name: "Friday local event",
+      settings: { buyIn: { price: 1500, startingStack: 15000 } },
+    });
+  });
+
+  it("refreshes the editor from the server after a stale revision conflict", async () => {
+    const initial = createInitialRecord();
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        status: "conflict",
+        current: {
+          ...initial,
+          revision: 3,
+          session: { ...initial.session, name: "Changed elsewhere" },
+        },
+        error: "revision_conflict",
+        message: "Турнир уже изменился. Обновите состояние и повторите действие.",
+      }, 409),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<EditorHarness initial={initial} />);
+
+    fireEvent.change(screen.getByLabelText("Имя игрока"), {
+      target: { value: "Vera" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Добавить участника" }));
+
+    expect(await screen.findByText("Турнир уже изменился. Обновите состояние и повторите действие.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Changed elsewhere" })).toBeTruthy();
+    expect(screen.getByText("r3")).toBeTruthy();
+  });
+});
