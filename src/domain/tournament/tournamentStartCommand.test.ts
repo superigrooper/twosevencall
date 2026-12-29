@@ -12,7 +12,9 @@ const ACTOR: TournamentEventActor = {
   deviceLabel: "Local manager",
 };
 
-function createSession(overrides?: Partial<TournamentSession>): TournamentSession {
+function createSession(
+  overrides?: Partial<TournamentSession>,
+): TournamentSession {
   const settings = createDefaultTournamentSettings();
   const participant = (id: string, name: string) => ({
     id,
