@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { TournamentTimerCommandApplier } from "@/application/tournament/tournamentTimerCommandApplier";
 import { TournamentCommandService } from "@/application/tournament/tournamentCommandService";
+import { TournamentTimerCommandApplier } from "@/application/tournament/tournamentTimerCommandApplier";
 import { InMemoryTournamentSessionRepository } from "@/server/infrastructure/memory/inMemoryTournamentSessionRepository";
 import type { TournamentSession } from "@/types/tournament";
 
