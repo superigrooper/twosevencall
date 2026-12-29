@@ -874,7 +874,12 @@ export default function LocalServerRunningSession({
         )}
       </section>
 
-      <TournamentHistoryPanel session={session} showUndoActions={false} />
+      <TournamentHistoryPanel
+        session={session}
+        onUndo={(eventId) =>
+          void executeCommand({ type: "tournament.event.undo", eventId })
+        }
+      />
 
       {participantDialog && pendingParticipant && (
         <AppDialog
