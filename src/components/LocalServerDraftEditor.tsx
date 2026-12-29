@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useState } from "react";
 import AppButton from "@/components/AppButton";
+import LocalServerRulesPayoutEditor from "@/components/LocalServerRulesPayoutEditor";
 import TournamentStructureEditor from "@/components/TournamentStructureEditor";
 import {
   canRestoreDraftParticipantRemoval,
@@ -134,6 +135,7 @@ export default function LocalServerDraftEditor({
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [isBlindStructureOpen, setIsBlindStructureOpen] = useState(false);
+  const [isRulesPayoutOpen, setIsRulesPayoutOpen] = useState(false);
 
   useEffect(() => {
     setName(record.session.name);
@@ -459,6 +461,50 @@ export default function LocalServerDraftEditor({
                   },
                 });
               }}
+            />
+          </div>
+        )}
+      </div>
+
+      <div className="mt-7 border-t border-[var(--ru-color-border)] pt-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-[var(--ru-color-text)]">
+              {t("Дополнительные покупки и выплаты")}
+            </h3>
+            <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
+              {t(
+                "Настройте ребаи, аддоны, позднюю регистрацию и распределение призового фонда.",
+              )}
+            </p>
+          </div>
+          <AppButton
+            variant="secondary"
+            disabled={isBusy}
+            aria-expanded={isRulesPayoutOpen}
+            aria-controls={
+              isRulesPayoutOpen ? "local-rules-payout-editor" : undefined
+            }
+            onClick={() => setIsRulesPayoutOpen((current) => !current)}
+          >
+            {isRulesPayoutOpen
+              ? t("Свернуть редактор правил")
+              : t("Настроить правила и выплаты")}
+          </AppButton>
+        </div>
+
+        {isRulesPayoutOpen && (
+          <div id="local-rules-payout-editor" className="mt-4">
+            <LocalServerRulesPayoutEditor
+              settings={session.settings}
+              participants={session.participants}
+              disabled={isBusy}
+              onSave={(settings) =>
+                executeCommand({
+                  type: "tournament.draft.update",
+                  settings,
+                })
+              }
             />
           </div>
         )}

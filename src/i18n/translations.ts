@@ -1601,6 +1601,27 @@ const english: Record<string, string> = {
     "Could not determine the application profile.",
   "Повторить проверку": "Check again",
   "Выполняется локальный запуск...": "Starting local services...",
+  "Правила дополнительных покупок и выплаты":
+    "Additional purchase rules and payouts",
+  "Дополнительные покупки и выплаты": "Additional purchases and payouts",
+  "Настройте ребаи, аддоны, позднюю регистрацию и распределение призового фонда.":
+    "Configure rebuys, add-ons, late registration and prize-pool distribution.",
+  "Проверьте настройки ребаев.": "Check the rebuy settings.",
+  "Проверьте настройки аддона и уровень его доступности.":
+    "Check the add-on settings and its availability level.",
+  "Уровень закрытия поздней регистрации должен быть не меньше 1.":
+    "The late-registration closing level must be at least 1.",
+  "Распределение призовых мест должно составлять ровно 100%.":
+    "Payout percentages must add up to exactly 100%.",
+  "Изменения правил и выплат вступят в силу после сохранения в локальную базу данных.":
+    "Rule and payout changes take effect after they are saved to the local database.",
+  "Сохранить правила и выплаты": "Save rules and payouts",
+  "Свернуть редактор правил": "Collapse rules editor",
+  "Настроить правила и выплаты": "Configure rules and payouts",
+  Домашняя: "Home",
+  Стандартная: "Standard",
+  Ровная: "Flat",
+  "В пользу победителя": "Top-heavy",
 };
 
 const backupStorageLabels: Record<string, string> = {
@@ -1731,7 +1752,7 @@ export function translateText(language: AppLanguage, source: string): string {
     return `Remove denomination ${removeNamedDenomination[1]}`;
   const payoutPercentageLabel = source.match(/^Процент (\d+) места$/);
   if (payoutPercentageLabel)
-    return `Percentage for place ${payoutPercentageLabel[1]}`;
+    return `Place ${payoutPercentageLabel[1]} percentage`;
   const throughLevel = source.match(/^До уровня (\d+)$/);
   if (throughLevel) return `Through level ${throughLevel[1]}`;
   const addOnBreakLevel = source.match(/^В перерыве после (\d+)$/);
@@ -1896,28 +1917,26 @@ export function translateText(language: AppLanguage, source: string): string {
     return `Block #${customBlindMismatch[1]} uses a non-standard BB, but custom blind values are disabled in the file.`;
 
   const bubble = source.match(/^(\d+) до баббла$/);
-  if (bubble) return bubble[1] + " to bubble";
+  if (bubble) return `${bubble[1]} to bubble`;
   const rebuyLevel = source.match(/^ДО УРОВНЯ (\d+)$/);
-  if (rebuyLevel) return "UNTIL LEVEL " + rebuyLevel[1];
+  if (rebuyLevel) return `UNTIL LEVEL ${rebuyLevel[1]}`;
   const rebuyAvailable = source.match(/^РЕБАИ ДОСТУПНЫ ДО УРОВНЯ (\d+)$/);
   if (rebuyAvailable)
-    return "REBUYS AVAILABLE UNTIL LEVEL " + rebuyAvailable[1];
+    return `REBUYS AVAILABLE UNTIL LEVEL ${rebuyAvailable[1]}`;
   const addonBreak = source.match(/^АДДОН В ПЕРЕРЫВЕ ПОСЛЕ УРОВНЯ (\d+)$/);
-  if (addonBreak) return "ADD-ON DURING BREAK AFTER LEVEL " + addonBreak[1];
+  if (addonBreak) return `ADD-ON DURING BREAK AFTER LEVEL ${addonBreak[1]}`;
   const rebuyDetails = source.match(
     /^\+(\d+) фишек · (без лимита на игрока|до (\d+) на игрока)$/,
   );
-  if (rebuyDetails)
-    return (
-      "+" +
-      rebuyDetails[1] +
-      " chips · " +
-      (rebuyDetails[2] === "без лимита на игрока"
+  if (rebuyDetails) {
+    const rebuyLimit =
+      rebuyDetails[2] === "без лимита на игрока"
         ? "no per-player limit"
-        : "up to " + rebuyDetails[3] + " per player")
-    );
+        : `up to ${rebuyDetails[3]} per player`;
+    return `+${rebuyDetails[1]} chips · ${rebuyLimit}`;
+  }
   const addonDetails = source.match(/^\+(\d+) фишек · один раз на игрока$/);
-  if (addonDetails) return "+" + addonDetails[1] + " chips · once per player";
+  if (addonDetails) return `+${addonDetails[1]} chips · once per player`;
   const playerRegistered = source.match(/^Игрок «(.+)» зарегистрирован\.$/);
   if (playerRegistered) return `Player “${playerRegistered[1]}” registered.`;
   const horseStackUpdated = source.match(/^Стек игрока «(.+)» обновлён\.$/);
@@ -1929,45 +1948,37 @@ export function translateText(language: AppLanguage, source: string): string {
   if (horseAddonRecorded)
     return `Add-on for “${horseAddonRecorded[1]}” recorded.`;
   const playerAdded = source.match(/^Игрок «(.+)» добавлен\.$/);
-  if (playerAdded) return "Player “" + playerAdded[1] + "” added.";
+  if (playerAdded) return `Player “${playerAdded[1]}” added.`;
   const eliminatedPlayer = source.match(
     /^Выбытие: (.+)\. Остаток стека распределён между активными игроками\.$/,
   );
   if (eliminatedPlayer)
-    return (
-      "Eliminated: " +
-      eliminatedPlayer[1] +
-      ". Remaining chips were distributed among active players."
-    );
+    return `Eliminated: ${eliminatedPlayer[1]}. Remaining chips were distributed among active players.`;
   const reinstatedPlayer = source.match(/^Игрок (.+) возвращён в игру\.$/);
   if (reinstatedPlayer)
-    return "Player " + reinstatedPlayer[1] + " returned to the game.";
+    return `Player ${reinstatedPlayer[1]} returned to the game.`;
   const rebuyRecorded = source.match(/^Ребай записан: (.+)\.$/);
-  if (rebuyRecorded) return "Rebuy recorded: " + rebuyRecorded[1] + ".";
+  if (rebuyRecorded) return `Rebuy recorded: ${rebuyRecorded[1]}.`;
   const addonRecorded = source.match(/^Аддон записан: (.+)\.$/);
-  if (addonRecorded) return "Add-on recorded: " + addonRecorded[1] + ".";
+  if (addonRecorded) return `Add-on recorded: ${addonRecorded[1]}.`;
   const stackUpdated = source.match(
     /^Стек игрока «(.+)» обновлён; разница распределена между активными игроками\.$/,
   );
   if (stackUpdated)
-    return (
-      "Stack for “" +
-      stackUpdated[1] +
-      "” updated; the difference was distributed among active players."
-    );
+    return `Stack for “${stackUpdated[1]}” updated; the difference was distributed among active players.`;
   const stackUnchanged = source.match(/^Стек игрока «(.+)» не изменился\.$/);
   if (stackUnchanged)
-    return "Stack for “" + stackUnchanged[1] + "” has not changed.";
+    return `Stack for “${stackUnchanged[1]}” has not changed.`;
   const stackSaved = source.match(
     /^Первый известный стек игрока «(.+)» сохранён\.$/,
   );
-  if (stackSaved) return "First known stack for “" + stackSaved[1] + "” saved.";
+  if (stackSaved) return `First known stack for “${stackSaved[1]}” saved.`;
   const finishPlace = source.match(/^Выбыл · (\d+) место$/);
-  if (finishPlace) return "Eliminated · place " + finishPlace[1];
+  if (finishPlace) return `Eliminated · place ${finishPlace[1]}`;
   const placeLabel = source.match(/^(\d+) место · (\d+)%$/);
-  if (placeLabel) return "Place " + placeLabel[1] + " · " + placeLabel[2] + "%";
+  if (placeLabel) return `Place ${placeLabel[1]} · ${placeLabel[2]}%`;
   const uppercaseAnteLabel = source.match(/^АНТЕ: (.+)$/);
-  if (uppercaseAnteLabel) return "ANTE: " + uppercaseAnteLabel[1];
+  if (uppercaseAnteLabel) return `ANTE: ${uppercaseAnteLabel[1]}`;
   const structureNameLabel = source.match(/^Название структуры «(.+)»$/);
   if (structureNameLabel) return `Structure name “${structureNameLabel[1]}”`;
   const selectStructureConfirmation = source.match(
@@ -1976,40 +1987,28 @@ export function translateText(language: AppLanguage, source: string): string {
   if (selectStructureConfirmation)
     return `Selecting structure “${selectStructureConfirmation[1]}” will replace the current schedule and reset the timer to the first level. Current game progress will be lost.`;
   const anteLabel = source.match(/^Анте: (.+)$/);
-  if (anteLabel) return "Ante: " + anteLabel[1];
+  if (anteLabel) return `Ante: ${anteLabel[1]}`;
   const durationLabel = source.match(/^Длительность: (.+) мин$/);
-  if (durationLabel) return "Duration: " + durationLabel[1] + " min";
+  if (durationLabel) return `Duration: ${durationLabel[1]} min`;
   const levelLabel = source.match(/^Уровень (\d+)$/);
-  if (levelLabel) return "Level " + levelLabel[1];
+  if (levelLabel) return `Level ${levelLabel[1]}`;
   const totalRegistered = source.match(/^(\d+) зарегистрировано$/);
-  if (totalRegistered) return totalRegistered[1] + " registered";
+  if (totalRegistered) return `${totalRegistered[1]} registered`;
   const registeredPlaces = source.match(/^(\d+) место$/);
-  if (registeredPlaces) return "Place " + registeredPlaces[1];
+  if (registeredPlaces) return `Place ${registeredPlaces[1]}`;
   const participantStackAction = source.match(/^Стек игрока (.+)$/);
   if (participantStackAction)
-    return "Stack for player " + participantStackAction[1];
+    return `Stack for player ${participantStackAction[1]}`;
   const playerEntries = source.match(/^Ребаи: (\d+) · Аддон: (да|нет)$/);
   if (playerEntries)
-    return (
-      "Rebuys: " +
-      playerEntries[1] +
-      " · Add-on: " +
-      (playerEntries[2] === "да" ? "yes" : "no")
-    );
+    return `Rebuys: ${playerEntries[1]} · Add-on: ${playerEntries[2] === "да" ? "yes" : "no"}`;
   const chipsStack = source.match(/^Стек: (.+)$/);
-  if (chipsStack) return "Stack: " + chipsStack[1];
+  if (chipsStack) return `Stack: ${chipsStack[1]}`;
   const investedSummary = source.match(
     /^Внесено: (.+) · Ребаи: (.+) · Аддон: (да|нет)$/,
   );
   if (investedSummary)
-    return (
-      "Invested: " +
-      investedSummary[1] +
-      " · Rebuys: " +
-      investedSummary[2] +
-      " · Add-on: " +
-      (investedSummary[3] === "да" ? "yes" : "no")
-    );
+    return `Invested: ${investedSummary[1]} · Rebuys: ${investedSummary[2]} · Add-on: ${investedSummary[3] === "да" ? "yes" : "no"}`;
 
   const rebuyToEnd = source.match(/^РЕБАИ ДОСТУПНЫ ДО КОНЦА ТУРНИРА$/);
   if (rebuyToEnd) return "REBUYS AVAILABLE UNTIL THE END OF THE TOURNAMENT";
@@ -2017,38 +2016,22 @@ export function translateText(language: AppLanguage, source: string): string {
     /^Игрок «(.+)» будет отмечен как выбывший, а его оставшийся стек поровну распределится между остальными активными игроками\. Если это последнее выбытие из двух оставшихся игроков, весь стек перейдёт победителю, а турнир завершится автоматически\. Для операции должны быть известны стеки всех активных игроков\.$/,
   );
   if (eliminationConfirmation)
-    return (
-      "Player “" +
-      eliminationConfirmation[1] +
-      "” will be marked as eliminated, and their remaining stack will be distributed evenly among the other active players. If this is the last elimination with only two players left, the entire stack will go to the winner and the tournament will end automatically. The current stacks of all active players must be known."
-    );
+    return `Player “${eliminationConfirmation[1]}” will be marked as eliminated, and their remaining stack will be distributed evenly among the other active players. If this is the last elimination with only two players left, the entire stack will go to the winner and the tournament will end automatically. The current stacks of all active players must be known.`;
   const reinstateConfirmation = source.match(
     /^Игрок «(.+)» вернётся в игру\. Места уже выбывших участников будут пересчитаны\.$/,
   );
   if (reinstateConfirmation)
-    return (
-      "Player “" +
-      reinstateConfirmation[1] +
-      "” will return to the game. The places of already eliminated players will be recalculated."
-    );
+    return `Player “${reinstateConfirmation[1]}” will return to the game. The places of already eliminated players will be recalculated.`;
   const rebuyConfirmation = source.match(
     /^Записать ребай игроку «(.+)»\? Взнос будет добавлен в журнал турнира и призовой фонд\.$/,
   );
   if (rebuyConfirmation)
-    return (
-      "Record a rebuy for player “" +
-      rebuyConfirmation[1] +
-      "”? The buy-in will be added to the tournament log and prize pool."
-    );
+    return `Record a rebuy for player “${rebuyConfirmation[1]}”? The buy-in will be added to the tournament log and prize pool.`;
   const addonConfirmation = source.match(
     /^Записать аддон игроку «(.+)»\? Взнос будет добавлен в журнал турнира и призовой фонд\.$/,
   );
   if (addonConfirmation)
-    return (
-      "Record an add-on for player “" +
-      addonConfirmation[1] +
-      "”? The buy-in will be added to the tournament log and prize pool."
-    );
+    return `Record an add-on for player “${addonConfirmation[1]}”? The buy-in will be added to the tournament log and prize pool.`;
 
   const ordinalPlace = source.match(/^(\d+)-е место$/);
   if (ordinalPlace) return `Place ${ordinalPlace[1]}`;
@@ -2060,38 +2043,29 @@ export function translateText(language: AppLanguage, source: string): string {
     /^(.+) будет отмечен как выбывший\. Изменение применится на компьютере организатора\.$/,
   );
   if (participantRemoteConfirmation)
-    return (
-      participantRemoteConfirmation[1] +
-      " will be marked as eliminated. The change will be applied on the organiser's computer."
-    );
+    return `${participantRemoteConfirmation[1]} will be marked as eliminated. The change will be applied on the organiser's computer.`;
   const participantReinstateConfirmation = source.match(
     /^(.+) будет возвращён в турнир\. Места выбывших участников могут измениться\.$/,
   );
   if (participantReinstateConfirmation)
-    return (
-      participantReinstateConfirmation[1] +
-      " will be returned to the tournament. The places of eliminated players may change."
-    );
+    return `${participantReinstateConfirmation[1]} will be returned to the tournament. The places of eliminated players may change.`;
   const remotePurchaseConfirmation = source.match(
     /^(.+): действие будет передано компьютеру организатора и учтено в турнире\.$/,
   );
   if (remotePurchaseConfirmation)
-    return (
-      remotePurchaseConfirmation[1] +
-      ": the action will be sent to the organiser's computer and recorded in the tournament."
-    );
+    return `${remotePurchaseConfirmation[1]}: the action will be sent to the organiser's computer and recorded in the tournament.`;
   const remoteEliminationCommand = source.match(/^Выбытие: (.+)$/);
   if (remoteEliminationCommand)
-    return "Elimination: " + remoteEliminationCommand[1];
+    return `Elimination: ${remoteEliminationCommand[1]}`;
   const remoteReinstateCommand = source.match(/^Возврат: (.+)$/);
   if (remoteReinstateCommand)
-    return "Reinstatement: " + remoteReinstateCommand[1];
+    return `Reinstatement: ${remoteReinstateCommand[1]}`;
   const remoteRebuyCommand = source.match(/^Ребай: (.+)$/);
-  if (remoteRebuyCommand) return "Rebuy: " + remoteRebuyCommand[1];
+  if (remoteRebuyCommand) return `Rebuy: ${remoteRebuyCommand[1]}`;
   const remoteAddonCommand = source.match(/^Аддон: (.+)$/);
-  if (remoteAddonCommand) return "Add-on: " + remoteAddonCommand[1];
+  if (remoteAddonCommand) return `Add-on: ${remoteAddonCommand[1]}`;
   const remoteStackCommand = source.match(/^Изменение стека: (.+)$/);
-  if (remoteStackCommand) return "Stack update: " + remoteStackCommand[1];
+  if (remoteStackCommand) return `Stack update: ${remoteStackCommand[1]}`;
   const remoteSessionLost = source.match(
     /^Сессия пульта потеряна\. Подключите его повторно\.$/,
   );
@@ -2112,39 +2086,44 @@ export function translateText(language: AppLanguage, source: string): string {
       "выбытие игрока": "player elimination",
     };
     const action = actionLabels[undoAria[1]] ?? undoAria[1];
-    return (
-      "Undo " +
-      action +
-      " for " +
-      (undoAria[2] === "игрока" ? "player" : undoAria[2])
-    );
+    return `Undo ${action} for ${undoAria[2] === "игрока" ? "player" : undoAria[2]}`;
   }
   const entriesCount = source.match(/^(\d+) записей$/);
-  if (entriesCount) return entriesCount[1] + " entries";
+  if (entriesCount) return `${entriesCount[1]} entries`;
   const showMoreCount = source.match(/^Показать ещё (\d+)$/);
-  if (showMoreCount) return "Show " + showMoreCount[1] + " more";
+  if (showMoreCount) return `Show ${showMoreCount[1]} more`;
   const levelLower = source.match(/^уровень (\d+)$/);
-  if (levelLower) return "level " + levelLower[1];
+  if (levelLower) return `level ${levelLower[1]}`;
   const rowLower = source.match(/^строка (\d+)$/);
-  if (rowLower) return "row " + rowLower[1];
+  if (rowLower) return `row ${rowLower[1]}`;
+  const decreaseFieldValue = source.match(/^Уменьшить значение поля (.+)$/);
+  if (decreaseFieldValue)
+    return `Decrease value for ${translateText("en", decreaseFieldValue[1])}`;
+  const increaseFieldValue = source.match(/^Увеличить значение поля (.+)$/);
+  if (increaseFieldValue)
+    return `Increase value for ${translateText("en", increaseFieldValue[1])}`;
+  const payoutPercentage = source.match(/^Процент (\d+) места$/);
+  if (payoutPercentage) return `Place ${payoutPercentage[1]} percentage`;
+  const payoutPlaceRemoval = source.match(/^Удалить призовое место (\\d+)$/);
+  if (payoutPlaceRemoval) return `Remove payout place ${payoutPlaceRemoval[1]}`;
   const placeLower = source.match(/^место (\d+)$/);
-  if (placeLower) return "place " + placeLower[1];
+  if (placeLower) return `place ${placeLower[1]}`;
   const restoredPlace = source.match(/^восстановлено (\d+) место$/);
-  if (restoredPlace) return "restored place " + restoredPlace[1];
+  if (restoredPlace) return `restored place ${restoredPlace[1]}`;
   const restoredPlaces = source.match(/^восстановлено мест: (\d+)$/);
-  if (restoredPlaces) return "places restored: " + restoredPlaces[1];
+  if (restoredPlaces) return `places restored: ${restoredPlaces[1]}`;
   const previousPlace = source.match(/^прежнее место (\d+)$/);
-  if (previousPlace) return "previous place " + previousPlace[1];
+  if (previousPlace) return `previous place ${previousPlace[1]}`;
   const anteAmount = source.match(/^анте (.+)$/);
-  if (anteAmount) return "ante " + anteAmount[1];
+  if (anteAmount) return `ante ${anteAmount[1]}`;
   const amountContribution = source.match(/^взнос (.+)$/);
-  if (amountContribution) return "buy-in " + amountContribution[1];
+  if (amountContribution) return `buy-in ${amountContribution[1]}`;
   const refundAmount = source.match(/^возврат взноса (.+)$/);
-  if (refundAmount) return "buy-in refund " + refundAmount[1];
+  if (refundAmount) return `buy-in refund ${refundAmount[1]}`;
   const chipsAmount = source.match(/^([+−-])(.+) фишек$/);
-  if (chipsAmount) return chipsAmount[1] + chipsAmount[2] + " chips";
+  if (chipsAmount) return `${chipsAmount[1]}${chipsAmount[2]} chips`;
   const durationRemaining = source.match(/^осталось (.+)$/);
-  if (durationRemaining) return "remaining " + durationRemaining[1];
+  if (durationRemaining) return `remaining ${durationRemaining[1]}`;
   const chipStackChange = source.match(/^(.+): (.+) → (.+) фишек$/);
   if (chipStackChange)
     return (
@@ -2156,11 +2135,11 @@ export function translateText(language: AppLanguage, source: string): string {
       " chips"
     );
   const stackDistribution = source.match(/^распределение стеков: (.+)$/);
-  if (stackDistribution) return "stack distribution: " + stackDistribution[1];
+  if (stackDistribution) return `stack distribution: ${stackDistribution[1]}`;
   const stackRestoration = source.match(/^восстановление стеков: (.+)$/);
-  if (stackRestoration) return "stack restoration: " + stackRestoration[1];
+  if (stackRestoration) return `stack restoration: ${stackRestoration[1]}`;
   const timerUndoByName = source.match(/^Отменить действие (.+)$/);
-  if (timerUndoByName) return "Undo action " + timerUndoByName[1];
+  if (timerUndoByName) return `Undo action ${timerUndoByName[1]}`;
   const horseRebuy = source.match(/^Ребай игрока «(.+)» записан\.$/);
   if (horseRebuy) return `Rebuy for player “${horseRebuy[1]}” recorded.`;
   const horseAddon = source.match(/^Аддон игрока «(.+)» записан\.$/);

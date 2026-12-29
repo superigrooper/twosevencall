@@ -35,13 +35,15 @@ function jsonResponse(payload: unknown, status = 200) {
   });
 }
 
-function createInitialRecord(): LocalServerSessionRecord {
+function createInitialRecord(
+  players = ["Anna", "Boris"],
+): LocalServerSessionRecord {
   let nextId = 0;
   const session = createTournamentDraftSession(
     {
       name: "Local draft",
       settings: createDefaultTournamentSettings(),
-      players: ["Anna", "Boris"],
+      players,
     },
     {
       now: 1_767_000_000_000,
@@ -285,6 +287,162 @@ describe("LocalServerDraftEditor", () => {
     expect(request.command.settings.blindStructure.spec.levelIds).toHaveLength(
       initialLevelCount + 1,
     );
+  });
+
+  it("saves local rebuy, add-on, late-registration and payout settings in one revisioned command", async () => {
+    const initial = createInitialRecord([
+      "Anna",
+      "Boris",
+      "Vera",
+      "Dmitry",
+      "Elena",
+    ]);
+    const fetchMock = setupDraftApi(initial);
+    render(<EditorHarness initial={initial} />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Настроить правила и выплаты" }),
+    );
+
+    fireEvent.click(screen.getByLabelText("Разрешить ребаи"));
+    const rebuyPrice = screen.getByLabelText("Стоимость ребая");
+    fireEvent.change(rebuyPrice, { target: { value: "1500" } });
+    fireEvent.blur(rebuyPrice);
+    const rebuyChips = screen.getByLabelText("Фишки за ребай");
+    fireEvent.change(rebuyChips, { target: { value: "12000" } });
+    fireEvent.blur(rebuyChips);
+    fireEvent.change(screen.getByLabelText("Ребаи доступны до уровня"), {
+      target: { value: "3" },
+    });
+    fireEvent.change(screen.getByLabelText("Максимум на игрока"), {
+      target: { value: "2" },
+    });
+
+    fireEvent.click(screen.getByLabelText("Разрешить аддон"));
+    const addonPrice = screen.getByLabelText("Стоимость аддона");
+    fireEvent.change(addonPrice, { target: { value: "1200" } });
+    fireEvent.blur(addonPrice);
+    const addonChips = screen.getByLabelText("Фишки за аддон");
+    fireEvent.change(addonChips, { target: { value: "18000" } });
+    fireEvent.blur(addonChips);
+    fireEvent.change(screen.getByLabelText("Аддон в перерыве после уровня"), {
+      target: { value: "2" },
+    });
+
+    fireEvent.click(screen.getByLabelText("Разрешить позднюю регистрацию"));
+    fireEvent.change(screen.getByLabelText("Регистрация открыта до уровня"), {
+      target: { value: "3" },
+    });
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Схема выплат" }), {
+      target: { value: "standard" },
+    });
+    const firstPlacePercentage = screen.getByLabelText("Процент 1 места");
+    fireEvent.change(firstPlacePercentage, {
+      target: { value: "60" },
+    });
+    fireEvent.blur(firstPlacePercentage);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Сохранить правила и выплаты" }),
+    );
+
+    expect(
+      await screen.findByText("Изменения черновика сохранены."),
+    ).toBeTruthy();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const request = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(request).toMatchObject({
+      expectedRevision: 0,
+      command: {
+        type: "tournament.draft.update",
+        settings: {
+          rebuy: {
+            enabled: true,
+            price: 1500,
+            chips: 12000,
+            availableThroughLevel: 3,
+            maxPerPlayer: 2,
+          },
+          addon: {
+            enabled: true,
+            price: 1200,
+            chips: 18000,
+            availableDuringBreakAfterLevel: 2,
+          },
+          lateRegistration: {
+            enabled: true,
+            availableThroughLevel: 3,
+          },
+          payouts: {
+            profile: "custom",
+            auto: false,
+            rows: [
+              { place: 1, percentage: 60 },
+              { place: 2, percentage: 40 },
+            ],
+          },
+        },
+      },
+    });
+
+    const blindRows = request.command.settings.blindStructure.rows;
+    const levelTwoIndex = blindRows.findIndex(
+      (row: { isBreak: boolean; levelNum: number | string }) =>
+        !row.isBreak && row.levelNum === 2,
+    );
+    expect(levelTwoIndex).toBeGreaterThanOrEqual(0);
+    expect(blindRows[levelTwoIndex + 1]).toMatchObject({ isBreak: true });
+    expect(request.command.settings.blindStructure.spec.levelIds).toHaveLength(
+      blindRows.filter((row: { isBreak: boolean }) => !row.isBreak).length,
+    );
+  });
+
+  it("keeps unsaved rule edits when the participant list changes", async () => {
+    const initial = createInitialRecord();
+    const fetchMock = setupDraftApi(initial);
+    render(<EditorHarness initial={initial} />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Настроить правила и выплаты" }),
+    );
+    fireEvent.click(screen.getByLabelText("Разрешить ребаи"));
+
+    const rebuyPrice = screen.getByLabelText("Стоимость ребая");
+    fireEvent.change(rebuyPrice, { target: { value: "1800" } });
+    fireEvent.blur(rebuyPrice);
+
+    fireEvent.change(screen.getByLabelText("Имя игрока"), {
+      target: { value: "Vera" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Добавить участника" }));
+    expect(await screen.findByText("Vera")).toBeTruthy();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Сохранить правила и выплаты" }),
+    );
+    expect(
+      await screen.findByText("Изменения черновика сохранены."),
+    ).toBeTruthy();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const addRequest = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    const saveRequest = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body));
+    expect(addRequest.command.type).toBe("participant.draft.add");
+    expect(saveRequest).toMatchObject({
+      expectedRevision: 1,
+      command: {
+        type: "tournament.draft.update",
+        settings: {
+          rebuy: {
+            enabled: true,
+            price: 1800,
+          },
+        },
+      },
+    });
   });
 
   it("refreshes the editor from the server after a stale revision conflict", async () => {
