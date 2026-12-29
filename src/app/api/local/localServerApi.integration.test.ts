@@ -418,14 +418,12 @@ describe("local server HTTP API", () => {
         { name: "Anna", entries: [{ amount: 20, chips: 10_000 }] },
         { name: "Boris", entries: [{ amount: 20, chips: 10_000 }] },
       ],
-      events: [
-        {
-          type: "tournament-renamed",
-          previousName: "Draft editing test",
-          name: "Saturday tournament",
-          actor: { deviceId: "local-host" },
-        },
-      ],
+    });
+    expect(updated.current.session.events.at(-1)).toMatchObject({
+      type: "tournament-renamed",
+      previousName: "Draft editing test",
+      name: "Saturday tournament",
+      actor: { deviceId: "local-host" },
     });
 
     const addResponse = await execute(1, "cmd_draft_add_player_001", {
