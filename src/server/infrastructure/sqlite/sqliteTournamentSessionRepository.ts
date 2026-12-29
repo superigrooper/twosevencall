@@ -241,12 +241,13 @@ export class SqliteTournamentSessionRepository
   async createSessionFromTemplate(
     session: TournamentSession,
   ): Promise<VersionedTournamentSession | null> {
-    if (!session.templateId) return null;
+    const templateId = session.templateId;
+    if (!templateId) return null;
 
     const inserted = this.withTransaction(() => {
       const template = this.database
         .prepare("SELECT id FROM tournament_templates WHERE id = ?")
-        .get(session.templateId) as { id: string } | undefined;
+        .get(templateId) as { id: string } | undefined;
       if (!template) return false;
 
       this.insertSessionSync(session);
@@ -418,12 +419,8 @@ export class SqliteTournamentSessionRepository
         return null;
       }
 
-      const savedTemplate: TournamentTemplate = {
-        ...template,
-        settings: structuredClone(source.session.settings),
-      };
-      this.insertTemplateSync(savedTemplate);
-      return savedTemplate;
+      this.insertTemplateSync(template);
+      return template;
     });
   }
 
