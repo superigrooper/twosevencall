@@ -12,11 +12,11 @@ import {
   POST as createDraftSession,
 } from "@/app/api/local/sessions/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
-import { LOCAL_SERVER_HOST_SESSION_COOKIE } from "@/server/security/localServerHostSession";
 import {
   closeLocalServerRuntime,
   getLocalServerRuntime,
 } from "@/server/runtime/localServerRuntime";
+import { LOCAL_SERVER_HOST_SESSION_COOKIE } from "@/server/security/localServerHostSession";
 import type { TournamentSession } from "@/types/tournament";
 
 const temporaryDirectories: string[] = [];
