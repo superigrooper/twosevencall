@@ -87,9 +87,10 @@ function createSchema(database) {
     CREATE TABLE IF NOT EXISTS command_receipts (
       session_id TEXT NOT NULL REFERENCES tournament_sessions(id) ON DELETE CASCADE,
       command_id TEXT NOT NULL,
-      payload_hash TEXT NOT NULL,
+      payload_hash TEXT,
       status TEXT NOT NULL CHECK (status IN ('applied', 'rejected')),
       revision INTEGER NOT NULL CHECK (revision >= 0),
+      message TEXT,
       processed_at INTEGER NOT NULL,
       PRIMARY KEY (session_id, command_id)
     ) STRICT;
@@ -129,6 +130,21 @@ function insertInitialSession(database, session) {
     session.createdAt,
     session.updatedAt,
   );
+
+  const insertLegacyReceipt = database.prepare(`
+    INSERT INTO command_receipts (
+      session_id, command_id, payload_hash, status, revision, message, processed_at
+    ) VALUES (?, ?, NULL, ?, 0, ?, ?)
+  `);
+  for (const command of session.processedRemoteCommands ?? []) {
+    insertLegacyReceipt.run(
+      session.id,
+      command.commandId,
+      command.status,
+      command.message,
+      command.processedAt,
+    );
+  }
 }
 
 function executeCommand(database, input) {
@@ -143,7 +159,7 @@ function executeCommand(database, input) {
     );
 
     if (previous) {
-      return previous.payload_hash === input.payloadHash
+      return previous.payload_hash === null || previous.payload_hash === input.payloadHash
         ? { status: "duplicate", revision: previous.revision }
         : { status: "idempotency-key-reuse" };
     }
@@ -164,8 +180,8 @@ function executeCommand(database, input) {
     const nextRevision = input.expectedRevision + 1;
     database.prepare(`
       INSERT INTO command_receipts (
-        session_id, command_id, payload_hash, status, revision, processed_at
-      ) VALUES (?, ?, ?, 'applied', ?, ?)
+        session_id, command_id, payload_hash, status, revision, message, processed_at
+      ) VALUES (?, ?, ?, 'applied', ?, NULL, ?)
     `).run(
       input.sessionId,
       input.commandId,
@@ -214,7 +230,14 @@ function createInitialSession() {
     ],
     timer: { currentRowIndex: 0, secondsRemaining: 600, isPaused: false, updatedAt: NOW },
     events: [],
-    processedRemoteCommands: [],
+    processedRemoteCommands: [
+      {
+        commandId: "legacy-remote-command",
+        status: "applied",
+        message: null,
+        processedAt: NOW - 1_000,
+      },
+    ],
     createdAt: NOW,
     updatedAt: NOW,
     startedAt: NOW,
