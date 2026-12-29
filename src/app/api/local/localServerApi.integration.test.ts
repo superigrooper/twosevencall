@@ -346,8 +346,11 @@ describe("local server HTTP API", () => {
       created.session.id,
     );
     expect(stored?.revision).toBe(1);
-    expect(stored?.session.events.filter((event) => event.type === "tournament-started"))
-      .toHaveLength(1);
+    expect(
+      stored?.session.events.filter(
+        (event) => event.type === "tournament-started",
+      ),
+    ).toHaveLength(1);
   });
 
   it("requires a same-origin request and a configured bootstrap secret", async () => {
