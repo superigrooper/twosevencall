@@ -2,11 +2,11 @@
 
 ## Статус документа
 
-**Статус:** архитектурные контракты и SQLite persistence реализованы; начинается подключение локального runtime.
+**Статус:** SQLite persistence и runtime bootstrap реализованы; начат server application layer.
 
-Уже реализованы repository port, in-memory adapter, file-backed SQLite adapter на `better-sqlite3@13.2.0`, миграция схемы, WAL, атомарные command receipts, проверка revision/idempotency и online backup. CI проверяет SQLite на Linux x64, Windows x64, macOS Intel и отдельном Apple Silicon runner.
+Уже реализованы repository port, in-memory adapter, file-backed SQLite adapter на `better-sqlite3@13.2.0`, миграция схемы, WAL, атомарные command receipts, проверка revision/idempotency, online backup, явное включение локального профиля, пользовательский каталог данных и readiness endpoint. CI проверяет SQLite на Linux x64, Windows x64, macOS Intel и отдельном Apple Silicon runner.
 
-Текущий следующий шаг — безопасный runtime bootstrap: локальный профиль включается только явной настройкой процесса, база открывается в пользовательском каталоге, а readiness endpoint не раскрывает данные турниров. Application use cases, авторизация устройств, команды и UI-переключение ещё не реализованы.
+В application layer добавлены порты часов, хеширования и публикации revision, а также первый command service для существующего набора TV/remote-команд: проверка payload и authenticated actor, поиск receipt до выполнения, контроль expected revision, атомарный commit и realtime-инвалидация только после успешной записи. Следующий шаг — извлечение конкретных domain handlers из Zustand и подключение авторизации/API; UI-переключение и desktop shell пока не реализованы.
 
 Документ описывает целевую архитектуру локального режима TWOSEVENCALL и правила поэтапного перехода от текущего браузерного хранения к серверному источнику истины. Это не описание уже реализованных возможностей. Все пункты, отмеченные как «предлагается», должны быть проверены и подтверждены на соответствующем этапе разработки.
 
