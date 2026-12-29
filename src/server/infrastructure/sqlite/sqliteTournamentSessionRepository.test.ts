@@ -79,10 +79,12 @@ describe("SqliteTournamentSessionRepository", () => {
       const loaded = await reopenedRepository.get(session.id);
 
       expect(loaded).toEqual({ session, revision: 0 });
-      expect(await reopenedRepository.list()).toEqual([{
-        session,
-        revision: 0,
-      }]);
+      expect(await reopenedRepository.list()).toEqual([
+        {
+          session,
+          revision: 0,
+        },
+      ]);
     } finally {
       reopenedRepository.close();
     }
