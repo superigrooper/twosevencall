@@ -2,8 +2,8 @@
 
 import { type FormEvent, useEffect, useState } from "react";
 import AppButton from "@/components/AppButton";
-import TournamentStructureEditor from "@/components/TournamentStructureEditor";
 import LocalServerRulesPayoutEditor from "@/components/LocalServerRulesPayoutEditor";
+import TournamentStructureEditor from "@/components/TournamentStructureEditor";
 import {
   canRestoreDraftParticipantRemoval,
   type TournamentDraftCommand,
@@ -473,7 +473,9 @@ export default function LocalServerDraftEditor({
               {t("Дополнительные покупки и выплаты")}
             </h3>
             <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-              {t("Настройте ребаи, аддоны, позднюю регистрацию и распределение призового фонда.")}
+              {t(
+                "Настройте ребаи, аддоны, позднюю регистрацию и распределение призового фонда.",
+              )}
             </p>
           </div>
           <AppButton

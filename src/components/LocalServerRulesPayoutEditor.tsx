@@ -4,16 +4,16 @@ import { useEffect, useMemo, useState } from "react";
 import DraftNumberInput from "@/components/DraftNumberInput";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
+  calculateTournamentPrizePool,
+  ensureBreakAfterLevel,
+} from "@/lib/tournamentModel";
+import {
   calculatePayoutAmounts,
   getPayoutRows,
   normalizePayoutRows,
   payoutProfiles,
   rebalancePayoutRows,
 } from "@/lib/tournamentPayouts";
-import {
-  calculateTournamentPrizePool,
-  ensureBreakAfterLevel,
-} from "@/lib/tournamentModel";
 import type {
   PayoutProfileId,
   TournamentParticipant,
@@ -83,7 +83,9 @@ export default function LocalServerRulesPayoutEditor({
       participants.length,
       draftSettings.payouts.profile,
     );
-    if (JSON.stringify(nextRows) === JSON.stringify(draftSettings.payouts.rows)) {
+    if (
+      JSON.stringify(nextRows) === JSON.stringify(draftSettings.payouts.rows)
+    ) {
       return;
     }
 
@@ -112,18 +114,14 @@ export default function LocalServerRulesPayoutEditor({
   );
   const maxPayoutPlaces = Math.min(10, participants.length);
 
-  const updateRebuy = (
-    patch: Partial<TournamentSettings["rebuy"]>,
-  ) => {
+  const updateRebuy = (patch: Partial<TournamentSettings["rebuy"]>) => {
     setDraftSettings((current) => ({
       ...current,
       rebuy: { ...current.rebuy, ...patch },
     }));
   };
 
-  const updateAddon = (
-    patch: Partial<TournamentSettings["addon"]>,
-  ) => {
+  const updateAddon = (patch: Partial<TournamentSettings["addon"]>) => {
     setDraftSettings((current) => ({
       ...current,
       addon: { ...current.addon, ...patch },
@@ -139,9 +137,7 @@ export default function LocalServerRulesPayoutEditor({
     }));
   };
 
-  const selectPayoutProfile = (
-    profile: Exclude<PayoutProfileId, "custom">,
-  ) => {
+  const selectPayoutProfile = (profile: Exclude<PayoutProfileId, "custom">) => {
     setDraftSettings((current) => ({
       ...current,
       payouts: {
@@ -227,7 +223,9 @@ export default function LocalServerRulesPayoutEditor({
         addon.availableDuringBreakAfterLevel === null ||
         !levels.has(addon.availableDuringBreakAfterLevel))
     ) {
-      setValidationError(t("Проверьте настройки аддона и уровень его доступности."));
+      setValidationError(
+        t("Проверьте настройки аддона и уровень его доступности."),
+      );
       return;
     }
 
@@ -271,8 +269,7 @@ export default function LocalServerRulesPayoutEditor({
       if (rows !== currentRows) {
         const spec = createStructureSpecFromLegacy({
           config: draftSettings.blindStructure.config,
-          customBlindValues:
-            draftSettings.blindStructure.customBlindValues,
+          customBlindValues: draftSettings.blindStructure.customBlindValues,
           generationRule: draftSettings.blindStructure.generationRule,
           rows,
           existingSpec: draftSettings.blindStructure.spec,
@@ -340,8 +337,10 @@ export default function LocalServerRulesPayoutEditor({
           <div
             className={`mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 ${draftSettings.rebuy.enabled ? "" : "opacity-45"}`}
           >
-            <label className="block min-w-0">
-              <span className={labelClass}>{t("Стоимость")}</span>
+            <div className="block min-w-0">
+              <label htmlFor="local-rebuy-price" className={labelClass}>
+                {t("Стоимость")}
+              </label>
               <DraftNumberInput
                 id="local-rebuy-price"
                 ariaLabel="Стоимость ребая"
@@ -353,9 +352,11 @@ export default function LocalServerRulesPayoutEditor({
                   updateRebuy({ price: Math.max(0, Number(value) || 0) })
                 }
               />
-            </label>
-            <label className="block min-w-0">
-              <span className={labelClass}>{t("Фишки за ребай")}</span>
+            </div>
+            <div className="block min-w-0">
+              <label htmlFor="local-rebuy-chips" className={labelClass}>
+                {t("Фишки за ребай")}
+              </label>
               <DraftNumberInput
                 id="local-rebuy-chips"
                 ariaLabel="Фишки за ребай"
@@ -369,7 +370,7 @@ export default function LocalServerRulesPayoutEditor({
                   })
                 }
               />
-            </label>
+            </div>
             <label className="block min-w-0">
               <span className={labelClass}>
                 {t("Ребаи доступны до уровня")}
@@ -378,9 +379,7 @@ export default function LocalServerRulesPayoutEditor({
                 id="local-rebuy-level"
                 className={fieldClass}
                 disabled={disabled || !draftSettings.rebuy.enabled}
-                value={
-                  draftSettings.rebuy.availableThroughLevel ?? "unlimited"
-                }
+                value={draftSettings.rebuy.availableThroughLevel ?? "unlimited"}
                 onChange={(event) =>
                   updateRebuy({
                     availableThroughLevel:
@@ -451,8 +450,10 @@ export default function LocalServerRulesPayoutEditor({
           <div
             className={`mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 ${draftSettings.addon.enabled ? "" : "opacity-45"}`}
           >
-            <label className="block min-w-0">
-              <span className={labelClass}>{t("Стоимость")}</span>
+            <div className="block min-w-0">
+              <label htmlFor="local-addon-price" className={labelClass}>
+                {t("Стоимость")}
+              </label>
               <DraftNumberInput
                 id="local-addon-price"
                 ariaLabel="Стоимость аддона"
@@ -464,9 +465,11 @@ export default function LocalServerRulesPayoutEditor({
                   updateAddon({ price: Math.max(0, Number(value) || 0) })
                 }
               />
-            </label>
-            <label className="block min-w-0">
-              <span className={labelClass}>{t("Фишки за аддон")}</span>
+            </div>
+            <div className="block min-w-0">
+              <label htmlFor="local-addon-chips" className={labelClass}>
+                {t("Фишки за аддон")}
+              </label>
               <DraftNumberInput
                 id="local-addon-chips"
                 ariaLabel="Фишки за аддон"
@@ -480,7 +483,7 @@ export default function LocalServerRulesPayoutEditor({
                   })
                 }
               />
-            </label>
+            </div>
             <label className="block min-w-0">
               <span className={labelClass}>
                 {t("Аддон в перерыве после уровня")}
@@ -493,9 +496,7 @@ export default function LocalServerRulesPayoutEditor({
                   !draftSettings.addon.enabled ||
                   gameLevels.length === 0
                 }
-                value={
-                  draftSettings.addon.availableDuringBreakAfterLevel ?? ""
-                }
+                value={draftSettings.addon.availableDuringBreakAfterLevel ?? ""}
                 onChange={(event) =>
                   updateAddon({
                     availableDuringBreakAfterLevel: event.target.value
@@ -652,7 +653,10 @@ export default function LocalServerRulesPayoutEditor({
                     onChange={(value) =>
                       changePayoutPercentage(
                         index,
-                        Math.min(100, Math.max(0, Math.floor(Number(value) || 0))),
+                        Math.min(
+                          100,
+                          Math.max(0, Math.floor(Number(value) || 0)),
+                        ),
                       )
                     }
                   />

@@ -1601,24 +1601,27 @@ const english: Record<string, string> = {
     "Could not determine the application profile.",
   "Повторить проверку": "Check again",
   "Выполняется локальный запуск...": "Starting local services...",
-  "Стоимость": "Cost",
-  "место": "place",
-  "Правила дополнительных покупок и выплаты": "Additional purchase rules and payouts",
+  "Правила дополнительных покупок и выплаты":
+    "Additional purchase rules and payouts",
   "Дополнительные покупки и выплаты": "Additional purchases and payouts",
-  "Настройте ребаи, аддоны, позднюю регистрацию и распределение призового фонда.": "Configure rebuys, add-ons, late registration and prize-pool distribution.",
+  "Настройте ребаи, аддоны, позднюю регистрацию и распределение призового фонда.":
+    "Configure rebuys, add-ons, late registration and prize-pool distribution.",
   "Проверьте настройки ребаев.": "Check the rebuy settings.",
-  "Проверьте настройки аддона и уровень его доступности.": "Check the add-on settings and its availability level.",
-  "Уровень закрытия поздней регистрации должен быть не меньше 1.": "The late-registration closing level must be at least 1.",
-  "Распределение призовых мест должно составлять ровно 100%.": "Payout percentages must add up to exactly 100%.",
-  "Изменения правил и выплат вступят в силу после сохранения в локальную базу данных.": "Rule and payout changes take effect after they are saved to the local database.",
+  "Проверьте настройки аддона и уровень его доступности.":
+    "Check the add-on settings and its availability level.",
+  "Уровень закрытия поздней регистрации должен быть не меньше 1.":
+    "The late-registration closing level must be at least 1.",
+  "Распределение призовых мест должно составлять ровно 100%.":
+    "Payout percentages must add up to exactly 100%.",
+  "Изменения правил и выплат вступят в силу после сохранения в локальную базу данных.":
+    "Rule and payout changes take effect after they are saved to the local database.",
   "Сохранить правила и выплаты": "Save rules and payouts",
   "Свернуть редактор правил": "Collapse rules editor",
   "Настроить правила и выплаты": "Configure rules and payouts",
-  "Домашняя": "Home",
-  "Стандартная": "Standard",
-  "Ровная": "Flat",
+  Домашняя: "Home",
+  Стандартная: "Standard",
+  Ровная: "Flat",
   "В пользу победителя": "Top-heavy",
-  "Пользовательская": "Custom",
 
 };
 

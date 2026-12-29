@@ -26,9 +26,9 @@ describe("English translations", () => {
   });
 
   it("translates local draft purchase rules, payout profiles and dynamic payout labels", () => {
-    expect(
-      translateText("en", "Настроить правила и выплаты"),
-    ).toBe("Configure rules and payouts");
+    expect(translateText("en", "Настроить правила и выплаты")).toBe(
+      "Configure rules and payouts",
+    );
     expect(
       translateText(
         "en",
@@ -39,9 +39,9 @@ describe("English translations", () => {
     );
     expect(translateText("en", "Стоимость")).toBe("Cost");
     expect(translateText("en", "место")).toBe("place");
-    expect(
-      translateText("en", "Уменьшить значение поля Процент 3 места"),
-    ).toBe("Decrease value for Place 3 percentage");
+    expect(translateText("en", "Уменьшить значение поля Процент 3 места")).toBe(
+      "Decrease value for Place 3 percentage",
+    );
     expect(translateText("en", "Домашняя")).toBe("Home");
     expect(translateText("en", "Стандартная")).toBe("Standard");
     expect(translateText("en", "Процент 3 места")).toBe(

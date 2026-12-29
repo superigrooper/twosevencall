@@ -35,7 +35,9 @@ function jsonResponse(payload: unknown, status = 200) {
   });
 }
 
-function createInitialRecord(players = ["Anna", "Boris"]): LocalServerSessionRecord {
+function createInitialRecord(
+  players = ["Anna", "Boris"],
+): LocalServerSessionRecord {
   let nextId = 0;
   const session = createTournamentDraftSession(
     {
@@ -323,10 +325,9 @@ describe("LocalServerDraftEditor", () => {
     const addonChips = screen.getByLabelText("Фишки за аддон");
     fireEvent.change(addonChips, { target: { value: "18000" } });
     fireEvent.blur(addonChips);
-    fireEvent.change(
-      screen.getByLabelText("Аддон в перерыве после уровня"),
-      { target: { value: "2" } },
-    );
+    fireEvent.change(screen.getByLabelText("Аддон в перерыве после уровня"), {
+      target: { value: "2" },
+    });
 
     fireEvent.click(screen.getByLabelText("Разрешить позднюю регистрацию"));
     fireEvent.change(screen.getByLabelText("Регистрация открыта до уровня"), {
