@@ -289,6 +289,35 @@ function runDriver(driver) {
     const session = createInitialSession();
     insertInitialSession(database, session);
 
+    check("legacy processedRemoteCommands seed durable receipts", () => {
+      const loaded = getOne(
+        database,
+        "SELECT state_json FROM tournament_sessions WHERE id = ?",
+        session.id,
+      );
+      assert.equal(
+        JSON.parse(loaded.state_json).processedRemoteCommands[0].commandId,
+        "legacy-remote-command",
+      );
+      assert.deepEqual(
+        executeCommand(database, {
+          sessionId: session.id,
+          commandId: "legacy-remote-command",
+          payloadHash: "sha256:legacy-retry",
+          expectedRevision: 0,
+          session,
+          updatedAt: NOW,
+          processedAt: NOW,
+          events: [],
+        }),
+        { status: "duplicate", revision: 0 },
+      );
+      assert.equal(
+        Number(getOne(database, "SELECT COUNT(*) AS count FROM command_receipts").count),
+        1,
+      );
+    });
+
     const firstInput = {
       sessionId: session.id,
       commandId: "command-1",
@@ -317,7 +346,7 @@ function runDriver(driver) {
       assert.equal(JSON.parse(stored.state_json).name, "Updated tournament");
       assert.equal(
         Number(getOne(database, "SELECT COUNT(*) AS count FROM command_receipts").count),
-        1,
+        2,
       );
       assert.equal(
         Number(getOne(database, "SELECT COUNT(*) AS count FROM tournament_events").count),
@@ -343,7 +372,7 @@ function runDriver(driver) {
       );
       assert.equal(
         Number(getOne(database, "SELECT COUNT(*) AS count FROM command_receipts").count),
-        1,
+        2,
       );
     });
 
@@ -361,7 +390,7 @@ function runDriver(driver) {
       assert.deepEqual(stale, { status: "conflict" });
       assert.equal(
         Number(getOne(database, "SELECT COUNT(*) AS count FROM command_receipts").count),
-        1,
+        2,
       );
       assert.equal(
         getOne(database, "SELECT revision FROM tournament_sessions WHERE id = ?", session.id).revision,
@@ -480,9 +509,11 @@ function runDriver(driver) {
     database.close();
     database = null;
 
-    const reopened = driver.open(databasePath);
-    const backup = driver.open(backupPath);
+    let reopened;
+    let backup;
     try {
+      reopened = driver.open(databasePath);
+      backup = driver.open(backupPath);
       check("original database survives close and reopen", () => {
         assert.equal(
           getOne(reopened, "SELECT revision FROM tournament_sessions WHERE id = ?", session.id).revision,
@@ -490,7 +521,7 @@ function runDriver(driver) {
         );
         assert.equal(
           Number(getOne(reopened, "SELECT COUNT(*) AS count FROM command_receipts").count),
-          BENCHMARK_WRITES + 1,
+          BENCHMARK_WRITES + 2,
         );
       });
 
@@ -509,7 +540,7 @@ function runDriver(driver) {
         );
         assert.equal(
           Number(getOne(backup, "SELECT COUNT(*) AS count FROM command_receipts").count),
-          BENCHMARK_WRITES + 1,
+          BENCHMARK_WRITES + 2,
         );
         assert.ok(Object.values(getOne(backup, "PRAGMA integrity_check")).includes("ok"));
       });
@@ -533,8 +564,8 @@ function runDriver(driver) {
         assert.equal(writable.status, "applied");
       });
     } finally {
-      reopened.close();
-      backup.close();
+      reopened?.close();
+      backup?.close();
     }
 
     return {
