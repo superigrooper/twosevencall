@@ -583,6 +583,7 @@ export default function LocalServerRulesPayoutEditor({
               <span className={labelClass}>{t("Схема выплат")}</span>
               <select
                 id="local-payout-profile"
+                aria-label={t("Схема выплат")}
                 className={fieldClass}
                 disabled={disabled}
                 value={draftSettings.payouts.profile}
