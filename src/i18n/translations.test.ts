@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import * as ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { translateText } from "./translations";
 
@@ -100,6 +103,80 @@ describe("English translations", () => {
     ).toBe(
       "Add levels and breaks manually, or load a ready-made structure from JSON.",
     );
+  });
+
+  it("translates every literal key passed to t() in the application source", () => {
+    const sourceRoot = resolve(process.cwd(), "src");
+    const sourceFiles: string[] = [];
+
+    const collectSourceFiles = (directory: string) => {
+      for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        const filePath = join(directory, entry.name);
+        if (entry.isDirectory()) {
+          collectSourceFiles(filePath);
+        } else if (
+          /\\.tsx?$/.test(entry.name) &&
+          !/\\.(?:test|spec)\\.tsx?$/.test(entry.name) &&
+          !/\\.d\\.ts$/.test(entry.name)
+        ) {
+          sourceFiles.push(filePath);
+        }
+      }
+    };
+
+    collectSourceFiles(sourceRoot);
+
+    const missingTranslations: string[] = [];
+    for (const filePath of sourceFiles) {
+      const fileContent = readFileSync(filePath, "utf8");
+      if (!fileContent.includes("useLanguage")) continue;
+
+      const scriptKind = filePath.endsWith(".tsx")
+        ? ts.ScriptKind.TSX
+        : ts.ScriptKind.TS;
+      const sourceFile = ts.createSourceFile(
+        filePath,
+        fileContent,
+        ts.ScriptTarget.Latest,
+        true,
+        scriptKind,
+      );
+
+      const visit = (node: ts.Node) => {
+        if (
+          ts.isCallExpression(node) &&
+          ts.isIdentifier(node.expression) &&
+          node.expression.text === "t" &&
+          node.arguments.length > 0
+        ) {
+          const argument = node.arguments[0];
+          if (
+            ts.isStringLiteral(argument) ||
+            ts.isNoSubstitutionTemplateLiteral(argument)
+          ) {
+            const source = argument.text;
+            if (
+              /\\p{Script=Cyrillic}/u.test(source) &&
+              translateText("en", source) === source
+            ) {
+              const line =
+                sourceFile.getLineAndCharacterOfPosition(
+                  node.getStart(sourceFile),
+                ).line + 1;
+              missingTranslations.push(
+                `${relative(process.cwd(), filePath)}:${line} — ${source}`,
+              );
+            }
+          }
+        }
+
+        ts.forEachChild(node, visit);
+      };
+
+      visit(sourceFile);
+    }
+
+    expect(missingTranslations).toEqual([]);
   });
 
   it("leaves unknown values untouched instead of inventing a translation", () => {
