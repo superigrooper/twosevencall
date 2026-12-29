@@ -1,10 +1,13 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
+  applyTournamentParticipantCommand,
+  isTournamentParticipantRemoteCommand,
+} from "@/domain/tournament/tournamentParticipantCommands";
+import {
   applyTournamentTimerCommand,
   isTournamentTimerRemoteCommand,
 } from "@/domain/tournament/tournamentTimerCommands";
-import { allocateChipsEvenly } from "@/lib/tournamentChipDistribution";
 import { getTournamentEventActor } from "@/lib/tournamentEventActor";
 import {
   canRestoreDraftParticipantRemoval,
@@ -13,9 +16,6 @@ import {
 import { getTournamentIcmSettlementPreview } from "@/lib/tournamentIcmSettlement";
 import {
   calculateTournamentPrizePool,
-  canParticipantPurchaseAddon,
-  canParticipantRebuy,
-  getTournamentActionAvailability,
   validateTournamentForStart,
 } from "@/lib/tournamentModel";
 import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
@@ -273,241 +273,11 @@ function updateSession(
   );
 }
 
-type StackMutationResult =
-  | {
-      ok: true;
-      previousStack: number | null;
-      stackChanges: TournamentParticipantStackSnapshot[] | null;
-    }
-  | { ok: false; message: string };
-
-function getStackDistributionRotation(
-  session: TournamentSession,
-  recipientCount: number,
-): number {
-  if (recipientCount <= 0) return 0;
-  const priorDistributions = session.events.filter(
-    (event) => "stackChanges" in event && Array.isArray(event.stackChanges),
-  ).length;
-  return priorDistributions % recipientCount;
-}
-
-function applyParticipantStackChanges(
-  participants: TournamentParticipant[],
-  stackChanges: TournamentParticipantStackSnapshot[] | null,
-  fallbackParticipantId?: string,
-  fallbackStack?: number,
-): TournamentParticipant[] {
-  if (!stackChanges) {
-    if (!fallbackParticipantId || fallbackStack === undefined) {
-      return participants;
-    }
-    return participants.map((participant) =>
-      participant.id === fallbackParticipantId
-        ? { ...participant, currentStack: fallbackStack }
-        : participant,
-    );
-  }
-
-  const stacksByParticipant = new Map(
-    stackChanges.map((change) => [change.participantId, change.stack]),
-  );
-  return participants.map((participant) => {
-    const stack = stacksByParticipant.get(participant.id);
-    return stack === undefined
-      ? participant
-      : { ...participant, currentStack: stack };
-  });
-}
-
-function buildManualStackChanges(
-  session: TournamentSession,
-  participantId: string,
-  nextStack: number,
-): StackMutationResult {
-  const participant = session.participants.find(
-    (item) => item.id === participantId,
-  );
-  if (!participant || participant.status !== "active") {
-    return { ok: false, message: "Активный игрок не найден." };
-  }
-
-  const previousStack = participant.currentStack ?? null;
-  if (previousStack === null) {
-    return { ok: true, previousStack, stackChanges: null };
-  }
-  if (!Number.isSafeInteger(previousStack) || previousStack < 0) {
-    return {
-      ok: false,
-      message: "Сначала исправьте некорректное исходное значение стека.",
-    };
-  }
-
-  const difference = nextStack - previousStack;
-  if (difference === 0) {
-    return { ok: true, previousStack, stackChanges: [] };
-  }
-
-  const recipients = session.participants.filter(
-    (item) => item.status === "active" && item.id !== participantId,
-  );
-  if (recipients.length === 0) {
-    return {
-      ok: false,
-      message: "Нет других активных игроков для перераспределения фишек.",
-    };
-  }
-  if (
-    recipients.some(
-      (item) =>
-        !Number.isSafeInteger(item.currentStack) ||
-        (item.currentStack ?? -1) < 0,
-    )
-  ) {
-    return {
-      ok: false,
-      message:
-        "Укажите текущие стеки всех активных игроков до перераспределения фишек.",
-    };
-  }
-
-  const allocation = allocateChipsEvenly(
-    Math.abs(difference),
-    recipients.map((item) => item.id),
-    getStackDistributionRotation(session, recipients.length),
-  );
-  if (!allocation) {
-    return {
-      ok: false,
-      message: "Не удалось рассчитать равное распределение фишек.",
-    };
-  }
-
-  const stackChanges: TournamentParticipantStackSnapshot[] = [
-    {
-      participantId: participant.id,
-      participantName: participant.name,
-      previousStack,
-      stack: nextStack,
-    },
-  ];
-
-  for (const share of allocation) {
-    if (share.chips === 0) continue;
-    const recipient = recipients.find(
-      (item) => item.id === share.participantId,
-    );
-    if (!recipient || recipient.currentStack === undefined) {
-      return {
-        ok: false,
-        message: "Не удалось определить стек одного из активных игроков.",
-      };
-    }
-
-    const recipientPreviousStack = recipient.currentStack;
-    const recipientNextStack =
-      difference > 0
-        ? recipientPreviousStack - share.chips
-        : recipientPreviousStack + share.chips;
-    if (recipientNextStack < 0) {
-      return {
-        ok: false,
-        message:
-          "У остальных игроков недостаточно фишек для такого увеличения стека.",
-      };
-    }
-    if (!Number.isSafeInteger(recipientNextStack)) {
-      return {
-        ok: false,
-        message: "Распределение приводит к недопустимому размеру стека.",
-      };
-    }
-
-    stackChanges.push({
-      participantId: recipient.id,
-      participantName: recipient.name,
-      previousStack: recipientPreviousStack,
-      stack: recipientNextStack,
-    });
-  }
-
-  return { ok: true, previousStack, stackChanges };
-}
-
-function buildEliminationStackChanges(
-  session: TournamentSession,
-  participantId: string,
-): TournamentParticipantStackSnapshot[] | null {
-  const activeParticipants = session.participants.filter(
-    (item) => item.status === "active",
-  );
-  const participant = activeParticipants.find(
-    (item) => item.id === participantId,
-  );
-  if (
-    !participant ||
-    activeParticipants.length <= 1 ||
-    !Number.isSafeInteger(participant.currentStack) ||
-    (participant.currentStack ?? -1) < 0
-  ) {
-    return null;
-  }
-
-  const recipients = activeParticipants.filter(
-    (item) => item.id !== participantId,
-  );
-  if (
-    recipients.some(
-      (item) =>
-        !Number.isSafeInteger(item.currentStack) ||
-        (item.currentStack ?? -1) < 0,
-    )
-  ) {
-    return null;
-  }
-
-  const eliminatedStack = participant.currentStack;
-  if (eliminatedStack === undefined) return null;
-
-  const allocation = allocateChipsEvenly(
-    eliminatedStack,
-    recipients.map((item) => item.id),
-    getStackDistributionRotation(session, recipients.length),
-  );
-  if (!allocation) return null;
-
-  const stackChanges: TournamentParticipantStackSnapshot[] = [
-    {
-      participantId: participant.id,
-      participantName: participant.name,
-      previousStack: eliminatedStack,
-      stack: 0,
-    },
-  ];
-
-  for (const share of allocation) {
-    if (share.chips === 0) continue;
-    const recipient = recipients.find(
-      (item) => item.id === share.participantId,
-    );
-    if (!recipient || recipient.currentStack === undefined) return null;
-    const nextStack = recipient.currentStack + share.chips;
-    if (!Number.isSafeInteger(nextStack)) return null;
-    stackChanges.push({
-      participantId: recipient.id,
-      participantName: recipient.name,
-      previousStack: recipient.currentStack,
-      stack: nextStack,
-    });
-  }
-
-  return stackChanges;
-}
-
 function applyRemoteCommandToSession(
   session: TournamentSession,
   command: TournamentTvRemoteCommand,
   now: number,
+  actor: TournamentEventActor,
 ): {
   session: TournamentSession;
   status: "applied" | "rejected";
@@ -522,392 +292,44 @@ function applyRemoteCommandToSession(
   }
 
   if (isTournamentTimerRemoteCommand(command)) {
-    const result = applyTournamentTimerCommand({
+    return applyTournamentTimerCommand({
       session,
       command,
       occurredAt: now,
-      actor: getTournamentEventActor("remote"),
+      actor,
       createEventId: () => createId("event"),
     });
-
-    return result;
   }
 
-  switch (command.type) {
-    case "participant.register-late": {
-      const name = command.name.trim();
-      if (
-        !name ||
-        !getTournamentActionAvailability(
-          session.settings,
-          session.timer.currentRowIndex,
-        ).canRegisterLate
-      ) {
-        return {
-          session,
-          status: "rejected",
-          message: "Поздняя регистрация сейчас закрыта.",
-        };
-      }
-
-      const participant = createParticipant(name, session.settings, now);
-      const event = createEvent(
-        {
-          type: "participant-registered",
-          participantId: participant.id,
-          participantName: participant.name,
-          entryId: participant.entries[0]?.id,
-          registrationSource: "late",
-          amount: participant.entries[0]?.amount,
-          chips: participant.entries[0]?.chips,
-        },
-        now,
-      );
-      return {
-        session: {
-          ...session,
-          participants: [...session.participants, participant],
-          events: [...session.events, event],
-          updatedAt: now,
-        },
-        status: "applied",
-        message: null,
-      };
-    }
-
-    case "participant.rebuy": {
-      const participant = session.participants.find(
-        (item) => item.id === command.participantId,
-      );
-      if (
-        !participant ||
-        participant.status !== "active" ||
-        !canParticipantRebuy(
-          session.settings,
-          participant,
-          session.timer.currentRowIndex,
-        )
-      ) {
-        return {
-          session,
-          status: "rejected",
-          message: "Ребай для этого игрока сейчас недоступен.",
-        };
-      }
-
-      const levelNumber = getLevelNumberAtRow(
-        session.settings,
-        session.timer.currentRowIndex,
-      );
-      const entry = createEntry(
-        "rebuy",
-        session.settings.rebuy.price,
-        session.settings.rebuy.chips,
-        levelNumber,
-        now,
-      );
-      const event = createEvent(
-        {
-          type: "rebuy-purchased",
-          participantId: participant.id,
-          entryId: entry.id,
-          levelNumber,
-          amount: entry.amount,
-          chips: entry.chips,
-          participantName: participant.name,
-        },
-        now,
-      );
-
-      return {
-        session: {
-          ...session,
-          participants: session.participants.map((item) =>
-            item.id === participant.id
-              ? {
-                  ...item,
-                  entries: [...item.entries, entry],
-                  ...(typeof item.currentStack === "number"
-                    ? { currentStack: item.currentStack + entry.chips }
-                    : {}),
-                }
-              : item,
-          ),
-          events: [...session.events, event],
-          updatedAt: now,
-        },
-        status: "applied",
-        message: null,
-      };
-    }
-
-    case "participant.addon": {
-      const participant = session.participants.find(
-        (item) => item.id === command.participantId,
-      );
-      if (
-        !participant ||
-        participant.status !== "active" ||
-        !canParticipantPurchaseAddon(
-          session.settings,
-          participant,
-          session.timer.currentRowIndex,
-        )
-      ) {
-        return {
-          session,
-          status: "rejected",
-          message: "Аддон для этого игрока сейчас недоступен.",
-        };
-      }
-
-      const levelNumber = getLevelNumberAtRow(
-        session.settings,
-        session.timer.currentRowIndex,
-      );
-      const entry = createEntry(
-        "addon",
-        session.settings.addon.price,
-        session.settings.addon.chips,
-        levelNumber,
-        now,
-      );
-      const event = createEvent(
-        {
-          type: "addon-purchased",
-          participantId: participant.id,
-          entryId: entry.id,
-          levelNumber,
-          amount: entry.amount,
-          chips: entry.chips,
-          participantName: participant.name,
-        },
-        now,
-      );
-
-      return {
-        session: {
-          ...session,
-          participants: session.participants.map((item) =>
-            item.id === participant.id
-              ? {
-                  ...item,
-                  entries: [...item.entries, entry],
-                  ...(typeof item.currentStack === "number"
-                    ? { currentStack: item.currentStack + entry.chips }
-                    : {}),
-                }
-              : item,
-          ),
-          events: [...session.events, event],
-          updatedAt: now,
-        },
-        status: "applied",
-        message: null,
-      };
-    }
-
-    case "participant.set-stack": {
-      if (!Number.isSafeInteger(command.stack) || command.stack < 0) {
-        return {
-          session,
-          status: "rejected",
-          message: "Размер стека должен быть целым неотрицательным числом.",
-        };
-      }
-      const participant = session.participants.find(
-        (item) => item.id === command.participantId,
-      );
-      if (!participant || participant.status !== "active") {
-        return {
-          session,
-          status: "rejected",
-          message: "Активный игрок не найден.",
-        };
-      }
-
-      const mutation = buildManualStackChanges(
-        session,
-        participant.id,
-        command.stack,
-      );
-      if (!mutation.ok) {
-        return { session, status: "rejected", message: mutation.message };
-      }
-      if (mutation.previousStack === command.stack) {
-        return { session, status: "applied", message: null };
-      }
-
-      const event = createEvent(
-        {
-          type: "participant-stack-updated",
-          participantId: participant.id,
-          participantName: participant.name,
-          previousStack: mutation.previousStack,
-          stack: command.stack,
-          ...(mutation.stackChanges?.length
-            ? { stackChanges: mutation.stackChanges }
-            : {}),
-        },
-        now,
-      );
-      return {
-        session: {
-          ...session,
-          participants: applyParticipantStackChanges(
-            session.participants,
-            mutation.stackChanges,
-            participant.id,
-            command.stack,
-          ),
-          events: [...session.events, event],
-          updatedAt: now,
-        },
-        status: "applied",
-        message: null,
-      };
-    }
-
-    case "participant.eliminate": {
-      const activeParticipants = session.participants.filter(
-        (item) => item.status === "active",
-      );
-      const participant = activeParticipants.find(
-        (item) => item.id === command.participantId,
-      );
-      if (!participant || activeParticipants.length <= 1) {
-        return {
-          session,
-          status: "rejected",
-          message: "Игрока нельзя выбыть в текущем состоянии турнира.",
-        };
-      }
-
-      const stackChanges = buildEliminationStackChanges(
-        session,
-        participant.id,
-      );
-      if (!stackChanges) {
-        return {
-          session,
-          status: "rejected",
-          message:
-            "Укажите текущие стеки всех активных игроков: выбытие требует перераспределения фишек.",
-        };
-      }
-
-      const levelNumber =
-        getLevelNumberAtRow(session.settings, session.timer.currentRowIndex) ??
-        1;
-      const finishPlace = activeParticipants.length;
-      const event = createEvent(
-        {
-          type: "participant-eliminated",
-          participantId: participant.id,
-          participantName: participant.name,
-          levelNumber,
-          finishPlace,
-          stackChanges,
-        },
-        now,
-      );
-      const isFinalElimination = activeParticipants.length === 2;
-      const winner = isFinalElimination
-        ? activeParticipants.find((item) => item.id !== participant.id)
-        : undefined;
-      const completedEvent = isFinalElimination
-        ? createEvent(
-            {
-              type: "tournament-completed",
-              method: "last-player",
-              completionSnapshot: createTournamentCompletionSnapshot(
-                session,
-                session.timer,
-              ),
-            },
-            now,
-          )
-        : null;
-      const stackByParticipant = new Map(
-        stackChanges.map((change) => [change.participantId, change.stack]),
-      );
-
-      return {
-        session: {
-          ...session,
-          status: isFinalElimination ? "completed" : session.status,
-          participants: session.participants.map((item) => {
-            const stack = stackByParticipant.get(item.id);
-            const updated =
-              stack === undefined ? item : { ...item, currentStack: stack };
-            if (item.id === participant.id) {
-              return {
-                ...updated,
-                status: "eliminated",
-                eliminatedAtLevel: levelNumber,
-                finishPlace,
-              };
-            }
-            if (winner && item.id === winner.id) {
-              return { ...updated, finishPlace: 1 };
-            }
-            return updated;
-          }),
-          timer: isFinalElimination
-            ? { ...session.timer, isPaused: true, updatedAt: now }
-            : session.timer,
-          events: completedEvent
-            ? [...session.events, event, completedEvent]
-            : [...session.events, event],
-          completedAt: isFinalElimination ? now : session.completedAt,
-          updatedAt: now,
-        },
-        status: "applied",
-        message: null,
-      };
-    }
-
-    case "participant.reinstate": {
-      const participant = session.participants.find(
-        (item) => item.id === command.participantId,
-      );
-      if (!participant || participant.status !== "eliminated") {
-        return {
-          session,
-          status: "rejected",
-          message: "Выбывший игрок не найден.",
-        };
-      }
-
-      const event = createEvent(
-        {
-          type: "participant-reinstated",
-          participantId: participant.id,
-          participantName: participant.name,
-        },
-        now,
-      );
-      return {
-        session: {
-          ...session,
-          participants: session.participants.map((item) =>
-            item.id === participant.id
-              ? {
-                  ...item,
-                  status: "active",
-                  eliminatedAtLevel: null,
-                  finishPlace: null,
-                }
-              : item,
-          ),
-          events: [...session.events, event],
-          updatedAt: now,
-        },
-        status: "applied",
-        message: null,
-      };
-    }
+  if (isTournamentParticipantRemoteCommand(command)) {
+    return applyTournamentParticipantCommand({
+      session,
+      command,
+      occurredAt: now,
+      actor,
+      createId,
+    });
   }
+
+  return {
+    session,
+    status: "rejected",
+    message: "Команда не поддерживается.",
+  };
+}
+
+function applyHostParticipantCommand(
+  session: TournamentSession,
+  command: Parameters<typeof applyTournamentParticipantCommand>[0]["command"],
+  now: number,
+) {
+  return applyTournamentParticipantCommand({
+    session,
+    command,
+    occurredAt: now,
+    actor: getTournamentEventActor("app"),
+    createId,
+  });
 }
 
 function createInitialState() {
@@ -1305,22 +727,13 @@ export const useTournamentStore = create<TournamentStore>()(
             return state;
           }
 
-          const outcome = applyRemoteCommandToSession(session, command, now);
           const remoteActor = getTournamentEventActor("remote", actor);
-          const newEvents = outcome.session.events
-            .slice(session.events.length)
-            .map((event) =>
-              event.actor?.source === "system"
-                ? event
-                : { ...event, actor: remoteActor },
-            );
-          const attributedSession =
-            newEvents.length > 0
-              ? {
-                  ...outcome.session,
-                  events: [...session.events, ...newEvents],
-                }
-              : outcome.session;
+          const outcome = applyRemoteCommandToSession(
+            session,
+            command,
+            now,
+            remoteActor,
+          );
           const processed: ProcessedTournamentRemoteCommand = {
             commandId,
             status: outcome.status,
@@ -1328,7 +741,7 @@ export const useTournamentStore = create<TournamentStore>()(
             processedAt: now,
           };
           const nextSession: TournamentSession = {
-            ...attributedSession,
+            ...outcome.session,
             processedRemoteCommands: [
               ...(session.processedRemoteCommands ?? []),
               processed,
@@ -1395,175 +808,108 @@ export const useTournamentStore = create<TournamentStore>()(
       },
 
       registerLateParticipant: (sessionId, name, now = Date.now()) => {
-        const normalizedName = name.trim();
         const session = getSession(get().sessions, sessionId);
-        if (
-          !session ||
-          session.status !== "running" ||
-          !normalizedName ||
-          !getTournamentActionAvailability(
-            session.settings,
-            session.timer.currentRowIndex,
-          ).canRegisterLate
-        ) {
+        if (!session) return null;
+
+        const result = applyHostParticipantCommand(
+          session,
+          { type: "participant.register-late", name },
+          now,
+        );
+        if (result.status !== "applied" || result.session === session) {
           return null;
         }
 
-        const participant = createParticipant(
-          normalizedName,
-          session.settings,
-          now,
+        const createdParticipant = result.session.participants.find(
+          (participant) =>
+            !session.participants.some((existing) => existing.id === participant.id),
         );
-        const event = createEvent(
-          {
-            type: "participant-registered",
-            participantId: participant.id,
-            participantName: participant.name,
-            entryId: participant.entries[0]?.id,
-            registrationSource: "late",
-            amount: participant.entries[0]?.amount,
-            chips: participant.entries[0]?.chips,
-          },
-          now,
-        );
+        if (!createdParticipant) return null;
 
         set((state) => ({
-          sessions: updateSession(state.sessions, sessionId, (current) => ({
-            ...current,
-            participants: [...current.participants, participant],
-            events: [...current.events, event],
-            updatedAt: now,
-          })),
+          sessions: updateSession(
+            state.sessions,
+            sessionId,
+            () => result.session,
+          ),
         }));
-        return participant.id;
+        return createdParticipant.id;
       },
 
       purchaseRebuy: (sessionId, participantId, now = Date.now()) => {
         const session = getSession(get().sessions, sessionId);
-        const participant = session?.participants.find(
+        if (!session) return null;
+        const participant = session.participants.find(
           (item) => item.id === participantId,
         );
-        if (
-          !session ||
-          session.status !== "running" ||
-          !participant ||
-          participant.status !== "active" ||
-          !canParticipantRebuy(
-            session.settings,
-            participant,
-            session.timer.currentRowIndex,
-          )
-        ) {
+        if (!participant) return null;
+        const existingEntryIds = new Set(
+          participant.entries.map((entry) => entry.id),
+        );
+
+        const result = applyHostParticipantCommand(
+          session,
+          { type: "participant.rebuy", participantId },
+          now,
+        );
+        if (result.status !== "applied" || result.session === session) {
           return null;
         }
 
-        const levelNumber = getLevelNumberAtRow(
-          session.settings,
-          session.timer.currentRowIndex,
+        const updatedParticipant = result.session.participants.find(
+          (item) => item.id === participantId,
         );
-        const entry = createEntry(
-          "rebuy",
-          session.settings.rebuy.price,
-          session.settings.rebuy.chips,
-          levelNumber,
-          now,
+        const createdEntry = updatedParticipant?.entries.find(
+          (entry) => !existingEntryIds.has(entry.id),
         );
-        const event = createEvent(
-          {
-            type: "rebuy-purchased",
-            participantId,
-            entryId: entry.id,
-            levelNumber,
-            amount: entry.amount,
-            chips: entry.chips,
-            participantName: participant.name,
-          },
-          now,
-        );
+        if (!createdEntry) return null;
 
         set((state) => ({
-          sessions: updateSession(state.sessions, sessionId, (current) => ({
-            ...current,
-            participants: current.participants.map((item) =>
-              item.id === participantId
-                ? {
-                    ...item,
-                    entries: [...item.entries, entry],
-                    ...(typeof item.currentStack === "number"
-                      ? { currentStack: item.currentStack + entry.chips }
-                      : {}),
-                  }
-                : item,
-            ),
-            events: [...current.events, event],
-            updatedAt: now,
-          })),
+          sessions: updateSession(
+            state.sessions,
+            sessionId,
+            () => result.session,
+          ),
         }));
-        return entry.id;
+        return createdEntry.id;
       },
 
       purchaseAddon: (sessionId, participantId, now = Date.now()) => {
         const session = getSession(get().sessions, sessionId);
-        const participant = session?.participants.find(
+        if (!session) return null;
+        const participant = session.participants.find(
           (item) => item.id === participantId,
         );
-        if (
-          !session ||
-          session.status !== "running" ||
-          !participant ||
-          participant.status !== "active" ||
-          !canParticipantPurchaseAddon(
-            session.settings,
-            participant,
-            session.timer.currentRowIndex,
-          )
-        ) {
+        if (!participant) return null;
+        const existingEntryIds = new Set(
+          participant.entries.map((entry) => entry.id),
+        );
+
+        const result = applyHostParticipantCommand(
+          session,
+          { type: "participant.addon", participantId },
+          now,
+        );
+        if (result.status !== "applied" || result.session === session) {
           return null;
         }
 
-        const levelNumber = getLevelNumberAtRow(
-          session.settings,
-          session.timer.currentRowIndex,
+        const updatedParticipant = result.session.participants.find(
+          (item) => item.id === participantId,
         );
-        const entry = createEntry(
-          "addon",
-          session.settings.addon.price,
-          session.settings.addon.chips,
-          levelNumber,
-          now,
+        const createdEntry = updatedParticipant?.entries.find(
+          (entry) => !existingEntryIds.has(entry.id),
         );
-        const event = createEvent(
-          {
-            type: "addon-purchased",
-            participantId,
-            entryId: entry.id,
-            levelNumber,
-            amount: entry.amount,
-            chips: entry.chips,
-            participantName: participant.name,
-          },
-          now,
-        );
+        if (!createdEntry) return null;
 
         set((state) => ({
-          sessions: updateSession(state.sessions, sessionId, (current) => ({
-            ...current,
-            participants: current.participants.map((item) =>
-              item.id === participantId
-                ? {
-                    ...item,
-                    entries: [...item.entries, entry],
-                    ...(typeof item.currentStack === "number"
-                      ? { currentStack: item.currentStack + entry.chips }
-                      : {}),
-                  }
-                : item,
-            ),
-            events: [...current.events, event],
-            updatedAt: now,
-          })),
+          sessions: updateSession(
+            state.sessions,
+            sessionId,
+            () => result.session,
+          ),
         }));
-        return entry.id;
+        return createdEntry.id;
       },
 
       setParticipantStack: (
@@ -1573,45 +919,24 @@ export const useTournamentStore = create<TournamentStore>()(
         now = Date.now(),
       ) => {
         if (!Number.isSafeInteger(stack) || stack < 0) return false;
-
         const session = getSession(get().sessions, sessionId);
-        if (!session || session.status !== "running") return false;
-        const participant = session.participants.find(
-          (item) => item.id === participantId,
-        );
-        if (!participant || participant.status !== "active") return false;
+        if (!session) return false;
 
-        const mutation = buildManualStackChanges(session, participantId, stack);
-        if (!mutation.ok) return false;
-        if (mutation.previousStack === stack) return true;
-
-        const event = createEvent(
-          {
-            type: "participant-stack-updated",
-            participantId,
-            participantName: participant.name,
-            previousStack: mutation.previousStack,
-            stack,
-            ...(mutation.stackChanges?.length
-              ? { stackChanges: mutation.stackChanges }
-              : {}),
-          },
+        const result = applyHostParticipantCommand(
+          session,
+          { type: "participant.set-stack", participantId, stack },
           now,
         );
-
-        set((state) => ({
-          sessions: updateSession(state.sessions, sessionId, (current) => ({
-            ...current,
-            participants: applyParticipantStackChanges(
-              current.participants,
-              mutation.stackChanges,
-              participantId,
-              stack,
+        if (result.status !== "applied") return false;
+        if (result.session !== session) {
+          set((state) => ({
+            sessions: updateSession(
+              state.sessions,
+              sessionId,
+              () => result.session,
             ),
-            events: [...current.events, event],
-            updatedAt: now,
-          })),
-        }));
+          }));
+        }
         return true;
       },
 
@@ -2215,152 +1540,42 @@ export const useTournamentStore = create<TournamentStore>()(
 
       eliminateParticipant: (sessionId, participantId, now = Date.now()) => {
         const session = getSession(get().sessions, sessionId);
-        if (!session || session.status !== "running") return false;
+        if (!session) return false;
 
-        const activeParticipants = session.participants.filter(
-          (participant) => participant.status === "active",
-        );
-        const participant = activeParticipants.find(
-          (item) => item.id === participantId,
-        );
-        if (!participant || activeParticipants.length <= 1) return false;
-
-        const stackChanges = buildEliminationStackChanges(
+        const result = applyHostParticipantCommand(
           session,
-          participantId,
-        );
-        if (!stackChanges) return false;
-
-        const levelNumber =
-          getLevelNumberAtRow(
-            session.settings,
-            session.timer.currentRowIndex,
-          ) ?? 1;
-        const finishPlace = activeParticipants.length;
-        const event = createEvent(
-          {
-            type: "participant-eliminated",
-            participantId,
-            participantName: participant.name,
-            levelNumber,
-            finishPlace,
-            stackChanges,
-          },
+          { type: "participant.eliminate", participantId },
           now,
         );
-
-        const isFinalElimination = activeParticipants.length === 2;
-        const winner = isFinalElimination
-          ? activeParticipants.find((item) => item.id !== participantId)
-          : undefined;
-        const completedEvent = isFinalElimination
-          ? createEvent(
-              {
-                type: "tournament-completed",
-                method: "last-player",
-                completionSnapshot: createTournamentCompletionSnapshot(
-                  session,
-                  session.timer,
-                ),
-              },
-              now,
-            )
-          : null;
-        const stackByParticipant = new Map(
-          stackChanges.map((change) => [change.participantId, change.stack]),
-        );
+        if (result.status !== "applied") return false;
 
         set((state) => ({
-          sessions: updateSession(state.sessions, sessionId, (current) => ({
-            ...current,
-            status: isFinalElimination ? "completed" : current.status,
-            participants: current.participants.map((item) => {
-              const stack = stackByParticipant.get(item.id);
-              const updated =
-                stack === undefined ? item : { ...item, currentStack: stack };
-              if (item.id === participantId) {
-                return {
-                  ...updated,
-                  status: "eliminated",
-                  eliminatedAtLevel: levelNumber,
-                  finishPlace,
-                };
-              }
-              if (winner && item.id === winner.id) {
-                return { ...updated, finishPlace: 1 };
-              }
-              return updated;
-            }),
-            timer: isFinalElimination
-              ? { ...current.timer, isPaused: true, updatedAt: now }
-              : current.timer,
-            events: completedEvent
-              ? [...current.events, event, completedEvent]
-              : [...current.events, event],
-            completedAt: isFinalElimination ? now : current.completedAt,
-            updatedAt: now,
-          })),
+          sessions: updateSession(
+            state.sessions,
+            sessionId,
+            () => result.session,
+          ),
         }));
         return true;
       },
 
       reinstateParticipant: (sessionId, participantId, now = Date.now()) => {
         const session = getSession(get().sessions, sessionId);
-        if (!session || session.status !== "running") return;
-        const participant = session.participants.find(
-          (item) => item.id === participantId,
-        );
-        if (!participant || participant.status !== "eliminated") return;
+        if (!session) return;
 
-        const reinstatedFinishPlace = participant.finishPlace;
-        const shiftedPlacements = session.participants.flatMap((item) =>
-          reinstatedFinishPlace !== null &&
-          item.id !== participantId &&
-          item.status === "eliminated" &&
-          item.finishPlace !== null &&
-          item.finishPlace < reinstatedFinishPlace
-            ? [{ participantId: item.id, finishPlace: item.finishPlace }]
-            : [],
-        );
-        const event = createEvent(
-          {
-            type: "participant-reinstated",
-            participantId,
-            participantName: participant.name,
-            previousEliminatedAtLevel: participant.eliminatedAtLevel,
-            previousFinishPlace: reinstatedFinishPlace,
-            shiftedPlacements,
-          },
+        const result = applyHostParticipantCommand(
+          session,
+          { type: "participant.reinstate", participantId },
           now,
         );
+        if (result.status !== "applied" || result.session === session) return;
+
         set((state) => ({
-          sessions: updateSession(state.sessions, sessionId, (current) => ({
-            ...current,
-            participants: current.participants.map((item) => {
-              if (item.id === participantId) {
-                return {
-                  ...item,
-                  status: "active",
-                  eliminatedAtLevel: null,
-                  finishPlace: null,
-                };
-              }
-
-              // Later eliminations move down one place when a player returns.
-              if (
-                reinstatedFinishPlace !== null &&
-                item.status === "eliminated" &&
-                item.finishPlace !== null &&
-                item.finishPlace < reinstatedFinishPlace
-              ) {
-                return { ...item, finishPlace: item.finishPlace + 1 };
-              }
-
-              return item;
-            }),
-            events: [...current.events, event],
-            updatedAt: now,
-          })),
+          sessions: updateSession(
+            state.sessions,
+            sessionId,
+            () => result.session,
+          ),
         }));
       },
 
