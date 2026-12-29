@@ -1,11 +1,11 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { allocateChipsEvenly } from "@/lib/tournamentChipDistribution";
-import { getTournamentEventActor } from "@/lib/tournamentEventActor";
 import {
   applyTournamentTimerCommand,
   isTournamentTimerRemoteCommand,
 } from "@/domain/tournament/tournamentTimerCommands";
+import { getTournamentEventActor } from "@/lib/tournamentEventActor";
 import {
   canRestoreDraftParticipantRemoval,
   canUndoTournamentEvent,
