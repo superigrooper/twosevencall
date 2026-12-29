@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -253,11 +254,7 @@ describe("LocalServerRunningSession", () => {
       return row;
     });
     expect(registrationRow.getAttribute("data-can-undo")).toBe("true");
-    fireEvent.click(
-      await screen.findByRole("button", {
-        name: /(?:Отменить регистрацию|Undo registration)/,
-      }),
-    );
+    fireEvent.click(within(registrationRow).getByRole("button"));
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(2);
