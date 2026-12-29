@@ -19,6 +19,12 @@ export interface ApplyTournamentTimerCommandInput {
   createEventId: () => string;
 }
 
+export interface ApplyTournamentTimerSyncCommandInput {
+  session: TournamentSession;
+  occurredAt: number;
+  createEventId: () => string;
+}
+
 export type ApplyTournamentTimerCommandResult =
   | {
       status: "applied";
@@ -137,6 +143,31 @@ function recoverTimer(
     ...(events.length > session.events.length ? { events } : {}),
     updatedAt: now,
   };
+}
+
+/**
+ * Catches up an elapsed running timer after a tab was suspended or the app was
+ * restarted. The host calls this only after its displayed countdown reaches
+ * zero; the server remains the authority for the recovered row and remainder.
+ */
+export function applyTournamentTimerSyncCommand(
+  input: ApplyTournamentTimerSyncCommandInput,
+): ApplyTournamentTimerCommandResult {
+  const { session, occurredAt, createEventId } = input;
+
+  if (session.status !== "running" || session.timer.isPaused) {
+    return reject(session, "Таймер не работает.");
+  }
+
+  const elapsed = Math.max(
+    0,
+    Math.floor((occurredAt - session.timer.updatedAt) / 1000),
+  );
+  if (session.timer.secondsRemaining - elapsed > 0) {
+    return reject(session, "Текущий уровень ещё не завершён.");
+  }
+
+  return applied(recoverTimer(session, occurredAt, createEventId));
 }
 
 function reject(

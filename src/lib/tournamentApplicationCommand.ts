@@ -7,6 +7,7 @@ import {
 
 export const tournamentHostCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("tournament.start") }).strict(),
+  z.object({ type: z.literal("timer.sync") }).strict(),
   z
     .object({
       type: z.literal("tournament.draft.update"),
@@ -56,6 +57,7 @@ export function isTournamentHostCommand(
 ): command is TournamentHostCommand {
   return (
     command.type === "tournament.start" ||
+    command.type === "timer.sync" ||
     command.type === "tournament.draft.update" ||
     command.type.startsWith("participant.draft.")
   );

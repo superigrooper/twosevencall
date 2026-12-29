@@ -11,6 +11,7 @@ import {
 import { applyTournamentStartCommand } from "@/domain/tournament/tournamentStartCommand";
 import {
   applyTournamentTimerCommand,
+  applyTournamentTimerSyncCommand,
   isTournamentTimerRemoteCommand,
 } from "@/domain/tournament/tournamentTimerCommands";
 import {
@@ -134,6 +135,24 @@ export class TournamentDomainCommandApplier
         status: "applied",
         session: result.session,
       };
+    }
+
+    if (input.command.type === "timer.sync") {
+      if (input.actor.role !== "host") {
+        return {
+          status: "rejected",
+          code: "HOST_COMMAND_REQUIRED",
+          message: "Эта операция доступна только организатору.",
+        };
+      }
+
+      return toOutcome(
+        applyTournamentTimerSyncCommand({
+          session: input.session,
+          occurredAt: input.occurredAt,
+          createEventId: () => createId("event"),
+        }),
+      );
     }
 
     if (isTournamentTimerRemoteCommand(input.command)) {

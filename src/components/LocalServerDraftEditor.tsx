@@ -14,6 +14,7 @@ import {
   type LocalServerSessionRecord,
   submitLocalServerCommand,
 } from "@/lib/localServerClient";
+import type { TournamentApplicationCommand } from "@/lib/tournamentApplicationCommand";
 
 interface LocalServerDraftEditorProps {
   record: LocalServerSessionRecord;
@@ -156,7 +157,7 @@ export default function LocalServerDraftEditor({
         canRestoreDraftParticipantRemoval(session, event),
     );
 
-  const executeCommand = async (command: TournamentDraftCommand) => {
+  const executeCommand = async (command: TournamentApplicationCommand) => {
     if (isBusy || session.status !== "draft") return false;
 
     setIsBusy(true);
@@ -639,6 +640,20 @@ export default function LocalServerDraftEditor({
             {isBusy ? t("Добавляем…") : t("Добавить участника")}
           </AppButton>
         </form>
+      </div>
+
+      <div className="mt-7 flex flex-col gap-3 border-t border-[var(--ru-color-border)] pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="max-w-xl text-xs leading-5 text-[var(--ru-color-text-muted)]">
+          {t(
+            "Перед запуском сервер проверит настройки, состав участников и структуру блайндов. После запуска откроется экран таймера.",
+          )}
+        </p>
+        <AppButton
+          disabled={isBusy}
+          onClick={() => void executeCommand({ type: "tournament.start" })}
+        >
+          {isBusy ? t("Запускаем…") : t("Запустить турнир")}
+        </AppButton>
       </div>
     </section>
   );
