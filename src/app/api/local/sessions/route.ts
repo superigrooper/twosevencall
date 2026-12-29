@@ -11,7 +11,10 @@ import {
 } from "@/server/http/localServerHttp";
 import { RandomUuidTournamentIdGenerator } from "@/server/infrastructure/crypto/randomUuidTournamentIdGenerator";
 import { normalizeTournamentSettings } from "@/store/migrateTournamentStore";
-import type { CreateTournamentDraftInput } from "@/types/tournament";
+import type {
+  CreateTournamentDraftInput,
+  TournamentSettings,
+} from "@/types/tournament";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,7 +25,7 @@ const createDraftRequestSchema = z
     name: z.string().max(160).optional(),
     gameType: z.enum(["standard", "horse"]).optional(),
     settings: z.unknown().optional(),
-    templateId: z.string().max(128).optional(),
+    templateId: z.string().min(1).max(128).optional(),
     players: z.array(z.string().max(80)).max(500).optional(),
   })
   .strict()
@@ -87,7 +90,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let settings = null;
+  let settings: TournamentSettings | null = null;
   let templateId: string | null = null;
   let templateName: string | null = null;
 
