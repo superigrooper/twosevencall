@@ -191,11 +191,11 @@ describe("LocalServerRunningSession", () => {
     fireEvent.click(screen.getByTestId("tournament-history-toggle"));
 
     expect(screen.getByTestId("tournament-event-history")).toBeTruthy();
-    expect(screen.getAllByTestId("tournament-history-event").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Tournament host/).length).toBeGreaterThan(0);
     expect(
-      screen.queryByRole("button", { name: /Отменить/ }),
-    ).toBeNull();
+      screen.getAllByTestId("tournament-history-event").length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Tournament host/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: /Отменить/ })).toBeNull();
   });
 
   it("undoes an eligible late registration through a host command", async () => {
@@ -238,7 +238,10 @@ describe("LocalServerRunningSession", () => {
 
     const registrationRow = screen
       .getAllByTestId("tournament-history-event")
-      .find((item) => item.getAttribute("data-event-type") === "participant-registered");
+      .find(
+          (item) =>
+            item.getAttribute("data-event-type") === "participant-registered",
+        );
     expect(registrationRow?.getAttribute("data-undone")).toBe("true");
   });
 
