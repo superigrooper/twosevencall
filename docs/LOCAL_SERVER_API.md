@@ -247,6 +247,26 @@ The command is rejected when the server determines that the current level has
 not yet expired. A stale revision response includes the current session so the
 host can recover without overwriting another operation.
 
+### Operate on tournament participants
+
+The local live screen exposes participant operations through the same revisioned
+host command endpoint. Late registration creates a new participant with the
+configured buy-in and starting stack. Rebuy and add-on buttons are enabled only
+when the current level or break and the participant's purchase limits allow
+them; each purchase records the configured amount, chips and level in the
+participant ledger and updates a known stack.
+
+Manual stack corrections are persisted as `participant.set-stack` events.
+When a previous stack is known, the domain distributes the difference evenly
+across the other active players so that chips are neither created nor lost.
+Elimination records the finish place, sets the eliminated stack to zero and
+redistributes those chips among the remaining active players. Eliminating the
+last opponent completes and pauses the tournament automatically. Reinstating
+an eliminated player returns them to the active list and recalculates the
+remaining finish places. All actions use optimistic revisions, idempotency
+receipts and the shared domain transition rules.
+
+
 ## Persistence and notifications
 
 SQLite remains the source of truth. The local runtime composes the SQLite
@@ -265,5 +285,5 @@ cloud TV synchronization are not used by this local API.
 - Phone/TV pairing, device management and separate viewer/remote capabilities.
 - LAN discovery, HTTPS certificates and firewall integration.
 - SSE delivery to remote devices.
-- Live participant operations for the local profile (late registration, rebuys, add-ons, stack updates, eliminations and reinstatements), undo/history controls, ICM settlement and report exports. The local live screen currently provides timer operation and a read-only participant/finance overview.
+- Compensating undo and a browsable tournament event history, ICM settlement and report exports. Participant operations are available on the live screen, but their durable event records are not yet exposed as an interactive history.
 - Desktop shell and installer packaging.

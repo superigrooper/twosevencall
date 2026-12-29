@@ -16,6 +16,7 @@ import { LanguageProvider } from "@/i18n/LanguageProvider";
 import type { LocalServerSessionRecord } from "@/lib/localServerClient";
 import type { TournamentApplicationCommand } from "@/lib/tournamentApplicationCommand";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
+import { ensureBreakAfterLevel } from "@/lib/tournamentModel";
 import type { TournamentEventActor } from "@/types/tournamentEventActor";
 
 const NOW = Date.now();
@@ -35,13 +36,14 @@ function jsonResponse(payload: unknown, status = 200) {
 
 function createRunningRecord(
   timerOverrides: Partial<LocalServerSessionRecord["session"]["timer"]> = {},
+  players = ["Anna", "Boris"],
 ): LocalServerSessionRecord {
   let nextId = 0;
   const draft = createTournamentDraftSession(
     {
       name: "Local timer",
       settings: createDefaultTournamentSettings(),
-      players: ["Anna", "Boris"],
+      players,
     },
     {
       now: NOW,
@@ -55,6 +57,10 @@ function createRunningRecord(
     session: {
       ...draft,
       status: "running",
+      participants: draft.participants.map((participant) => ({
+        ...participant,
+        currentStack: draft.settings.buyIn.startingStack,
+      })),
       startedAt: NOW,
       timer: {
         ...draft.timer,
@@ -225,5 +231,130 @@ describe("LocalServerRunningSession", () => {
       expectedRevision: 0,
       command: { type: "timer.sync" },
     });
+  });
+
+  it("registers a late player and records a rebuy through the local server", async () => {
+    const initial = createRunningRecord();
+    initial.session.settings = {
+      ...initial.session.settings,
+      lateRegistration: {
+        enabled: true,
+        availableThroughLevel: null,
+      },
+      rebuy: {
+        enabled: true,
+        price: 500,
+        chips: 5_000,
+        availableThroughLevel: null,
+        maxPerPlayer: 2,
+      },
+    };
+    const fetchMock = setupRunningApi(initial);
+    render(<RunningSessionHarness initial={initial} />);
+
+    fireEvent.change(screen.getByLabelText("Имя нового игрока"), {
+      target: { value: "Vera" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Зарегистрировать" }));
+    expect(await screen.findByText("Vera")).toBeTruthy();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Ребай" })[0]);
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Записать ребай" }));
+    expect(await screen.findByText("Ребай записан.")).toBeTruthy();
+
+    const requests = fetchMock.mock.calls.map(([, init]) =>
+      JSON.parse(String(init?.body)),
+    );
+    expect(requests.map((request) => request.command.type)).toEqual([
+      "participant.register-late",
+      "participant.rebuy",
+    ]);
+    expect(requests.map((request) => request.expectedRevision)).toEqual([0, 1]);
+    expect(requests[0].command.name).toBe("Vera");
+    expect(requests[1].command.participantId).toBe(initial.session.participants[0].id);
+  });
+
+  it("records an add-on only in the configured break after its level", async () => {
+    const initial = createRunningRecord();
+    const rows = ensureBreakAfterLevel(
+      initial.session.settings.blindStructure.rows,
+      1,
+      initial.session.settings.blindStructure.config.breakDuration,
+    );
+    const breakIndex = rows.findIndex(
+      (row, index) =>
+        row.isBreak &&
+        rows
+          .slice(0, index)
+          .reverse()
+          .find((candidate) => !candidate.isBreak)?.levelNum === 1,
+    );
+    expect(breakIndex).toBeGreaterThan(0);
+    initial.session.settings = {
+      ...initial.session.settings,
+      addon: {
+        enabled: true,
+        price: 300,
+        chips: 7_000,
+        availableDuringBreakAfterLevel: 1,
+      },
+      blindStructure: {
+        ...initial.session.settings.blindStructure,
+        rows,
+      },
+    };
+    initial.session.timer = {
+      ...initial.session.timer,
+      currentRowIndex: breakIndex,
+      isPaused: true,
+    };
+    const fetchMock = setupRunningApi(initial);
+    render(<RunningSessionHarness initial={initial} />);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Аддон" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Записать аддон" }));
+    expect(await screen.findByText("Аддон записан.")).toBeTruthy();
+
+    const request = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(request.command).toMatchObject({
+      type: "participant.addon",
+      participantId: initial.session.participants[0].id,
+    });
+  });
+
+  it("updates a stack, eliminates a player and supports reinstatement", async () => {
+    const initial = createRunningRecord({}, ["Anna", "Boris", "Vera"]);
+    const fetchMock = setupRunningApi(initial);
+    render(<RunningSessionHarness initial={initial} />);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Изменить стек" })[0]);
+    const stackInput = screen.getByLabelText("Стек игрока Anna");
+    fireEvent.change(stackInput, { target: { value: "12000" } });
+    fireEvent.blur(stackInput);
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить стек" }));
+    expect(await screen.findByText("Стек игрока обновлён.")).toBeTruthy();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Выбытие" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Подтвердить выбытие" }));
+    expect(await screen.findByText("3. Anna")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Вернуть в игру" }));
+    fireEvent.click(screen.getByRole("button", { name: "Вернуть игрока" }));
+    expect(await screen.findByText("Игрок возвращён в игру.")).toBeTruthy();
+
+    const requests = fetchMock.mock.calls.map(([, init]) =>
+      JSON.parse(String(init?.body)),
+    );
+    expect(requests.map((request) => request.command.type)).toEqual([
+      "participant.set-stack",
+      "participant.eliminate",
+      "participant.reinstate",
+    ]);
+    expect(requests.map((request) => request.expectedRevision)).toEqual([
+      0,
+      1,
+      2,
+    ]);
   });
 });

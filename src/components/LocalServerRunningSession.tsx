@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
+import AppDialog from "@/components/AppDialog";
+import DraftNumberInput from "@/components/DraftNumberInput";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   getLocalServerSession,
@@ -10,7 +12,12 @@ import {
   submitLocalServerCommand,
 } from "@/lib/localServerClient";
 import type { TournamentApplicationCommand } from "@/lib/tournamentApplicationCommand";
-import { calculateTournamentPrizePool } from "@/lib/tournamentModel";
+import {
+  canParticipantPurchaseAddon,
+  canParticipantRebuy,
+  calculateTournamentPrizePool,
+  getTournamentActionAvailability,
+} from "@/lib/tournamentModel";
 import { getTournamentRemainingSeconds } from "@/lib/tournamentTimer";
 import type { TournamentRow } from "@/types/poker";
 
@@ -19,6 +26,12 @@ interface LocalServerRunningSessionProps {
   onClose: () => void;
   onUpdated: (record: LocalServerSessionRecord) => void;
 }
+
+type ParticipantDialogAction = {
+  type: "rebuy" | "addon" | "eliminate" | "reinstate";
+  participantId: string;
+} | null;
+
 
 function createCommandId(): string {
   return `cmd_${globalThis.crypto.randomUUID().replace(/-/g, "")}`;
@@ -59,6 +72,33 @@ function getRowBlinds(
     : `${smallBlind} / ${bigBlind} · ${language === "en" ? "Ante" : "Анте"} ${ante}`;
 }
 
+function getCommandSuccessMessage(
+  command: TournamentApplicationCommand,
+  t: (source: string) => string,
+): string {
+  switch (command.type) {
+    case "participant.register-late":
+      return t("Участник зарегистрирован.");
+    case "participant.rebuy":
+      return t("Ребай записан.");
+    case "participant.addon":
+      return t("Аддон записан.");
+    case "participant.set-stack":
+      return t("Стек игрока обновлён.");
+    case "participant.eliminate":
+      return t("Игрок отмечен как выбывший.");
+    case "participant.reinstate":
+      return t("Игрок возвращён в игру.");
+    case "timer.pause":
+    case "timer.resume":
+    case "timer.set-level":
+    case "timer.sync":
+      return t("Изменения таймера сохранены.");
+    default:
+      return t("Изменения турнира сохранены.");
+  }
+}
+
 export default function LocalServerRunningSession({
   record,
   onClose,
@@ -69,6 +109,10 @@ export default function LocalServerRunningSession({
   const [isBusy, setIsBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [lateRegistrationName, setLateRegistrationName] = useState("");
+  const [editingStackParticipantId, setEditingStackParticipantId] = useState<string | null>(null);
+  const [stackDraft, setStackDraft] = useState("0");
+  const [participantDialog, setParticipantDialog] = useState<ParticipantDialogAction>(null);
   const busyRef = useRef(false);
   const lastSyncAttemptRef = useRef<{
     revision: number;
@@ -96,9 +140,14 @@ export default function LocalServerRunningSession({
     () =>
       session.participants
         .filter((participant) => participant.status === "active")
-        .sort((a, b) =>
-          a.name.localeCompare(b.name, language === "en" ? "en" : "ru"),
-        ),
+        .sort((a, b) => {
+          const stackDifference =
+            (b.currentStack ?? -1) - (a.currentStack ?? -1);
+          return (
+            stackDifference ||
+            a.name.localeCompare(b.name, language === "en" ? "en" : "ru")
+          );
+        }),
     [language, session.participants],
   );
   const finishedParticipants = useMemo(
@@ -108,6 +157,22 @@ export default function LocalServerRunningSession({
         .sort((a, b) => (a.finishPlace ?? 0) - (b.finishPlace ?? 0)),
     [session.participants],
   );
+  const actionAvailability = getTournamentActionAvailability(
+    session.settings,
+    timer.currentRowIndex,
+  );
+  const canEliminateParticipant =
+    activeParticipants.length > 1 &&
+    activeParticipants.every(
+      (participant) =>
+        Number.isSafeInteger(participant.currentStack) &&
+        (participant.currentStack ?? -1) >= 0,
+    );
+  const pendingParticipant = participantDialog
+    ? session.participants.find(
+        (participant) => participant.id === participantDialog.participantId,
+      ) ?? null
+    : null;
 
   useEffect(() => {
     const intervalId = window.setInterval(() => setNow(Date.now()), 250);
@@ -137,7 +202,7 @@ export default function LocalServerRunningSession({
           case "applied":
           case "duplicate":
             if (!quiet) {
-              setSuccessMessage(t("Изменения таймера сохранены."));
+              setSuccessMessage(getCommandSuccessMessage(command, t));
             }
             return true;
           case "rejected":
@@ -158,7 +223,7 @@ export default function LocalServerRunningSession({
             error instanceof LocalServerApiError &&
               error.code === "network_error"
               ? t("Не удалось связаться с локальным сервером.")
-              : t("Не удалось сохранить состояние таймера."),
+              : t("Не удалось сохранить состояние турнира."),
           );
         }
         return false;
@@ -217,6 +282,107 @@ export default function LocalServerRunningSession({
       );
     }
   };
+
+  const handleLateRegistration = async (
+    event: FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+    const name = lateRegistrationName.trim();
+    if (!name || !actionAvailability.canRegisterLate || isBusy) return;
+
+    const applied = await executeCommand({
+      type: "participant.register-late",
+      name,
+    });
+    if (applied) setLateRegistrationName("");
+  };
+
+  const startEditingStack = (participantId: string) => {
+    const participant = session.participants.find(
+      (item) => item.id === participantId,
+    );
+    if (!participant) return;
+    const ledgerStack = participant.entries.reduce(
+      (total, entry) => total + entry.chips,
+      0,
+    );
+    setEditingStackParticipantId(participantId);
+    setStackDraft(String(participant.currentStack ?? ledgerStack));
+  };
+
+  const saveParticipantStack = async (participantId: string) => {
+    const stack = Number(stackDraft);
+    if (!Number.isSafeInteger(stack) || stack < 0) {
+      setErrorMessage(t("Размер стека должен быть целым неотрицательным числом."));
+      return;
+    }
+
+    const applied = await executeCommand({
+      type: "participant.set-stack",
+      participantId,
+      stack,
+    });
+    if (applied) setEditingStackParticipantId(null);
+  };
+
+  const confirmParticipantAction = async () => {
+    if (!participantDialog) return;
+    let command: TournamentApplicationCommand;
+    switch (participantDialog.type) {
+      case "rebuy":
+        command = {
+          type: "participant.rebuy",
+          participantId: participantDialog.participantId,
+        };
+        break;
+      case "addon":
+        command = {
+          type: "participant.addon",
+          participantId: participantDialog.participantId,
+        };
+        break;
+      case "eliminate":
+        command = {
+          type: "participant.eliminate",
+          participantId: participantDialog.participantId,
+        };
+        break;
+      case "reinstate":
+        command = {
+          type: "participant.reinstate",
+          participantId: participantDialog.participantId,
+        };
+        break;
+    }
+
+    const applied = await executeCommand(command);
+    if (applied) setParticipantDialog(null);
+  };
+
+  const dialogTitle = participantDialog
+    ? {
+        rebuy: "Подтвердить ребай",
+        addon: "Подтвердить аддон",
+        eliminate: "Выбытие игрока",
+        reinstate: "Восстановление игрока",
+      }[participantDialog.type]
+    : "";
+  const dialogDescription = participantDialog
+    ? {
+        rebuy: "Ребай будет добавлен в финансовый журнал игрока и призовой фонд.",
+        addon: "Аддон будет добавлен в финансовый журнал игрока и призовой фонд.",
+        eliminate: "Оставшиеся фишки игрока будут поровну распределены между остальными активными участниками.",
+        reinstate: "Игрок вернётся в игру, а места ранее выбывших участников будут пересчитаны.",
+      }[participantDialog.type]
+    : "";
+  const dialogConfirmLabel = participantDialog
+    ? {
+        rebuy: "Записать ребай",
+        addon: "Записать аддон",
+        eliminate: "Подтвердить выбытие",
+        reinstate: "Вернуть игрока",
+      }[participantDialog.type]
+    : "";
 
   const setLevel = (rowIndex: number) => {
     void executeCommand({ type: "timer.set-level", rowIndex });
@@ -408,11 +574,71 @@ export default function LocalServerRunningSession({
         </section>
       </div>
 
-      <section className="mt-5 border-t border-[var(--ru-color-border)] pt-5">
+      {session.status === "running" && (
+        <section
+          aria-label={t("Поздняя регистрация")}
+          className="mt-5 border-t border-[var(--ru-color-border)] pt-5"
+        >
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-[var(--ru-color-text)]">
+                {t("Поздняя регистрация")}
+              </h3>
+              <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
+                {actionAvailability.canRegisterLate
+                  ? t("Добавьте игрока с обычным бай-ином и стартовым стеком.")
+                  : t("Поздняя регистрация сейчас закрыта.")}
+              </p>
+            </div>
+            <form
+              className="flex w-full min-w-0 flex-col gap-2 sm:max-w-xl sm:flex-row"
+              onSubmit={(event) => void handleLateRegistration(event)}
+            >
+              <input
+                aria-label={t("Имя нового игрока")}
+                value={lateRegistrationName}
+                maxLength={80}
+                disabled={isBusy || !actionAvailability.canRegisterLate}
+                onChange={(event) => setLateRegistrationName(event.target.value)}
+                placeholder={t("Имя нового игрока")}
+                className="min-h-10 min-w-0 flex-1 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-focus)] disabled:opacity-50"
+              />
+              <AppButton
+                type="submit"
+                disabled={
+                  isBusy ||
+                  !actionAvailability.canRegisterLate ||
+                  !lateRegistrationName.trim()
+                }
+                className="w-full shrink-0 sm:w-auto"
+              >
+                {t("Зарегистрировать")}
+              </AppButton>
+            </form>
+          </div>
+        </section>
+      )}
+
+      <section
+        aria-label={t("Участники")}
+        className="mt-5 border-t border-[var(--ru-color-border)] pt-5"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-[var(--ru-color-text)]">
-            {t("Участники")}
-          </h3>
+          <div>
+            <h3 className="text-sm font-semibold text-[var(--ru-color-text)]">
+              {t("Участники")}
+            </h3>
+            <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
+              {t("Активные игроки отсортированы по размеру стека.")}
+            </p>
+            {session.status === "running" &&
+              activeParticipants.length > 1 &&
+              !canEliminateParticipant && (
+                <p className="mt-1 text-xs text-[var(--ru-color-warning)]">
+                  {t("Перед выбытием укажите текущие стеки всех активных игроков.")}
+                </p>
+              )}
+          </div>
           <span className="text-xs tabular-nums text-[var(--ru-color-text-subtle)]">
             {session.participants.length}
           </span>
@@ -422,22 +648,168 @@ export default function LocalServerRunningSession({
             {t("Участники не добавлены.")}
           </p>
         ) : (
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {activeParticipants.map((participant) => (
-              <li
-                key={participant.id}
-                className="flex min-w-0 items-center justify-between gap-3 rounded-lg bg-[var(--ru-color-surface-muted)] px-3 py-2.5"
-              >
-                <span className="truncate text-sm font-medium text-[var(--ru-color-text)]">
-                  {participant.name}
-                </span>
-                <span className="shrink-0 text-xs tabular-nums text-[var(--ru-color-text-muted)]">
-                  {participant.currentStack === undefined
-                    ? t("Стек не указан")
-                    : formatNumber(participant.currentStack, language)}
-                </span>
-              </li>
-            ))}
+          <ul className="mt-3 grid gap-2">
+            {activeParticipants.map((participant) => {
+              const rebuyCount = participant.entries.filter(
+                (entry) => entry.kind === "rebuy",
+              ).length;
+              const hasAddon = participant.entries.some(
+                (entry) => entry.kind === "addon",
+              );
+              const isEditingStack =
+                editingStackParticipantId === participant.id;
+
+              return (
+                <li
+                  key={participant.id}
+                  className="min-w-0 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-3"
+                >
+                  <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[var(--ru-color-text)]">
+                        {participant.name}
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
+                        {t("Ребаи")}: {rebuyCount} · {t("Аддон")}:{" "}
+                        {hasAddon ? t("Да") : t("Нет")}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <span className="text-lg font-semibold tabular-nums text-[var(--ru-color-text)]">
+                        {participant.currentStack === undefined
+                          ? t("Стек не указан")
+                          : formatNumber(participant.currentStack, language)}
+                      </span>
+                      {session.status === "running" && (
+                        <>
+                          <AppButton
+                            type="button"
+                            variant="secondary"
+                            disabled={
+                              isBusy ||
+                              !canParticipantRebuy(
+                                session.settings,
+                                participant,
+                                timer.currentRowIndex,
+                              )
+                            }
+                            aria-label={t("Ребай")}
+                            onClick={() =>
+                              setParticipantDialog({
+                                type: "rebuy",
+                                participantId: participant.id,
+                              })
+                            }
+                            className="min-h-9 px-3 py-1 text-xs"
+                          >
+                            {t("Ребай")}
+                          </AppButton>
+                          <AppButton
+                            type="button"
+                            variant="secondary"
+                            disabled={
+                              isBusy ||
+                              !canParticipantPurchaseAddon(
+                                session.settings,
+                                participant,
+                                timer.currentRowIndex,
+                              )
+                            }
+                            aria-label={t("Аддон")}
+                            onClick={() =>
+                              setParticipantDialog({
+                                type: "addon",
+                                participantId: participant.id,
+                              })
+                            }
+                            className="min-h-9 px-3 py-1 text-xs"
+                          >
+                            {t("Аддон")}
+                          </AppButton>
+                          <AppButton
+                            type="button"
+                            variant="secondary"
+                            disabled={isBusy}
+                            onClick={() =>
+                              isEditingStack
+                                ? setEditingStackParticipantId(null)
+                                : startEditingStack(participant.id)
+                            }
+                            className="min-h-9 px-3 py-1 text-xs"
+                          >
+                            {isEditingStack
+                              ? t("Свернуть")
+                              : t("Изменить стек")}
+                          </AppButton>
+                          <AppButton
+                            type="button"
+                            variant="danger"
+                            disabled={isBusy || !canEliminateParticipant}
+                            onClick={() =>
+                              setParticipantDialog({
+                                type: "eliminate",
+                                participantId: participant.id,
+                              })
+                            }
+                            className="min-h-9 px-3 py-1 text-xs"
+                          >
+                            {t("Выбытие")}
+                          </AppButton>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  {isEditingStack && (
+                    <div className="mt-3 flex flex-col gap-2 border-t border-[var(--ru-color-border)] pt-3 sm:flex-row sm:items-end">
+                      <div className="block min-w-0 flex-1">
+                        <label
+                          htmlFor={`local-stack-${participant.id}`}
+                          className="mb-1.5 block text-xs font-semibold text-[var(--ru-color-text-muted)]"
+                        >
+                          {t("Новый стек")}
+                        </label>
+                        <DraftNumberInput
+                          id={`local-stack-${participant.id}`}
+                          ariaLabel={`Стек игрока ${participant.name}`}
+                          value={stackDraft}
+                          min={0}
+                          step={100}
+                          disabled={isBusy}
+                          onChange={setStackDraft}
+                          className="mt-1"
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <AppButton
+                          type="button"
+                          disabled={
+                            isBusy ||
+                            !stackDraft.trim() ||
+                            !Number.isSafeInteger(Number(stackDraft)) ||
+                            Number(stackDraft) < 0
+                          }
+                          onClick={() =>
+                            void saveParticipantStack(participant.id)
+                          }
+                          className="min-h-10 flex-1 sm:flex-none"
+                        >
+                          {t("Сохранить стек")}
+                        </AppButton>
+                        <AppButton
+                          type="button"
+                          variant="secondary"
+                          disabled={isBusy}
+                          onClick={() => setEditingStackParticipantId(null)}
+                          className="min-h-10 flex-1 sm:flex-none"
+                        >
+                          {t("Отмена")}
+                        </AppButton>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
         {finishedParticipants.length > 0 && (
@@ -449,20 +821,93 @@ export default function LocalServerRunningSession({
               {finishedParticipants.map((participant) => (
                 <li
                   key={participant.id}
-                  className="flex items-center justify-between gap-3 rounded-lg bg-[var(--ru-color-surface-muted)] px-3 py-2 text-sm"
+                  className="flex min-w-0 items-center justify-between gap-3 rounded-lg bg-[var(--ru-color-surface-muted)] px-3 py-2 text-sm"
                 >
                   <span className="min-w-0 truncate text-[var(--ru-color-text)]">
                     {participant.finishPlace ?? "—"}. {participant.name}
                   </span>
-                  <span className="shrink-0 text-xs text-[var(--ru-color-text-muted)]">
-                    {t("Выбыл")}
-                  </span>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="text-xs tabular-nums text-[var(--ru-color-text-muted)]">
+                      {participant.currentStack === undefined
+                        ? t("Стек не указан")
+                        : formatNumber(participant.currentStack, language)}
+                    </span>
+                    {session.status === "running" && (
+                      <AppButton
+                        type="button"
+                        variant="secondary"
+                        disabled={isBusy}
+                        onClick={() =>
+                          setParticipantDialog({
+                            type: "reinstate",
+                            participantId: participant.id,
+                          })
+                        }
+                        className="min-h-9 px-3 py-1 text-xs"
+                      >
+                        {t("Вернуть в игру")}
+                      </AppButton>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
           </div>
         )}
       </section>
+
+      {participantDialog && pendingParticipant && (
+        <AppDialog
+          title={dialogTitle}
+          description={dialogDescription}
+          confirmLabel={dialogConfirmLabel}
+          cancelLabel="Отмена"
+          danger={participantDialog.type === "eliminate"}
+          onConfirm={() => void confirmParticipantAction()}
+          onCancel={() => setParticipantDialog(null)}
+          actions={[
+            {
+              label: "Отмена",
+              variant: "secondary",
+              onClick: () => setParticipantDialog(null),
+              disabled: isBusy,
+            },
+            {
+              label: dialogConfirmLabel,
+              variant:
+                participantDialog.type === "eliminate" ? "danger" : "primary",
+              onClick: () => void confirmParticipantAction(),
+              disabled: isBusy,
+            },
+          ]}
+        >
+          <div className="mt-3 rounded-lg bg-[var(--ru-color-surface-muted)] px-3 py-2">
+            <p className="text-sm font-semibold text-[var(--ru-color-text)]">
+              {pendingParticipant.name}
+            </p>
+            {participantDialog.type === "rebuy" && (
+              <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
+                {t("Стоимость")}:{" "}
+                {formatNumber(session.settings.rebuy.price, language)} ·{" "}
+                {t("Фишки")}: {formatNumber(session.settings.rebuy.chips, language)}
+              </p>
+            )}
+            {participantDialog.type === "addon" && (
+              <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
+                {t("Стоимость")}:{" "}
+                {formatNumber(session.settings.addon.price, language)} ·{" "}
+                {t("Фишки")}: {formatNumber(session.settings.addon.chips, language)}
+              </p>
+            )}
+            {participantDialog.type === "eliminate" &&
+              activeParticipants.length === 2 && (
+                <p className="mt-2 text-xs font-semibold text-[var(--ru-color-warning)]">
+                  {t("Это последнее выбытие. Турнир завершится автоматически.")}
+                </p>
+              )}
+          </div>
+        </AppDialog>
+      )}
     </section>
   );
 }
