@@ -1,4 +1,3 @@
-import { canRestoreDraftParticipantRemoval } from "@/domain/tournament/tournamentDraftCommands";
 import type { AppLanguage } from "@/i18n/translations";
 
 export { canRestoreDraftParticipantRemoval } from "@/domain/tournament/tournamentDraftCommands";
