@@ -1,0 +1,465 @@
+import { DatabaseSync } from "node:sqlite";
+import type {
+  CommitTournamentCommandInput,
+  CommitTournamentCommandResult,
+  TournamentCommandReceipt,
+  TournamentSessionRepository,
+  VersionedTournamentSession,
+} from "@/server/ports/tournamentSessionRepository";
+import type {
+  ProcessedTournamentRemoteCommand,
+  TournamentEvent,
+  TournamentSession,
+} from "@/types/tournament";
+
+const DATABASE_SCHEMA_VERSION = 1;
+const SQLITE_BUSY_TIMEOUT_MS = 5_000;
+
+type SqliteSessionRow = {
+  id: string;
+  schema_version: number;
+  revision: number;
+  state_json: string;
+  created_at: number;
+  updated_at: number;
+};
+
+type SqliteReceiptRow = {
+  session_id: string;
+  command_id: string;
+  payload_hash: string | null;
+  status: "applied" | "rejected";
+  revision: number;
+  code: string | null;
+  message: string | null;
+  processed_at: number;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseSessionState(
+  serialized: string,
+  expectedId: string,
+  expectedSchemaVersion: number,
+): TournamentSession {
+  let value: unknown;
+
+  try {
+    value = JSON.parse(serialized);
+  } catch {
+    throw new Error("Stored tournament session contains invalid JSON.");
+  }
+
+  if (
+    !isRecord(value) ||
+    value.format !== "raise-up-tournament-session" ||
+    value.id !== expectedId ||
+    value.schemaVersion !== expectedSchemaVersion ||
+    !isRecord(value.settings) ||
+    !isRecord(value.timer) ||
+    !Array.isArray(value.participants) ||
+    !Array.isArray(value.events) ||
+    typeof value.name !== "string" ||
+    typeof value.status !== "string"
+  ) {
+    throw new Error(
+      `Stored tournament session "${expectedId}" has an invalid shape.`,
+    );
+  }
+
+  return value as unknown as TournamentSession;
+}
+
+function toVersionedSession(row: SqliteSessionRow): VersionedTournamentSession {
+  if (
+    !Number.isSafeInteger(row.revision) ||
+    row.revision < 0 ||
+    !Number.isSafeInteger(row.schema_version) ||
+    row.schema_version < 1
+  ) {
+    throw new Error(`Tournament session "${row.id}" has invalid metadata.`);
+  }
+
+  return {
+    session: parseSessionState(row.state_json, row.id, row.schema_version),
+    revision: row.revision,
+  };
+}
+
+function toReceipt(row: SqliteReceiptRow): TournamentCommandReceipt {
+  return {
+    sessionId: row.session_id,
+    commandId: row.command_id,
+    payloadHash: row.payload_hash,
+    status: row.status,
+    revision: row.revision,
+    code: row.code,
+    message: row.message,
+    processedAt: row.processed_at,
+  };
+}
+
+/**
+ * File-backed SQLite implementation of the tournament aggregate repository.
+ *
+ * The caller owns the database path and lifecycle. This class never chooses a
+ * user-data directory or starts itself as part of the web application.
+ */
+export class SqliteTournamentSessionRepository
+  implements TournamentSessionRepository
+{
+  private readonly database: DatabaseSync;
+
+  constructor(databasePath: string) {
+    this.database = new DatabaseSync(databasePath);
+    this.database.exec("PRAGMA foreign_keys = ON");
+    this.database.exec(`PRAGMA busy_timeout = ${SQLITE_BUSY_TIMEOUT_MS}`);
+    this.database.exec("PRAGMA journal_mode = WAL");
+    this.migrate();
+  }
+
+  async get(
+    sessionId: string,
+  ): Promise<VersionedTournamentSession | null> {
+    const row = this.database
+      .prepare(
+        `SELECT id, schema_version, revision, state_json, created_at, updated_at
+         FROM tournament_sessions
+         WHERE id = ?`,
+      )
+      .get(sessionId) as SqliteSessionRow | undefined;
+
+    return row ? toVersionedSession(row) : null;
+  }
+
+  async list(): Promise<VersionedTournamentSession[]> {
+    const rows = this.database
+      .prepare(
+        `SELECT id, schema_version, revision, state_json, created_at, updated_at
+         FROM tournament_sessions
+         ORDER BY created_at ASC, id ASC`,
+      )
+      .all() as SqliteSessionRow[];
+
+    return rows.map(toVersionedSession);
+  }
+
+  async create(
+    session: TournamentSession,
+  ): Promise<VersionedTournamentSession> {
+    this.withTransaction(() => {
+      this.database
+        .prepare(
+          `INSERT INTO tournament_sessions (
+             id, schema_version, revision, state_json, created_at, updated_at
+           ) VALUES (?, ?, 0, ?, ?, ?)`,
+        )
+        .run(
+          session.id,
+          session.schemaVersion,
+          JSON.stringify(session),
+          session.createdAt,
+          session.updatedAt,
+        );
+
+      this.insertEvents(session.id, session.events);
+      this.importLegacyRemoteReceipts(
+        session.id,
+        session.processedRemoteCommands ?? [],
+      );
+    });
+
+    const created = await this.get(session.id);
+    if (!created) {
+      throw new Error("Created tournament session could not be loaded.");
+    }
+
+    return created;
+  }
+
+  async commitCommand(
+    input: CommitTournamentCommandInput,
+  ): Promise<CommitTournamentCommandResult> {
+    return this.withTransaction(() => {
+      const previousReceiptRow = this.database
+        .prepare(
+          `SELECT session_id, command_id, payload_hash, status, revision,
+                  code, message, processed_at
+           FROM command_receipts
+           WHERE session_id = ? AND command_id = ?`,
+        )
+        .get(input.sessionId, input.commandId) as
+        | SqliteReceiptRow
+        | undefined;
+
+      if (previousReceiptRow) {
+        const receipt = toReceipt(previousReceiptRow);
+        const current = this.getSync(input.sessionId);
+        const result = {
+          current,
+          receipt,
+        };
+
+        if (
+          receipt.payloadHash !== null &&
+          receipt.payloadHash !== input.payloadHash
+        ) {
+          return { status: "idempotency-key-reuse", ...result };
+        }
+
+        return { status: "duplicate", ...result };
+      }
+
+      const current = this.getSync(input.sessionId);
+      if (!current) {
+        return { status: "not-found" };
+      }
+
+      if (current.revision !== input.expectedRevision) {
+        return { status: "conflict", current };
+      }
+
+      const nextRevision =
+        input.outcome.status === "applied"
+          ? current.revision + 1
+          : current.revision;
+      const nextSession =
+        input.outcome.status === "applied"
+          ? input.outcome.session
+          : current.session;
+
+      if (nextSession.id !== input.sessionId) {
+        throw new Error("Committed session ID does not match the target.");
+      }
+
+      if (nextSession.schemaVersion !== current.session.schemaVersion) {
+        throw new Error("Tournament session schema version cannot change in a command.");
+      }
+
+      if (input.outcome.status === "applied") {
+        const update = this.database
+          .prepare(
+            `UPDATE tournament_sessions
+             SET state_json = ?, updated_at = ?, revision = ?
+             WHERE id = ? AND revision = ?`,
+          )
+          .run(
+            JSON.stringify(nextSession),
+            nextSession.updatedAt,
+            nextRevision,
+            input.sessionId,
+            current.revision,
+          );
+
+        if (Number(update.changes) !== 1) {
+          throw new Error(
+            "Tournament session revision changed during an immediate transaction.",
+          );
+        }
+
+        const knownEventIds = new Set(
+          current.session.events.map((event) => event.id),
+        );
+        this.insertEvents(
+          input.sessionId,
+          nextSession.events.filter((event) => !knownEventIds.has(event.id)),
+        );
+      }
+
+      const receipt: TournamentCommandReceipt = {
+        sessionId: input.sessionId,
+        commandId: input.commandId,
+        payloadHash: input.payloadHash,
+        status: input.outcome.status,
+        revision: nextRevision,
+        code:
+          input.outcome.status === "rejected" ? input.outcome.code : null,
+        message: input.outcome.message ?? null,
+        processedAt: input.processedAt,
+      };
+
+      this.insertReceipt(receipt);
+
+      return {
+        status: input.outcome.status,
+        current: {
+          session: nextSession,
+          revision: nextRevision,
+        },
+        receipt,
+      };
+    });
+  }
+
+  close(): void {
+    this.database.close();
+  }
+
+  private migrate(): void {
+    const versionRow = this.database
+      .prepare("PRAGMA user_version")
+      .get() as { user_version: number } | undefined;
+    const currentVersion = Number(versionRow?.user_version ?? 0);
+
+    if (currentVersion > DATABASE_SCHEMA_VERSION) {
+      throw new Error(
+        `Database schema ${currentVersion} is newer than supported schema ${DATABASE_SCHEMA_VERSION}.`,
+      );
+    }
+
+    if (currentVersion === DATABASE_SCHEMA_VERSION) return;
+
+    this.withTransaction(() => {
+      this.database.exec(`
+        CREATE TABLE IF NOT EXISTS schema_migrations (
+          version INTEGER PRIMARY KEY,
+          applied_at INTEGER NOT NULL
+        ) STRICT;
+
+        CREATE TABLE IF NOT EXISTS tournament_sessions (
+          id TEXT PRIMARY KEY NOT NULL,
+          schema_version INTEGER NOT NULL CHECK (schema_version > 0),
+          revision INTEGER NOT NULL CHECK (revision >= 0),
+          state_json TEXT NOT NULL CHECK (json_valid(state_json)),
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        ) STRICT;
+
+        CREATE TABLE IF NOT EXISTS command_receipts (
+          session_id TEXT NOT NULL
+            REFERENCES tournament_sessions(id) ON DELETE CASCADE,
+          command_id TEXT NOT NULL,
+          payload_hash TEXT,
+          status TEXT NOT NULL CHECK (status IN ('applied', 'rejected')),
+          revision INTEGER NOT NULL CHECK (revision >= 0),
+          code TEXT,
+          message TEXT,
+          processed_at INTEGER NOT NULL,
+          PRIMARY KEY (session_id, command_id)
+        ) STRICT;
+
+        CREATE TABLE IF NOT EXISTS tournament_events (
+          event_id TEXT PRIMARY KEY NOT NULL,
+          session_id TEXT NOT NULL
+            REFERENCES tournament_sessions(id) ON DELETE CASCADE,
+          event_json TEXT NOT NULL CHECK (json_valid(event_json)),
+          occurred_at INTEGER NOT NULL
+        ) STRICT;
+
+        CREATE INDEX IF NOT EXISTS tournament_events_session_time
+          ON tournament_events(session_id, occurred_at, event_id);
+      `);
+
+      this.database
+        .prepare(
+          "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES (?, ?)",
+        )
+        .run(DATABASE_SCHEMA_VERSION, Date.now());
+      this.database.exec(`PRAGMA user_version = ${DATABASE_SCHEMA_VERSION}`);
+    });
+  }
+
+  private getSync(
+    sessionId: string,
+  ): VersionedTournamentSession | null {
+    const row = this.database
+      .prepare(
+        `SELECT id, schema_version, revision, state_json, created_at, updated_at
+         FROM tournament_sessions
+         WHERE id = ?`,
+      )
+      .get(sessionId) as SqliteSessionRow | undefined;
+
+    return row ? toVersionedSession(row) : null;
+  }
+
+  private insertEvents(
+    sessionId: string,
+    events: readonly TournamentEvent[],
+  ): void {
+    if (events.length === 0) return;
+
+    const statement = this.database.prepare(
+      `INSERT INTO tournament_events(event_id, session_id, event_json, occurred_at)
+       VALUES (?, ?, ?, ?)`,
+    );
+
+    for (const event of events) {
+      statement.run(
+        event.id,
+        sessionId,
+        JSON.stringify(event),
+        event.occurredAt,
+      );
+    }
+  }
+
+  private importLegacyRemoteReceipts(
+    sessionId: string,
+    commands: readonly ProcessedTournamentRemoteCommand[],
+  ): void {
+    if (commands.length === 0) return;
+
+    const statement = this.database.prepare(
+      `INSERT INTO command_receipts(
+         session_id, command_id, payload_hash, status, revision,
+         code, message, processed_at
+       ) VALUES (?, ?, NULL, ?, 0, NULL, ?, ?)`,
+    );
+
+    for (const command of commands) {
+      statement.run(
+        sessionId,
+        command.commandId,
+        command.status,
+        command.message,
+        command.processedAt,
+      );
+    }
+  }
+
+  private insertReceipt(receipt: TournamentCommandReceipt): void {
+    this.database
+      .prepare(
+        `INSERT INTO command_receipts(
+           session_id, command_id, payload_hash, status, revision,
+           code, message, processed_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        receipt.sessionId,
+        receipt.commandId,
+        receipt.payloadHash,
+        receipt.status,
+        receipt.revision,
+        receipt.code,
+        receipt.message,
+        receipt.processedAt,
+      );
+  }
+
+  private withTransaction<Result>(callback: () => Result): Result {
+    this.database.exec("BEGIN IMMEDIATE");
+
+    try {
+      const result = callback();
+      this.database.exec("COMMIT");
+      return result;
+    } catch (error) {
+      try {
+        this.database.exec("ROLLBACK");
+      } catch {
+        // Preserve the original transaction error.
+      }
+      throw error;
+    }
+  }
+}
+
+export function openSqliteTournamentSessionRepository(
+  databasePath: string,
+): SqliteTournamentSessionRepository {
+  return new SqliteTournamentSessionRepository(databasePath);
+}
