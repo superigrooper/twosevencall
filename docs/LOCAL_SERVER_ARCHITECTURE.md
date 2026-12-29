@@ -2,11 +2,11 @@
 
 ## Статус документа
 
-**Статус:** SQLite persistence, runtime bootstrap и общий command pipeline реализованы; начато извлечение доменных обработчиков.
+**Статус:** SQLite persistence, runtime bootstrap и общий command pipeline реализованы; первые доменные переходы таймера извлечены в общий слой.
 
 Уже реализованы repository port, in-memory adapter, file-backed SQLite adapter на `better-sqlite3@13.2.0`, миграция схемы, WAL, атомарные command receipts, проверка revision/idempotency, online backup, явное включение локального профиля, пользовательский каталог данных и readiness endpoint. CI проверяет SQLite на Linux x64, Windows x64, macOS Intel и отдельном Apple Silicon runner.
 
-Application layer содержит порты часов, хеширования, генерации ID и публикации revision, общий command service и первый реальный handler для команд таймера: pause, resume и выбор уровня. Логика восстанавливает прошедшее время, записывает системные события смены уровня/окончания и сохраняет authenticated actor для ручных действий. Для timer pipeline добавлены unit и integration tests с in-memory repository. Команды участников и финансовые операции пока явно отклоняются до извлечения их обработчиков; HTTP API, сопряжение устройств, UI-переключение и desktop shell ещё не реализованы.
+Application layer содержит порты часов, хеширования, генерации ID и публикации revision, а также общий command service. Чистая доменная функция `applyTournamentTimerCommand` реализует pause, resume и выбор уровня; её используют и Zustand-адаптер веб-версии, и application adapter локального сервера. Это сохраняет единые правила таймера между профилями. Переходы учитывают восстановление прошедшего времени, перерывы, окончание последнего уровня и actor attribution. Unit-тесты покрывают domain/application adapter, а существующие store-тесты продолжают проверять удалённые команды браузерного режима. Локальный сервер пока явно отклоняет participant/financial commands: их общие обработчики ещё предстоит извлечь. HTTP API, LAN pairing, UI-переключение и desktop shell не реализованы.
 
 Документ описывает целевую архитектуру локального режима TWOSEVENCALL и правила поэтапного перехода от текущего браузерного хранения к серверному источнику истины. Это не описание уже реализованных возможностей. Все пункты, отмеченные как «предлагается», должны быть проверены и подтверждены на соответствующем этапе разработки.
 
