@@ -192,7 +192,9 @@ describe("LocalServerRunningSession", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Следующий уровень" }));
     await waitFor(() => {
-      expect(screen.getByTestId("local-tournament-current-level").textContent).toBe("Уровень 2");
+      expect(
+        screen.getByTestId("local-tournament-current-level").textContent,
+      ).toBe("Уровень 2");
     });
 
     const requests = fetchMock.mock.calls.map(([, init]) =>
@@ -215,7 +217,9 @@ describe("LocalServerRunningSession", () => {
     render(<RunningSessionHarness initial={initial} />);
 
     await waitFor(() => {
-      expect(screen.getByTestId("local-tournament-current-level").textContent).toBe("Уровень 2");
+      expect(
+        screen.getByTestId("local-tournament-current-level").textContent,
+      ).toBe("Уровень 2");
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
