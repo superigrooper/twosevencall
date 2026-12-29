@@ -1492,33 +1492,44 @@ const english: Record<string, string> = {
   Множитель: "Multiplier",
   "Сформировать сетку по выбранному правилу":
     "Generate the structure using the selected rule.",
-  "Не удалось связаться с локальным сервером.": "Could not connect to the local server.",
-  "Bootstrap-секрет не принят. Проверьте значение и повторите попытку.": "The bootstrap secret was rejected. Check the value and try again.",
-  "Не удалось загрузить данные локального сервера.": "Could not load local server data.",
+  "Не удалось связаться с локальным сервером.":
+    "Could not connect to the local server.",
+  "Bootstrap-секрет не принят. Проверьте значение и повторите попытку.":
+    "The bootstrap secret was rejected. Check the value and try again.",
+  "Не удалось загрузить данные локального сервера.":
+    "Could not load local server data.",
   "Локальный режим": "Local mode",
-  "Управление турнирами на этом компьютере": "Tournament management on this computer",
-  "Локальные турниры хранятся в SQLite на компьютере организатора. Данные браузерного хранилища не используются как источник истины.": "Local tournaments are stored in SQLite on the host computer. Browser storage is not used as the source of truth.",
-  "Проверяем доступ к локальному серверу…": "Checking access to the local server…",
+  "Управление турнирами на этом компьютере":
+    "Tournament management on this computer",
+  "Локальные турниры хранятся в SQLite на компьютере организатора. Данные браузерного хранилища не используются как источник истины.":
+    "Local tournaments are stored in SQLite on the host computer. Browser storage is not used as the source of truth.",
+  "Проверяем доступ к локальному серверу…":
+    "Checking access to the local server…",
   "Подключение организатора": "Host connection",
-  "Введите bootstrap-секрет, заданный при запуске локального сервера. Секрет используется только для входа и не сохраняется в браузере.": "Enter the bootstrap secret configured when the local server was started. The secret is only used to sign in and is not stored in the browser.",
+  "Введите bootstrap-секрет, заданный при запуске локального сервера. Секрет используется только для входа и не сохраняется в браузере.":
+    "Enter the bootstrap secret configured when the local server was started. The secret is only used to sign in and is not stored in the browser.",
   "Bootstrap-секрет": "Bootstrap secret",
   "Вставьте секрет локального сервера": "Paste the local server secret",
   "Подключаем…": "Connecting…",
-  "Подключиться": "Connect",
+  Подключиться: "Connect",
   "Локальный сервер недоступен": "Local server unavailable",
   "Проверяем…": "Checking…",
-  "Подключено": "Connected",
+  Подключено: "Connected",
   "Локальное хранилище готово": "Local storage is ready",
-  "Данные загружаются с этого компьютера.": "Data is loaded from this computer.",
-  "Обновить": "Refresh",
-  "Выйти": "Sign out",
+  "Данные загружаются с этого компьютера.":
+    "Data is loaded from this computer.",
+  Обновить: "Refresh",
+  Выйти: "Sign out",
   "Сохранённые турниры": "Saved tournaments",
-  "Шаблоны": "Templates",
+  Шаблоны: "Templates",
   "Пока нет локальных турниров": "There are no local tournaments yet",
-  "Создание турниров и шаблонов будет подключено в следующем шаге локального интерфейса.": "Tournament and template creation will be connected in the next local-interface step.",
+  "Создание турниров и шаблонов будет подключено в следующем шаге локального интерфейса.":
+    "Tournament and template creation will be connected in the next local-interface step.",
   "Проверяем профиль приложения…": "Checking application profile…",
-  "Не удалось открыть локальную базу SQLite.": "Could not open the local SQLite database.",
-  "Не удалось определить профиль приложения.": "Could not determine the application profile.",
+  "Не удалось открыть локальную базу SQLite.":
+    "Could not open the local SQLite database.",
+  "Не удалось определить профиль приложения.":
+    "Could not determine the application profile.",
   "Повторить проверку": "Check again",
   "Выполняется локальный запуск...": "Starting local services...",
 };
