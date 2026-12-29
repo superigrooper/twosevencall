@@ -3,12 +3,12 @@ import type {
   TournamentCommandApplier,
   TournamentCommandOutcome,
 } from "@/application/tournament/tournamentCommandService";
-import { applyTournamentStartCommand } from "@/domain/tournament/tournamentStartCommand";
-import { isTournamentHostCommand } from "@/lib/tournamentApplicationCommand";
 import {
   applyTournamentParticipantCommand,
   isTournamentParticipantRemoteCommand,
 } from "@/domain/tournament/tournamentParticipantCommands";
+import { applyTournamentStartCommand } from "@/domain/tournament/tournamentStartCommand";
+import { isTournamentHostCommand } from "@/lib/tournamentApplicationCommand";
 import {
   applyTournamentTimerCommand,
   isTournamentTimerRemoteCommand,
