@@ -90,12 +90,14 @@ function formatEventDate(timestamp: number, language: AppLanguage): string {
 
 interface TournamentHistoryPanelProps {
   session: TournamentSession;
-  onUndo: (eventId: string) => void;
+  onUndo?: (eventId: string) => void;
+  showUndoActions?: boolean;
 }
 
 export default function TournamentHistoryPanel({
   session,
   onUndo,
+  showUndoActions = true,
 }: TournamentHistoryPanelProps) {
   const { t, language } = useLanguage();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -178,6 +180,17 @@ export default function TournamentHistoryPanel({
                         <p className="mt-0.5 break-words text-xs leading-5 text-[var(--ru-color-text-muted)]">
                           {t(presentation.details)}
                         </p>
+                        {event.actor && (
+                          <p className="mt-1 break-words text-[11px] leading-4 text-[var(--ru-color-text-subtle)]">
+                            {t("Кто:")} {t(event.actor.actorName)}
+                            {event.actor.deviceLabel && (
+                              <>
+                                {" · "}
+                                {t("Устройство:")} {t(event.actor.deviceLabel)}
+                              </>
+                            )}
+                          </p>
+                        )}
                       </div>
                       <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 sm:flex-col sm:items-end">
                         <time
@@ -210,7 +223,7 @@ export default function TournamentHistoryPanel({
                       event.type === "timer-resumed" ||
                       event.type === "timer-level-changed" ||
                       event.type === "timer-adjusted") &&
-                      canUndo && (
+                      showUndoActions && onUndo && canUndo && (
                         <div className="mt-2">
                           <button
                             type="button"
