@@ -1005,45 +1005,45 @@ export default function TournamentStructureEditor({
         <div className="mt-4 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-3">
           <label
             htmlFor="userPresetName"
-          className="mb-2 block text-xs font-bold uppercase tracking-wider text-[var(--ru-color-text-subtle)]"
-        >
-          {t("Сохранить структуру в «Мои структуры»")}
-        </label>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            id="userPresetName"
-            type="text"
-            value={presetName}
-            maxLength={50}
-            onChange={(event) => {
-              setPresetName(event.target.value);
-              setSavedPresetName("");
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") handleSaveUserPreset();
-            }}
-            placeholder={t("Название структуры")}
-            className="min-w-0 flex-1 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-focus)]"
-          />
-          <button
-            type="button"
-            onClick={handleSaveUserPreset}
-            disabled={!presetName.trim()}
-            className="rounded-lg border border-[var(--ru-color-accent)] px-4 py-2 text-xs font-bold text-[var(--ru-color-accent)] transition-colors hover:bg-[var(--ru-color-accent)] hover:text-[var(--ru-color-on-accent)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="mb-2 block text-xs font-bold uppercase tracking-wider text-[var(--ru-color-text-subtle)]"
           >
-            {t("Сохранить пресет")}
-          </button>
-        </div>
-        <p className="mt-2 text-[11px] text-[var(--ru-color-text-subtle)]">
-          {t(
-            "Сохраняется копия всей структуры вместе с параметрами турнира. Текущий таймер не изменяется.",
+            {t("Сохранить структуру в «Мои структуры»")}
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              id="userPresetName"
+              type="text"
+              value={presetName}
+              maxLength={50}
+              onChange={(event) => {
+                setPresetName(event.target.value);
+                setSavedPresetName("");
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") handleSaveUserPreset();
+              }}
+              placeholder={t("Название структуры")}
+              className="min-w-0 flex-1 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2 text-sm text-[var(--ru-color-text)] outline-none focus:border-[var(--ru-color-focus)]"
+            />
+            <button
+              type="button"
+              onClick={handleSaveUserPreset}
+              disabled={!presetName.trim()}
+              className="rounded-lg border border-[var(--ru-color-accent)] px-4 py-2 text-xs font-bold text-[var(--ru-color-accent)] transition-colors hover:bg-[var(--ru-color-accent)] hover:text-[var(--ru-color-on-accent)] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {t("Сохранить пресет")}
+            </button>
+          </div>
+          <p className="mt-2 text-[11px] text-[var(--ru-color-text-subtle)]">
+            {t(
+              "Сохраняется копия всей структуры вместе с параметрами турнира. Текущий таймер не изменяется.",
+            )}
+          </p>
+          {savedPresetName && (
+            <output className="mt-2 block text-xs font-semibold text-[var(--ru-color-success)]">
+              {t("Структура")} «{savedPresetName}» {t("сохранена.")}
+            </output>
           )}
-        </p>
-        {savedPresetName && (
-          <output className="mt-2 block text-xs font-semibold text-[var(--ru-color-success)]">
-            {t("Структура")} «{savedPresetName}» {t("сохранена.")}
-          </output>
-        )}
         </div>
       )}
 

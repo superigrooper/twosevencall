@@ -249,9 +249,9 @@ describe("LocalServerDraftEditor", () => {
         name: "Добавить уровень в конец списка",
       }),
     );
-    expect(
-      screen.getAllByTestId("tournament-structure-row"),
-    ).toHaveLength(initialRowCount + 1);
+    expect(screen.getAllByTestId("tournament-structure-row")).toHaveLength(
+      initialRowCount + 1,
+    );
 
     fireEvent.click(
       screen.getByRole("button", { name: "Сохранить сетку для турнира" }),
@@ -278,9 +278,9 @@ describe("LocalServerDraftEditor", () => {
     expect(request.command.settings.blindStructure.rows).toHaveLength(
       initialRowCount + 1,
     );
-    expect(
-      request.command.settings.blindStructure.spec.levelIds,
-    ).toHaveLength(initialRowCount + 1);
+    expect(request.command.settings.blindStructure.spec.levelIds).toHaveLength(
+      initialRowCount + 1,
+    );
   });
 
   it("refreshes the editor from the server after a stale revision conflict", async () => {

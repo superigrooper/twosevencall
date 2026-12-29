@@ -431,7 +431,9 @@ export default function LocalServerDraftEditor({
             <TournamentStructureEditor
               rows={session.settings.blindStructure.rows}
               config={session.settings.blindStructure.config}
-              customBlindValues={session.settings.blindStructure.customBlindValues}
+              customBlindValues={
+                session.settings.blindStructure.customBlindValues
+              }
               generationRule={session.settings.blindStructure.generationRule}
               structureSpec={session.settings.blindStructure.spec}
               showUserPresets={false}
