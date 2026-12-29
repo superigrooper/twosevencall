@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   bootstrapLocalServerHost,
   detectLocalServerProfile,
-  listLocalServerSessions,
   LocalServerApiError,
+  listLocalServerSessions,
   submitLocalServerCommand,
 } from "@/lib/localServerClient";
 
@@ -161,7 +161,6 @@ describe("local server host API", () => {
       },
     });
   });
-
 
   it("returns rejected command receipts as typed domain results", async () => {
     vi.stubGlobal(
