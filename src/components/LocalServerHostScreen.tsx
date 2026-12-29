@@ -6,11 +6,11 @@ import Footer from "@/components/Footer";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   bootstrapLocalServerHost,
+  LocalServerApiError,
+  type LocalServerSessionRecord,
   listLocalServerSessions,
   listLocalServerTemplates,
-  LocalServerApiError,
   logoutLocalServerHost,
-  type LocalServerSessionRecord,
 } from "@/lib/localServerClient";
 import type { TournamentTemplate } from "@/types/tournament";
 
@@ -33,7 +33,9 @@ function getErrorMessage(error: unknown, t: (source: string) => string) {
   }
 
   if (error instanceof LocalServerApiError && error.code === "unauthorized") {
-    return t("Bootstrap-секрет не принят. Проверьте значение и повторите попытку.");
+    return t(
+      "Bootstrap-секрет не принят. Проверьте значение и повторите попытку.",
+    );
   }
 
   return t("Не удалось загрузить данные локального сервера.");
@@ -61,10 +63,7 @@ export default function LocalServerHostScreen() {
       setTemplates(nextTemplates);
       setScreenState("connected");
     } catch (error) {
-      if (
-        error instanceof LocalServerApiError &&
-        error.status === 401
-      ) {
+      if (error instanceof LocalServerApiError && error.status === 401) {
         setScreenState("locked");
         setErrorMessage("");
       } else {
@@ -199,7 +198,10 @@ export default function LocalServerHostScreen() {
             <h2 className="text-lg font-semibold text-[var(--ru-color-text)]">
               {t("Локальный сервер недоступен")}
             </h2>
-            <p role="alert" className="mt-2 text-sm text-[var(--ru-color-danger)]">
+            <p
+              role="alert"
+              className="mt-2 text-sm text-[var(--ru-color-danger)]"
+            >
               {errorMessage}
             </p>
             <AppButton
@@ -251,7 +253,10 @@ export default function LocalServerHostScreen() {
               </div>
 
               {errorMessage && (
-                <p role="alert" className="mt-4 text-sm text-[var(--ru-color-danger)]">
+                <p
+                  role="alert"
+                  className="mt-4 text-sm text-[var(--ru-color-danger)]"
+                >
                   {errorMessage}
                 </p>
               )}
@@ -310,7 +315,9 @@ export default function LocalServerHostScreen() {
                             {session.name}
                           </p>
                           <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                            {session.gameType === "horse" ? "H.O.R.S.E. · " : ""}
+                            {session.gameType === "horse"
+                              ? "H.O.R.S.E. · "
+                              : ""}
                             {dateFormatter.format(session.updatedAt)}
                           </p>
                         </div>
