@@ -110,7 +110,7 @@ describe("LocalServerHostScreen draft creation", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Создать черновик" }));
 
-    expect(await screen.findByText("Friday Main")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Friday Main" })).toBeTruthy();
     expect(getCreateRequest(fetchMock)).toEqual({
       name: "Friday Main",
       gameType: "horse",
@@ -135,7 +135,7 @@ describe("LocalServerHostScreen draft creation", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Создать черновик" }));
 
-    expect(await screen.findByText("Friday Turbo")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Friday Turbo" })).toBeTruthy();
     expect(getCreateRequest(fetchMock)).toEqual({
       templateId: "template-1",
       name: "Friday Turbo",
