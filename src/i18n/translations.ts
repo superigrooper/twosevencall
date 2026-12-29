@@ -946,6 +946,12 @@ const english: Record<string, string> = {
   "Добавить уровень": "Add level",
   "Добавить перерыв": "Add break",
   "Добавить блок": "Add block",
+  "Здесь доступны ранее сохранённые пользовательские структуры; новые можно сохранить в редакторе ниже.":
+    "Previously saved user structures are available here; you can save new ones in the editor below.",
+  "Показаны первые 14 строк. Полная сетка сохранена в турнире.":
+    "The first 14 rows are shown. The full structure is saved with the tournament.",
+  "Добавляй уровни и перерывы вручную или загружай готовую структуру JSON.":
+    "Add levels and breaks manually, or load a ready-made structure from JSON.",
   "Пересчитать ниже: последующие ББ, начиная с":
     "Recalculate below: subsequent BBs starting from",
   "Ребаи разрешены до завершения уровня":
