@@ -425,8 +425,9 @@ export default function LocalServerRulesPayoutEditor({
           {draftSettings.rebuy.enabled && (
             <p className="mt-3 text-xs text-[var(--ru-color-text-muted)]">
               {t("Ребаи разрешены до завершения уровня")}{" "}
-              {draftSettings.rebuy.availableThroughLevel ?? t("Без ограничений")}.{" "}
-              {t("Они будут закрыты при начале следующего уровня.")}
+              {draftSettings.rebuy.availableThroughLevel ??
+                t("Без ограничений")}
+              . {t("Они будут закрыты при начале следующего уровня.")}
             </p>
           )}
         </section>

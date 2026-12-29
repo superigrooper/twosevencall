@@ -394,9 +394,9 @@ describe("LocalServerDraftEditor", () => {
     );
     expect(levelTwoIndex).toBeGreaterThanOrEqual(0);
     expect(blindRows[levelTwoIndex + 1]).toMatchObject({ isBreak: true });
-    expect(
-      request.command.settings.blindStructure.spec.levelIds,
-    ).toHaveLength(blindRows.filter((row: { isBreak: boolean }) => !row.isBreak).length);
+    expect(request.command.settings.blindStructure.spec.levelIds).toHaveLength(
+      blindRows.filter((row: { isBreak: boolean }) => !row.isBreak).length,
+    );
   });
 
   it("keeps unsaved rule edits when the participant list changes", async () => {

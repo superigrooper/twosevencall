@@ -1622,7 +1622,6 @@ const english: Record<string, string> = {
   Стандартная: "Standard",
   Ровная: "Flat",
   "В пользу победителя": "Top-heavy",
-
 };
 
 const backupStorageLabels: Record<string, string> = {

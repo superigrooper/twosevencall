@@ -44,9 +44,7 @@ describe("English translations", () => {
     );
     expect(translateText("en", "Домашняя")).toBe("Home");
     expect(translateText("en", "Стандартная")).toBe("Standard");
-    expect(translateText("en", "Процент 3 места")).toBe(
-      "Place 3 percentage",
-    );
+    expect(translateText("en", "Процент 3 места")).toBe("Place 3 percentage");
     expect(translateText("en", "Удалить призовое место 4")).toBe(
       "Remove payout place 4",
     );
