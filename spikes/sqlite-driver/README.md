@@ -44,6 +44,6 @@ The timing output is comparative only. There is deliberately no pass/fail perfor
 
 ## CI
 
-The sqlite-spike.yml workflow runs the script on Node.js 26 across Linux x64, Windows x64, macOS ARM64 and macOS Intel. The native package is installed only under .sqlite-spike-deps, outside the root dependency graph.
+The sqlite-spike.yml workflow runs the required PR matrix on Node.js 26 across Linux x64, Windows x64 and macOS Intel. The macOS ARM64 job (macos-15) is available through workflow_dispatch because GitHub's hosted ARM64 macOS capacity is currently constrained. ARM64 compatibility remains required before the desktop installer is released. The native package is installed only under .sqlite-spike-deps, outside the root dependency graph.
 
 Results do not select a production driver automatically. The decision and remaining risks must be recorded in docs/adr/0002-sqlite-driver-evaluation.md.
