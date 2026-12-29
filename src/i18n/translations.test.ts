@@ -141,8 +141,9 @@ describe("English translations", () => {
           /[А-Яа-яЁё]/u.test(source) &&
           translateText("en", source) === source
         ) {
-          const line =
-            fileContent.slice(0, match.index ?? 0).split("\n").length;
+          const line = fileContent
+            .slice(0, match.index ?? 0)
+            .split("\n").length;
           missingTranslations.push(
             `${relative(process.cwd(), filePath)}:${line} — ${source}`,
           );
