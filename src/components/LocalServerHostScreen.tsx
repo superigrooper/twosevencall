@@ -10,6 +10,7 @@ import {
 import AppButton from "@/components/AppButton";
 import Footer from "@/components/Footer";
 import LocalServerDraftEditor from "@/components/LocalServerDraftEditor";
+import LocalServerRunningSession from "@/components/LocalServerRunningSession";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   bootstrapLocalServerHost,
@@ -151,7 +152,7 @@ export default function LocalServerHostScreen() {
     }
   };
 
-  const handleOpenDraft = async (sessionId: string) => {
+  const handleOpenSession = async (sessionId: string) => {
     if (isBusy) return;
 
     setIsBusy(true);
@@ -159,12 +160,7 @@ export default function LocalServerHostScreen() {
     setSuccessMessage("");
 
     try {
-      const current = await getLocalServerSession(sessionId);
-      if (current.session.status !== "draft") {
-        setErrorMessage(t("Редактировать можно только черновик турнира."));
-        return;
-      }
-      setEditingSession(current);
+      setEditingSession(await getLocalServerSession(sessionId));
     } catch (error) {
       setErrorMessage(getErrorMessage(error, t));
     } finally {
@@ -573,17 +569,19 @@ export default function LocalServerHostScreen() {
                             r{revision}
                           </span>
                         </div>
-                        {session.status === "draft" && (
-                          <AppButton
-                            variant="secondary"
-                            disabled={isBusy}
-                            onClick={() => void handleOpenDraft(session.id)}
-                          >
-                            {editingSession?.session.id === session.id
+                        <AppButton
+                          variant="secondary"
+                          disabled={isBusy}
+                          onClick={() => void handleOpenSession(session.id)}
+                        >
+                          {session.status === "draft"
+                            ? editingSession?.session.id === session.id
                               ? t("Обновить черновик")
-                              : t("Открыть черновик")}
-                          </AppButton>
-                        )}
+                              : t("Открыть черновик")
+                            : session.status === "running"
+                              ? t("Открыть турнир")
+                              : t("Открыть результаты")}
+                        </AppButton>
                       </div>
                     </li>
                   ))}
@@ -593,6 +591,24 @@ export default function LocalServerHostScreen() {
 
             {editingSession?.session.status === "draft" && (
               <LocalServerDraftEditor
+                key={editingSession.session.id}
+                record={editingSession}
+                onClose={() => setEditingSession(null)}
+                onUpdated={(nextRecord) => {
+                  setEditingSession(nextRecord);
+                  setSessions((current) =>
+                    current.map((item) =>
+                      item.session.id === nextRecord.session.id
+                        ? nextRecord
+                        : item,
+                    ),
+                  );
+                }}
+              />
+            )}
+
+            {editingSession && editingSession.session.status !== "draft" && (
+              <LocalServerRunningSession
                 key={editingSession.session.id}
                 record={editingSession}
                 onClose={() => setEditingSession(null)}

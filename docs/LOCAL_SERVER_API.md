@@ -162,7 +162,7 @@ The endpoint accepts the current shared remote commands from
 registration, rebuy, add-on, stack update, elimination and reinstatement. It
 also accepts Host-only application commands that are not part of the mobile
 remote schema and cannot be submitted by a Remote actor: `tournament.start`,
-draft updates and draft participant operations.
+`timer.sync`, draft updates and draft participant operations.
 
 ### Edit a tournament draft
 
@@ -226,6 +226,27 @@ reusing it with a different payload returns HTTP 409. A stale revision also
 returns HTTP 409 with the current revision and session. Domain-rule rejection
 returns HTTP 422. Responses are marked `Cache-Control: no-store`.
 
+### Operate a running local tournament
+
+The local host screen opens both running and completed sessions. A running
+session displays the current and next blind rows, the remaining time, prize
+pool and participant stacks. Timer controls submit the same revisioned command
+envelope as the start and draft operations:
+
+- `timer.pause` and `timer.resume` pause or resume the timer.
+- `timer.set-level` selects a structure row and resets its configured duration.
+- Host-only `timer.sync` catches up an expired timer after a suspended tab,
+  reload or application restart. The server calculates how many rows elapsed,
+  appends automatic level-change events, and marks the final row finished when
+  the full structure has elapsed.
+
+The browser countdown is a display derived from the server timestamp; it is
+not persisted every second. When it reaches zero, the host requests
+`timer.sync`; SQLite remains authoritative for the recovered row and time.
+The command is rejected when the server determines that the current level has
+not yet expired. A stale revision response includes the current session so the
+host can recover without overwriting another operation.
+
 ## Persistence and notifications
 
 SQLite remains the source of truth. The local runtime composes the SQLite
@@ -244,5 +265,5 @@ cloud TV synchronization are not used by this local API.
 - Phone/TV pairing, device management and separate viewer/remote capabilities.
 - LAN discovery, HTTPS certificates and firewall integration.
 - SSE delivery to remote devices.
-- The live tournament timer and operations UI for the local profile. The local editor now supports the tournament name, buy-in, starting stack, blind structure, breaks, rebuy/add-on rules, late registration, payouts and draft participants.
+- Live participant operations for the local profile (late registration, rebuys, add-ons, stack updates, eliminations and reinstatements), undo/history controls, ICM settlement and report exports. The local live screen currently provides timer operation and a read-only participant/finance overview.
 - Desktop shell and installer packaging.

@@ -246,6 +246,90 @@ describe("TournamentDomainCommandApplier", () => {
     });
   });
 
+  it("recovers an expired level through a host-only timer sync command", () => {
+    const { applier } = createHarness();
+    const session = createSession({
+      timer: {
+        currentRowIndex: 0,
+        secondsRemaining: 10,
+        isPaused: false,
+        updatedAt: NOW,
+      },
+    });
+
+    const result = applier.apply(
+      createInput(
+        session,
+        { type: "timer.sync" },
+        {
+          occurredAt: NOW + 70_000,
+          actor: {
+            id: "host-1",
+            role: "host",
+            source: "app",
+            actorName: "Tournament host",
+          },
+        },
+      ),
+    );
+
+    expect(result.status).toBe("applied");
+    if (result.status !== "applied") return;
+
+    expect(result.session.timer).toEqual({
+      currentRowIndex: 1,
+      secondsRemaining: 60,
+      isPaused: false,
+      updatedAt: NOW + 70_000,
+    });
+    expect(result.session.events[0]).toMatchObject({
+      type: "timer-level-changed",
+      previousRowIndex: 0,
+      rowIndex: 1,
+      secondsRemaining: 60,
+      source: "automatic",
+      actor: { source: "system", actorName: "Система" },
+    });
+  });
+
+  it("rejects timer sync before the current level has expired", () => {
+    const { applier } = createHarness();
+
+    const result = applier.apply(
+      createInput(
+        createSession(),
+        { type: "timer.sync" },
+        {
+          actor: {
+            id: "host-1",
+            role: "host",
+            source: "app",
+            actorName: "Tournament host",
+          },
+        },
+      ),
+    );
+
+    expect(result).toMatchObject({
+      status: "rejected",
+      code: "TOURNAMENT_RULE",
+      message: "Текущий уровень ещё не завершён.",
+    });
+  });
+
+  it("does not allow a remote actor to run the host timer sync command", () => {
+    const { applier } = createHarness();
+
+    const result = applier.apply(
+      createInput(createSession(), { type: "timer.sync" }),
+    );
+
+    expect(result).toMatchObject({
+      status: "rejected",
+      code: "HOST_COMMAND_REQUIRED",
+    });
+  });
+
   it("changes the blind row while preserving the paused state", () => {
     const { applier } = createHarness();
     const session = createSession({

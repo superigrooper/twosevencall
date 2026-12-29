@@ -15,6 +15,7 @@ import {
   type TournamentDraftCommand,
 } from "@/domain/tournament/tournamentDraftCommands";
 import { createTournamentDraftSession } from "@/domain/tournament/tournamentDraftFactory";
+import { applyTournamentStartCommand } from "@/domain/tournament/tournamentStartCommand";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 import type { LocalServerSessionRecord } from "@/lib/localServerClient";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
@@ -62,7 +63,7 @@ function setupDraftApi(initial: LocalServerSessionRecord) {
       const request = JSON.parse(String(init?.body)) as {
         commandId: string;
         expectedRevision: number;
-        command: TournamentDraftCommand;
+        command: TournamentDraftCommand | { type: "tournament.start" };
       };
 
       if (request.expectedRevision !== current.revision) {
@@ -78,29 +79,40 @@ function setupDraftApi(initial: LocalServerSessionRecord) {
         );
       }
 
-      const result = applyTournamentDraftCommand({
-        session: current.session,
-        command: request.command,
-        occurredAt: 1_767_000_000_100 + current.revision,
-        actor: ACTOR,
-        createId: (prefix) => `${prefix}-${++nextId}`,
-        normalizeSettings: normalizeTournamentSettings,
-      });
+      const occurredAt = 1_767_000_000_100 + current.revision;
+      const result =
+        request.command.type === "tournament.start"
+          ? applyTournamentStartCommand({
+              session: current.session,
+              occurredAt,
+              actor: ACTOR,
+              createEventId: () => `event-${++nextId}`,
+            })
+          : applyTournamentDraftCommand({
+              session: current.session,
+              command: request.command as TournamentDraftCommand,
+              occurredAt,
+              actor: ACTOR,
+              createId: (prefix) => `${prefix}-${++nextId}`,
+              normalizeSettings: normalizeTournamentSettings,
+            });
 
       if (result.status === "rejected") {
+        const message =
+          "errors" in result ? result.errors.join(" ") : result.message;
         return jsonResponse(
           {
             status: "rejected",
             current,
             code: "draft_command_rejected",
-            message: result.message,
+            message,
             receipt: {
               commandId: request.commandId,
               status: "rejected",
               revision: current.revision,
               code: "draft_command_rejected",
-              message: result.message,
-              processedAt: 1_767_000_000_100,
+              message,
+              processedAt: occurredAt,
             },
           },
           422,
@@ -133,13 +145,15 @@ function EditorHarness({ initial }: { initial: LocalServerSessionRecord }) {
 
   return (
     <LanguageProvider>
-      {isOpen && (
+      {isOpen && record.session.status === "draft" ? (
         <LocalServerDraftEditor
           record={record}
           onClose={() => setIsOpen(false)}
           onUpdated={setRecord}
         />
-      )}
+      ) : isOpen ? (
+        <output>Local running session opened</output>
+      ) : null}
     </LanguageProvider>
   );
 }
@@ -150,6 +164,24 @@ afterEach(() => {
 });
 
 describe("LocalServerDraftEditor", () => {
+  it("starts a validated draft through the revisioned host command", async () => {
+    const initial = createInitialRecord();
+    const fetchMock = setupDraftApi(initial);
+    render(<EditorHarness initial={initial} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Запустить турнир" }));
+
+    expect(
+      await screen.findByText("Local running session opened"),
+    ).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const request = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(request).toMatchObject({
+      expectedRevision: 0,
+      command: { type: "tournament.start" },
+    });
+  });
+
   it("edits draft settings and participants through sequential revisioned commands", async () => {
     const initial = createInitialRecord();
     const fetchMock = setupDraftApi(initial);
