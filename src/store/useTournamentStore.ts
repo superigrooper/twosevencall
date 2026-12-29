@@ -13,7 +13,6 @@ import {
   recoverSessionTimer,
 } from "@/domain/tournament/tournamentSessionMutations";
 import { persist } from "zustand/middleware";
-import { allocateChipsEvenly } from "@/lib/tournamentChipDistribution";
 import { getTournamentEventActor } from "@/lib/tournamentEventActor";
 import {
   canRestoreDraftParticipantRemoval,
@@ -31,23 +30,17 @@ import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
 import migrateTournamentStore from "@/store/migrateTournamentStore";
 import type {
   CreateTournamentDraftInput,
-  NewTournamentEvent,
   ProcessedTournamentRemoteCommand,
-  TournamentCompletionSnapshot,
-  TournamentEntry,
   TournamentEvent,
   TournamentIcmStackOverride,
   TournamentParticipant,
-  TournamentParticipantStackSnapshot,
   TournamentRemoteCommandApplicationResult,
   TournamentSession,
   TournamentSettings,
   TournamentStore,
   TournamentTemplate,
-  TournamentTimerState,
   UpdateTournamentDraftInput,
 } from "@/types/tournament";
-import type { TournamentEventActor } from "@/types/tournamentEventActor";
 import createSafeJSONStorage from "@/utils/createSafeJSONStorage";
 import { cloneStructureSpec } from "@/utils/structureSpec";
 
