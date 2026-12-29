@@ -154,7 +154,9 @@ export async function POST(request: NextRequest) {
       },
     });
     const created = templateId
-      ? await access.runtime.templateRepository.createSessionFromTemplate(session)
+      ? await access.runtime.templateRepository.createSessionFromTemplate(
+          session,
+        )
       : await access.runtime.repository.create(session);
     if (!created) {
       return localServerError("template_not_found", "Шаблон не найден.", 404);
