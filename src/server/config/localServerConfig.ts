@@ -46,7 +46,12 @@ function getDefaultDataDirectory(
   }
 
   if (platform === "darwin") {
-    return join(homeDirectory, "Library", "Application Support", "TWOSEVENCALL");
+    return join(
+      homeDirectory,
+      "Library",
+      "Application Support",
+      "TWOSEVENCALL",
+    );
   }
 
   const dataHome =
