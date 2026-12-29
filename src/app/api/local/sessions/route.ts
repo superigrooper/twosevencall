@@ -104,6 +104,10 @@ export async function POST(request: NextRequest) {
       },
     });
     const created = await access.runtime.repository.create(session);
+    await access.runtime.revisionPublisher.publish({
+      sessionId: created.session.id,
+      revision: created.revision,
+    });
 
     return localServerJson(
       {
