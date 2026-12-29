@@ -5,23 +5,21 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
 import { POST as logout } from "@/app/api/local/auth/logout/route";
-import { GET as getSessions } from "@/app/api/local/sessions/route";
-import { GET as getSession } from "@/app/api/local/sessions/[id]/route";
 import { POST as postCommand } from "@/app/api/local/sessions/[id]/commands/route";
-import {
-  LOCAL_SERVER_HOST_SESSION_COOKIE,
-} from "@/server/security/localServerHostSession";
+import { GET as getSession } from "@/app/api/local/sessions/[id]/route";
+import { GET as getSessions } from "@/app/api/local/sessions/route";
 import {
   closeLocalServerRuntime,
   getLocalServerRuntime,
 } from "@/server/runtime/localServerRuntime";
+import { LOCAL_SERVER_HOST_SESSION_COOKIE } from "@/server/security/localServerHostSession";
 import type { TournamentSession } from "@/types/tournament";
 
 const temporaryDirectories: string[] = [];
 const BOOTSTRAP_TOKEN = "a".repeat(43);
 const SESSION_ID = "local-session-1";
 const COMMAND_ID = "cmd_0123456789abcdef";
-const NOW = 1_767_000_000_000;
+const NOW = Date.now();
 
 type RequestOptions = {
   method?: string;
@@ -31,24 +29,30 @@ type RequestOptions = {
   body?: string;
 };
 
-function createRequest(path: string, options: RequestOptions = {}): NextRequest {
+function createRequest(
+  path: string,
+  options: RequestOptions = {},
+): NextRequest {
   const host = "127.0.0.1:3000";
   const headers = new Headers({
     host,
-    origin: options.origin ?? "http://" + host,
+    origin: options.origin ?? `http://${host}`,
   });
 
   if (options.token) {
-    headers.set("authorization", "Bearer " + options.token);
+    headers.set("authorization", `Bearer ${options.token}`);
   }
   if (options.cookie) {
-    headers.set("cookie", LOCAL_SERVER_HOST_SESSION_COOKIE + "=" + options.cookie);
+    headers.set(
+      "cookie",
+      `${LOCAL_SERVER_HOST_SESSION_COOKIE}=${options.cookie}`,
+    );
   }
   if (options.body !== undefined) {
     headers.set("content-type", "application/json");
   }
 
-  return new NextRequest("http://" + host + path, {
+  return new NextRequest(`http://${host}${path}`, {
     method: options.method ?? "GET",
     headers,
     ...(options.body !== undefined ? { body: options.body } : {}),
@@ -163,7 +167,7 @@ describe("local server HTTP API", () => {
     await repository?.create(createSession());
 
     const detailResponse = await getSession(
-      createRequest("/api/local/sessions/" + SESSION_ID, { cookie }),
+      createRequest(`/api/local/sessions/${SESSION_ID}`, { cookie }),
       { params: Promise.resolve({ id: SESSION_ID }) },
     );
     expect(detailResponse.status).toBe(200);
@@ -184,6 +188,8 @@ describe("local server HTTP API", () => {
     expect(localRuntime).toBeTruthy();
     await localRuntime?.repository.create(createSession());
 
+    const sessionPath = `/api/local/sessions/${SESSION_ID}`;
+    const commandPath = `${sessionPath}/commands`;
     const body = JSON.stringify({
       commandId: COMMAND_ID,
       expectedRevision: 0,
@@ -191,7 +197,7 @@ describe("local server HTTP API", () => {
     });
 
     const applied = await postCommand(
-      createRequest("/api/local/sessions/" + SESSION_ID + "/commands", {
+      createRequest(commandPath, {
         method: "POST",
         cookie,
         body,
@@ -208,7 +214,7 @@ describe("local server HTTP API", () => {
     });
 
     const duplicate = await postCommand(
-      createRequest("/api/local/sessions/" + SESSION_ID + "/commands", {
+      createRequest(commandPath, {
         method: "POST",
         cookie,
         body,
@@ -222,7 +228,7 @@ describe("local server HTTP API", () => {
     });
 
     const reusedId = await postCommand(
-      createRequest("/api/local/sessions/" + SESSION_ID + "/commands", {
+      createRequest(commandPath, {
         method: "POST",
         cookie,
         body: JSON.stringify({
@@ -236,7 +242,7 @@ describe("local server HTTP API", () => {
     expect(reusedId.status).toBe(409);
 
     const staleRevision = await postCommand(
-      createRequest("/api/local/sessions/" + SESSION_ID + "/commands", {
+      createRequest(commandPath, {
         method: "POST",
         cookie,
         body: JSON.stringify({
@@ -265,11 +271,11 @@ describe("local server HTTP API", () => {
     vi.stubEnv("TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN", BOOTSTRAP_TOKEN);
 
     const cookie = await bootstrapHost();
-    const path = "/api/local/sessions/" + SESSION_ID + "/commands";
+    const commandPath = `/api/local/sessions/${SESSION_ID}/commands`;
     const context = { params: Promise.resolve({ id: SESSION_ID }) };
 
     const crossOrigin = await postCommand(
-      createRequest(path, {
+      createRequest(commandPath, {
         method: "POST",
         cookie,
         origin: "http://attacker.example",
@@ -284,7 +290,7 @@ describe("local server HTTP API", () => {
     expect(crossOrigin.status).toBe(403);
 
     const unexpectedField = await postCommand(
-      createRequest(path, {
+      createRequest(commandPath, {
         method: "POST",
         cookie,
         body: JSON.stringify({
@@ -299,7 +305,7 @@ describe("local server HTTP API", () => {
     expect(unexpectedField.status).toBe(400);
 
     const oversized = await postCommand(
-      createRequest(path, {
+      createRequest(commandPath, {
         method: "POST",
         cookie,
         body: JSON.stringify({ payload: "x".repeat(20 * 1024) }),

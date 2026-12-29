@@ -39,14 +39,16 @@ to expose the host interface.
 
 ## Endpoints
 
-| Method | Path | Purpose | Access |
-| --- | --- | --- | --- |
-| GET | `/api/local/health` | Readiness check; does not expose tournament data | Local profile |
-| POST | `/api/local/auth/bootstrap` | Exchange bootstrap secret for host cookie | Same origin + bootstrap secret |
-| POST | `/api/local/auth/logout` | Clear host cookie | Same origin |
-| GET | `/api/local/sessions` | List persisted tournament sessions and revisions | Host cookie |
-| GET | `/api/local/sessions/:id` | Read one persisted session and revision | Host cookie |
-| POST | `/api/local/sessions/:id/commands` | Apply an allowed timer or participant command | Same origin + host cookie |
+- `GET /api/local/health` — readiness check; local profile only.
+- `POST /api/local/auth/bootstrap` — exchange the bootstrap secret for a host cookie.
+- `POST /api/local/auth/logout` — clear the host cookie.
+- `GET /api/local/sessions` — list persisted tournament sessions and revisions.
+- `GET /api/local/sessions/:id` — read one persisted session and revision.
+- `POST /api/local/sessions/:id/commands` — apply an allowed timer or participant command.
+
+The session list and detail endpoints require the host cookie. Bootstrap and
+command submission require an exact same-origin request; command submission
+also requires the host cookie.
 
 Session creation/import is intentionally not exposed as arbitrary client
 snapshot upload. A later application-layer use case will construct a valid

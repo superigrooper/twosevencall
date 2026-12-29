@@ -1,7 +1,5 @@
 import { mkdirSync } from "node:fs";
-import {
-  TournamentCommandService,
-} from "@/application/tournament/tournamentCommandService";
+import { TournamentCommandService } from "@/application/tournament/tournamentCommandService";
 import { TournamentDomainCommandApplier } from "@/application/tournament/tournamentDomainCommandApplier";
 import {
   type LocalServerConfig,
@@ -53,9 +51,7 @@ export function getLocalServerRuntime(): LocalServerRuntime | null {
   current?.repository.close();
   mkdirSync(config.dataDirectory, { recursive: true });
 
-  const repository = openSqliteTournamentSessionRepository(
-    config.databasePath,
-  );
+  const repository = openSqliteTournamentSessionRepository(config.databasePath);
   const revisionPublisher = new InMemoryTournamentRevisionPublisher();
   const commandService = new TournamentCommandService({
     repository,

@@ -1,9 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 import {
+  createLocalServerHostSessionCookie,
   LOCAL_SERVER_HOST_SESSION_COOKIE,
   LOCAL_SERVER_HOST_SESSION_TTL_SECONDS,
   verifyLocalServerHostSessionCookie,
-  createLocalServerHostSessionCookie,
 } from "@/server/security/localServerHostSession";
 
 export function localServerJson(
@@ -27,9 +27,7 @@ export function localServerError(
   return localServerJson({ error: code, message }, status);
 }
 
-export function requestHasLocalServerSameOrigin(
-  request: NextRequest,
-): boolean {
+export function requestHasLocalServerSameOrigin(request: NextRequest): boolean {
   const originHeader = request.headers.get("origin");
   const hostHeader = request.headers.get("host")?.trim();
   if (!originHeader || !hostHeader) return false;
@@ -46,7 +44,7 @@ export function requestHasLocalServerSameOrigin(
 
     if (protocol !== "http" && protocol !== "https") return false;
 
-    const requestOrigin = new URL(protocol + "://" + hostHeader);
+    const requestOrigin = new URL(`${protocol}://${hostHeader}`);
     const origin = new URL(originHeader);
 
     if (
@@ -163,18 +161,10 @@ export async function readLocalServerJsonBody(
 
   const contentLength = request.headers.get("content-length");
   if (contentLength !== null) {
-    if (!/^\d+$/.test(contentLength)) {
-      return {
-        ok: false,
-        response: localServerError(
-          "invalid_content_length",
-          "Размер запроса указан неверно.",
-          400,
-        ),
-      };
-    }
-
-    if (!Number.isSafeInteger(Number(contentLength))) {
+    if (
+      !/^\d+$/.test(contentLength) ||
+      !Number.isSafeInteger(Number(contentLength))
+    ) {
       return {
         ok: false,
         response: localServerError(
@@ -219,7 +209,7 @@ export async function readLocalServerJsonBody(
 
       totalBytes += result.value.byteLength;
       if (totalBytes > maxBytes) {
-        void reader.cancel();
+        await reader.cancel();
         return {
           ok: false,
           response: localServerError(
@@ -248,10 +238,7 @@ export async function readLocalServerJsonBody(
     }
 
     try {
-      return {
-        ok: true,
-        value: JSON.parse(serialized) as unknown,
-      };
+      return { ok: true, value: JSON.parse(serialized) as unknown };
     } catch {
       return {
         ok: false,

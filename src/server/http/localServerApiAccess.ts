@@ -1,9 +1,12 @@
 import type { NextRequest, NextResponse } from "next/server";
-import { getLocalServerRuntime, type LocalServerRuntime } from "@/server/runtime/localServerRuntime";
 import {
   isLocalServerHostAuthenticated,
   localServerError,
 } from "@/server/http/localServerHttp";
+import {
+  getLocalServerRuntime,
+  type LocalServerRuntime,
+} from "@/server/runtime/localServerRuntime";
 
 export type LocalServerHostAccess =
   | { ok: true; runtime: LocalServerRuntime }

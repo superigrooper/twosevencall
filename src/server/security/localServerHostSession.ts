@@ -108,7 +108,7 @@ export function createLocalServerHostSessionCookie(
     .update(encodedPayload, "utf8")
     .digest("base64url");
 
-  return encodedPayload + "." + signature;
+  return `${encodedPayload}.${signature}`;
 }
 
 export function verifyLocalServerHostSessionCookie(
@@ -119,11 +119,7 @@ export function verifyLocalServerHostSessionCookie(
   if (!cookieValue || cookieValue.length > 1_024) return false;
 
   const parts = cookieValue.split(".");
-  if (
-    parts.length !== 2 ||
-    !parts[0] ||
-    !TOKEN_PATTERN.test(parts[1])
-  ) {
+  if (parts.length !== 2 || !parts[0] || !TOKEN_PATTERN.test(parts[1])) {
     return false;
   }
 

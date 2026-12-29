@@ -39,12 +39,8 @@ describe("local server host sessions", () => {
         TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN: "short",
       }),
     ).toBeNull();
-    expect(
-      verifyLocalServerBootstrapToken(token, token),
-    ).toBe(true);
-    expect(
-      verifyLocalServerBootstrapToken("b".repeat(43), token),
-    ).toBe(false);
+    expect(verifyLocalServerBootstrapToken(token, token)).toBe(true);
+    expect(verifyLocalServerBootstrapToken("b".repeat(43), token)).toBe(false);
     expect(verifyLocalServerBootstrapToken(null, token)).toBe(false);
   });
 
@@ -57,9 +53,9 @@ describe("local server host sessions", () => {
 
     expect(key.byteLength).toBe(32);
     expect(cookie.split(".")).toHaveLength(2);
-    expect(
-      verifyLocalServerHostSessionCookie(cookie, dataDirectory, NOW),
-    ).toBe(true);
+    expect(verifyLocalServerHostSessionCookie(cookie, dataDirectory, NOW)).toBe(
+      true,
+    );
     expect(
       verifyLocalServerHostSessionCookie(cookie, dataDirectory, NOW + 1_000),
     ).toBe(true);
@@ -81,7 +77,11 @@ describe("local server host sessions", () => {
       verifyLocalServerHostSessionCookie(cookie, dataDirectory, expiredAt),
     ).toBe(false);
     expect(
-      verifyLocalServerHostSessionCookie(cookie, dataDirectory + "-missing", NOW),
+      verifyLocalServerHostSessionCookie(
+        cookie,
+        `${dataDirectory}-missing`,
+        NOW,
+      ),
     ).toBe(false);
   });
 });

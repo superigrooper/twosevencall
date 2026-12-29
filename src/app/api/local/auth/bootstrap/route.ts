@@ -1,10 +1,4 @@
 import type { NextRequest } from "next/server";
-import { getLocalServerRuntime } from "@/server/runtime/localServerRuntime";
-import {
-  getConfiguredLocalServerBootstrapToken,
-  LOCAL_SERVER_HOST_SESSION_TTL_SECONDS,
-  verifyLocalServerBootstrapToken,
-} from "@/server/security/localServerHostSession";
 import {
   localServerError,
   localServerJson,
@@ -12,6 +6,12 @@ import {
   requestHasLocalServerSameOrigin,
   setLocalServerHostSessionCookie,
 } from "@/server/http/localServerHttp";
+import { getLocalServerRuntime } from "@/server/runtime/localServerRuntime";
+import {
+  getConfiguredLocalServerBootstrapToken,
+  LOCAL_SERVER_HOST_SESSION_TTL_SECONDS,
+  verifyLocalServerBootstrapToken,
+} from "@/server/security/localServerHostSession";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

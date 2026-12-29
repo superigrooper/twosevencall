@@ -1,17 +1,17 @@
-import { z } from "zod";
 import type { NextRequest } from "next/server";
+import { z } from "zod";
+import {
+  tournamentTvRemoteCommandIdSchema,
+  tournamentTvRemoteCommandSchema,
+} from "@/lib/tournamentTvRemote";
 import { getLocalServerHostAccess } from "@/server/http/localServerApiAccess";
+import { isLocalServerSessionId } from "@/server/http/localServerContracts";
 import {
   localServerError,
   localServerJson,
   readLocalServerJsonBody,
   requestHasLocalServerSameOrigin,
 } from "@/server/http/localServerHttp";
-import { isLocalServerSessionId } from "@/server/http/localServerContracts";
-import {
-  tournamentTvRemoteCommandIdSchema,
-  tournamentTvRemoteCommandSchema,
-} from "@/lib/tournamentTvRemote";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,12 +31,7 @@ type RouteContext = {
 };
 
 function currentValue(
-  current:
-    | {
-        session: unknown;
-        revision: number;
-      }
-    | null,
+  current: { session: unknown; revision: number } | null,
 ) {
   return current
     ? { session: current.session, revision: current.revision }
@@ -155,17 +150,14 @@ export async function POST(request: NextRequest, context: RouteContext) {
             status: result.status,
             current: currentValue(result.current),
             error: "revision_conflict",
-            message: "Турнир уже изменился. Обновите состояние и повторите действие.",
+            message:
+              "Турнир уже изменился. Обновите состояние и повторите действие.",
           },
           409,
         );
 
       case "not-found":
-        return localServerError(
-          "session_not_found",
-          "Турнир не найден.",
-          404,
-        );
+        return localServerError("session_not_found", "Турнир не найден.", 404);
 
       case "invalid":
         return localServerError(result.code.toLowerCase(), result.message, 400);

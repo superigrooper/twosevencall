@@ -1,7 +1,10 @@
 import type { NextRequest } from "next/server";
 import { getLocalServerHostAccess } from "@/server/http/localServerApiAccess";
-import { localServerError, localServerJson } from "@/server/http/localServerHttp";
 import { isLocalServerSessionId } from "@/server/http/localServerContracts";
+import {
+  localServerError,
+  localServerJson,
+} from "@/server/http/localServerHttp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,11 +29,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   try {
     const current = await access.runtime.repository.get(id);
     if (!current) {
-      return localServerError(
-        "session_not_found",
-        "Турнир не найден.",
-        404,
-      );
+      return localServerError("session_not_found", "Турнир не найден.", 404);
     }
 
     return localServerJson({
