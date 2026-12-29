@@ -10,15 +10,21 @@ import {
 import AppButton from "@/components/AppButton";
 import Footer from "@/components/Footer";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import {
   bootstrapLocalServerHost,
+  createLocalServerDraft,
   LocalServerApiError,
+  type LocalServerCreateDraftInput,
   type LocalServerSessionRecord,
   listLocalServerSessions,
   listLocalServerTemplates,
   logoutLocalServerHost,
 } from "@/lib/localServerClient";
-import type { TournamentTemplate } from "@/types/tournament";
+import type {
+  TournamentGameType,
+  TournamentTemplate,
+} from "@/types/tournament";
 
 type ScreenState = "checking" | "locked" | "connected" | "unavailable";
 
@@ -33,7 +39,11 @@ function getStatusLabel(status: LocalServerSessionRecord["session"]["status"]) {
   }
 }
 
-function getErrorMessage(error: unknown, t: (source: string) => string) {
+function getErrorMessage(
+  error: unknown,
+  t: (source: string) => string,
+  fallback = "Не удалось загрузить данные локального сервера.",
+) {
   if (error instanceof LocalServerApiError && error.code === "network_error") {
     return t("Не удалось связаться с локальным сервером.");
   }
@@ -44,7 +54,7 @@ function getErrorMessage(error: unknown, t: (source: string) => string) {
     );
   }
 
-  return t("Не удалось загрузить данные локального сервера.");
+  return t(fallback);
 }
 
 export default function LocalServerHostScreen() {
@@ -54,7 +64,14 @@ export default function LocalServerHostScreen() {
   const [sessions, setSessions] = useState<LocalServerSessionRecord[]>([]);
   const [templates, setTemplates] = useState<TournamentTemplate[]>([]);
   const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [isBusy, setIsBusy] = useState(false);
+  const [isCreateFormOpen, setIsCreateFormOpen] = useState(false);
+  const [draftName, setDraftName] = useState("");
+  const [draftGameType, setDraftGameType] =
+    useState<TournamentGameType>("standard");
+  const [draftTemplateId, setDraftTemplateId] = useState("");
+  const [draftPlayersText, setDraftPlayersText] = useState("");
   const translateRef = useRef(t);
   translateRef.current = t;
 
@@ -117,6 +134,55 @@ export default function LocalServerHostScreen() {
       setScreenState("locked");
     } catch (error) {
       setErrorMessage(getErrorMessage(error, t));
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleCreateDraft = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = draftName.trim();
+    if (!name || isBusy) return;
+
+    const players = draftPlayersText
+      .split(/\\r?\\n/)
+      .map((playerName) => playerName.trim())
+      .filter(Boolean);
+    const input: LocalServerCreateDraftInput = draftTemplateId
+      ? {
+          templateId: draftTemplateId,
+          name,
+          gameType: draftGameType,
+          ...(players.length > 0 ? { players } : {}),
+        }
+      : {
+          name,
+          gameType: draftGameType,
+          settings: createDefaultTournamentSettings(),
+          ...(players.length > 0 ? { players } : {}),
+        };
+
+    setIsBusy(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+
+    try {
+      const created = await createLocalServerDraft(input);
+      setSessions((current) => [created, ...current]);
+      setDraftName("");
+      setDraftGameType("standard");
+      setDraftTemplateId("");
+      setDraftPlayersText("");
+      setIsCreateFormOpen(false);
+      setSuccessMessage("Черновик турнира создан и сохранён в SQLite.");
+    } catch (error) {
+      setErrorMessage(
+        getErrorMessage(
+          error,
+          t,
+          "Не удалось создать черновик турнира. Проверьте параметры и повторите попытку.",
+        ),
+      );
     } finally {
       setIsBusy(false);
     }
@@ -289,15 +355,145 @@ export default function LocalServerHostScreen() {
               </div>
             </section>
 
+            {successMessage && (
+              <p
+                role="status"
+                className="mt-4 rounded-lg border border-[var(--ru-color-success)]/25 bg-[var(--ru-color-success)]/5 px-3 py-2 text-sm text-[var(--ru-color-success)]"
+              >
+                {t(successMessage)}
+              </p>
+            )}
+
             <section className="mt-6">
-              <div className="mb-3 flex items-end justify-between gap-3">
-                <h2 className="text-base font-semibold text-[var(--ru-color-text)]">
-                  {t("Сохранённые турниры")}
-                </h2>
-                <span className="text-xs tabular-nums text-[var(--ru-color-text-subtle)]">
-                  {sessions.length}
-                </span>
+              <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <h2 className="text-base font-semibold text-[var(--ru-color-text)]">
+                    {t("Сохранённые турниры")}
+                  </h2>
+                  <span className="text-xs tabular-nums text-[var(--ru-color-text-subtle)]">
+                    {sessions.length}
+                  </span>
+                </div>
+                <AppButton
+                  disabled={isBusy}
+                  onClick={() => {
+                    setIsCreateFormOpen((current) => !current);
+                    setErrorMessage("");
+                    setSuccessMessage("");
+                  }}
+                >
+                  {isCreateFormOpen ? t("Отменить") : t("Создать турнир")}
+                </AppButton>
               </div>
+
+              {isCreateFormOpen && (
+                <form
+                  className="mb-5 space-y-4 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-4 sm:p-5"
+                  onSubmit={handleCreateDraft}
+                >
+                  <h3 className="text-base font-semibold text-[var(--ru-color-text)]">
+                    {t("Новый локальный черновик")}
+                  </h3>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="block text-xs font-semibold tracking-wide text-[var(--ru-color-text-muted)]">
+                      {t("Название турнира")}
+                      <input
+                        autoComplete="off"
+                        maxLength={80}
+                        required
+                        value={draftName}
+                        onChange={(event) => setDraftName(event.target.value)}
+                        placeholder={t("Новый турнир")}
+                        className="mt-1.5 min-h-11 w-full rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2.5 text-sm font-normal text-[var(--ru-color-text)] outline-none transition focus:border-[var(--ru-color-focus)] focus:ring-2 focus:ring-[var(--ru-color-focus)]/15"
+                      />
+                    </label>
+
+                    <label className="block text-xs font-semibold tracking-wide text-[var(--ru-color-text-muted)]">
+                      {t("Тип игры")}
+                      <select
+                        value={draftGameType}
+                        onChange={(event) =>
+                          setDraftGameType(
+                            event.target.value as TournamentGameType,
+                          )
+                        }
+                        className="mt-1.5 min-h-11 w-full rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2.5 text-sm font-normal text-[var(--ru-color-text)] outline-none transition focus:border-[var(--ru-color-focus)] focus:ring-2 focus:ring-[var(--ru-color-focus)]/15"
+                      >
+                        <option value="standard">{t("Стандартный")}</option>
+                        <option value="horse">H.O.R.S.E.</option>
+                      </select>
+                    </label>
+
+                    <label className="block text-xs font-semibold tracking-wide text-[var(--ru-color-text-muted)] sm:col-span-2">
+                      {t("Источник настроек")}
+                      <select
+                        value={draftTemplateId}
+                        onChange={(event) =>
+                          setDraftTemplateId(event.target.value)
+                        }
+                        className="mt-1.5 min-h-11 w-full rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2.5 text-sm font-normal text-[var(--ru-color-text)] outline-none transition focus:border-[var(--ru-color-focus)] focus:ring-2 focus:ring-[var(--ru-color-focus)]/15"
+                      >
+                        <option value="">{t("Стандартные настройки")}</option>
+                        {templates.map((template) => (
+                          <option key={template.id} value={template.id}>
+                            {template.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="block text-xs font-semibold tracking-wide text-[var(--ru-color-text-muted)] sm:col-span-2">
+                      {t("Игроки — по одному имени на строку (необязательно)")}
+                      <textarea
+                        rows={4}
+                        value={draftPlayersText}
+                        onChange={(event) =>
+                          setDraftPlayersText(event.target.value)
+                        }
+                        placeholder={t("Имена игроков")}
+                        className="mt-1.5 w-full resize-y rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-2.5 text-sm font-normal text-[var(--ru-color-text)] outline-none transition focus:border-[var(--ru-color-focus)] focus:ring-2 focus:ring-[var(--ru-color-focus)]/15"
+                      />
+                    </label>
+                  </div>
+
+                  <p className="text-xs leading-5 text-[var(--ru-color-text-muted)]">
+                    {draftTemplateId
+                      ? t(
+                          "Настройки выбранного шаблона будут скопированы в новый черновик.",
+                        )
+                      : t(
+                          "Для нового турнира будут использованы стандартные настройки TWOSEVENCALL. Настройки структуры, взносов и выплат можно будет отредактировать в следующем локальном редакторе.",
+                        )}
+                  </p>
+
+                  {errorMessage && (
+                    <p
+                      role="alert"
+                      className="text-sm text-[var(--ru-color-danger)]"
+                    >
+                      {errorMessage}
+                    </p>
+                  )}
+
+                  <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <AppButton
+                      variant="secondary"
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => setIsCreateFormOpen(false)}
+                    >
+                      {t("Отменить")}
+                    </AppButton>
+                    <AppButton
+                      type="submit"
+                      disabled={isBusy || !draftName.trim()}
+                    >
+                      {isBusy ? t("Создаём…") : t("Создать черновик")}
+                    </AppButton>
+                  </div>
+                </form>
+              )}
 
               {sessions.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-5 py-8 text-center">
@@ -305,9 +501,7 @@ export default function LocalServerHostScreen() {
                     {t("Пока нет локальных турниров")}
                   </p>
                   <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                    {t(
-                      "Создание турниров и шаблонов будет подключено в следующем шаге локального интерфейса.",
-                    )}
+                    {t("Создайте первый черновик турнира с помощью кнопки выше.")}
                   </p>
                 </div>
               ) : (
