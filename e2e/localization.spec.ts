@@ -221,7 +221,7 @@ test.describe("Tournament structure editor localization", () => {
 
     await page
       .getByTestId("tournament-setup-progress")
-      .getByRole("button", { name: "Blinds", exact: true })
+      .getByRole("button", { name: "2 Blinds", exact: true })
       .click();
     await page
       .getByRole("button", {
