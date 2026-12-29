@@ -83,7 +83,10 @@ function getLevelNumberAtRow(
   rowIndex: number,
 ): number | null {
   for (
-    let index = Math.min(rowIndex, session.settings.blindStructure.rows.length - 1);
+    let index = Math.min(
+      rowIndex,
+      session.settings.blindStructure.rows.length - 1,
+    );
     index >= 0;
     index -= 1
   ) {
@@ -429,7 +432,12 @@ export function applyTournamentParticipantCommand(
         return reject(session, "Поздняя регистрация сейчас закрыта.");
       }
 
-      const participant = createParticipant(createId, name, session, occurredAt);
+      const participant = createParticipant(
+        createId,
+        name,
+        session,
+        occurredAt,
+      );
       const event = createEvent(
         createId,
         {
