@@ -60,12 +60,19 @@ https://github.com/WiseLibs/better-sqlite3/releases
 
 ## Целевые среды эксперимента
 
-Проверка запускается на Node.js 26 и на следующих GitHub-hosted runner labels:
+Проверка запускается на Node.js 26 и использует следующие GitHub-hosted runner labels:
+
+**Обязательная PR-матрица:**
 
 - Ubuntu x64 — `ubuntu-latest`;
 - Windows x64 — `windows-latest`;
-- macOS Apple Silicon — `macos-15`;
 - macOS Intel — `macos-15-intel`.
+
+**Дополнительная Apple Silicon проверка:**
+
+- macOS ARM64 — `macos-15`, запускается через `workflow_dispatch`.
+
+Такое разделение временное: в конце декабря 2026 года GitHub сообщает о нехватке hosted macOS ARM64 capacity и длинных очередях. PR не должен блокироваться внешней очередью runner, но поддержка Apple Silicon остаётся обязательной проверкой до выпуска desktop-установщика.
 
 Список и архитектура runner images:
 https://github.com/actions/runner-images
@@ -115,7 +122,7 @@ https://github.com/actions/runner-images
 
 Выбор драйвера будет сделан после того, как:
 
-- одинаковый набор тестов проходит на всех четырёх runner targets;
+- одинаковый набор тестов проходит на Ubuntu x64, Windows x64, macOS Intel и macOS ARM64 (ARM64 запускается отдельно, если hosted runner доступен);
 - backup и reopen дают целостный результат;
 - transaction/rollback и idempotency semantics подтверждены;
 - native package либо отсутствует (node:sqlite), либо имеет воспроизводимую установку для всех целевых архитектур;
@@ -124,4 +131,15 @@ https://github.com/actions/runner-images
 
 Если встроенный модуль остаётся Release Candidate в используемой LTS-линейке, это будет явным риском, а не скрытой деталью реализации. Если better-sqlite3 не имеет prebuilt binary для нужной архитектуры, fallback build и его toolchain должны быть проверены и документированы до принятия.
 
-До прохождения критериев ни один вариант не считается выбранным.
+### Предварительные результаты CI (29 декабря 2026)
+
+На текущем PR-коммите оба драйвера прошли все 14 сценариев на трёх завершённых targets:
+
+- Ubuntu x64 — success;
+- Windows x64 — success;
+- macOS Intel — success;
+- macOS ARM64 — ещё не запускался: GitHub hosted runner остаётся в очереди из-за capacity constraints.
+
+Общий CI и CodeQL прошли на предыдущем коммите до последнего изменения repository contract; новая полная проверка запущена. Результаты ARM64 не считаются подтверждёнными, пока отдельный workflow не завершится.
+
+До прохождения оставшихся критериев ни один вариант не считается окончательно выбранным.
