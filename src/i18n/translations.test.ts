@@ -25,6 +25,33 @@ describe("English translations", () => {
     );
   });
 
+  it("translates local draft purchase rules, payout profiles and dynamic payout labels", () => {
+    expect(
+      translateText("en", "Настроить правила и выплаты"),
+    ).toBe("Configure rules and payouts");
+    expect(
+      translateText(
+        "en",
+        "Настройте ребаи, аддоны, позднюю регистрацию и распределение призового фонда.",
+      ),
+    ).toBe(
+      "Configure rebuys, add-ons, late registration and prize-pool distribution.",
+    );
+    expect(translateText("en", "Стоимость")).toBe("Cost");
+    expect(translateText("en", "место")).toBe("place");
+    expect(
+      translateText("en", "Уменьшить значение поля Процент 3 места"),
+    ).toBe("Decrease value for Place 3 percentage");
+    expect(translateText("en", "Домашняя")).toBe("Home");
+    expect(translateText("en", "Стандартная")).toBe("Standard");
+    expect(translateText("en", "Процент 3 места")).toBe(
+      "Place 3 percentage",
+    );
+    expect(translateText("en", "Удалить призовое место 4")).toBe(
+      "Remove payout place 4",
+    );
+  });
+
   it("translates composed tournament history details", () => {
     expect(translateText("en", "Покупка ребая · взнос 500 · +100 фишек")).toBe(
       "Rebuy purchase · buy-in 500 · +100 chips",
