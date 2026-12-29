@@ -105,6 +105,92 @@ describe("English translations", () => {
     );
   });
 
+  it("translates backup persistence states and export messages", () => {
+    const translations = [
+      ["Проверяем настройки браузера…", "Checking browser settings…"],
+      [
+        "Браузер предоставил постоянное хранилище для данных сайта.",
+        "The browser has granted persistent storage for this site.",
+      ],
+      [
+        "Браузер поддерживает запрос постоянного хранилища, но пока его не предоставил.",
+        "The browser supports persistent storage requests but has not granted one yet.",
+      ],
+      [
+        "Браузер не предоставил постоянное хранилище.",
+        "The browser did not grant persistent storage.",
+      ],
+      [
+        "Этот браузер не поддерживает запрос постоянного хранилища. Регулярно сохраняйте резервные копии.",
+        "This browser does not support persistent storage requests. Save backups regularly.",
+      ],
+      [
+        "Не удалось проверить разрешение браузера.",
+        "Could not check the browser's storage permission.",
+      ],
+      [
+        "Резервная копия подготовлена и загружается на устройство.",
+        "The backup has been prepared and is downloading to this device.",
+      ],
+      ["Выбрать файл", "Choose a file"],
+    ] as const;
+
+    for (const [source, expected] of translations) {
+      expect(translateText("en", source)).toBe(expected);
+    }
+  });
+
+  it("translates backup validation and restore errors", () => {
+    const translations = [
+      [
+        "Файл не является резервной копией TWOSEVENCALL поддерживаемого формата.",
+        "This file is not a supported TWOSEVENCALL backup.",
+      ],
+      [
+        "Структура резервной копии повреждена или содержит неподдерживаемые данные.",
+        "The backup file is damaged or contains unsupported data.",
+      ],
+      [
+        "Указана некорректная дата резервной копии.",
+        "The backup contains an invalid date.",
+      ],
+      ["Файл не содержит корректный JSON.", "The file does not contain valid JSON."],
+      [
+        "Не удалось восстановить резервную копию и полностью вернуть прежние данные. Проверьте свободное место в хранилище.",
+        "The backup could not be restored, and the previous data could not be fully recovered. Check the available storage space.",
+      ],
+      [
+        "Не удалось записать резервную копию. Исходные данные возвращены.",
+        "The backup could not be written. Your original data has been restored.",
+      ],
+    ] as const;
+
+    for (const [source, expected] of translations) {
+      expect(translateText("en", source)).toBe(expected);
+    }
+  });
+
+  it.each([
+    ["poker-timer", "the classic timer"],
+    ["horse-mode", "H.O.R.S.E. mode"],
+    ["raise-up-tournaments", "tournament manager data"],
+    ["raise-up-saved-player-lists-v1", "saved player lists"],
+  ])("translates backup storage errors for %s", (storageKey, storageLabel) => {
+    expect(
+      translateText(
+        "en",
+        `Не удалось прочитать локальные данные: ${storageKey}.`,
+      ),
+    ).toBe(`Could not read local data for ${storageLabel}.`);
+
+    expect(
+      translateText(
+        "en",
+        `Локальные данные имеют неизвестный формат: ${storageKey}.`,
+      ),
+    ).toBe(`Local data for ${storageLabel} has an unsupported format.`);
+  });
+
   it("translates every literal key passed to t() in the application source", () => {
     const sourceRoot = resolve(process.cwd(), "src");
     const sourceFiles: string[] = [];
