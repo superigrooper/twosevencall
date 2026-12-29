@@ -284,7 +284,9 @@ describe("LocalServerRunningSession", () => {
 
     fireEvent.click(screen.getByTestId("tournament-history-toggle"));
     fireEvent.click(
-      await screen.findByRole("button", { name: "Отменить регистрацию" }),
+      await screen.findByRole("button", {
+        name: /(?:Отменить регистрацию|Undo registration)/,
+      }),
     );
 
     await waitFor(() => {
@@ -299,7 +301,9 @@ describe("LocalServerRunningSession", () => {
       eventId: expect.any(String),
     });
     expect(
-      await screen.findByText("Отмена поздней регистрации игрока"),
+      await screen.findByText(
+        /(?:Отмена поздней регистрации игрока|Late registration undone)/,
+      ),
     ).toBeTruthy();
 
     const registrationRow = screen
