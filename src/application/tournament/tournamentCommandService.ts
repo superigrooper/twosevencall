@@ -1,7 +1,7 @@
 import {
+  type TournamentTvRemoteCommand,
   tournamentTvRemoteCommandIdSchema,
   tournamentTvRemoteCommandSchema,
-  type TournamentTvRemoteCommand,
 } from "@/lib/tournamentTvRemote";
 import type { TournamentClock } from "@/server/ports/tournamentClock";
 import type { TournamentCommandPayloadHasher } from "@/server/ports/tournamentCommandPayloadHasher";
