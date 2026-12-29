@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import * as ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { translateText } from "./translations";
 
@@ -134,49 +133,25 @@ describe("English translations", () => {
       const fileContent = readFileSync(filePath, "utf8");
       if (!fileContent.includes("useLanguage")) continue;
 
-      const scriptKind = filePath.endsWith(".tsx")
-        ? ts.ScriptKind.TSX
-        : ts.ScriptKind.TS;
-      const sourceFile = ts.createSourceFile(
-        filePath,
-        fileContent,
-        ts.ScriptTarget.Latest,
-        true,
-        scriptKind,
-      );
+      const translationCallPattern =
+        /\\bt\\(\\s*(?:"((?:\\\\.|[^"\\\\])*)"|`([^`$]*)`)\\s*\\)/g;
 
-      const visit = (node: ts.Node) => {
+      for (const match of fileContent.matchAll(translationCallPattern)) {
+        const source =
+          match[1] !== undefined
+            ? JSON.parse(`"${match[1]}"`)
+            : match[2];
         if (
-          ts.isCallExpression(node) &&
-          ts.isIdentifier(node.expression) &&
-          node.expression.text === "t" &&
-          node.arguments.length > 0
+          /[А-Яа-яЁё]/u.test(source) &&
+          translateText("en", source) === source
         ) {
-          const argument = node.arguments[0];
-          if (
-            ts.isStringLiteral(argument) ||
-            ts.isNoSubstitutionTemplateLiteral(argument)
-          ) {
-            const source = argument.text;
-            if (
-              /[А-Яа-яЁё]/u.test(source) &&
-              translateText("en", source) === source
-            ) {
-              const line =
-                sourceFile.getLineAndCharacterOfPosition(
-                  node.getStart(sourceFile),
-                ).line + 1;
-              missingTranslations.push(
-                `${relative(process.cwd(), filePath)}:${line} — ${source}`,
-              );
-            }
-          }
+          const line =
+            fileContent.slice(0, match.index ?? 0).split("\\n").length;
+          missingTranslations.push(
+            `${relative(process.cwd(), filePath)}:${line} — ${source}`,
+          );
         }
-
-        ts.forEachChild(node, visit);
-      };
-
-      visit(sourceFile);
+      }
     }
 
     expect(missingTranslations).toEqual([]);
