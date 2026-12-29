@@ -645,10 +645,10 @@ describe("local server HTTP API", () => {
     expect(saved.template).toMatchObject({
       id: expect.stringMatching(/^template-/),
       name: "Friday structure",
-      settings,
       createdAt: expect.any(Number),
       updatedAt: expect.any(Number),
     });
+    expect(saved.template.settings).toEqual(source.session.settings);
 
     const listResponse = await getTemplates(
       createRequest("/api/local/templates", { cookie }),
@@ -675,7 +675,7 @@ describe("local server HTTP API", () => {
       name: "Friday structure",
       templateId: saved.template.id,
       status: "draft",
-      settings,
+      settings: saved.template.settings,
       participants: [],
       events: [],
     });
