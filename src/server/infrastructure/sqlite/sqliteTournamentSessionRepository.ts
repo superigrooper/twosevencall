@@ -228,33 +228,36 @@ export class SqliteTournamentSessionRepository
   async create(
     session: TournamentSession,
   ): Promise<VersionedTournamentSession> {
-    this.withTransaction(() => {
-      this.database
-        .prepare(
-          `INSERT INTO tournament_sessions (
-             id, schema_version, revision, state_json, created_at, updated_at
-           ) VALUES (?, ?, 0, ?, ?, ?)`,
-        )
-        .run(
-          session.id,
-          session.schemaVersion,
-          JSON.stringify(session),
-          session.createdAt,
-          session.updatedAt,
-        );
-
-      this.insertEvents(session.id, session.events);
-      this.importLegacyRemoteReceipts(
-        session.id,
-        session.processedRemoteCommands ?? [],
-      );
-    });
+    this.withTransaction(() => this.insertSessionSync(session));
 
     const created = await this.get(session.id);
     if (!created) {
       throw new Error("Created tournament session could not be loaded.");
     }
 
+    return created;
+  }
+
+  async createSessionFromTemplate(
+    session: TournamentSession,
+  ): Promise<VersionedTournamentSession | null> {
+    if (!session.templateId) return null;
+
+    const inserted = this.withTransaction(() => {
+      const template = this.database
+        .prepare("SELECT id FROM tournament_templates WHERE id = ?")
+        .get(session.templateId) as { id: string } | undefined;
+      if (!template) return false;
+
+      this.insertSessionSync(session);
+      return true;
+    });
+    if (!inserted) return null;
+
+    const created = await this.get(session.id);
+    if (!created) {
+      throw new Error("Created tournament session could not be loaded.");
+    }
     return created;
   }
 
@@ -373,15 +376,7 @@ export class SqliteTournamentSessionRepository
 
 
   async getTemplate(templateId: string): Promise<TournamentTemplate | null> {
-    const row = this.database
-      .prepare(
-        `SELECT id, schema_version, template_json, created_at, updated_at
-         FROM tournament_templates
-         WHERE id = ?`,
-      )
-      .get(templateId) as SqliteTemplateRow | undefined;
-
-    return row ? toTournamentTemplate(row) : null;
+    return this.getTemplateSync(templateId);
   }
 
   async listTemplates(): Promise<TournamentTemplate[]> {
@@ -399,25 +394,37 @@ export class SqliteTournamentSessionRepository
   async createTemplate(
     template: TournamentTemplate,
   ): Promise<TournamentTemplate> {
-    this.database
-      .prepare(
-        `INSERT INTO tournament_templates (
-           id, schema_version, template_json, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, ?)`,
-      )
-      .run(
-        template.id,
-        template.schemaVersion,
-        JSON.stringify(template),
-        template.createdAt,
-        template.updatedAt,
-      );
+    this.withTransaction(() => this.insertTemplateSync(template));
 
     const created = await this.getTemplate(template.id);
     if (!created) {
       throw new Error("Created tournament template could not be loaded.");
     }
     return created;
+  }
+
+  async createTemplateFromDraft(
+    template: TournamentTemplate,
+    sourceSessionId: string,
+    expectedRevision: number,
+  ): Promise<TournamentTemplate | null> {
+    return this.withTransaction(() => {
+      const source = this.getSync(sourceSessionId);
+      if (
+        !source ||
+        source.revision !== expectedRevision ||
+        source.session.status !== "draft"
+      ) {
+        return null;
+      }
+
+      const savedTemplate: TournamentTemplate = {
+        ...template,
+        settings: structuredClone(source.session.settings),
+      };
+      this.insertTemplateSync(savedTemplate);
+      return savedTemplate;
+    });
   }
 
   async updateTemplate(
@@ -582,6 +589,58 @@ export class SqliteTournamentSessionRepository
         .run(DATABASE_SCHEMA_VERSION, Date.now());
       this.database.exec(`PRAGMA user_version = ${DATABASE_SCHEMA_VERSION}`);
     });
+  }
+
+  private getTemplateSync(
+    templateId: string,
+  ): TournamentTemplate | null {
+    const row = this.database
+      .prepare(
+        `SELECT id, schema_version, template_json, created_at, updated_at
+         FROM tournament_templates
+         WHERE id = ?`,
+      )
+      .get(templateId) as SqliteTemplateRow | undefined;
+
+    return row ? toTournamentTemplate(row) : null;
+  }
+
+  private insertSessionSync(session: TournamentSession): void {
+    this.database
+      .prepare(
+        `INSERT INTO tournament_sessions (
+           id, schema_version, revision, state_json, created_at, updated_at
+         ) VALUES (?, ?, 0, ?, ?, ?)`,
+      )
+      .run(
+        session.id,
+        session.schemaVersion,
+        JSON.stringify(session),
+        session.createdAt,
+        session.updatedAt,
+      );
+
+    this.insertEvents(session.id, session.events);
+    this.importLegacyRemoteReceipts(
+      session.id,
+      session.processedRemoteCommands ?? [],
+    );
+  }
+
+  private insertTemplateSync(template: TournamentTemplate): void {
+    this.database
+      .prepare(
+        `INSERT INTO tournament_templates (
+           id, schema_version, template_json, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(
+        template.id,
+        template.schemaVersion,
+        JSON.stringify(template),
+        template.createdAt,
+        template.updatedAt,
+      );
   }
 
   private getSync(sessionId: string): VersionedTournamentSession | null {
