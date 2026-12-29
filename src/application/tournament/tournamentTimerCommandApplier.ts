@@ -15,9 +15,7 @@ export interface TournamentTimerCommandApplierDependencies {
   idGenerator: TournamentIdGenerator;
 }
 
-function createActor(
-  input: ApplyTournamentCommandInput,
-): TournamentEventActor {
+function createActor(input: ApplyTournamentCommandInput): TournamentEventActor {
   return {
     source: input.actor.source,
     actorName: input.actor.actorName.trim().slice(0, 80),
@@ -147,9 +145,7 @@ function applied(session: TournamentSession): TournamentCommandOutcome {
  * Those operations remain unavailable until their own shared application
  * handlers and contract tests have been extracted from the browser store.
  */
-export class TournamentTimerCommandApplier
-  implements TournamentCommandApplier
-{
+export class TournamentTimerCommandApplier implements TournamentCommandApplier {
   constructor(
     private readonly dependencies: TournamentTimerCommandApplierDependencies,
   ) {}
@@ -191,9 +187,7 @@ export class TournamentTimerCommandApplier
             isPaused: true,
             updatedAt: occurredAt,
           },
-          ...(pauseEvent
-            ? { events: [...recovered.events, pauseEvent] }
-            : {}),
+          ...(pauseEvent ? { events: [...recovered.events, pauseEvent] } : {}),
           updatedAt: occurredAt,
         });
       }
@@ -265,9 +259,7 @@ export class TournamentTimerCommandApplier
       }
 
       default:
-        return reject(
-          "Эта операция ещё не подключена к локальному серверу.",
-        );
+        return reject("Эта операция ещё не подключена к локальному серверу.");
     }
   }
 }
