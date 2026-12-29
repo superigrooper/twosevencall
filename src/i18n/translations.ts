@@ -570,7 +570,8 @@ const english: Record<string, string> = {
   "Нет соединения с сервером": "No connection to the broadcast server",
   "Управление в другой вкладке": "Control is active in another tab",
   "Трансляция истекла": "Broadcast has expired",
-  "Передать управление другому устройству без ожидания окончания аренды.": "Transfer control to another device without waiting for the lease to end.",
+  "Передать управление другому устройству без ожидания окончания аренды.":
+    "Transfer control to another device without waiting for the lease to end.",
   "В эфире": "On air",
   "Не удалось подключиться": "Unable to connect",
   "Трансляция остановлена": "Stream stopped",
@@ -937,7 +938,8 @@ const english: Record<string, string> = {
   "Добавить уровень": "Add level",
   "Добавить перерыв": "Add break",
   "Добавить блок": "Add block",
-  "Пересчитать ниже: последующие ББ, начиная с": "Recalculate below: subsequent BBs starting from",
+  "Пересчитать ниже: последующие ББ, начиная с":
+    "Recalculate below: subsequent BBs starting from",
   "Ребаи разрешены до завершения уровня":
     "Rebuys are available until the end of level",
   "Они будут закрыты при начале следующего уровня.":
