@@ -5,7 +5,7 @@ import type {
   TournamentCommandOutcome,
 } from "@/application/tournament/tournamentCommandService";
 import { TournamentCommandService } from "@/application/tournament/tournamentCommandService";
-import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
+import type { TournamentApplicationCommand } from "@/lib/tournamentApplicationCommand";
 import { InMemoryTournamentSessionRepository } from "@/server/infrastructure/memory/inMemoryTournamentSessionRepository";
 import type { TournamentClock } from "@/server/ports/tournamentClock";
 import type { TournamentCommandPayloadHasher } from "@/server/ports/tournamentCommandPayloadHasher";
@@ -95,7 +95,7 @@ function createInput(
     sessionId: string;
     commandId: string;
     expectedRevision: number;
-    command: TournamentTvRemoteCommand;
+    command: TournamentApplicationCommand;
     actor: AuthenticatedTournamentActor;
   }>,
 ) {
@@ -262,6 +262,42 @@ describe("TournamentCommandService", () => {
     if (result.status !== "invalid") return;
 
     expect(result.code).toBe("INVALID_COMMAND");
+    expect(harness.applier.apply).not.toHaveBeenCalled();
+    expect(harness.revisionPublisher.publish).not.toHaveBeenCalled();
+  });
+
+  it("accepts host-only lifecycle commands for the authenticated host", async () => {
+    const result = await harness.service.execute(
+      createInput({ command: { type: "tournament.start" } }),
+    );
+
+    expect(result.status).toBe("applied");
+    expect(harness.applier.apply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        command: { type: "tournament.start" },
+        actor: expect.objectContaining({ role: "host", source: "app" }),
+      }),
+    );
+  });
+
+  it("rejects host-only lifecycle commands for remote actors", async () => {
+    const remoteActor: AuthenticatedTournamentActor = {
+      id: "remote-1",
+      role: "remote",
+      actorName: "Mobile remote",
+      deviceId: "phone-1",
+    };
+    const result = await harness.service.execute(
+      createInput({
+        command: { type: "tournament.start" },
+        actor: remoteActor,
+      }),
+    );
+
+    expect(result).toMatchObject({
+      status: "invalid",
+      code: "INVALID_COMMAND",
+    });
     expect(harness.applier.apply).not.toHaveBeenCalled();
     expect(harness.revisionPublisher.publish).not.toHaveBeenCalled();
   });
