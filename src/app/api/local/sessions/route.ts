@@ -153,7 +153,13 @@ export async function POST(request: NextRequest) {
         deviceLabel: "Local manager",
       },
     });
-    const created = await access.runtime.repository.create(session);
+    const created = templateId
+      ? await access.runtime.templateRepository.createSessionFromTemplate(session)
+      : await access.runtime.repository.create(session);
+    if (!created) {
+      return localServerError("template_not_found", "Шаблон не найден.", 404);
+    }
+
     await access.runtime.revisionPublisher.publish({
       sessionId: created.session.id,
       revision: created.revision,
