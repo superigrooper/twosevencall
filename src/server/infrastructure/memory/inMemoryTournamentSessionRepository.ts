@@ -124,10 +124,7 @@ export class InMemoryTournamentSessionRepository
       throw new Error("Tournament template already exists.");
     }
 
-    const created = clone({
-      ...template,
-      settings: source.session.settings,
-    });
+    const created = clone(template);
     this.templates.set(created.id, created);
     return clone(created);
   }
