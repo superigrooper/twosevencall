@@ -120,9 +120,7 @@ export class SqliteTournamentSessionRepository
     this.migrate();
   }
 
-  async get(
-    sessionId: string,
-  ): Promise<VersionedTournamentSession | null> {
+  async get(sessionId: string): Promise<VersionedTournamentSession | null> {
     const row = this.database
       .prepare(
         `SELECT id, schema_version, revision, state_json, created_at, updated_at
@@ -190,9 +188,7 @@ export class SqliteTournamentSessionRepository
            FROM command_receipts
            WHERE session_id = ? AND command_id = ?`,
         )
-        .get(input.sessionId, input.commandId) as
-        | SqliteReceiptRow
-        | undefined;
+        .get(input.sessionId, input.commandId) as SqliteReceiptRow | undefined;
 
       if (previousReceiptRow) {
         const receipt = toReceipt(previousReceiptRow);
@@ -235,7 +231,9 @@ export class SqliteTournamentSessionRepository
       }
 
       if (nextSession.schemaVersion !== current.session.schemaVersion) {
-        throw new Error("Tournament session schema version cannot change in a command.");
+        throw new Error(
+          "Tournament session schema version cannot change in a command.",
+        );
       }
 
       if (input.outcome.status === "applied") {
