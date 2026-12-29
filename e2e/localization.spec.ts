@@ -221,7 +221,7 @@ test.describe("Tournament structure editor localization", () => {
 
     await page
       .getByRole("button", {
-        name: /Select and configure the structure/,
+        name: /Blinds/,
       })
       .click();
     await page
