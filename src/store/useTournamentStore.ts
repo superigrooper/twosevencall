@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { applyTournamentDraftCommand } from "@/domain/tournament/tournamentDraftCommands";
 import { createTournamentDraftSession } from "@/domain/tournament/tournamentDraftFactory";
 import {
   applyTournamentParticipantCommand,
@@ -11,20 +12,18 @@ import {
   isTournamentTimerRemoteCommand,
 } from "@/domain/tournament/tournamentTimerCommands";
 import { getTournamentEventActor } from "@/lib/tournamentEventActor";
-import {
-  canRestoreDraftParticipantRemoval,
-  canUndoTournamentEvent,
-} from "@/lib/tournamentEventPresentation";
+import { canUndoTournamentEvent } from "@/lib/tournamentEventPresentation";
 import { getTournamentIcmSettlementPreview } from "@/lib/tournamentIcmSettlement";
 import { calculateTournamentPrizePool } from "@/lib/tournamentModel";
 import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
-import migrateTournamentStore from "@/store/migrateTournamentStore";
+import migrateTournamentStore, {
+  normalizeTournamentSettings,
+} from "@/store/migrateTournamentStore";
 import type {
   CreateTournamentDraftInput,
   NewTournamentEvent,
   ProcessedTournamentRemoteCommand,
   TournamentCompletionSnapshot,
-  TournamentEntry,
   TournamentEvent,
   TournamentIcmStackOverride,
   TournamentParticipant,
@@ -98,48 +97,6 @@ function getLevelNumberAtRow(
   }
 
   return null;
-}
-
-function createEntry(
-  kind: TournamentEntry["kind"],
-  amount: number,
-  chips: number,
-  levelNumber: number | null,
-  now: number,
-): TournamentEntry {
-  return {
-    id: createId("entry"),
-    kind,
-    amount,
-    chips,
-    levelNumber,
-    createdAt: now,
-  };
-}
-
-function createParticipant(
-  name: string,
-  settings: TournamentSettings,
-  now: number,
-): TournamentParticipant {
-  return {
-    id: createId("player"),
-    name: name.trim(),
-    status: "active",
-    entries: [
-      createEntry(
-        "buy-in",
-        settings.buyIn.price,
-        settings.buyIn.startingStack,
-        null,
-        now,
-      ),
-    ],
-    currentStack: settings.buyIn.startingStack,
-    registeredAt: now,
-    eliminatedAtLevel: null,
-    finishPlace: null,
-  };
 }
 
 function createEvent(
@@ -403,148 +360,79 @@ export const useTournamentStore = create<TournamentStore>()(
       },
 
       updateDraft: (sessionId: string, updates: UpdateTournamentDraftInput) => {
-        const existing = getSession(get().sessions, sessionId);
-        if (!existing || existing.status !== "draft") return;
+        const session = getSession(get().sessions, sessionId);
+        if (!session) return;
 
-        const now = Date.now();
-        const nextName =
-          updates.name === undefined
-            ? existing.name
-            : updates.name.slice(0, 80);
-        const event =
-          nextName !== existing.name
-            ? createEvent(
-                {
-                  type: "tournament-renamed",
-                  previousName: existing.name,
-                  name: nextName,
-                },
-                now,
-              )
-            : null;
+        const result = applyTournamentDraftCommand({
+          session,
+          command: { type: "tournament.draft.update", ...updates },
+          occurredAt: Date.now(),
+          actor: getTournamentEventActor("app"),
+          createId,
+          normalizeSettings: normalizeTournamentSettings,
+        });
+        if (result.status !== "applied") return;
 
         set((state) => ({
-          sessions: updateSession(state.sessions, sessionId, (session) => ({
-            ...session,
-            name: nextName,
-            ...(updates.settings
-              ? { settings: cloneSettings(updates.settings) }
-              : {}),
-            ...(event ? { events: [...session.events, event] } : {}),
-            updatedAt: now,
-          })),
+          sessions: updateSession(state.sessions, sessionId, () => result.session),
         }));
       },
 
       addDraftParticipant: (sessionId, name, now = Date.now()) => {
-        const normalizedName = name.trim();
         const session = getSession(get().sessions, sessionId);
-        if (!session || session.status !== "draft" || !normalizedName) {
-          return null;
-        }
+        if (!session) return null;
 
-        const participant = createParticipant(
-          normalizedName,
-          session.settings,
-          now,
-        );
-        const event = createEvent(
-          {
-            type: "participant-registered",
-            participantId: participant.id,
-            participantName: participant.name,
-            entryId: participant.entries[0]?.id,
-            registrationSource: "draft",
-            amount: participant.entries[0]?.amount,
-            chips: participant.entries[0]?.chips,
-          },
-          now,
-        );
+        const result = applyTournamentDraftCommand({
+          session,
+          command: { type: "participant.draft.add", name },
+          occurredAt: now,
+          actor: getTournamentEventActor("app"),
+          createId,
+          normalizeSettings: normalizeTournamentSettings,
+        });
+        if (result.status !== "applied" || !result.participantId) return null;
 
         set((state) => ({
-          sessions: updateSession(state.sessions, sessionId, (current) => ({
-            ...current,
-            participants: [...current.participants, participant],
-            events: [...current.events, event],
-            updatedAt: now,
-          })),
+          sessions: updateSession(state.sessions, sessionId, () => result.session),
         }));
-        return participant.id;
+        return result.participantId;
       },
 
       updateDraftParticipant: (sessionId, participantId, name) => {
-        const normalizedName = name.trim();
-        if (!normalizedName) return;
-
         const session = getSession(get().sessions, sessionId);
-        const participant = session?.participants.find(
-          (item) => item.id === participantId,
-        );
-        if (
-          !session ||
-          session.status !== "draft" ||
-          !participant ||
-          participant.name === normalizedName
-        ) {
-          return;
-        }
+        if (!session) return;
 
-        const now = Date.now();
-        const event = createEvent(
-          {
-            type: "participant-renamed",
-            participantId,
-            previousName: participant.name,
-            name: normalizedName,
-          },
-          now,
-        );
+        const result = applyTournamentDraftCommand({
+          session,
+          command: { type: "participant.draft.rename", participantId, name },
+          occurredAt: Date.now(),
+          actor: getTournamentEventActor("app"),
+          createId,
+          normalizeSettings: normalizeTournamentSettings,
+        });
+        if (result.status !== "applied") return;
+
         set((state) => ({
-          sessions: updateSession(state.sessions, sessionId, (current) => ({
-            ...current,
-            participants: current.participants.map((item) =>
-              item.id === participantId
-                ? { ...item, name: normalizedName }
-                : item,
-            ),
-            events: [...current.events, event],
-            updatedAt: now,
-          })),
+          sessions: updateSession(state.sessions, sessionId, () => result.session),
         }));
       },
 
       removeDraftParticipant: (sessionId, participantId) => {
         const session = getSession(get().sessions, sessionId);
-        const participant = session?.participants.find(
-          (item) => item.id === participantId,
-        );
-        if (!session || session.status !== "draft" || !participant) return;
+        if (!session) return;
 
-        const now = Date.now();
-        const event = createEvent(
-          {
-            type: "participant-removed",
-            participantId,
-            participantName: participant.name,
-            participantSnapshot: {
-              ...participant,
-              entries: participant.entries.map((entry) => ({ ...entry })),
-            },
-            participantIndex: session.participants.findIndex(
-              (item) => item.id === participantId,
-            ),
-          },
-          now,
-        );
+        const result = applyTournamentDraftCommand({
+          session,
+          command: { type: "participant.draft.remove", participantId },
+          occurredAt: Date.now(),
+          actor: getTournamentEventActor("app"),
+          createId,
+          normalizeSettings: normalizeTournamentSettings,
+        });
+        if (result.status !== "applied") return;
+
         set((state) => ({
-          sessions: updateSession(state.sessions, sessionId, (current) => ({
-            ...current,
-            participants: current.participants.filter(
-              (item) => item.id !== participantId,
-            ),
-            events: [...current.events, event],
-            updatedAt: now,
-          })),
+          sessions: updateSession(state.sessions, sessionId, () => result.session),
         }));
       },
 
@@ -553,51 +441,23 @@ export const useTournamentStore = create<TournamentStore>()(
         eventId,
         now = Date.now(),
       ) => {
-        let restored = false;
-        set((state) => {
-          const session = getSession(state.sessions, sessionId);
-          const event = session?.events.find((item) => item.id === eventId);
-          if (
-            !session ||
-            !event ||
-            event.type !== "participant-removed" ||
-            !canRestoreDraftParticipantRemoval(session, event) ||
-            !event.participantSnapshot ||
-            event.participantIndex === undefined
-          ) {
-            return state;
-          }
+        const session = getSession(get().sessions, sessionId);
+        if (!session) return false;
 
-          const participantSnapshot = event.participantSnapshot;
-          const participant = {
-            ...participantSnapshot,
-            entries: participantSnapshot.entries.map((entry) => ({ ...entry })),
-          };
-          const compensationEvent = createEvent(
-            {
-              type: "participant-removal-undone",
-              participantId: participant.id,
-              participantName: participant.name,
-              undoesEventId: event.id,
-            },
-            now,
-          );
-          restored = true;
-
-          return {
-            sessions: updateSession(state.sessions, sessionId, (current) => ({
-              ...current,
-              participants: [
-                ...current.participants.slice(0, event.participantIndex),
-                participant,
-                ...current.participants.slice(event.participantIndex),
-              ],
-              events: [...current.events, compensationEvent],
-              updatedAt: now,
-            })),
-          };
+        const result = applyTournamentDraftCommand({
+          session,
+          command: { type: "participant.draft.restore-removal", eventId },
+          occurredAt: now,
+          actor: getTournamentEventActor("app"),
+          createId,
+          normalizeSettings: normalizeTournamentSettings,
         });
-        return restored;
+        if (result.status !== "applied") return false;
+
+        set((state) => ({
+          sessions: updateSession(state.sessions, sessionId, () => result.session),
+        }));
+        return true;
       },
       saveTemplate: (sessionId, name, now = Date.now()) => {
         const session = getSession(get().sessions, sessionId);
