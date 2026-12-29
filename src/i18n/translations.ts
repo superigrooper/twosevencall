@@ -1537,8 +1537,8 @@ const english: Record<string, string> = {
   "Имена игроков": "Player names",
   "Настройки выбранного шаблона будут скопированы в новый черновик.":
     "The selected template settings will be copied into the new draft.",
-  "Для нового турнира будут использованы стандартные настройки TWOSEVENCALL. Настройки структуры, взносов и выплат можно будет отредактировать в следующем локальном редакторе.":
-    "New tournaments use the standard TWOSEVENCALL settings. Blind structure, buy-in and payout settings will be editable in the next local editor.",
+  "Для нового турнира будут использованы стандартные настройки TWOSEVENCALL. В локальном редакторе можно изменить название, бай-ин и стартовый стек; настройка структуры и выплат появится отдельно.":
+    "New tournaments use the standard TWOSEVENCALL settings. The local editor can change the name, buy-in and starting stack; blind structure and payout settings will be added separately.",
   "Создаём…": "Creating…",
   "Создать черновик": "Create draft",
   Отменить: "Cancel",
