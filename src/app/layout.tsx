@@ -3,6 +3,8 @@ import { Inter } from "next/font/google";
 import "@/app/styles/globals.css";
 import AppTopBar from "@/components/AppTopBar";
 import { HydrationProvider } from "@/components/HydrationProvider";
+import LocalServerProfileGate from "@/components/LocalServerProfileGate";
+import { LocalServerProfileProvider } from "@/components/LocalServerProfileProvider";
 import SkipToContent from "@/components/SkipToContent";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 
@@ -51,13 +53,15 @@ export default function RootLayout({
       </head>
       <body className={inter.className}>
         <LanguageProvider>
-          <HydrationProvider>
-            <SkipToContent />
-            <AppTopBar />
-            <div id="main-content" tabIndex={-1}>
-              {children}
-            </div>
-          </HydrationProvider>
+          <LocalServerProfileProvider>
+            <HydrationProvider>
+              <SkipToContent />
+              <AppTopBar />
+              <div id="main-content" tabIndex={-1}>
+                <LocalServerProfileGate>{children}</LocalServerProfileGate>
+              </div>
+            </HydrationProvider>
+          </LocalServerProfileProvider>
         </LanguageProvider>
       </body>
     </html>
