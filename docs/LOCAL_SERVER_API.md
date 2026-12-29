@@ -45,7 +45,7 @@ to expose the host interface.
 - `GET /api/local/sessions` — list persisted tournament sessions and revisions.
 - `POST /api/local/sessions` — create a new draft from validated setup input.
 - `GET /api/local/sessions/:id` — read one persisted session and revision.
-- `POST /api/local/sessions/:id/commands` — apply an allowed timer or participant command.
+- `POST /api/local/sessions/:id/commands` — apply a validated timer, participant or host lifecycle command.
 
 The session list and detail endpoints require the host cookie. Bootstrap
 and every mutating request require an exact same-origin `Origin` / `Host`
@@ -94,9 +94,34 @@ The command body is a strict JSON object:
 ```
 
 Unknown fields (including caller-supplied actor identity) are rejected.
-Supported commands are the current shared domain commands from
+The endpoint accepts the current shared remote commands from
 `tournamentTvRemote.ts`: timer pause/resume/set-level and participant late
-registration, rebuy, add-on, stack update, elimination and reinstatement.
+registration, rebuy, add-on, stack update, elimination and reinstatement. It
+also accepts the host-only application command `tournament.start`, which is
+not part of the mobile remote schema and cannot be submitted by a Remote actor.
+
+### Start a tournament
+
+After creating a draft and registering at least two players, the Host submits
+the normal revisioned command envelope with:
+
+```json
+{
+  "commandId": "cmd_0123456789abcdef",
+  "expectedRevision": 0,
+  "command": {
+    "type": "tournament.start"
+  }
+}
+```
+
+The server runs the same `validateTournamentForStart` rules as the browser
+manager. On success, the session becomes `running`, the first blind row starts
+with its configured duration, the timer is unpaused and a server-attributed
+`tournament-started` event is appended. Invalid setup returns HTTP 422 with
+the validation message; the draft and revision remain unchanged. The command
+uses the same payload-bound idempotency and optimistic revision guarantees as
+other state transitions.
 
 The server supplies the actor identity as the local host. It does not trust
 an actor ID, role, device name or event source from the request body.
