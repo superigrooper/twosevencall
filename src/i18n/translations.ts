@@ -1656,7 +1656,8 @@ const english: Record<string, string> = {
   "Не удалось сохранить состояние турнира.": "Could not save tournament state.",
   "Добавьте игрока с обычным бай-ином и стартовым стеком.":
     "Add a player with the standard buy-in and starting stack.",
-  "Поздняя регистрация сейчас закрыта.": "Late registration is currently closed.",
+  "Поздняя регистрация сейчас закрыта.":
+    "Late registration is currently closed.",
   Зарегистрировать: "Register",
   "Активные игроки отсортированы по размеру стека.":
     "Active players are sorted by stack size.",

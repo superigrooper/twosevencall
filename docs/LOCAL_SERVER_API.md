@@ -266,7 +266,6 @@ an eliminated player returns them to the active list and recalculates the
 remaining finish places. All actions use optimistic revisions, idempotency
 receipts and the shared domain transition rules.
 
-
 ## Persistence and notifications
 
 SQLite remains the source of truth. The local runtime composes the SQLite
