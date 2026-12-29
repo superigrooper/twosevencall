@@ -220,9 +220,8 @@ test.describe("Tournament structure editor localization", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
     await page
-      .getByRole("button", {
-        name: /Blinds/,
-      })
+      .getByTestId("tournament-setup-progress")
+      .getByRole("button", { name: "Blinds", exact: true })
       .click();
     await page
       .getByRole("button", {
