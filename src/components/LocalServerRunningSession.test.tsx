@@ -241,15 +241,17 @@ describe("LocalServerRunningSession", () => {
     ).toBe(true);
 
     fireEvent.click(screen.getByTestId("tournament-history-toggle"));
-    const registrationRow = await waitFor(() =>
-      screen
+    const registrationRow = await waitFor(() => {
+      const row = screen
         .getAllByTestId("tournament-history-event")
         .find(
           (item) =>
             item.getAttribute("data-event-target-name") === "Vera" &&
             item.getAttribute("data-event-type") === "participant-registered",
-        ),
-    );
+        );
+      if (!row) throw new Error("Late registration row is not visible.");
+      return row;
+    });
     expect(registrationRow.getAttribute("data-can-undo")).toBe("true");
     fireEvent.click(
       await screen.findByRole("button", {
