@@ -399,6 +399,17 @@ function normalizeSettings(value: unknown): TournamentSettings | null {
   };
 }
 
+/**
+ * Validates and normalizes tournament setup data before it is used to create
+ * a session. Kept shared with persistence migration so both profiles interpret
+ * legacy-compatible settings in exactly the same way.
+ */
+export function normalizeTournamentSettings(
+  value: unknown,
+): TournamentSettings | null {
+  return normalizeSettings(value);
+}
+
 function normalizeEntry(value: unknown): TournamentEntry | null {
   if (
     !isRecord(value) ||

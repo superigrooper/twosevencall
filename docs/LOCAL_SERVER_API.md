@@ -43,17 +43,41 @@ to expose the host interface.
 - `POST /api/local/auth/bootstrap` — exchange the bootstrap secret for a host cookie.
 - `POST /api/local/auth/logout` — clear the host cookie.
 - `GET /api/local/sessions` — list persisted tournament sessions and revisions.
+- `POST /api/local/sessions` — create a new draft from validated setup input.
 - `GET /api/local/sessions/:id` — read one persisted session and revision.
 - `POST /api/local/sessions/:id/commands` — apply an allowed timer or participant command.
 
-The session list and detail endpoints require the host cookie. Bootstrap and
-command submission require an exact same-origin request; command submission
-also requires the host cookie.
+The session list and detail endpoints require the host cookie. Bootstrap
+and every mutating request require an exact same-origin `Origin` / `Host`
+match; session creation and command submission also require the host cookie.
 
-Session creation/import is intentionally not exposed as arbitrary client
-snapshot upload. A later application-layer use case will construct a valid
-draft from validated setup input so the client cannot overwrite the server's
-aggregate, event history, or financial ledger.
+## Create a tournament draft
+
+`POST /api/local/sessions` accepts a strict JSON object containing only setup
+data. Its top-level fields are `name`, optional `gameType`, complete
+`settings` and optional `players`. An empty `settings` object is not valid.
+
+- `name` is required; it is trimmed and limited to 80 characters.
+- `gameType` is optional and accepts `standard` or `horse`.
+- `settings` is required and validated with the same settings normalizer used
+  for persisted browser data. Blind rows, buy-in/rebuy/add-on rules and payout
+  settings are normalized before the aggregate is constructed.
+- `players` is optional, with at most 500 names of at most 80 characters.
+  Blank names are ignored, matching the browser draft-creation behavior.
+- The request body is limited to 256 KiB. Unknown top-level properties are
+  rejected; `templateId` is not accepted until local template storage exists.
+
+The server creates the session, participant and entry IDs, buy-in ledger
+entries, registration events and event actor. The initial state is always a
+`draft` with a paused timer, empty remote-command receipts and revision 0.
+The client cannot supply an aggregate ID, participants, entries, event history,
+completion state, timer state, revision or actor attribution. The endpoint
+returns the created `session` and `revision` with HTTP 201.
+
+The web Zustand store and local API call the same pure draft factory, keeping
+initial player, ledger, event and timer semantics aligned between profiles.
+This endpoint creates only a new draft; importing existing browser sessions,
+templates and backups remains a separate migration feature.
 
 ## Command contract
 
@@ -98,7 +122,7 @@ cloud TV synchronization are not used by this local API.
 
 ## Not included in this stage
 
-- Creating or importing sessions through the API.
+- Importing sessions or templates from the browser profile and backup files.
 - Phone/TV pairing, device management and separate viewer/remote capabilities.
 - LAN discovery, HTTPS certificates and firewall integration.
 - SSE delivery to remote devices.
