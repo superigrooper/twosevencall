@@ -137,7 +137,11 @@ export default function LocalServerDraftEditor({
     setName(record.session.name);
     setBuyInPrice(String(record.session.settings.buyIn.price));
     setStartingStack(String(record.session.settings.buyIn.startingStack));
-  }, [record.session.name, record.session.settings.buyIn]);
+  }, [
+    record.session.name,
+    record.session.settings.buyIn.price,
+    record.session.settings.buyIn.startingStack,
+  ]);
 
   const session = record.session;
   const restorableRemoval = [...session.events]
