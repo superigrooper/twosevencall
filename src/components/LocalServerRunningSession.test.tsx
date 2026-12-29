@@ -198,6 +198,50 @@ describe("LocalServerRunningSession", () => {
     ).toBeNull();
   });
 
+  it("undoes an eligible late registration through a host command", async () => {
+    const initial = createRunningRecord({}, ["Anna", "Boris", "Cara"]);
+    initial.session.settings = {
+      ...initial.session.settings,
+      lateRegistration: {
+        enabled: true,
+        availableThroughLevel: null,
+      },
+    };
+    const fetchMock = setupRunningApi(initial);
+    render(<RunningSessionHarness initial={initial} />);
+
+    fireEvent.change(screen.getByLabelText("Имя нового игрока"), {
+      target: { value: "Vera" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Зарегистрировать" }));
+    expect(await screen.findByText("Vera")).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("tournament-history-toggle"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Отменить регистрацию" }),
+    );
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    const undoRequest = JSON.parse(
+      String(fetchMock.mock.calls[1]?.[1]?.body),
+    ) as { command: TournamentApplicationCommand };
+    expect(undoRequest.command).toEqual({
+      type: "tournament.event.undo",
+      eventId: expect.any(String),
+    });
+    expect(
+      await screen.findByText("Отмена поздней регистрации игрока"),
+    ).toBeTruthy();
+
+    const registrationRow = screen
+      .getAllByTestId("tournament-history-event")
+      .find((item) => item.getAttribute("data-event-type") === "participant-registered");
+    expect(registrationRow?.getAttribute("data-undone")).toBe("true");
+  });
+
   it("persists pause and level changes through revisioned server commands", async () => {
     const initial = createRunningRecord();
     const fetchMock = setupRunningApi(initial);
