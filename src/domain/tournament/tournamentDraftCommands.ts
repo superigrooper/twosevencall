@@ -1,4 +1,3 @@
-import { cloneStructureSpec } from "@/utils/structureSpec";
 import type {
   NewTournamentEvent,
   TournamentEvent,
@@ -7,6 +6,7 @@ import type {
   TournamentSettings,
 } from "@/types/tournament";
 import type { TournamentEventActor } from "@/types/tournamentEventActor";
+import { cloneStructureSpec } from "@/utils/structureSpec";
 
 export type TournamentDraftCommand =
   | { type: "tournament.draft.update"; name?: string; settings?: unknown }
