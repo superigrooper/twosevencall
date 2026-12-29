@@ -459,18 +459,16 @@ describe("SqliteTournamentSessionRepository", () => {
     const repository = openSqliteTournamentSessionRepository(databasePath);
     const candidate = {
       ...createTemplate("atomic-template"),
-      settings: { untrusted: true } as unknown as TournamentTemplate["settings"],
+      settings: {
+        untrusted: true,
+      } as unknown as TournamentTemplate["settings"],
     };
 
     try {
       await repository.create(source);
 
       expect(
-        await repository.createTemplateFromDraft(
-          candidate,
-          source.id,
-          1,
-        ),
+        await repository.createTemplateFromDraft(candidate, source.id, 1),
       ).toBeNull();
 
       const saved = await repository.createTemplateFromDraft(
@@ -484,9 +482,7 @@ describe("SqliteTournamentSessionRepository", () => {
         ...createSession("template-derived-session"),
         templateId: candidate.id,
       };
-      const created = await repository.createSessionFromTemplate(
-        linkedSession,
-      );
+      const created = await repository.createSessionFromTemplate(linkedSession);
       expect(created).toEqual({ session: linkedSession, revision: 0 });
 
       const runningSource = {
@@ -528,9 +524,7 @@ describe("SqliteTournamentSessionRepository", () => {
           templateId: candidate.id,
         }),
       ).toBeNull();
-      expect(
-        await repository.get("must-not-be-created"),
-      ).toBeNull();
+      expect(await repository.get("must-not-be-created")).toBeNull();
     } finally {
       repository.close();
     }
@@ -565,9 +559,7 @@ describe("SqliteTournamentSessionRepository", () => {
       expect(await upgradedRepository.listTemplates()).toEqual([]);
       const inspection = new Database(databasePath);
       try {
-        expect(
-          inspection.pragma("user_version", { simple: true }),
-        ).toBe(2);
+        expect(inspection.pragma("user_version", { simple: true })).toBe(2);
       } finally {
         inspection.close();
       }
