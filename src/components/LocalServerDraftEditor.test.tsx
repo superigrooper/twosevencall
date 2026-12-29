@@ -228,6 +228,61 @@ describe("LocalServerDraftEditor", () => {
     });
   });
 
+  it("saves blind structure changes through the local revisioned API without browser presets", async () => {
+    const initial = createInitialRecord();
+    const fetchMock = setupDraftApi(initial);
+    render(<EditorHarness initial={initial} />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Настроить структуру блайндов" }),
+    );
+
+    expect(
+      screen.queryByLabelText("Сохранить структуру в «Мои структуры»"),
+    ).toBeNull();
+
+    const initialRowCount = screen.getAllByTestId(
+      "tournament-structure-row",
+    ).length;
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Добавить уровень в конец списка",
+      }),
+    );
+    expect(
+      screen.getAllByTestId("tournament-structure-row"),
+    ).toHaveLength(initialRowCount + 1);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Сохранить сетку для турнира" }),
+    );
+
+    expect(
+      await screen.findByText("Изменения черновика сохранены."),
+    ).toBeTruthy();
+
+    const request = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(request).toMatchObject({
+      expectedRevision: 0,
+      command: {
+        type: "tournament.draft.update",
+        settings: {
+          blindStructure: {
+            rows: expect.arrayContaining([
+              expect.objectContaining({ isBreak: false }),
+            ]),
+          },
+        },
+      },
+    });
+    expect(request.command.settings.blindStructure.rows).toHaveLength(
+      initialRowCount + 1,
+    );
+    expect(
+      request.command.settings.blindStructure.spec.levelIds,
+    ).toHaveLength(initialRowCount + 1);
+  });
+
   it("refreshes the editor from the server after a stale revision conflict", async () => {
     const initial = createInitialRecord();
     const fetchMock = vi.fn().mockResolvedValue(

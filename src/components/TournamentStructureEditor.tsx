@@ -39,6 +39,7 @@ interface TournamentStructureEditorProps {
   customBlindValues: boolean;
   generationRule: BlindGenerationRule;
   structureSpec: StructureSpec;
+  showUserPresets?: boolean;
   onSave: (
     rows: TournamentRow[],
     config: TournamentConfig,
@@ -54,6 +55,7 @@ export default function TournamentStructureEditor({
   customBlindValues,
   generationRule,
   structureSpec,
+  showUserPresets = true,
   onSave,
 }: TournamentStructureEditorProps) {
   const { t } = useLanguage();
@@ -999,9 +1001,10 @@ export default function TournamentStructureEditor({
         </p>
       </div>
 
-      <div className="mt-4 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-3">
-        <label
-          htmlFor="userPresetName"
+      {showUserPresets && (
+        <div className="mt-4 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-3">
+          <label
+            htmlFor="userPresetName"
           className="mb-2 block text-xs font-bold uppercase tracking-wider text-[var(--ru-color-text-subtle)]"
         >
           {t("Сохранить структуру в «Мои структуры»")}
@@ -1041,7 +1044,8 @@ export default function TournamentStructureEditor({
             {t("Структура")} «{savedPresetName}» {t("сохранена.")}
           </output>
         )}
-      </div>
+        </div>
+      )}
 
       <button
         type="button"
