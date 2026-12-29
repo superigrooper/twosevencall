@@ -645,7 +645,7 @@ export default function LocalServerDraftEditor({
       <div className="mt-7 flex flex-col gap-3 border-t border-[var(--ru-color-border)] pt-5 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-xl text-xs leading-5 text-[var(--ru-color-text-muted)]">
           {t(
-            "Перед запуском сервер проверит настройки, состав участников и структуру блайндов. После запуска откроется экран таймера.",
+            "Перед запуском сервер проверит настройки, состав участников и структуру блайндов.",
           )}
         </p>
         <AppButton

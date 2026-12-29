@@ -18,7 +18,7 @@ import type { TournamentApplicationCommand } from "@/lib/tournamentApplicationCo
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import type { TournamentEventActor } from "@/types/tournamentEventActor";
 
-const NOW = 1_767_000_000_000;
+const NOW = Date.now();
 const ACTOR: TournamentEventActor = {
   source: "app",
   actorName: "Tournament host",
@@ -178,8 +178,6 @@ afterEach(() => {
 
 describe("LocalServerRunningSession", () => {
   it("persists pause and level changes through revisioned server commands", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW + 5_000);
     const initial = createRunningRecord();
     const fetchMock = setupRunningApi(initial);
     render(<RunningSessionHarness initial={initial} />);
@@ -209,8 +207,6 @@ describe("LocalServerRunningSession", () => {
   });
 
   it("catches up expired levels automatically after a reload", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW);
     const initial = createRunningRecord({ secondsRemaining: 0 });
     const fetchMock = setupRunningApi(initial);
 
