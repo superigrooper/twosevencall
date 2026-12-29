@@ -302,6 +302,30 @@ describe("TournamentCommandService", () => {
     expect(harness.revisionPublisher.publish).not.toHaveBeenCalled();
   });
 
+  it("rejects draft editing commands for remote actors before repository access", async () => {
+    const remoteActor: AuthenticatedTournamentActor = {
+      id: "remote-1",
+      role: "remote",
+      actorName: "Mobile remote",
+      deviceId: "phone-1",
+    };
+    const getSession = vi.spyOn(harness.repository, "get");
+    const result = await harness.service.execute(
+      createInput({
+        command: { type: "participant.draft.add", name: "Anna" },
+        actor: remoteActor,
+      }),
+    );
+
+    expect(result).toMatchObject({
+      status: "invalid",
+      code: "INVALID_COMMAND",
+    });
+    expect(harness.applier.apply).not.toHaveBeenCalled();
+    expect(getSession).not.toHaveBeenCalled();
+    expect(harness.revisionPublisher.publish).not.toHaveBeenCalled();
+  });
+
   it("returns not-found for an unknown session", async () => {
     const result = await harness.service.execute(
       createInput({ sessionId: "missing-session" }),

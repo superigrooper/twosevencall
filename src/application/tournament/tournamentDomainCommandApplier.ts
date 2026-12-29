@@ -3,6 +3,7 @@ import type {
   TournamentCommandApplier,
   TournamentCommandOutcome,
 } from "@/application/tournament/tournamentCommandService";
+import { applyTournamentDraftCommand } from "@/domain/tournament/tournamentDraftCommands";
 import {
   applyTournamentParticipantCommand,
   isTournamentParticipantRemoteCommand,
@@ -12,8 +13,12 @@ import {
   applyTournamentTimerCommand,
   isTournamentTimerRemoteCommand,
 } from "@/domain/tournament/tournamentTimerCommands";
-import { isTournamentHostCommand } from "@/lib/tournamentApplicationCommand";
+import {
+  isTournamentDraftCommand,
+  isTournamentStartCommand,
+} from "@/lib/tournamentApplicationCommand";
 import type { TournamentIdGenerator } from "@/server/ports/tournamentIdGenerator";
+import { normalizeTournamentSettings } from "@/store/migrateTournamentStore";
 import type { TournamentEventActor } from "@/types/tournamentEventActor";
 
 export interface TournamentDomainCommandApplierDependencies {
@@ -71,7 +76,38 @@ export class TournamentDomainCommandApplier
     const createId = (prefix: string) =>
       this.dependencies.idGenerator.create(prefix);
 
-    if (isTournamentHostCommand(input.command)) {
+    if (isTournamentDraftCommand(input.command)) {
+      if (input.actor.role !== "host") {
+        return {
+          status: "rejected",
+          code: "HOST_COMMAND_REQUIRED",
+          message: "Эта операция доступна только организатору.",
+        };
+      }
+
+      const result = applyTournamentDraftCommand({
+        session: input.session,
+        command: input.command,
+        occurredAt: input.occurredAt,
+        actor,
+        createId,
+        normalizeSettings: normalizeTournamentSettings,
+      });
+      if (result.status === "rejected") {
+        return {
+          status: "rejected",
+          code: "TOURNAMENT_DRAFT_VALIDATION",
+          message: result.message,
+        };
+      }
+
+      return {
+        status: "applied",
+        session: result.session,
+      };
+    }
+
+    if (isTournamentStartCommand(input.command)) {
       if (input.actor.role !== "host") {
         return {
           status: "rejected",

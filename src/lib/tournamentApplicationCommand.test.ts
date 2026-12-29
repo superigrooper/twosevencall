@@ -24,6 +24,29 @@ describe("tournament application commands", () => {
     ).toBe(true);
   });
 
+  it("recognizes draft editing as a separate host-only command family", () => {
+    const command = { type: "participant.draft.add", name: "Anna" };
+
+    expect(tournamentHostCommandSchema.safeParse(command).success).toBe(true);
+    expect(tournamentApplicationCommandSchema.safeParse(command).success).toBe(
+      true,
+    );
+    expect(tournamentTvRemoteCommandSchema.safeParse(command).success).toBe(
+      false,
+    );
+    expect(
+      isTournamentHostCommand(
+        tournamentApplicationCommandSchema.parse(command),
+      ),
+    ).toBe(true);
+    expect(
+      tournamentApplicationCommandSchema.safeParse({
+        ...command,
+        actor: { role: "host" },
+      }).success,
+    ).toBe(false);
+  });
+
   it("continues accepting supported mobile remote commands", () => {
     const command = { type: "timer.pause" };
 

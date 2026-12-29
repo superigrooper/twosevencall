@@ -353,6 +353,202 @@ describe("local server HTTP API", () => {
     ).toHaveLength(1);
   });
 
+  it("edits a draft through host commands with revisions and restores removed players", async () => {
+    const dataDirectory = createTemporaryDirectory();
+    vi.stubEnv("TWOSEVENCALL_MODE", "local");
+    vi.stubEnv("TWOSEVENCALL_DATA_DIR", dataDirectory);
+    vi.stubEnv("TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN", BOOTSTRAP_TOKEN);
+
+    const cookie = await bootstrapHost();
+    const settings = createDefaultTournamentSettings();
+    const createdResponse = await createDraftSession(
+      createRequest("/api/local/sessions", {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({
+          name: "Draft editing test",
+          settings,
+          players: ["Anna", "Boris"],
+        }),
+      }),
+    );
+    expect(createdResponse.status).toBe(201);
+    const created = (await createdResponse.json()) as {
+      session: TournamentSession;
+      revision: number;
+    };
+    const commandPath = `/api/local/sessions/${created.session.id}/commands`;
+    const context = {
+      params: Promise.resolve({ id: created.session.id }),
+    };
+    const execute = (
+      expectedRevision: number,
+      commandId: string,
+      command: unknown,
+    ) =>
+      postCommand(
+        createRequest(commandPath, {
+          method: "POST",
+          cookie,
+          body: JSON.stringify({ commandId, expectedRevision, command }),
+        }),
+        context,
+      );
+
+    const updatedSettings = {
+      ...settings,
+      buyIn: { price: 25, startingStack: 12_000 },
+    };
+    const updateResponse = await execute(0, "cmd_draft_update_0001", {
+      type: "tournament.draft.update",
+      name: "Saturday tournament",
+      settings: updatedSettings,
+    });
+    expect(updateResponse.status).toBe(200);
+    const updated = (await updateResponse.json()) as {
+      status: string;
+      current: { session: TournamentSession; revision: number };
+    };
+    expect(updated.status).toBe("applied");
+    expect(updated.current.revision).toBe(1);
+    expect(updated.current.session).toMatchObject({
+      name: "Saturday tournament",
+      settings: { buyIn: { price: 25, startingStack: 12_000 } },
+      participants: [
+        {
+          name: "Anna",
+          entries: [
+            {
+              amount: settings.buyIn.price,
+              chips: settings.buyIn.startingStack,
+            },
+          ],
+        },
+        {
+          name: "Boris",
+          entries: [
+            {
+              amount: settings.buyIn.price,
+              chips: settings.buyIn.startingStack,
+            },
+          ],
+        },
+      ],
+    });
+    expect(updated.current.session.events.at(-1)).toMatchObject({
+      type: "tournament-renamed",
+      previousName: "Draft editing test",
+      name: "Saturday tournament",
+      actor: { deviceId: "local-host" },
+    });
+
+    const addResponse = await execute(1, "cmd_draft_add_player_001", {
+      type: "participant.draft.add",
+      name: " Clara ",
+    });
+    expect(addResponse.status).toBe(200);
+    const added = (await addResponse.json()) as {
+      status: string;
+      current: { session: TournamentSession; revision: number };
+    };
+    expect(added.status).toBe("applied");
+    expect(added.current.revision).toBe(2);
+    const addedParticipant = added.current.session.participants.at(-1);
+    expect(addedParticipant).toMatchObject({
+      name: "Clara",
+      entries: [{ kind: "buy-in", amount: 25, chips: 12_000 }],
+    });
+    expect(addedParticipant?.id).toBeTruthy();
+
+    const renameResponse = await execute(2, "cmd_draft_rename_0001", {
+      type: "participant.draft.rename",
+      participantId: addedParticipant?.id,
+      name: "Clara P.",
+    });
+    expect(renameResponse.status).toBe(200);
+    const renamed = (await renameResponse.json()) as {
+      status: string;
+      current: { session: TournamentSession; revision: number };
+    };
+    expect(renamed.status).toBe("applied");
+    expect(renamed.current.revision).toBe(3);
+    expect(renamed.current.session.participants.at(-1)?.name).toBe("Clara P.");
+
+    const removeResponse = await execute(3, "cmd_draft_remove_0001", {
+      type: "participant.draft.remove",
+      participantId: addedParticipant?.id,
+    });
+    expect(removeResponse.status).toBe(200);
+    const removed = (await removeResponse.json()) as {
+      status: string;
+      current: { session: TournamentSession; revision: number };
+    };
+    expect(removed.status).toBe("applied");
+    expect(removed.current.revision).toBe(4);
+    const removalEvent = removed.current.session.events.at(-1);
+    expect(removalEvent?.type).toBe("participant-removed");
+    if (removalEvent?.type !== "participant-removed") {
+      throw new Error("Draft participant removal event was not recorded.");
+    }
+    expect(removed.current.session.participants).toHaveLength(2);
+
+    const restoreResponse = await execute(4, "cmd_draft_restore_0001", {
+      type: "participant.draft.restore-removal",
+      eventId: removalEvent.id,
+    });
+    expect(restoreResponse.status).toBe(200);
+    const restored = (await restoreResponse.json()) as {
+      status: string;
+      current: { session: TournamentSession; revision: number };
+    };
+    expect(restored.status).toBe("applied");
+    expect(restored.current.revision).toBe(5);
+    expect(restored.current.session.participants.at(-1)).toMatchObject({
+      id: addedParticipant?.id,
+      name: "Clara P.",
+      entries: [{ amount: 25, chips: 12_000 }],
+    });
+    expect(restored.current.session.events.at(-1)).toMatchObject({
+      type: "participant-removal-undone",
+      undoesEventId: removalEvent.id,
+      actor: { deviceId: "local-host" },
+    });
+
+    const invalidSettingsResponse = await execute(5, "cmd_draft_invalid_0001", {
+      type: "tournament.draft.update",
+      settings: {
+        ...updatedSettings,
+        buyIn: { ...updatedSettings.buyIn, startingStack: 0 },
+      },
+    });
+    expect(invalidSettingsResponse.status).toBe(422);
+    await expect(invalidSettingsResponse.json()).resolves.toMatchObject({
+      status: "rejected",
+      current: { revision: 5 },
+    });
+
+    const startResponse = await execute(5, "cmd_draft_start_00001", {
+      type: "tournament.start",
+    });
+    expect(startResponse.status).toBe(200);
+    const started = (await startResponse.json()) as {
+      current: { session: TournamentSession; revision: number };
+    };
+    expect(started.current.revision).toBe(6);
+    expect(started.current.session.status).toBe("running");
+
+    const editAfterStart = await execute(6, "cmd_draft_locked_0001", {
+      type: "participant.draft.rename",
+      participantId: addedParticipant?.id,
+      name: "Must not change",
+    });
+    expect(editAfterStart.status).toBe(422);
+    await expect(editAfterStart.json()).resolves.toMatchObject({
+      status: "rejected",
+      current: { revision: 6, session: { status: "running" } },
+    });
+  });
+
   it("requires a same-origin request and a configured bootstrap secret", async () => {
     const dataDirectory = createTemporaryDirectory();
     vi.stubEnv("TWOSEVENCALL_MODE", "local");
@@ -547,7 +743,7 @@ describe("local server HTTP API", () => {
       createRequest(commandPath, {
         method: "POST",
         cookie,
-        body: JSON.stringify({ payload: "x".repeat(20 * 1024) }),
+        body: JSON.stringify({ payload: "x".repeat(300 * 1024) }),
       }),
       context,
     );
