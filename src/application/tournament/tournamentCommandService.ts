@@ -221,9 +221,16 @@ export class TournamentCommandService {
       return invalidContext("An authenticated tournament actor is required.");
     }
 
-    const command = tournamentTvRemoteCommandSchema.safeParse(input.command);
+    const command = tournamentApplicationCommandSchema.safeParse(
+      input.command,
+    );
     if (!command.success) {
       return invalidCommand("The tournament command payload is invalid.");
+    }
+    if (actor.role === "remote" && isTournamentHostCommand(command.data)) {
+      return invalidCommand(
+        "This command is available to the tournament host only.",
+      );
     }
 
     const canonicalPayload = createCanonicalPayload({
