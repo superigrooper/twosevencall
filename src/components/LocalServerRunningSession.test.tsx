@@ -9,11 +9,12 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import LocalServerRunningSession from "@/components/LocalServerRunningSession";
 import { TournamentDomainCommandApplier } from "@/application/tournament/tournamentDomainCommandApplier";
+import LocalServerRunningSession from "@/components/LocalServerRunningSession";
 import { createTournamentDraftSession } from "@/domain/tournament/tournamentDraftFactory";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 import type { LocalServerSessionRecord } from "@/lib/localServerClient";
+import type { TournamentApplicationCommand } from "@/lib/tournamentApplicationCommand";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import type { TournamentEventActor } from "@/types/tournamentEventActor";
 
@@ -73,11 +74,12 @@ function setupRunningApi(initial: LocalServerSessionRecord) {
       create: (prefix) => `${prefix}-${++nextId}`,
     },
   });
-  const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+  const fetchMock = vi.fn(
+    async (_input: RequestInfo | URL, init?: RequestInit) => {
     const request = JSON.parse(String(init?.body)) as {
       commandId: string;
       expectedRevision: number;
-      command: import("@/lib/tournamentApplicationCommand").TournamentApplicationCommand;
+      command: TournamentApplicationCommand;
     };
 
     if (request.expectedRevision !== current.revision) {
@@ -133,7 +135,8 @@ function setupRunningApi(initial: LocalServerSessionRecord) {
         processedAt: current.session.updatedAt,
       },
     });
-  });
+    },
+  );
 
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;

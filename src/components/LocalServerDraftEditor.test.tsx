@@ -14,8 +14,8 @@ import {
   applyTournamentDraftCommand,
   type TournamentDraftCommand,
 } from "@/domain/tournament/tournamentDraftCommands";
-import { applyTournamentStartCommand } from "@/domain/tournament/tournamentStartCommand";
 import { createTournamentDraftSession } from "@/domain/tournament/tournamentDraftFactory";
+import { applyTournamentStartCommand } from "@/domain/tournament/tournamentStartCommand";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 import type { LocalServerSessionRecord } from "@/lib/localServerClient";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
@@ -171,7 +171,9 @@ describe("LocalServerDraftEditor", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Запустить турнир" }));
 
-    expect(await screen.findByText("Local running session opened")).toBeTruthy();
+    expect(
+      await screen.findByText("Local running session opened"),
+    ).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const request = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
     expect(request).toMatchObject({

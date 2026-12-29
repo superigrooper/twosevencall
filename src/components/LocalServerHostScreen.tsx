@@ -607,24 +607,23 @@ export default function LocalServerHostScreen() {
               />
             )}
 
-            {editingSession &&
-              editingSession.session.status !== "draft" && (
-                <LocalServerRunningSession
-                  key={editingSession.session.id}
-                  record={editingSession}
-                  onClose={() => setEditingSession(null)}
-                  onUpdated={(nextRecord) => {
-                    setEditingSession(nextRecord);
-                    setSessions((current) =>
-                      current.map((item) =>
-                        item.session.id === nextRecord.session.id
-                          ? nextRecord
-                          : item,
-                      ),
-                    );
-                  }}
-                />
-              )}
+            {editingSession && editingSession.session.status !== "draft" && (
+              <LocalServerRunningSession
+                key={editingSession.session.id}
+                record={editingSession}
+                onClose={() => setEditingSession(null)}
+                onUpdated={(nextRecord) => {
+                  setEditingSession(nextRecord);
+                  setSessions((current) =>
+                    current.map((item) =>
+                      item.session.id === nextRecord.session.id
+                        ? nextRecord
+                        : item,
+                    ),
+                  );
+                }}
+              />
+            )}
 
             {templates.length > 0 && (
               <section className="mt-6 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-5">

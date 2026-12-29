@@ -1624,23 +1624,27 @@ const english: Record<string, string> = {
   "В пользу победителя": "Top-heavy",
 
   "Локальный турнир": "Local tournament",
-  "Состояние и таймер сохраняются на локальном сервере.": "State and timer are saved on the local server.",
+  "Состояние и таймер сохраняются на локальном сервере.":
+    "State and timer are saved on the local server.",
   "Таймер турнира": "Tournament timer",
   "Изменения таймера сохранены.": "Timer changes saved.",
-  "Не удалось выполнить операцию таймера.": "Could not perform the timer operation.",
+  "Не удалось выполнить операцию таймера.":
+    "Could not perform the timer operation.",
   "Не удалось сохранить состояние таймера.": "Could not save the timer state.",
-  "Не удалось обновить состояние турнира.": "Could not refresh tournament state.",
+  "Не удалось обновить состояние турнира.":
+    "Could not refresh tournament state.",
   "Таймер не работает.": "The timer is not running.",
   "Текущий уровень ещё не завершён.": "The current level has not finished yet.",
   "Время структуры завершено.": "The blind structure has ended.",
   "Финансы и участники": "Finances and players",
   "Участники не добавлены.": "No participants have been added.",
   "Стек не указан": "Stack not set",
-  "Выбывшие": "Eliminated",
+  Выбывшие: "Eliminated",
   "Плановый перерыв": "Scheduled break",
   "Запустить турнир": "Start tournament",
   "Запускаем…": "Starting…",
-  "Перед запуском сервер проверит настройки, состав участников и структуру блайндов. После запуска откроется экран таймера.": "Before starting, the server will validate the settings, player list and blind structure. The timer screen will open after the tournament starts.",
+  "Перед запуском сервер проверит настройки, состав участников и структуру блайндов.":
+    "Before starting, the server will validate the settings, player list and blind structure. The timer screen will open after the tournament starts.",
   "Открыть результаты": "Open results",
 };
 
