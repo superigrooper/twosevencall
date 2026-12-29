@@ -170,6 +170,7 @@ export default function TournamentHistoryPanel({
                         : undefined
                     }
                     data-undone={isUndone ? "true" : "false"}
+                    data-can-undo={canUndo ? "true" : "false"}
                     className="min-w-0 py-3"
                   >
                     <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
