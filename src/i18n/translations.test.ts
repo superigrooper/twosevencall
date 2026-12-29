@@ -57,6 +57,20 @@ describe("English translations", () => {
     );
   });
 
+  it("translates H.O.R.S.E. history and generic control labels", () => {
+    expect(translateText("en", "Уже отмечено раздач:")).toBe(
+      "Hands recorded so far:",
+    );
+    expect(translateText("en", "уровней ставок")).toBe("Small Bet levels");
+    expect(translateText("en", "Начало:")).toBe("Started:");
+    expect(translateText("en", "Полных кругов на уровень:")).toBe(
+      "Full cycles per level:",
+    );
+    expect(translateText("en", "Удалить структуру")).toBe("Delete structure");
+    expect(translateText("en", "Уменьшить значение")).toBe("Decrease value");
+    expect(translateText("en", "Увеличить значение")).toBe("Increase value");
+  });
+
   it("leaves unknown values untouched instead of inventing a translation", () => {
     expect(translateText("en", "Player provided tournament name")).toBe(
       "Player provided tournament name",
