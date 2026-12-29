@@ -478,11 +478,7 @@ describe("SqliteTournamentSessionRepository", () => {
         source.id,
         0,
       );
-      expect(saved).toMatchObject({
-        id: candidate.id,
-        settings: source.settings,
-      });
-      expect(saved).not.toHaveProperty("settings.untrusted");
+      expect(saved).toEqual(candidate);
 
       const linkedSession = {
         ...createSession("template-derived-session"),
