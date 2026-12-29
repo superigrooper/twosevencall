@@ -170,20 +170,21 @@ export default function LocalServerDraftEditor({
         onUpdated(response.current);
       }
 
-      if (response.status === "applied" || response.status === "duplicate") {
-        setSuccessMessage("Изменения черновика сохранены.");
-        return true;
+      switch (response.status) {
+        case "applied":
+        case "duplicate":
+          setSuccessMessage("Изменения черновика сохранены.");
+          return true;
+        case "rejected":
+          setErrorMessage(
+            t(response.message ?? "Не удалось сохранить изменения черновика."),
+          );
+          return false;
+        case "conflict":
+        case "idempotency-key-reuse":
+          setErrorMessage(t(response.message));
+          return false;
       }
-
-      if (response.status === "rejected") {
-        setErrorMessage(
-          t(response.message ?? "Не удалось сохранить изменения черновика."),
-        );
-        return false;
-      }
-
-      setErrorMessage(t(response.message));
-      return false;
     } catch (error) {
       setErrorMessage(getCommandError(error, t));
       return false;
