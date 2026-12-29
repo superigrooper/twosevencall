@@ -145,7 +145,7 @@ export default function LocalServerHostScreen() {
     if (!name || isBusy) return;
 
     const players = draftPlayersText
-      .split(/\\r?\\n/)
+      .split(/\r?\n/)
       .map((playerName) => playerName.trim())
       .filter(Boolean);
     const input: LocalServerCreateDraftInput = draftTemplateId
@@ -466,15 +466,6 @@ export default function LocalServerHostScreen() {
                           "Для нового турнира будут использованы стандартные настройки TWOSEVENCALL. Настройки структуры, взносов и выплат можно будет отредактировать в следующем локальном редакторе.",
                         )}
                   </p>
-
-                  {errorMessage && (
-                    <p
-                      role="alert"
-                      className="text-sm text-[var(--ru-color-danger)]"
-                    >
-                      {errorMessage}
-                    </p>
-                  )}
 
                   <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <AppButton
