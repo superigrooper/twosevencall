@@ -5,16 +5,18 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
 import { POST as logout } from "@/app/api/local/auth/logout/route";
-import { POST as createDraftSession } from "@/app/api/local/sessions/route";
 import { POST as postCommand } from "@/app/api/local/sessions/[id]/commands/route";
 import { GET as getSession } from "@/app/api/local/sessions/[id]/route";
-import { GET as getSessions } from "@/app/api/local/sessions/route";
+import {
+  GET as getSessions,
+  POST as createDraftSession,
+} from "@/app/api/local/sessions/route";
+import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
+import { LOCAL_SERVER_HOST_SESSION_COOKIE } from "@/server/security/localServerHostSession";
 import {
   closeLocalServerRuntime,
   getLocalServerRuntime,
 } from "@/server/runtime/localServerRuntime";
-import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
-import { LOCAL_SERVER_HOST_SESSION_COOKIE } from "@/server/security/localServerHostSession";
 import type { TournamentSession } from "@/types/tournament";
 
 const temporaryDirectories: string[] = [];
@@ -245,7 +247,6 @@ describe("local server HTTP API", () => {
 
     expect(await getLocalServerRuntime()?.repository.list()).toEqual([]);
   });
-
 
   it("requires a same-origin request and a configured bootstrap secret", async () => {
     const dataDirectory = createTemporaryDirectory();
