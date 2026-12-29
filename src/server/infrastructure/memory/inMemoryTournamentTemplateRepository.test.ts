@@ -50,7 +50,9 @@ describe("InMemoryTournamentSessionRepository templates", () => {
     const template = createTemplate("atomic-template");
 
     await repository.create(source);
-    expect(await repository.createTemplateFromDraft(template, source.id, 1)).toBeNull();
+    expect(
+      await repository.createTemplateFromDraft(template, source.id, 1),
+    ).toBeNull();
 
     const saved = await repository.createTemplateFromDraft(
       template,
