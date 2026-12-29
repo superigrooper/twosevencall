@@ -57,7 +57,9 @@ function toOutcome(
  * Zustand. Persistence, optimistic revision, idempotency and publication stay
  * in TournamentCommandService.
  */
-export class TournamentDomainCommandApplier implements TournamentCommandApplier {
+export class TournamentDomainCommandApplier
+  implements TournamentCommandApplier
+{
   constructor(
     private readonly dependencies: TournamentDomainCommandApplierDependencies,
   ) {}
