@@ -570,6 +570,7 @@ const english: Record<string, string> = {
   "Нет соединения с сервером": "No connection to the broadcast server",
   "Управление в другой вкладке": "Control is active in another tab",
   "Трансляция истекла": "Broadcast has expired",
+  "В эфире": "On air",
   "Не удалось подключиться": "Unable to connect",
   "Трансляция остановлена": "Stream stopped",
   "Последний сигнал:": "Last heartbeat:",
