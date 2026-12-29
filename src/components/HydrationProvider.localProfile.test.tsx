@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { HydrationProvider } from "@/components/HydrationProvider";
 import { LocalServerProfileProvider } from "@/components/LocalServerProfileProvider";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
-import { useTournamentStore } from "@/store/useTournamentStore";
 import { usePokerStore } from "@/store/usePokerStore";
+import { useTournamentStore } from "@/store/useTournamentStore";
 
 afterEach(() => {
   cleanup();
