@@ -107,20 +107,23 @@ function setupRunningApi(initial: LocalServerSessionRecord) {
       });
 
       if (result.status === "rejected") {
-        return jsonResponse({
-          status: "rejected",
-          current,
-          code: result.code,
-          message: result.message,
-          receipt: {
-            commandId: request.commandId,
+        return jsonResponse(
+          {
             status: "rejected",
-            revision: current.revision,
+            current,
             code: result.code,
             message: result.message,
-            processedAt: Date.now(),
+            receipt: {
+              commandId: request.commandId,
+              status: "rejected",
+              revision: current.revision,
+              code: result.code,
+              message: result.message,
+              processedAt: Date.now(),
+            },
           },
-        }, 422);
+          422,
+        );
       }
 
       current = {
