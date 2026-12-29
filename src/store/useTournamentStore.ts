@@ -26,14 +26,12 @@ import {
   getTournamentActionAvailability,
   validateTournamentForStart,
 } from "@/lib/tournamentModel";
-import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
 import migrateTournamentStore from "@/store/migrateTournamentStore";
 import type {
   CreateTournamentDraftInput,
   ProcessedTournamentRemoteCommand,
   TournamentEvent,
   TournamentIcmStackOverride,
-  TournamentParticipant,
   TournamentRemoteCommandApplicationResult,
   TournamentSession,
   TournamentSettings,
