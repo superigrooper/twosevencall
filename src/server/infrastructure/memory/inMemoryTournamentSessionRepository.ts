@@ -80,7 +80,6 @@ export class InMemoryTournamentSessionRepository
     return clone(created);
   }
 
-
   async getTemplate(templateId: string): Promise<TournamentTemplate | null> {
     const template = this.templates.get(templateId);
     return template ? clone(template) : null;
