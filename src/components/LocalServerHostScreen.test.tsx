@@ -25,11 +25,27 @@ function setupLocalHost(templates: Array<{ id: string; name: string }> = []) {
         return jsonResponse(
           {
             session: {
+              format: "raise-up-tournament-session",
+              schemaVersion: 1,
               id: "local-session-1",
+              templateId: null,
               name: inputData.name,
               status: "draft",
+              settings: createDefaultTournamentSettings(),
+              participants: [],
+              timer: {
+                currentRowIndex: 0,
+                secondsRemaining: 600,
+                isPaused: true,
+                updatedAt: 1_798_500_000_000,
+              },
+              events: [],
+              processedRemoteCommands: [],
+              createdAt: 1_798_500_000_000,
               updatedAt: 1_798_500_000_000,
-              gameType: inputData.gameType,
+              startedAt: null,
+              completedAt: null,
+              ...(inputData.gameType === "horse" ? { gameType: "horse" } : {}),
             },
             revision: 0,
           },
@@ -94,7 +110,9 @@ describe("LocalServerHostScreen draft creation", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Создать черновик" }));
 
-    expect(await screen.findByText("Friday Main")).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: "Friday Main" }),
+    ).toBeTruthy();
     expect(getCreateRequest(fetchMock)).toEqual({
       name: "Friday Main",
       gameType: "horse",
@@ -119,7 +137,9 @@ describe("LocalServerHostScreen draft creation", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Создать черновик" }));
 
-    expect(await screen.findByText("Friday Turbo")).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: "Friday Turbo" }),
+    ).toBeTruthy();
     expect(getCreateRequest(fetchMock)).toEqual({
       templateId: "template-1",
       name: "Friday Turbo",

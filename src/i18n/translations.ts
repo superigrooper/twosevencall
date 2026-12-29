@@ -1537,8 +1537,8 @@ const english: Record<string, string> = {
   "Имена игроков": "Player names",
   "Настройки выбранного шаблона будут скопированы в новый черновик.":
     "The selected template settings will be copied into the new draft.",
-  "Для нового турнира будут использованы стандартные настройки TWOSEVENCALL. Настройки структуры, взносов и выплат можно будет отредактировать в следующем локальном редакторе.":
-    "New tournaments use the standard TWOSEVENCALL settings. Blind structure, buy-in and payout settings will be editable in the next local editor.",
+  "Для нового турнира будут использованы стандартные настройки TWOSEVENCALL. В локальном редакторе можно изменить название, бай-ин и стартовый стек; настройка структуры и выплат появится отдельно.":
+    "New tournaments use the standard TWOSEVENCALL settings. The local editor can change the name, buy-in and starting stack; blind structure and payout settings will be added separately.",
   "Создаём…": "Creating…",
   "Создать черновик": "Create draft",
   Отменить: "Cancel",
@@ -1548,6 +1548,48 @@ const english: Record<string, string> = {
     "Could not create the tournament draft. Check the settings and try again.",
   "Не более 500 игроков; имя каждого игрока должно содержать не более 80 символов.":
     "Use no more than 500 players; each name must be 80 characters or fewer.",
+  "Локальный черновик": "Local draft",
+  "Все сохранённые изменения записываются в SQLite на этом компьютере.":
+    "All saved changes are written to SQLite on this computer.",
+  "Закрыть редактор": "Close editor",
+  "Параметры турнира": "Tournament settings",
+  "Цена бай-ина": "Buy-in price",
+  "Изменение бай-ина влияет на новых участников. Записи уже зарегистрированных игроков сохраняют исходные суммы и фишки.":
+    "Changing the buy-in affects new participants. Existing player entries keep their original amounts and chips.",
+  "Сохраняем…": "Saving…",
+  "Сохранить параметры": "Save settings",
+  "Участники черновика": "Draft participants",
+  "В черновике пока нет участников.":
+    "There are no participants in this draft yet.",
+  "Новое имя участника": "New participant name",
+  "Сохранить имя": "Save name",
+  "Восстановить последнего удалённого игрока": "Restore last removed player",
+  "Добавляем…": "Adding…",
+  "Добавить участника": "Add participant",
+  "Изменения черновика сохранены.": "Draft changes saved.",
+  "Не удалось сохранить изменения черновика.": "Could not save draft changes.",
+  "Цена бай-ина должна быть целым неотрицательным числом.":
+    "Buy-in price must be a non-negative integer.",
+  "Стартовый стек должен быть положительным целым числом.":
+    "Starting stack must be a positive integer.",
+  "Имя игрока должно содержать не более 80 символов.":
+    "Player name must be 80 characters or fewer.",
+  "Редактировать можно только черновик турнира.":
+    "Only a tournament draft can be edited.",
+  "Не указаны изменения черновика.": "No draft changes were provided.",
+  "Настройки структуры, взносов или выплат не прошли проверку.":
+    "The structure, entry, or payout settings failed validation.",
+  "Укажите имя игрока.": "Enter a player name.",
+  "Игрок не найден.": "Player not found.",
+  "Имя игрока не изменилось.": "The player name has not changed.",
+  "Игрока нельзя восстановить после последующих изменений турнира.":
+    "The player cannot be restored after subsequent tournament changes.",
+  "Событие удаления игрока не найдено.":
+    "The player removal event was not found.",
+  "Турнир уже изменился. Обновите состояние и повторите действие.":
+    "The tournament has changed. Refresh the state and try again.",
+  "Открыть черновик": "Open draft",
+  "Обновить черновик": "Refresh draft",
   "Проверяем профиль приложения…": "Checking application profile…",
   "Не удалось открыть локальную базу SQLite.":
     "Could not open the local SQLite database.",

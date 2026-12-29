@@ -9,10 +9,12 @@ import {
 } from "react";
 import AppButton from "@/components/AppButton";
 import Footer from "@/components/Footer";
+import LocalServerDraftEditor from "@/components/LocalServerDraftEditor";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   bootstrapLocalServerHost,
   createLocalServerDraft,
+  getLocalServerSession,
   LocalServerApiError,
   type LocalServerCreateDraftInput,
   type LocalServerSessionRecord,
@@ -72,6 +74,8 @@ export default function LocalServerHostScreen() {
     useState<TournamentGameType>("standard");
   const [draftTemplateId, setDraftTemplateId] = useState("");
   const [draftPlayersText, setDraftPlayersText] = useState("");
+  const [editingSession, setEditingSession] =
+    useState<LocalServerSessionRecord | null>(null);
   const translateRef = useRef(t);
   translateRef.current = t;
 
@@ -85,6 +89,13 @@ export default function LocalServerHostScreen() {
         listLocalServerTemplates(),
       ]);
       setSessions(nextSessions);
+      setEditingSession((current) =>
+        current
+          ? (nextSessions.find(
+              (item) => item.session.id === current.session.id,
+            ) ?? null)
+          : null,
+      );
       setTemplates(nextTemplates);
       setScreenState("connected");
     } catch (error) {
@@ -131,7 +142,29 @@ export default function LocalServerHostScreen() {
       await logoutLocalServerHost();
       setSessions([]);
       setTemplates([]);
+      setEditingSession(null);
       setScreenState("locked");
+    } catch (error) {
+      setErrorMessage(getErrorMessage(error, t));
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleOpenDraft = async (sessionId: string) => {
+    if (isBusy) return;
+
+    setIsBusy(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+
+    try {
+      const current = await getLocalServerSession(sessionId);
+      if (current.session.status !== "draft") {
+        setErrorMessage(t("Редактировать можно только черновик турнира."));
+        return;
+      }
+      setEditingSession(current);
     } catch (error) {
       setErrorMessage(getErrorMessage(error, t));
     } finally {
@@ -184,6 +217,7 @@ export default function LocalServerHostScreen() {
     try {
       const created = await createLocalServerDraft(input);
       setSessions((current) => [created, ...current]);
+      setEditingSession(created);
       setDraftName("");
       setDraftGameType("standard");
       setDraftTemplateId("");
@@ -478,7 +512,7 @@ export default function LocalServerHostScreen() {
                           "Настройки выбранного шаблона будут скопированы в новый черновик.",
                         )
                       : t(
-                          "Для нового турнира будут использованы стандартные настройки TWOSEVENCALL. Настройки структуры, взносов и выплат можно будет отредактировать в следующем локальном редакторе.",
+                          "Для нового турнира будут использованы стандартные настройки TWOSEVENCALL. В локальном редакторе можно изменить название, бай-ин и стартовый стек; настройка структуры и выплат появится отдельно.",
                         )}
                   </p>
 
@@ -539,12 +573,41 @@ export default function LocalServerHostScreen() {
                             r{revision}
                           </span>
                         </div>
+                        {session.status === "draft" && (
+                          <AppButton
+                            variant="secondary"
+                            disabled={isBusy}
+                            onClick={() => void handleOpenDraft(session.id)}
+                          >
+                            {editingSession?.session.id === session.id
+                              ? t("Обновить черновик")
+                              : t("Открыть черновик")}
+                          </AppButton>
+                        )}
                       </div>
                     </li>
                   ))}
                 </ul>
               )}
             </section>
+
+            {editingSession?.session.status === "draft" && (
+              <LocalServerDraftEditor
+                key={editingSession.session.id}
+                record={editingSession}
+                onClose={() => setEditingSession(null)}
+                onUpdated={(nextRecord) => {
+                  setEditingSession(nextRecord);
+                  setSessions((current) =>
+                    current.map((item) =>
+                      item.session.id === nextRecord.session.id
+                        ? nextRecord
+                        : item,
+                    ),
+                  );
+                }}
+              />
+            )}
 
             {templates.length > 0 && (
               <section className="mt-6 rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-5">
