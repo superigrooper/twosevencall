@@ -2,13 +2,13 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { createTournamentDraftSession } from "@/domain/tournament/tournamentDraftFactory";
 import { getLocalServerHostAccess } from "@/server/http/localServerApiAccess";
+import { isLocalServerSessionId } from "@/server/http/localServerContracts";
 import {
   localServerError,
   localServerJson,
   readLocalServerJsonBody,
   requestHasLocalServerSameOrigin,
 } from "@/server/http/localServerHttp";
-import { isLocalServerSessionId } from "@/server/http/localServerContracts";
 import { RandomUuidTournamentIdGenerator } from "@/server/infrastructure/crypto/randomUuidTournamentIdGenerator";
 import { normalizeTournamentSettings } from "@/store/migrateTournamentStore";
 import type { CreateTournamentDraftInput } from "@/types/tournament";
