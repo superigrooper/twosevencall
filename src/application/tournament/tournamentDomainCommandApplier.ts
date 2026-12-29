@@ -8,11 +8,11 @@ import {
   isTournamentParticipantRemoteCommand,
 } from "@/domain/tournament/tournamentParticipantCommands";
 import { applyTournamentStartCommand } from "@/domain/tournament/tournamentStartCommand";
-import { isTournamentHostCommand } from "@/lib/tournamentApplicationCommand";
 import {
   applyTournamentTimerCommand,
   isTournamentTimerRemoteCommand,
 } from "@/domain/tournament/tournamentTimerCommands";
+import { isTournamentHostCommand } from "@/lib/tournamentApplicationCommand";
 import type { TournamentIdGenerator } from "@/server/ports/tournamentIdGenerator";
 import type { TournamentEventActor } from "@/types/tournamentEventActor";
 
