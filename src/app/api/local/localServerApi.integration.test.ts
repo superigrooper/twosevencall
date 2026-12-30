@@ -155,10 +155,12 @@ describe("local server HTTP API", () => {
 
     const restartedRuntime = getLocalServerRuntime();
     expect(restartedRuntime).toBeTruthy();
-    await expect(restartedRuntime?.repository.get(session.id)).resolves.toEqual({
-      session,
-      revision: 0,
-    });
+    await expect(restartedRuntime?.repository.get(session.id)).resolves.toEqual(
+      {
+        session,
+        revision: 0,
+      },
+    );
     await expect(restartedRuntime?.repository.list()).resolves.toHaveLength(1);
   });
 
