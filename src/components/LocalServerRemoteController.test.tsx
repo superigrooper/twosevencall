@@ -99,32 +99,38 @@ function setupApi() {
     const url = String(input);
     const method = init?.method ?? "GET";
 
-    if (url === "/api/local/devices/claim" && method === "POST") {
-      return jsonResponse({
-        device: {
-          deviceId: DEVICE_ID,
-          sessionId: "session-1",
-          role: "remote",
-          expiresAt: Date.now() + 60 * 60_000,
-        },
-      }, 201);
-    }
+        if (url === "/api/local/devices/claim" && method === "POST") {
+          return jsonResponse(
+            {
+              device: {
+                deviceId: DEVICE_ID,
+                sessionId: "session-1",
+                role: "remote",
+                expiresAt: Date.now() + 60 * 60_000,
+              },
+            },
+            201,
+          );
+        }
 
-    if (url === `/api/local/devices/${DEVICE_ID}` && method === "GET") {
-      return jsonResponse({
-        device: {
-          deviceId: DEVICE_ID,
-          sessionId: "session-1",
-          role: "remote",
-          createdAt: Date.now(),
-          expiresAt: Date.now() + 60 * 60_000,
-          lastSeenAt: Date.now(),
-        },
-      });
-    }
+        if (url === `/api/local/devices/${DEVICE_ID}` && method === "GET") {
+          return jsonResponse({
+            device: {
+              deviceId: DEVICE_ID,
+              sessionId: "session-1",
+              role: "remote",
+              createdAt: Date.now(),
+              expiresAt: Date.now() + 60 * 60_000,
+              lastSeenAt: Date.now(),
+            },
+          });
+        }
 
-    if (url === `/api/local/devices/${DEVICE_ID}/commands` && method === "POST") {
-      return jsonResponse({
+        if (
+          url === `/api/local/devices/${DEVICE_ID}/commands` &&
+          method === "POST"
+        ) {
+          return jsonResponse({
         status: "applied",
         current: {
           revision: 1,
@@ -139,11 +145,11 @@ function setupApi() {
           processedAt: Date.now(),
         },
         notification: "published",
-      });
-    }
+          });
+        }
 
-    throw new Error(`Unexpected request: ${method} ${url}`);
-    },
+        throw new Error(`Unexpected request: ${method} ${url}`);
+      },
   );
 
   vi.stubGlobal("fetch", fetchMock);
@@ -223,22 +229,27 @@ describe("LocalServerRemoteController", () => {
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input);
       if (url === "/api/local/devices/claim" && init?.method === "POST") {
-        return jsonResponse({
-          device: {
-            deviceId: DEVICE_ID,
-            sessionId: "session-1",
-            role: "viewer",
-            expiresAt: Date.now() + 60 * 60_000,
+        return jsonResponse(
+          {
+            device: {
+              deviceId: DEVICE_ID,
+              sessionId: "session-1",
+              role: "viewer",
+              expiresAt: Date.now() + 60 * 60_000,
+            },
           },
-        }, 201);
+          201,
+        );
       }
-      throw new Error(`Unexpected request: ${String(init?.method ?? "GET")} ${url}`);
+      throw new Error(
+        `Unexpected request: ${String(init?.method ?? "GET")} ${url}`,
+      );
     });
 
     window.history.replaceState(
       {},
       "",
-      "/tournaments/remote?mode=local#" + PAIRING_TOKEN,
+      `/tournaments/remote?mode=local#${PAIRING_TOKEN}`,
     );
     renderController();
 
