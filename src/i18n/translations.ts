@@ -1720,6 +1720,68 @@ const english: Record<string, string> = {
 
   "Перед выбытием укажите текущие стеки всех активных игроков.":
     "Enter the current stacks for all active players before eliminating anyone.",
+  "Устройства локального турнира": "Local tournament devices",
+  "Устройства и QR-подключение": "Devices and QR pairing",
+  "Подключайте телевизор для просмотра и телефон для управления.":
+    "Connect a TV for viewing and a phone for control.",
+  "Скрыть устройства": "Hide devices",
+  "Загружаем устройства и адреса сети…":
+    "Loading devices and network addresses…",
+  "Не удалось обновить список подключённых устройств.":
+    "Could not refresh the connected device list.",
+  "Не удалось загрузить список устройств и LAN-адреса.":
+    "Could not load devices and LAN addresses.",
+  "Не удалось создать приглашение для устройства.":
+    "Could not create a device invitation.",
+  "Мобильный пульт уже подключён к этому турниру.":
+    "A mobile remote is already connected to this tournament.",
+  "Турнир больше не запущен. Обновите состояние и повторите попытку.":
+    "The tournament is no longer running. Refresh its state and try again.",
+  "Приглашение создано. Оно действительно пять минут.":
+    "Invitation created. It is valid for five minutes.",
+  "Ссылка скопирована.": "Link copied.",
+  "Не удалось скопировать ссылку. Скопируйте её из поля.":
+    "Could not copy the link. Copy it from the field instead.",
+  "Не удалось отменить приглашения для устройств.":
+    "Could not revoke device invitations.",
+  "Все ожидающие приглашения отменены.":
+    "All pending invitations have been revoked.",
+  "Не удалось отозвать доступ устройства.": "Could not revoke device access.",
+  "Доступ устройства отозван.": "Device access revoked.",
+  "Доступ всех устройств и приглашения отозваны.":
+    "Access for all devices and invitations revoked.",
+  "Адрес локальной сети для подключения": "Local network address for pairing",
+  "Не найдены частные IPv4-адреса. Проверьте подключение компьютера к локальной сети.":
+    "No private IPv4 addresses found. Check that this computer is connected to the local network.",
+  "Телефон и телевизор должны быть подключены к той же локальной сети. Порт сервера сохраняется автоматически.":
+    "The phone and TV must be connected to the same local network. The server port is preserved automatically.",
+  "Создать QR для телевизора": "Create TV QR code",
+  "Создать QR для мобильного пульта": "Create mobile remote QR code",
+  "Новые устройства можно подключить только пока турнир запущен.":
+    "New devices can only be paired while the tournament is running.",
+  "Подключение мобильного пульта появится после реализации его локального интерфейса. Сейчас доступен просмотр на телевизоре.":
+    "Mobile remote pairing will be available when its local interface is implemented. TV viewing is available now.",
+  "Активные QR-приглашения": "Active QR invitations",
+  "Отменить все приглашения": "Revoke all invitations",
+  "Экран просмотра (Viewer)": "Viewer display",
+  "Мобильный пульт (Remote)": "Mobile remote",
+  "Срок действия": "Expires in",
+  "QR-приглашение для устройства": "Device pairing QR code",
+  "Ссылка для подключения": "Pairing link",
+  "Копировать ссылку": "Copy link",
+  "Подключённые устройства": "Connected devices",
+  "Отключить все": "Disconnect all",
+  "Пока нет подключённых устройств.": "No devices are connected yet.",
+  "Последняя активность": "Last activity",
+  "Действует до": "Expires",
+  Отключить: "Disconnect",
+  "Отключить все устройства?": "Disconnect all devices?",
+  "Отозвать доступ устройства?": "Revoke device access?",
+  "Все подключённые устройства и ожидающие приглашения потеряют доступ к этому турниру.":
+    "All connected devices and pending invitations will lose access to this tournament.",
+  "Устройство будет отключено от турнира. Его открытая ТВ-страница или пульт потеряют доступ.":
+    "This device will be disconnected from the tournament. Its open TV page or remote will lose access.",
+  "Отозвать доступ": "Revoke access",
 };
 
 const backupStorageLabels: Record<string, string> = {

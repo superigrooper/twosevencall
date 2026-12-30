@@ -50,6 +50,7 @@ to expose the host interface.
 - `GET /api/local/health` — readiness check; local profile only.
 - `POST /api/local/auth/bootstrap` — exchange the bootstrap secret for a host cookie.
 - `POST /api/local/auth/logout` — clear the host cookie.
+- `GET /api/local/network` — list private IPv4 addresses for authenticated Host LAN pairing.
 - `GET /api/local/sessions` — list persisted tournament sessions and revisions.
 - `POST /api/local/sessions` — create a draft from validated setup input or a saved template.
 - `GET /api/local/sessions/:id` — read one persisted session and revision.
@@ -74,6 +75,21 @@ Host-side mutations (session/template operations, pairing issuance and Host
 device revocation) also require the Host cookie. Device claim does not use the
 Host cookie; device metadata and self-disconnect use the separate path-scoped
 device cookie issued by a successful claim.
+
+## LAN address discovery
+
+The Host-only `GET /api/local/network` endpoint returns the IPv4 addresses
+of active, non-internal network interfaces only when they belong to a private
+RFC 1918 range. Loopback, link-local, public and IPv6 addresses are omitted.
+The response contains the interface name and address, but no host secrets or
+device credentials.
+
+The Host device panel uses the selected address together with the protocol and
+port of the current Host page to construct a Viewer pairing URL. The
+one-time invitation token is placed in the URL fragment, never in the query
+string or path. The TV must be connected to the same LAN. When the
+computer has multiple network interfaces, the operator selects the address
+that belongs to the intended Wi-Fi or Ethernet network.
 
 ## LAN device invitations and host access management
 
@@ -410,9 +426,7 @@ synchronization are not used by this local API.
 ## Not included in this stage
 
 - Importing sessions or templates from the browser profile and backup files.
-- Phone/TV Viewer/Remote device pages, QR display and LAN discovery.
-- HTTPS certificates and firewall integration.
 - Mobile Remote command processing through the local application layer.
+- HTTPS certificates and firewall integration.
 - ICM settlement and report exports.
-
 - Desktop shell and installer packaging.

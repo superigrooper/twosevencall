@@ -11,6 +11,7 @@ import {
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
 import DraftNumberInput from "@/components/DraftNumberInput";
+import LocalServerDeviceManager from "@/components/LocalServerDeviceManager";
 import TournamentHistoryPanel from "@/components/TournamentHistoryPanel";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
@@ -553,6 +554,12 @@ export default function LocalServerRunningSession({
           </AppButton>
         </div>
       </div>
+
+      <LocalServerDeviceManager
+        sessionId={session.id}
+        canCreatePairings={session.status === "running"}
+        onAuthenticationRequired={onAuthenticationRequired}
+      />
 
       {isServerUnavailable && (
         <p
