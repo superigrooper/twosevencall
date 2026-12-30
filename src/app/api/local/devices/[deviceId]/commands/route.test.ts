@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
-import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
 import { POST as postRemoteCommand } from "@/app/api/local/devices/[deviceId]/commands/route";
+import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import {
