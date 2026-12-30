@@ -1,0 +1,33 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "TWOSEVENCALL Desktop Spike",
+  "version": "0.1.0",
+  "identifier": "com.twosevencall.desktop.spike",
+  "build": {
+    "beforeBuildCommand": "node prepare-desktop.mjs",
+    "frontendDist": "../frontend"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "TWOSEVENCALL",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app", "dmg", "nsis"],
+    "category": "Business",
+    "externalBin": ["binaries/node"],
+    "resources": ["resources/standalone/"]
+  }
+}
