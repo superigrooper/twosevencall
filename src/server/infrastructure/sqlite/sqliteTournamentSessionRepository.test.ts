@@ -1003,16 +1003,21 @@ describe("SqliteTournamentSessionRepository", () => {
     }
   });
 
-  it("fails closed on a corrupt database file without overwriting the original bytes", () => {
+  it("fails closed on a corrupt SQLite page without overwriting the damaged database", async () => {
     const databasePath = createDatabasePath();
-    const corruptBytes = Buffer.from(
-      "not a SQLite database: preserve this diagnostic payload",
-      "utf8",
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+    await repository.create(createSession("corrupt-page-session"));
+    repository.close();
+
+    const corruptedBytes = readFileSync(databasePath);
+    expect(corruptedBytes.subarray(0, 16).toString("utf8")).toBe(
+      "SQLite format 3\u0000",
     );
-    writeFileSync(databasePath, corruptBytes);
+    corruptedBytes[100] = 0xff;
+    writeFileSync(databasePath, corruptedBytes);
 
     expect(() => openSqliteTournamentSessionRepository(databasePath)).toThrow();
-    expect(readFileSync(databasePath)).toEqual(corruptBytes);
+    expect(readFileSync(databasePath)).toEqual(corruptedBytes);
   });
 
   it("restores a running timer after the SQLite connection is closed and reopened", async () => {
