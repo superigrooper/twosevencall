@@ -298,7 +298,8 @@ describe("local server LAN device event stream", () => {
       throw new Error("Both viewer streams must have response bodies.");
     }
 
-    let reconnectedReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+    let reconnectedReader: ReadableStreamDefaultReader<Uint8Array> | null =
+      null;
 
     try {
       const firstInitial = await readChunk(firstReader);
