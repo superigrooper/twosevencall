@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
+import { GET as getNetworkAddresses } from "@/app/api/local/network/route";
 import { DELETE as revokeDevice } from "@/app/api/local/sessions/[id]/devices/[deviceId]/route";
 import {
   POST as createPairing,
@@ -383,4 +384,36 @@ describe("local server LAN device host API", () => {
     const replay = await claimInvitation(invitation.token, "remote-device-02");
     expect(replay).toEqual({ status: "invalid" });
   });
+
+  it("exposes private LAN addresses only to an authenticated Host", async () => {
+    const unauthenticated = await getNetworkAddresses(
+      createRequest("/api/local/network"),
+    );
+    expect(unauthenticated.status).toBe(401);
+
+    const dataDirectory = createTemporaryDirectory();
+    vi.stubEnv("TWOSEVENCALL_MODE", "local");
+    vi.stubEnv("TWOSEVENCALL_DATA_DIR", dataDirectory);
+    vi.stubEnv("TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN", BOOTSTRAP_TOKEN);
+
+    const cookie = await bootstrapHost();
+    const response = await getNetworkAddresses(
+      createRequest("/api/local/network", { cookie }),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+
+    const payload = (await response.json()) as {
+      addresses: Array<{ interfaceName: string; address: string }>;
+    };
+    expect(Array.isArray(payload.addresses)).toBe(true);
+    for (const address of payload.addresses) {
+      expect(address.interfaceName.length).toBeGreaterThan(0);
+      expect(
+        /^(10\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.)/.test(address.address),
+      ).toBe(true);
+    }
+  });
+
 });
