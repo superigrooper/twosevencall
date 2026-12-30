@@ -17,12 +17,7 @@ import {
   tournamentTvSnapshotPayloadSchema,
 } from "@/lib/tournamentTvSnapshot";
 
-type RemoteStatus =
-  | "connecting"
-  | "active"
-  | "offline"
-  | "invalid"
-  | "unavailable";
+type RemoteStatus = "connecting" | "active" | "offline" | "invalid" | "unavailable";
 
 type RemoteNotice = {
   label: string;
@@ -427,7 +422,9 @@ export default function LocalServerRemoteController({
           setNotice({
             label: pending.label,
             tone: "error",
-            message: response.message ?? t("Компьютер организатора отклонил изменение."),
+            message:
+              response.message ??
+              t("Компьютер организатора отклонил изменение."),
           });
           return;
         }
@@ -437,7 +434,9 @@ export default function LocalServerRemoteController({
         setNotice({
           label: pending.label,
           tone: "warning",
-          message: t("Турнир уже изменился. Состояние обновлено. Проверьте его и повторите действие."),
+          message: t(
+            "Турнир уже изменился. Состояние обновлено. Проверьте его и повторите действие.",
+          ),
         });
       } catch (error) {
         if (error instanceof LocalServerApiError && error.status === 401) {
@@ -447,14 +446,18 @@ export default function LocalServerRemoteController({
           setNotice({
             label: pending.label,
             tone: "error",
-            message: t("Срок действия подключения мобильного пульта истёк или доступ был отозван."),
+            message: t(
+              "Срок действия подключения мобильного пульта истёк или доступ был отозван.",
+            ),
           });
         } else {
           setPendingCommand(pending);
           setNotice({
             label: pending.label,
             tone: "warning",
-            message: t("Ответ сервера не получен. Повторите отправку: будет использован тот же идентификатор команды."),
+            message: t(
+              "Ответ сервера не получен. Повторите отправку: будет использован тот же идентификатор команды.",
+            ),
           });
         }
       } finally {
@@ -465,10 +468,7 @@ export default function LocalServerRemoteController({
     [deviceId, t, updateSnapshotFromResponse],
   );
 
-  const submitCommand = (
-    command: TournamentTvRemoteCommand,
-    label: string,
-  ) => {
+  const submitCommand = (command: TournamentTvRemoteCommand, label: string) => {
     if (!snapshot || !canControl || busyRef.current) return;
     const pending: PendingCommand = {
       commandId: createCommandId(),
@@ -488,7 +488,14 @@ export default function LocalServerRemoteController({
     confirmLabel: string,
     danger = false,
   ) => {
-    setConfirmation({ command, label, title, description, confirmLabel, danger });
+    setConfirmation({
+      command,
+      label,
+      title,
+      description,
+      confirmLabel,
+      danger,
+    });
   };
 
   const confirmAction = () => {
@@ -500,7 +507,10 @@ export default function LocalServerRemoteController({
   const handleLateRegistration = () => {
     const name = lateName.trim();
     if (!name) return;
-    submitCommand({ type: "participant.register-late", name }, t("Поздняя регистрация"));
+    submitCommand(
+      { type: "participant.register-late", name },
+      t("Поздняя регистрация"),
+    );
     setLateName("");
   };
 
@@ -600,7 +610,9 @@ export default function LocalServerRemoteController({
             className="rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] px-3 py-3 text-sm"
           >
             <p className="font-semibold">{notice.label}</p>
-            <p className="mt-1 text-[var(--ru-color-text-muted)]">{notice.message}</p>
+            <p className="mt-1 text-[var(--ru-color-text-muted)]">
+              {notice.message}
+            </p>
           </section>
         )}
 
@@ -651,7 +663,8 @@ export default function LocalServerRemoteController({
                 <p className="text-xs text-[var(--ru-color-text-muted)]">
                   {t("Игроки в игре")}:{" "}
                   <span className="font-semibold text-[var(--ru-color-text)]">
-                    {snapshot.stats.activePlayers} / {snapshot.stats.registeredPlayers}
+                    {snapshot.stats.activePlayers} /{" "}
+                    {snapshot.stats.registeredPlayers}
                   </span>
                 </p>
                 <p className="text-right text-xs text-[var(--ru-color-text-muted)]">
@@ -670,20 +683,34 @@ export default function LocalServerRemoteController({
                 disabled={!canControl}
                 onClick={() =>
                   submitCommand(
-                    { type: snapshot.timer.isPaused ? "timer.resume" : "timer.pause" },
-                    snapshot.timer.isPaused ? t("Продолжение таймера") : t("Пауза"),
+                    {
+                      type: snapshot.timer.isPaused
+                        ? "timer.resume"
+                        : "timer.pause",
+                    },
+                    snapshot.timer.isPaused
+                      ? t("Продолжение таймера")
+                      : t("Пауза"),
                   )
                 }
               >
-                {t(snapshot.timer.isPaused ? "Продолжить таймер" : "Поставить на паузу")}
+                {t(
+                  snapshot.timer.isPaused
+                    ? "Продолжить таймер"
+                    : "Поставить на паузу",
+                )}
               </AppButton>
             </section>
 
             <section className="rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-4">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold">{t("Уровень блайндов")}</h2>
+                <h2 className="text-sm font-semibold">
+                  {t("Уровень блайндов")}
+                </h2>
                 <span className="text-xs tabular-nums text-[var(--ru-color-text-muted)]">
-                  {levelCount > 0 ? `${currentRowIndex + 1} / ${levelCount}` : "—"}
+                  {levelCount > 0
+                    ? `${currentRowIndex + 1} / ${levelCount}`
+                    : "—"}
                 </span>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2">
@@ -693,7 +720,10 @@ export default function LocalServerRemoteController({
                   disabled={!canControl || !canMovePrevious}
                   onClick={() =>
                     submitCommand(
-                      { type: "timer.set-level", rowIndex: currentRowIndex - 1 },
+                      {
+                        type: "timer.set-level",
+                        rowIndex: currentRowIndex - 1,
+                      },
                       t("Предыдущий уровень"),
                     )
                   }
@@ -706,7 +736,10 @@ export default function LocalServerRemoteController({
                   disabled={!canControl || !canMoveNext}
                   onClick={() =>
                     submitCommand(
-                      { type: "timer.set-level", rowIndex: currentRowIndex + 1 },
+                      {
+                        type: "timer.set-level",
+                        rowIndex: currentRowIndex + 1,
+                      },
                       t("Следующий уровень"),
                     )
                   }
@@ -729,7 +762,9 @@ export default function LocalServerRemoteController({
                   <select
                     id="local-remote-player"
                     value={selectedParticipant?.id ?? ""}
-                    onChange={(event) => setSelectedParticipantId(event.target.value)}
+                    onChange={(event) =>
+                      setSelectedParticipantId(event.target.value)
+                    }
                     className="mt-1 min-h-11 w-full rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-3 py-2 text-sm text-[var(--ru-color-text)]"
                   >
                     {participants.map((participant) => (
