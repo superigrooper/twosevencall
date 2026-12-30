@@ -111,3 +111,45 @@ export async function POST(request: NextRequest, context: RouteContext) {
     );
   }
 }
+
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  if (!requestHasLocalServerSameOrigin(request)) {
+    return localServerError(
+      "invalid_origin",
+      "Запрос должен поступить с того же адреса локального сервера.",
+      403,
+    );
+  }
+
+  const access = getLocalServerHostAccess(request);
+  if (!access.ok) return access.response;
+
+  const { id } = await context.params;
+  if (!isLocalServerSessionId(id)) {
+    return localServerError(
+      "invalid_session_id",
+      "Идентификатор турнира имеет неверный формат.",
+      400,
+    );
+  }
+
+  try {
+    const session = await access.runtime.repository.get(id);
+    if (!session) {
+      return localServerError("session_not_found", "Турнир не найден.", 404);
+    }
+
+    const revokedPairings =
+      await access.runtime.deviceAccessRepository.revokePendingPairings(
+        id,
+        Date.now(),
+      );
+    return localServerJson({ revokedPairings });
+  } catch {
+    return localServerError(
+      "local_storage_unavailable",
+      "Не удалось отменить приглашения для устройств.",
+      503,
+    );
+  }
+}
