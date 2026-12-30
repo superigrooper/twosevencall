@@ -1,0 +1,42 @@
+# Tauri Node sidecar spike
+
+This prototype tests the first real desktop wrapper around the existing local-profile server. It does not modify the web profile, tournament domain logic, SQLite schema, browser storage, TV transport, or deployment.
+
+## Runtime contract
+
+- Tauri 2 owns the desktop window and process lifecycle.
+- The application packages a regular Node.js 26 executable as a Tauri external binary.
+- The existing Next.js standalone output, including its native `better-sqlite3` dependency, is bundled as a resource and run by that Node executable.
+- Rust starts the sidecar, generates the bootstrap token, chooses a loopback port, supplies the app-data directory, and waits for `/api/local/health`.
+- The WebView is navigated to the ready local server only after the health contract reports `local` + `sqlite`.
+- The renderer receives no shell permissions and never receives the bootstrap token.
+- Closing the app kills the child process group / Windows job object.
+
+This intentionally keeps the SQLite native addon on the regular Node ABI. It is not loaded inside Tauri's Rust process or another embedded Node runtime.
+
+## Build locally
+
+Requirements for building the spike only: Node.js 26, pnpm 12, Rust stable, and the platform's Tauri prerequisites. End users will not need Node.js or pnpm after a future installer is produced.
+
+From the repository root:
+
+```bash
+pnpm install --frozen-lockfile
+cd spikes/desktop-tauri
+pnpm dlx @tauri-apps/cli@2.13.1 build --no-bundle
+```
+
+The Tauri pre-build hook runs the existing standalone Next build, stages its resources, and copies the current platform's Node executable into the expected Tauri target-triple filename. The copy is generated locally and is not committed.
+
+## CI coverage
+
+The dedicated workflow compiles the wrapper and stages the actual runtime payload on Windows x64, macOS Intel, and macOS Apple Silicon. It verifies the Node major version, host/target architecture match, resource entry point, and Tauri compilation.
+
+## Explicitly not proven
+
+- Manual launch and shutdown on clean end-user Windows/macOS machines.
+- Installer signing, notarization, WebView2 offline installation, upgrades, or auto-update.
+- Firewall prompts, LAN reachability from a real phone/TV, sleep/resume, or crash recovery.
+- Full Stage 5 physical acceptance or Stage 6 release readiness.
+
+The workflow's successful compile is a wrapper build proof, not a desktop release. Keep this branch isolated until the user accepts the PR; do not merge the foundation branch into `main` on this basis.
