@@ -7,7 +7,14 @@ import { useLanguage } from "@/i18n/LanguageProvider";
 
 function TournamentTvRouteContent() {
   const searchParams = useSearchParams();
-  return <TournamentTvViewer streamId={searchParams.get("id") ?? ""} />;
+  const localMode = searchParams.get("mode") === "local";
+  return (
+    <TournamentTvViewer
+      streamId={searchParams.get("id") ?? ""}
+      localMode={localMode}
+      deviceId={searchParams.get("deviceId") ?? ""}
+    />
+  );
 }
 
 export default function TournamentTvPage() {
