@@ -224,7 +224,9 @@ describe("LocalServerRemoteController", () => {
     expect(body.commandId.length).toBeGreaterThanOrEqual(16);
 
     expect(await screen.findByText("Local Championship")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Продолжить таймер" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Продолжить таймер" }),
+    ).toBeTruthy();
   });
 
   it("does not allow a Viewer invitation to open the mobile controller", async () => {
