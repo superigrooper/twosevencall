@@ -26,7 +26,7 @@ cd spikes/desktop-tauri
 pnpm dlx @tauri-apps/cli@2.13.1 build --no-bundle
 ```
 
-The Tauri pre-build hook runs the existing standalone Next build, stages its resources, and copies the current platform's Node executable into the expected Tauri target-triple filename. The copy is generated locally and is not committed.
+The Tauri pre-build hook first decodes the checked-in temporary PNG/ICO icon sources into the expected platform files, then runs the existing standalone Next build, stages its resources, and copies the current platform's Node executable into the expected Tauri target-triple filename. Generated binaries and icon files are ignored by Git. These neutral placeholder icons only unblock the compile spike; final TWOSEVENCALL branding will replace them before installer work.
 
 ## CI coverage
 
