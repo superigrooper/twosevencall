@@ -168,5 +168,6 @@ describe("LocalServerDeviceManager", () => {
 
     expect(await screen.findByText("Новые устройства можно подключить только пока турнир запущен.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Создать QR для телевизора" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Создать QR для мобильного пульта" })).toBeNull();
   });
 });
