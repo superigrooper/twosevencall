@@ -1815,17 +1815,6 @@ const english: Record<string, string> = {
     "The host computer will reinstate this player in the tournament.",
   "Компьютер организатора остаётся источником данных. Управление выполняется локально в сети.":
     "The host computer remains the source of truth. Controls operate locally over the network.",
-  "Таймер": "Timer",
-  "Пауза": "Paused",
-  "Участники": "Players",
-  "фишек": "chips",
-  "выбыл": "eliminated",
-  "Ребай": "Rebuy",
-  "Аддон": "Add-on",
-  "Сохранить": "Save",
-  "Добавить": "Add",
-  "Отмена": "Cancel",
-  "Отключить": "Disconnect",
 };
 
 const backupStorageLabels: Record<string, string> = {
