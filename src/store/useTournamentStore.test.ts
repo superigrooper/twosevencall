@@ -171,9 +171,7 @@ describe("useTournamentStore — drafts and templates", () => {
 
     const sessionId = createValidDraft(NOW, []);
 
-    expect(sessionId).toBe(
-      "tournament-000102030405060708090a0b0c0d0e0f",
-    );
+    expect(sessionId).toBe("tournament-000102030405060708090a0b0c0d0e0f");
     expect(getRandomValues).toHaveBeenCalledTimes(1);
   });
 
