@@ -450,10 +450,7 @@ describe("TournamentTvViewer initial connection", () => {
       "First connection",
     );
 
-    source?.onerror?.call(
-      source as unknown as EventSource,
-      new Event("error"),
-    );
+    source?.onerror?.call(source as unknown as EventSource, new Event("error"));
 
     expect(
       await screen.findByTestId("tournament-tv-connection-warning"),
@@ -479,9 +476,7 @@ describe("TournamentTvViewer initial connection", () => {
         "Recovered after reconnect",
       );
     });
-    expect(
-      screen.queryByTestId("tournament-tv-connection-warning"),
-    ).toBeNull();
+    expect(screen.queryByTestId("tournament-tv-connection-warning")).toBeNull();
     expect(source?.closed).toBe(false);
   });
 
