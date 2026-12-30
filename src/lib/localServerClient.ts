@@ -471,7 +471,7 @@ export function submitLocalServerRemoteCommand(
   input: LocalServerRemoteCommandInput,
 ): Promise<LocalServerRemoteCommandResponse> {
   return requestJson<LocalServerRemoteCommandResponse>(
-    \`/api/local/devices/\${encodeURIComponent(deviceId)}/commands\`,
+    `/api/local/devices/${encodeURIComponent(deviceId)}/commands`,
     {
       method: "POST",
       body: JSON.stringify(input),
