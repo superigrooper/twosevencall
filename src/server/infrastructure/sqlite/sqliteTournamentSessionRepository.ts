@@ -7,6 +7,14 @@ import type {
   VersionedTournamentSession,
 } from "@/server/ports/tournamentSessionRepository";
 import type {
+  ClaimLocalDevicePairingInput,
+  ClaimLocalDevicePairingResult,
+  CreateLocalDevicePairingInput,
+  LocalDeviceAccessRepository,
+  LocalDeviceRole,
+  LocalDeviceSessionRecord,
+} from "@/server/ports/localDeviceAccessRepository";
+import type {
   DeleteTournamentTemplateResult,
   TournamentTemplateRepository,
 } from "@/server/ports/tournamentTemplateRepository";
@@ -17,7 +25,7 @@ import type {
   TournamentTemplate,
 } from "@/types/tournament";
 
-const DATABASE_SCHEMA_VERSION = 2;
+const DATABASE_SCHEMA_VERSION = 3;
 const SQLITE_BUSY_TIMEOUT_MS = 5_000;
 
 type SqliteSessionRow = {
@@ -46,6 +54,24 @@ type SqliteReceiptRow = {
   code: string | null;
   message: string | null;
   processed_at: number;
+};
+
+type SqliteLocalDeviceSessionRow = {
+  id: string;
+  session_id: string;
+  role: LocalDeviceRole;
+  created_at: number;
+  expires_at: number;
+  last_seen_at: number;
+  revoked_at: number | null;
+};
+
+type SqliteLocalDevicePairingRow = {
+  id: string;
+  session_id: string;
+  role: LocalDeviceRole;
+  expires_at: number;
+  consumed_at: number | null;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -155,6 +181,28 @@ function toReceipt(row: SqliteReceiptRow): TournamentCommandReceipt {
   };
 }
 
+function toLocalDeviceSessionRecord(
+  row: SqliteLocalDeviceSessionRow,
+): LocalDeviceSessionRecord {
+  return {
+    deviceId: row.id,
+    sessionId: row.session_id,
+    role: row.role,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+    lastSeenAt: row.last_seen_at,
+    revokedAt: row.revoked_at,
+  };
+}
+
+function isSafeTimestamp(value: number): boolean {
+  return Number.isSafeInteger(value) && value > 0;
+}
+
+function isSha256Hash(value: string): boolean {
+  return /^[a-f0-9]{64}$/.test(value);
+}
+
 /**
  * File-backed SQLite implementation of the tournament aggregate repository.
  *
@@ -162,7 +210,10 @@ function toReceipt(row: SqliteReceiptRow): TournamentCommandReceipt {
  * user-data directory or starts itself as part of the web application.
  */
 export class SqliteTournamentSessionRepository
-  implements TournamentSessionRepository, TournamentTemplateRepository
+  implements
+    TournamentSessionRepository,
+    TournamentTemplateRepository,
+    LocalDeviceAccessRepository
 {
   private readonly database: Database.Database;
 
@@ -204,6 +255,267 @@ export class SqliteTournamentSessionRepository
       .all() as SqliteSessionRow[];
 
     return rows.map(toVersionedSession);
+  }
+
+  async createPairing(input: CreateLocalDevicePairingInput): Promise<boolean> {
+    if (
+      !input.pairingId ||
+      input.pairingId.length > 128 ||
+      !isSha256Hash(input.tokenHash) ||
+      !isSafeTimestamp(input.createdAt) ||
+      !isSafeTimestamp(input.expiresAt) ||
+      input.expiresAt <= input.createdAt
+    ) {
+      return false;
+    }
+
+    return this.withTransaction(() => {
+      const session = this.getSync(input.sessionId);
+      if (!session || session.session.status !== "running") return false;
+
+      this.database
+        .prepare(
+          "DELETE FROM local_device_pairings WHERE expires_at <= ? OR consumed_at IS NOT NULL",
+        )
+        .run(input.createdAt);
+
+      this.database
+        .prepare(
+          `INSERT INTO local_device_pairings (
+             id, session_id, role, token_hash, created_at, expires_at, consumed_at
+           ) VALUES (?, ?, ?, ?, ?, ?, NULL)`,
+        )
+        .run(
+          input.pairingId,
+          input.sessionId,
+          input.role,
+          input.tokenHash,
+          input.createdAt,
+          input.expiresAt,
+        );
+
+      return true;
+    });
+  }
+
+  async claimPairing(
+    input: ClaimLocalDevicePairingInput,
+  ): Promise<ClaimLocalDevicePairingResult> {
+    if (
+      !isSha256Hash(input.tokenHash) ||
+      !input.deviceId ||
+      input.deviceId.length > 128 ||
+      !isSha256Hash(input.deviceTokenHash) ||
+      !isSafeTimestamp(input.now) ||
+      !isSafeTimestamp(input.deviceExpiresAt) ||
+      input.deviceExpiresAt <= input.now
+    ) {
+      return { status: "invalid" };
+    }
+
+    return this.withTransaction(() => {
+      const pairing = this.database
+        .prepare(
+          `SELECT id, session_id, role, expires_at, consumed_at
+           FROM local_device_pairings
+           WHERE token_hash = ?`,
+        )
+        .get(input.tokenHash) as SqliteLocalDevicePairingRow | undefined;
+
+      if (!pairing || pairing.consumed_at !== null) {
+        return { status: "invalid" };
+      }
+
+      if (pairing.expires_at <= input.now) {
+        this.database
+          .prepare("DELETE FROM local_device_pairings WHERE id = ?")
+          .run(pairing.id);
+        return { status: "expired" };
+      }
+
+      const session = this.getSync(pairing.session_id);
+      if (!session || session.session.status !== "running") {
+        this.database
+          .prepare("DELETE FROM local_device_pairings WHERE id = ?")
+          .run(pairing.id);
+        return { status: "expired" };
+      }
+
+      if (pairing.role === "remote") {
+        const activeRemote = this.database
+          .prepare(
+            `SELECT id
+             FROM local_device_sessions
+             WHERE session_id = ?
+               AND role = 'remote'
+               AND revoked_at IS NULL
+               AND expires_at > ?
+             LIMIT 1`,
+          )
+          .get(pairing.session_id, input.now);
+
+        if (activeRemote) return { status: "remote-busy" };
+      }
+
+      const consumed = this.database
+        .prepare(
+          `UPDATE local_device_pairings
+           SET consumed_at = ?
+           WHERE id = ? AND consumed_at IS NULL AND expires_at > ?`,
+        )
+        .run(input.now, pairing.id, input.now);
+
+      if (Number(consumed.changes) !== 1) return { status: "invalid" };
+
+      this.database
+        .prepare(
+          `INSERT INTO local_device_sessions (
+             id, session_id, role, token_hash, created_at, expires_at,
+             last_seen_at, revoked_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)`,
+        )
+        .run(
+          input.deviceId,
+          pairing.session_id,
+          pairing.role,
+          input.deviceTokenHash,
+          input.now,
+          input.deviceExpiresAt,
+          input.now,
+        );
+
+      return {
+        status: "claimed",
+        deviceId: input.deviceId,
+        sessionId: pairing.session_id,
+        role: pairing.role,
+        expiresAt: input.deviceExpiresAt,
+      };
+    });
+  }
+
+  async authenticateDeviceSession(input: {
+    deviceId: string;
+    tokenHash: string;
+    now: number;
+  }): Promise<LocalDeviceSessionRecord | null> {
+    if (
+      !input.deviceId ||
+      input.deviceId.length > 128 ||
+      !isSha256Hash(input.tokenHash) ||
+      !isSafeTimestamp(input.now)
+    ) {
+      return null;
+    }
+
+    return this.withTransaction(() => {
+      const row = this.database
+        .prepare(
+          `SELECT id, session_id, role, created_at, expires_at,
+                  last_seen_at, revoked_at
+           FROM local_device_sessions
+           WHERE id = ? AND token_hash = ?
+             AND revoked_at IS NULL AND expires_at > ?`,
+        )
+        .get(
+          input.deviceId,
+          input.tokenHash,
+          input.now,
+        ) as SqliteLocalDeviceSessionRow | undefined;
+
+      if (!row) return null;
+
+      this.database
+        .prepare(
+          `UPDATE local_device_sessions
+           SET last_seen_at = ?
+           WHERE id = ? AND token_hash = ?
+             AND revoked_at IS NULL AND expires_at > ?`,
+        )
+        .run(input.now, input.deviceId, input.tokenHash, input.now);
+
+      return toLocalDeviceSessionRecord({
+        ...row,
+        last_seen_at: input.now,
+      });
+    });
+  }
+
+  async listDeviceSessions(
+    sessionId: string,
+    now: number,
+  ): Promise<LocalDeviceSessionRecord[]> {
+    if (!isSafeTimestamp(now)) return [];
+
+    const rows = this.database
+      .prepare(
+        `SELECT id, session_id, role, created_at, expires_at,
+                last_seen_at, revoked_at
+         FROM local_device_sessions
+         WHERE session_id = ? AND revoked_at IS NULL AND expires_at > ?
+         ORDER BY created_at ASC, id ASC`,
+      )
+      .all(sessionId, now) as SqliteLocalDeviceSessionRow[];
+
+    return rows.map(toLocalDeviceSessionRecord);
+  }
+
+  async revokeDeviceSession(
+    sessionId: string,
+    deviceId: string,
+    now: number,
+  ): Promise<boolean> {
+    if (!isSafeTimestamp(now)) return false;
+
+    const result = this.database
+      .prepare(
+        `UPDATE local_device_sessions
+         SET revoked_at = ?
+         WHERE session_id = ? AND id = ? AND revoked_at IS NULL`,
+      )
+      .run(now, sessionId, deviceId);
+
+    return Number(result.changes) === 1;
+  }
+
+  async revokeDeviceSessions(
+    sessionId: string,
+    now: number,
+    role?: LocalDeviceRole,
+  ): Promise<number> {
+    if (!isSafeTimestamp(now)) return 0;
+
+    const result = role
+      ? this.database
+          .prepare(
+            `UPDATE local_device_sessions
+             SET revoked_at = ?
+             WHERE session_id = ? AND role = ? AND revoked_at IS NULL`,
+          )
+          .run(now, sessionId, role)
+      : this.database
+          .prepare(
+            `UPDATE local_device_sessions
+             SET revoked_at = ?
+             WHERE session_id = ? AND revoked_at IS NULL`,
+          )
+          .run(now, sessionId);
+
+    return Number(result.changes);
+  }
+
+  async revokePendingPairings(sessionId: string, now: number): Promise<number> {
+    if (!isSafeTimestamp(now)) return 0;
+
+    const result = this.database
+      .prepare(
+        `UPDATE local_device_pairings
+         SET consumed_at = ?
+         WHERE session_id = ? AND consumed_at IS NULL`,
+      )
+      .run(now, sessionId);
+
+    return Number(result.changes);
   }
 
   async getCommandReceipt(
@@ -573,6 +885,35 @@ export class SqliteTournamentSessionRepository
 
         CREATE INDEX IF NOT EXISTS tournament_templates_created
           ON tournament_templates(created_at DESC, id ASC);
+
+        CREATE TABLE IF NOT EXISTS local_device_pairings (
+          id TEXT PRIMARY KEY NOT NULL,
+          session_id TEXT NOT NULL
+            REFERENCES tournament_sessions(id) ON DELETE CASCADE,
+          role TEXT NOT NULL CHECK (role IN ('viewer', 'remote')),
+          token_hash TEXT NOT NULL UNIQUE,
+          created_at INTEGER NOT NULL,
+          expires_at INTEGER NOT NULL CHECK (expires_at > created_at),
+          consumed_at INTEGER
+        ) STRICT;
+
+        CREATE INDEX IF NOT EXISTS local_device_pairings_session_expiry
+          ON local_device_pairings(session_id, expires_at);
+
+        CREATE TABLE IF NOT EXISTS local_device_sessions (
+          id TEXT PRIMARY KEY NOT NULL,
+          session_id TEXT NOT NULL
+            REFERENCES tournament_sessions(id) ON DELETE CASCADE,
+          role TEXT NOT NULL CHECK (role IN ('viewer', 'remote')),
+          token_hash TEXT NOT NULL UNIQUE,
+          created_at INTEGER NOT NULL,
+          expires_at INTEGER NOT NULL CHECK (expires_at > created_at),
+          last_seen_at INTEGER NOT NULL,
+          revoked_at INTEGER
+        ) STRICT;
+
+        CREATE INDEX IF NOT EXISTS local_device_sessions_session_role
+          ON local_device_sessions(session_id, role, expires_at);
       `);
 
       const insertMigration = this.database.prepare(
@@ -581,6 +922,7 @@ export class SqliteTournamentSessionRepository
       const migrationAppliedAt = Date.now();
       if (currentVersion < 1) insertMigration.run(1, migrationAppliedAt);
       if (currentVersion < 2) insertMigration.run(2, migrationAppliedAt);
+      if (currentVersion < 3) insertMigration.run(3, migrationAppliedAt);
       this.database.exec(`PRAGMA user_version = ${DATABASE_SCHEMA_VERSION}`);
     });
   }
