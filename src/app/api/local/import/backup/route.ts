@@ -228,6 +228,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  if (prepared.sessions.length === 0 && prepared.templates.length === 0) {
+    return localServerError(
+      "empty_tournament_backup",
+      "В резервной копии нет турниров или шаблонов для импорта в SQLite.",
+      422,
+    );
+  }
+
   let preImportBackup: { path: string; fileName: string };
   try {
     preImportBackup = await createPreImportBackup(
