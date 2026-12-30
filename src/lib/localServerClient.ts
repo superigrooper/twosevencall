@@ -6,6 +6,30 @@ import type {
   TournamentTemplate,
 } from "@/types/tournament";
 
+export type LocalServerDeviceRole = "viewer" | "remote";
+
+export interface LocalServerDeviceSession {
+  deviceId: string;
+  sessionId: string;
+  role: LocalServerDeviceRole;
+  createdAt: number;
+  expiresAt: number;
+  lastSeenAt: number;
+  revokedAt: number | null;
+}
+
+export interface LocalServerDevicePairing {
+  token: string;
+  role: LocalServerDeviceRole;
+  createdAt: number;
+  expiresAt: number;
+}
+
+export interface LocalServerNetworkAddress {
+  interfaceName: string;
+  address: string;
+}
+
 export interface LocalServerSessionRecord {
   session: TournamentSession;
   revision: number;
@@ -331,3 +355,76 @@ export function submitLocalServerCommand(
     [409, 422],
   );
 }
+
+export async function listLocalServerDevices(
+  sessionId: string,
+): Promise<LocalServerDeviceSession[]> {
+  const response = await requestJson<{
+    devices: LocalServerDeviceSession[];
+  }>(
+    "/api/local/sessions/" +
+      encodeURIComponent(sessionId) +
+      "/devices",
+  );
+  return response.devices;
+}
+
+export function createLocalServerDevicePairing(
+  sessionId: string,
+  role: LocalServerDeviceRole,
+): Promise<{ pairing: LocalServerDevicePairing }> {
+  return requestJson(
+    "/api/local/sessions/" +
+      encodeURIComponent(sessionId) +
+      "/devices/pairings",
+    {
+      method: "POST",
+      body: JSON.stringify({ role }),
+    },
+  );
+}
+
+export function revokeLocalServerDevice(
+  sessionId: string,
+  deviceId: string,
+): Promise<{ revoked: true; deviceId: string }> {
+  return requestJson(
+    "/api/local/sessions/" +
+      encodeURIComponent(sessionId) +
+      "/devices/" +
+      encodeURIComponent(deviceId),
+    { method: "DELETE" },
+  );
+}
+
+export function revokeAllLocalServerDevices(
+  sessionId: string,
+): Promise<{ revokedDevices: number; revokedPairings: number }> {
+  return requestJson(
+    "/api/local/sessions/" +
+      encodeURIComponent(sessionId) +
+      "/devices",
+    { method: "DELETE" },
+  );
+}
+
+export function revokeLocalServerPendingPairings(
+  sessionId: string,
+): Promise<{ revokedPairings: number }> {
+  return requestJson(
+    "/api/local/sessions/" +
+      encodeURIComponent(sessionId) +
+      "/devices/pairings",
+    { method: "DELETE" },
+  );
+}
+
+export async function getLocalServerNetworkAddresses(): Promise<
+  LocalServerNetworkAddress[]
+> {
+  const response = await requestJson<{
+    addresses: LocalServerNetworkAddress[];
+  }>("/api/local/network");
+  return response.addresses;
+}
+
