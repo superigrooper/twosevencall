@@ -38,10 +38,11 @@ export async function GET(request: NextRequest, context: RouteContext) {
       return localServerError("session_not_found", "Турнир не найден.", 404);
     }
 
-    const devices = await access.runtime.deviceAccessRepository.listDeviceSessions(
-      sessionId,
-      Date.now(),
-    );
+    const devices =
+      await access.runtime.deviceAccessRepository.listDeviceSessions(
+        sessionId,
+        Date.now(),
+      );
     return localServerJson({ devices });
   } catch {
     return localServerError(
