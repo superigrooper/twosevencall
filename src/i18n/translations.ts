@@ -1899,6 +1899,69 @@ export function translateText(language: AppLanguage, source: string): string {
   if (language === "ru") return source;
   const exact = english[source];
   if (exact) return exact;
+
+  const backupImportFieldError = source.match(
+    /^Поле (.+) имеет неверный формат или превышает допустимый размер\\.$/,
+  );
+  if (backupImportFieldError) {
+    const field =
+      backupImportFieldError[1] === "sessions"
+        ? "sessions"
+        : backupImportFieldError[1] === "templates"
+          ? "templates"
+          : backupImportFieldError[1];
+    return `The ${field} field has an invalid format or exceeds the size limit.`;
+  }
+  const backupImportGameTypeError = source.match(
+    /^У турнира (.+) указана неизвестная разновидность игры\\.$/,
+  );
+  if (backupImportGameTypeError)
+    return `Tournament “${backupImportGameTypeError[1]}” specifies an unknown game type.`;
+
+  const backupImportCorruptRecord = source.match(
+    /^(Журнал удалённых команд турнира|Список участников турнира|Финансовый журнал участника турнира|Запись взноса турнира) (.+) (повреждён|повреждена)\\.$/,
+  );
+  if (backupImportCorruptRecord) {
+    const labels: Record<string, string> = {
+      "Журнал удалённых команд турнира": "The remote command journal for tournament",
+      "Список участников турнира": "The participant list for tournament",
+      "Финансовый журнал участника турнира": "The financial records for a participant in tournament",
+      "Запись взноса турнира": "An entry record in tournament",
+    };
+    return `${labels[backupImportCorruptRecord[1]]} “${backupImportCorruptRecord[2]}” is corrupted.`;
+  }
+
+  const backupImportDuplicateScopedIds = source.match(
+    /^(Повторяются ID участников турнира|Повторяются ID финансовых записей турнира|Повторяются ID удалённых команд турнира) (.+): (.+)\\.$/,
+  );
+  if (backupImportDuplicateScopedIds) {
+    const labels: Record<string, string> = {
+      "Повторяются ID участников турнира": "Duplicate participant IDs in tournament",
+      "Повторяются ID финансовых записей турнира": "Duplicate financial entry IDs in tournament",
+      "Повторяются ID удалённых команд турнира": "Duplicate remote command IDs in tournament",
+    };
+    return `${labels[backupImportDuplicateScopedIds[1]]} “${backupImportDuplicateScopedIds[2]}”: ${backupImportDuplicateScopedIds[3]}.`;
+  }
+
+  const backupImportUnsupportedSessionData = source.match(
+    /^(Турнир|Журнал команд турнира|Выплаты ICM турнира|Позиция таймера турнира) (.+) (содержит записи неподдерживаемого формата|содержит неподдерживаемые записи|повреждены|выходит за границы структуры)\\.$/,
+  );
+  if (backupImportUnsupportedSessionData) {
+    const messages: Record<string, string> = {
+      "содержит записи неподдерживаемого формата": "contains records in an unsupported format",
+      "содержит неподдерживаемые записи": "contains unsupported command records",
+      "повреждены": "has a corrupted ICM settlement",
+      "выходит за границы структуры": "has a timer position outside the blind structure",
+    };
+    return `${backupImportUnsupportedSessionData[1]} “${backupImportUnsupportedSessionData[2]}” ${messages[backupImportUnsupportedSessionData[3]]}.`;
+  }
+
+  const backupImportMissingTemplate = source.match(
+    /^Для турнира (.+) не найден сохранённый шаблон\\.$/,
+  );
+  if (backupImportMissingTemplate)
+    return `No saved template was found for tournament “${backupImportMissingTemplate[1]}”.`;
+
   const backupStorageReadError = source.match(
     /^Не удалось прочитать локальные данные: (.+)\.$/,
   );
