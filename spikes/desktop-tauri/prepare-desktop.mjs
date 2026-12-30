@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmod, copyFile, cp, mkdir, readdir, rm } from "node:fs/promises";
+import { chmod, copyFile, cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,6 +9,28 @@ const tauriRoot = join(spikeRoot, "src-tauri");
 const standaloneSource = join(repositoryRoot, ".next", "standalone");
 const standaloneDestination = join(tauriRoot, "resources", "standalone");
 const binariesDirectory = join(tauriRoot, "binaries");
+
+const iconsDirectory = join(tauriRoot, "icons");
+
+async function prepareIcons() {
+  await mkdir(iconsDirectory, { recursive: true });
+
+  const iconAssets = [
+    {
+      source: join(spikeRoot, "assets", "icons", "icon.png.base64"),
+      destination: join(iconsDirectory, "icon.png"),
+    },
+    {
+      source: join(spikeRoot, "assets", "icons", "icon.ico.base64"),
+      destination: join(iconsDirectory, "icon.ico"),
+    },
+  ];
+
+  for (const asset of iconAssets) {
+    const encoded = await readFile(asset.source, "utf8");
+    await writeFile(asset.destination, Buffer.from(encoded.trim(), "base64"));
+  }
+}
 
 function run(command, args, options) {
   const result = spawnSync(command, args, {
@@ -63,6 +85,8 @@ if (targetTriple !== hostTriple) {
     `Cross-compilation is not supported by this spike. Host is ${hostTriple}, target is ${targetTriple}.`,
   );
 }
+
+await prepareIcons();
 
 const pnpmCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 
