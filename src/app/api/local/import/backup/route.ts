@@ -17,9 +17,7 @@ export const dynamic = "force-dynamic";
 const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
 const CONFIRMATION_HEADER = "x-twosevencall-backup-confirmation";
 
-type BackupBodyResult =
-  | { ok: true; text: string }
-  | { ok: false; response: Response };
+type BackupBodyResult = { ok: true; text: string } | { ok: false; response: Response };
 
 async function readBackupBody(request: NextRequest): Promise<BackupBodyResult> {
   const contentType = request.headers
@@ -202,7 +200,9 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const sourceHash = createHash("sha256").update(body.text, "utf8").digest("hex");
+  const sourceHash = createHash("sha256")
+    .update(body.text, "utf8")
+    .digest("hex");
   const summary = {
     sourceHash,
     sourceApp: prepared.sourceApp,
