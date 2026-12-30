@@ -79,6 +79,28 @@ export default function LocalServerHostScreen() {
     useState<LocalServerSessionRecord | null>(null);
   const translateRef = useRef(t);
   translateRef.current = t;
+  const hasConnectedRef = useRef(false);
+  const selectedSessionIdRef = useRef<string | null>(null);
+  const pendingSessionIdRef = useRef<string | null>(null);
+
+  const requireHostAuthentication = useCallback(
+    (sessionId: string | null = selectedSessionIdRef.current) => {
+      const wasConnected = hasConnectedRef.current;
+      pendingSessionIdRef.current = sessionId;
+      selectedSessionIdRef.current = null;
+      hasConnectedRef.current = false;
+      setEditingSession(null);
+      setScreenState("locked");
+      setErrorMessage(
+        wasConnected
+          ? t(
+              "Сессия организатора истекла. Войдите снова с помощью bootstrap-секрета. Открытый турнир будет восстановлен после входа.",
+            )
+          : "",
+      );
+    },
+    [t],
+  );
 
   const loadWorkspace = useCallback(async () => {
     setIsBusy(true);
@@ -89,20 +111,36 @@ export default function LocalServerHostScreen() {
         listLocalServerSessions(),
         listLocalServerTemplates(),
       ]);
+      const sessionIdToRestore =
+        pendingSessionIdRef.current ?? selectedSessionIdRef.current;
+      const matchingSession = sessionIdToRestore
+        ? nextSessions.find(
+            (item) => item.session.id === sessionIdToRestore,
+          )
+        : null;
+      const restoredSession = matchingSession
+        ? await getLocalServerSession(matchingSession.session.id)
+        : null;
+
       setSessions(nextSessions);
-      setEditingSession((current) =>
-        current
-          ? (nextSessions.find(
-              (item) => item.session.id === current.session.id,
-            ) ?? null)
-          : null,
-      );
+      setEditingSession(restoredSession);
+      selectedSessionIdRef.current = restoredSession?.session.id ?? null;
+      pendingSessionIdRef.current = null;
       setTemplates(nextTemplates);
+      hasConnectedRef.current = true;
       setScreenState("connected");
+      if (sessionIdToRestore && !matchingSession) {
+        setErrorMessage(
+          translateRef.current(
+            "Ранее открытый турнир больше недоступен. Выберите его из списка.",
+          ),
+        );
+      }
     } catch (error) {
       if (error instanceof LocalServerApiError && error.status === 401) {
-        setScreenState("locked");
-        setErrorMessage("");
+        requireHostAuthentication(
+          pendingSessionIdRef.current ?? selectedSessionIdRef.current,
+        );
       } else {
         setScreenState("unavailable");
         setErrorMessage(getErrorMessage(error, translateRef.current));
@@ -110,7 +148,7 @@ export default function LocalServerHostScreen() {
     } finally {
       setIsBusy(false);
     }
-  }, []);
+  }, [requireHostAuthentication]);
 
   useEffect(() => {
     void loadWorkspace();
@@ -143,6 +181,9 @@ export default function LocalServerHostScreen() {
       await logoutLocalServerHost();
       setSessions([]);
       setTemplates([]);
+      selectedSessionIdRef.current = null;
+      pendingSessionIdRef.current = null;
+      hasConnectedRef.current = false;
       setEditingSession(null);
       setScreenState("locked");
     } catch (error) {
@@ -160,12 +201,23 @@ export default function LocalServerHostScreen() {
     setSuccessMessage("");
 
     try {
+      selectedSessionIdRef.current = sessionId;
       setEditingSession(await getLocalServerSession(sessionId));
     } catch (error) {
-      setErrorMessage(getErrorMessage(error, t));
+      if (error instanceof LocalServerApiError && error.status === 401) {
+        requireHostAuthentication(sessionId);
+      } else {
+        selectedSessionIdRef.current = null;
+        setErrorMessage(getErrorMessage(error, t));
+      }
     } finally {
       setIsBusy(false);
     }
+  };
+
+  const handleCloseSession = () => {
+    selectedSessionIdRef.current = null;
+    setEditingSession(null);
   };
 
   const handleCreateDraft = async (event: FormEvent<HTMLFormElement>) => {
@@ -213,6 +265,7 @@ export default function LocalServerHostScreen() {
     try {
       const created = await createLocalServerDraft(input);
       setSessions((current) => [created, ...current]);
+      selectedSessionIdRef.current = created.session.id;
       setEditingSession(created);
       setDraftName("");
       setDraftGameType("standard");
@@ -593,8 +646,11 @@ export default function LocalServerHostScreen() {
               <LocalServerDraftEditor
                 key={editingSession.session.id}
                 record={editingSession}
-                onClose={() => setEditingSession(null)}
-                onUpdated={(nextRecord) => {
+                onClose={handleCloseSession}
+                onAuthenticationRequired={() =>
+                  requireHostAuthentication(editingSession.session.id)
+                }
+                onUpdated={(nextRecord) => {}
                   setEditingSession(nextRecord);
                   setSessions((current) =>
                     current.map((item) =>
@@ -611,8 +667,11 @@ export default function LocalServerHostScreen() {
               <LocalServerRunningSession
                 key={editingSession.session.id}
                 record={editingSession}
-                onClose={() => setEditingSession(null)}
-                onUpdated={(nextRecord) => {
+                onClose={handleCloseSession}
+                onAuthenticationRequired={() =>
+                  requireHostAuthentication(editingSession.session.id)
+                }
+                onUpdated={(nextRecord) => {}
                   setEditingSession(nextRecord);
                   setSessions((current) =>
                     current.map((item) =>
