@@ -1494,6 +1494,15 @@ const english: Record<string, string> = {
     "Generate the structure using the selected rule.",
   "Не удалось связаться с локальным сервером.":
     "Could not connect to the local server.",
+  "Сессия организатора истекла. Войдите снова с помощью bootstrap-секрета. Открытый турнир будет восстановлен после входа.":
+    "The host session has expired. Sign in again with the bootstrap secret. The open tournament will be restored after sign-in.",
+  "Ранее открытый турнир больше недоступен. Выберите его из списка.":
+    "The previously open tournament is no longer available. Select it from the list.",
+  "Повторить подключение": "Reconnect",
+  "Сначала восстановите связь с локальным сервером. Операции временно заблокированы.":
+    "Reconnect to the local server first. Operations are temporarily blocked.",
+  "Связь с локальным сервером отсутствует. На экране показано последнее подтверждённое состояние; операции заблокированы до восстановления соединения.":
+    "The local server connection is unavailable. The screen shows the last confirmed state; operations are blocked until the connection is restored.",
   "Bootstrap-секрет не принят. Проверьте значение и повторите попытку.":
     "The bootstrap secret was rejected. Check the value and try again.",
   "Не удалось загрузить данные локального сервера.":
