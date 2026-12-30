@@ -7,7 +7,14 @@ import { useLanguage } from "@/i18n/LanguageProvider";
 
 function TournamentRemoteRouteContent() {
   const searchParams = useSearchParams();
-  return <TournamentRemoteController streamId={searchParams.get("id") ?? ""} />;
+  const localMode = searchParams.get("mode") === "local";
+  return (
+    <TournamentRemoteController
+      streamId={searchParams.get("id") ?? ""}
+      localMode={localMode}
+      deviceId={searchParams.get("deviceId") ?? ""}
+    />
+  );
 }
 
 export default function TournamentRemotePage() {
