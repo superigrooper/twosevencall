@@ -4,23 +4,23 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  DELETE as revokeAllDevices,
-  GET as getDevices,
-} from "@/app/api/local/sessions/[id]/devices/route";
+import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
 import { DELETE as revokeDevice } from "@/app/api/local/sessions/[id]/devices/[deviceId]/route";
 import {
   DELETE as revokePairings,
   POST as createPairing,
 } from "@/app/api/local/sessions/[id]/devices/pairings/route";
-import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
+import {
+  GET as getDevices,
+  DELETE as revokeAllDevices,
+} from "@/app/api/local/sessions/[id]/devices/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
+import type { LocalDeviceRole } from "@/server/ports/localDeviceAccessRepository";
 import {
   closeLocalServerRuntime,
   getLocalServerRuntime,
 } from "@/server/runtime/localServerRuntime";
 import { LOCAL_SERVER_HOST_SESSION_COOKIE } from "@/server/security/localServerHostSession";
-import type { LocalDeviceRole } from "@/server/ports/localDeviceAccessRepository";
 import type { TournamentSession } from "@/types/tournament";
 
 const temporaryDirectories: string[] = [];
@@ -270,7 +270,9 @@ describe("local server LAN device host API", () => {
     const cookie = await bootstrapHost();
     const runtime = getLocalServerRuntime();
     await runtime?.repository.create(createSession());
-    await runtime?.repository.create(createSession("draft-lan-session", "draft"));
+    await runtime?.repository.create(
+      createSession("draft-lan-session", "draft"),
+    );
 
     const notRunning = await createPairing(
       createRequest("/api/local/sessions/draft-lan-session/devices/pairings", {
@@ -345,7 +347,10 @@ describe("local server LAN device host API", () => {
       revokedPairings: 1,
     });
 
-    const pendingReplay = await claimInvitation(pending.token, "remote-device-01");
+    const pendingReplay = await claimInvitation(
+      pending.token,
+      "remote-device-01",
+    );
     expect(pendingReplay).toEqual({ status: "invalid" });
 
     const listed = await getDevices(
@@ -366,10 +371,10 @@ describe("local server LAN device host API", () => {
     const invitation = await createInvitation(cookie, "remote");
 
     const revoked = await revokePairings(
-      createRequest(
-        `/api/local/sessions/${SESSION_ID}/devices/pairings`,
-        { method: "DELETE", cookie },
-      ),
+      createRequest(`/api/local/sessions/${SESSION_ID}/devices/pairings`, {
+        method: "DELETE",
+        cookie,
+      }),
       { params: Promise.resolve({ id: SESSION_ID }) },
     );
     expect(revoked.status).toBe(200);
