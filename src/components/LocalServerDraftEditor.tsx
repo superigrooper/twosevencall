@@ -20,6 +20,7 @@ interface LocalServerDraftEditorProps {
   record: LocalServerSessionRecord;
   onClose: () => void;
   onUpdated: (record: LocalServerSessionRecord) => void;
+  onAuthenticationRequired?: () => void;
 }
 
 interface NumberControlProps {
@@ -118,6 +119,7 @@ export default function LocalServerDraftEditor({
   record,
   onClose,
   onUpdated,
+  onAuthenticationRequired = () => {},
 }: LocalServerDraftEditorProps) {
   const { t } = useLanguage();
   const [name, setName] = useState(record.session.name);
@@ -191,7 +193,11 @@ export default function LocalServerDraftEditor({
           return false;
       }
     } catch (error) {
-      setErrorMessage(getCommandError(error, t));
+      if (error instanceof LocalServerApiError && error.status === 401) {
+        onAuthenticationRequired();
+      } else {
+        setErrorMessage(getCommandError(error, t));
+      }
       return false;
     } finally {
       setIsBusy(false);

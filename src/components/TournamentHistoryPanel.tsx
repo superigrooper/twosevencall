@@ -92,12 +92,14 @@ interface TournamentHistoryPanelProps {
   session: TournamentSession;
   onUndo?: (eventId: string) => void;
   showUndoActions?: boolean;
+  disableUndoActions?: boolean;
 }
 
 export default function TournamentHistoryPanel({
   session,
   onUndo,
   showUndoActions = true,
+  disableUndoActions = false,
 }: TournamentHistoryPanelProps) {
   const { t, language } = useLanguage();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -225,6 +227,7 @@ export default function TournamentHistoryPanel({
                       event.type === "timer-level-changed" ||
                       event.type === "timer-adjusted") &&
                       showUndoActions &&
+                      !disableUndoActions &&
                       onUndo &&
                       canUndo && (
                         <div className="mt-2">

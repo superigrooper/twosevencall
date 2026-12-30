@@ -33,6 +33,7 @@ interface LocalServerRunningSessionProps {
   record: LocalServerSessionRecord;
   onClose: () => void;
   onUpdated: (record: LocalServerSessionRecord) => void;
+  onAuthenticationRequired?: () => void;
 }
 
 type ParticipantDialogAction = {
@@ -110,10 +111,12 @@ export default function LocalServerRunningSession({
   record,
   onClose,
   onUpdated,
+  onAuthenticationRequired = () => {},
 }: LocalServerRunningSessionProps) {
   const { t, language } = useLanguage();
   const [now, setNow] = useState(() => Date.now());
   const [isBusy, setIsBusy] = useState(false);
+  const [isServerUnavailable, setIsServerUnavailable] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [lateRegistrationName, setLateRegistrationName] = useState("");
@@ -191,6 +194,16 @@ export default function LocalServerRunningSession({
 
   const executeCommand = useCallback(
     async (command: TournamentApplicationCommand, quiet = false) => {
+      if (isServerUnavailable) {
+        if (!quiet) {
+          setErrorMessage(
+            t(
+              "Сначала восстановите связь с локальным сервером. Операции временно заблокированы.",
+            ),
+          );
+        }
+        return false;
+      }
       if (busyRef.current) return false;
       busyRef.current = true;
       setIsBusy(true);
@@ -206,6 +219,7 @@ export default function LocalServerRunningSession({
           command,
         });
 
+        setIsServerUnavailable(false);
         if (response.current) onUpdated(response.current);
 
         switch (response.status) {
@@ -228,15 +242,24 @@ export default function LocalServerRunningSession({
             return false;
         }
       } catch (error) {
+        if (error instanceof LocalServerApiError && error.status === 401) {
+          onAuthenticationRequired();
+          return false;
+        }
+
         const isNetworkError =
           error instanceof LocalServerApiError &&
           error.code === "network_error";
+        const isServerUnavailable =
+          isNetworkError ||
+          (error instanceof LocalServerApiError && error.status === 503);
 
         if (isNetworkError) {
           try {
             // The command may have committed even if its response was lost.
             // Read the persisted aggregate; never replay a mutation with a new ID.
             onUpdated(await getLocalServerSession(session.id));
+            setIsServerUnavailable(false);
             if (!quiet) {
               setErrorMessage(
                 t(
@@ -244,7 +267,19 @@ export default function LocalServerRunningSession({
                 ),
               );
             }
-          } catch {
+          } catch (refreshError) {
+            if (
+              refreshError instanceof LocalServerApiError &&
+              refreshError.status === 401
+            ) {
+              onAuthenticationRequired();
+              return false;
+            }
+            setIsServerUnavailable(
+              refreshError instanceof LocalServerApiError &&
+                (refreshError.code === "network_error" ||
+                  refreshError.status === 503),
+            );
             if (!quiet) {
               setErrorMessage(
                 t(
@@ -253,8 +288,15 @@ export default function LocalServerRunningSession({
               );
             }
           }
-        } else if (!quiet) {
-          setErrorMessage(t("Не удалось сохранить состояние турнира."));
+        } else {
+          if (isServerUnavailable) setIsServerUnavailable(true);
+          if (!quiet) {
+            setErrorMessage(
+              isServerUnavailable
+                ? t("Не удалось связаться с локальным сервером.")
+                : t("Не удалось сохранить состояние турнира."),
+            );
+          }
         }
         return false;
       } finally {
@@ -262,7 +304,14 @@ export default function LocalServerRunningSession({
         setIsBusy(false);
       }
     },
-    [onUpdated, record.revision, session.id, t],
+    [
+      isServerUnavailable,
+      onAuthenticationRequired,
+      onUpdated,
+      record.revision,
+      session.id,
+      t,
+    ],
   );
 
   useEffect(() => {
@@ -310,21 +359,29 @@ export default function LocalServerRunningSession({
 
       try {
         onUpdated(await getLocalServerSession(session.id));
+        setIsServerUnavailable(false);
       } catch (error) {
-        if (!quiet) {
-          setErrorMessage(
+        if (error instanceof LocalServerApiError && error.status === 401) {
+          onAuthenticationRequired();
+        } else {
+          const unavailable =
             error instanceof LocalServerApiError &&
-              error.code === "network_error"
-              ? t("Не удалось связаться с локальным сервером.")
-              : t("Не удалось обновить состояние турнира."),
-          );
+            (error.code === "network_error" || error.status === 503);
+          setIsServerUnavailable(unavailable);
+          if (!quiet) {
+            setErrorMessage(
+              unavailable
+                ? t("Не удалось связаться с локальным сервером.")
+                : t("Не удалось обновить состояние турнира."),
+            );
+          }
         }
       } finally {
         busyRef.current = false;
         setIsBusy(false);
       }
     },
-    [onUpdated, session.id, t],
+    [onAuthenticationRequired, onUpdated, session.id, t],
   );
 
   useEffect(() => {
@@ -489,7 +546,7 @@ export default function LocalServerRunningSession({
             disabled={isBusy}
             onClick={() => void refreshSession()}
           >
-            {t("Обновить")}
+            {isServerUnavailable ? t("Повторить подключение") : t("Обновить")}
           </AppButton>
           <AppButton variant="secondary" disabled={isBusy} onClick={onClose}>
             {t("Закрыть")}
@@ -497,6 +554,16 @@ export default function LocalServerRunningSession({
         </div>
       </div>
 
+      {isServerUnavailable && (
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border border-[var(--ru-color-danger)]/25 bg-[var(--ru-color-danger)]/5 px-3 py-2 text-sm text-[var(--ru-color-danger)]"
+        >
+          {t(
+            "Связь с локальным сервером отсутствует. На экране показано последнее подтверждённое состояние; операции заблокированы до восстановления соединения.",
+          )}
+        </p>
+      )}
       {errorMessage && (
         <p
           role="alert"
@@ -567,14 +634,16 @@ export default function LocalServerRunningSession({
           <div className="mt-5 flex flex-wrap gap-2">
             {timer.isPaused ? (
               <AppButton
-                disabled={!canControlTimer || isTimerFinished}
+                disabled={
+                  !canControlTimer || isTimerFinished || isServerUnavailable
+                }
                 onClick={() => void executeCommand({ type: "timer.resume" })}
               >
                 {t("Продолжить")}
               </AppButton>
             ) : (
               <AppButton
-                disabled={!canControlTimer}
+                disabled={!canControlTimer || isServerUnavailable}
                 onClick={() => void executeCommand({ type: "timer.pause" })}
               >
                 {t("Пауза")}
@@ -582,7 +651,11 @@ export default function LocalServerRunningSession({
             )}
             <AppButton
               variant="secondary"
-              disabled={!canControlTimer || timer.currentRowIndex <= 0}
+              disabled={
+                !canControlTimer ||
+                isServerUnavailable ||
+                timer.currentRowIndex <= 0
+              }
               onClick={() => setLevel(timer.currentRowIndex - 1)}
             >
               {t("Предыдущий уровень")}
@@ -590,7 +663,9 @@ export default function LocalServerRunningSession({
             <AppButton
               variant="secondary"
               disabled={
-                !canControlTimer || timer.currentRowIndex >= rows.length - 1
+                !canControlTimer ||
+                isServerUnavailable ||
+                timer.currentRowIndex >= rows.length - 1
               }
               onClick={() => setLevel(timer.currentRowIndex + 1)}
             >
@@ -664,7 +739,11 @@ export default function LocalServerRunningSession({
                 aria-label={t("Имя нового игрока")}
                 value={lateRegistrationName}
                 maxLength={80}
-                disabled={isBusy || !actionAvailability.canRegisterLate}
+                disabled={
+                  isBusy ||
+                  isServerUnavailable ||
+                  !actionAvailability.canRegisterLate
+                }
                 onChange={(event) =>
                   setLateRegistrationName(event.target.value)
                 }
@@ -675,6 +754,7 @@ export default function LocalServerRunningSession({
                 type="submit"
                 disabled={
                   isBusy ||
+                  isServerUnavailable ||
                   !actionAvailability.canRegisterLate ||
                   !lateRegistrationName.trim()
                 }
@@ -757,6 +837,7 @@ export default function LocalServerRunningSession({
                             variant="secondary"
                             disabled={
                               isBusy ||
+                              isServerUnavailable ||
                               !canParticipantRebuy(
                                 session.settings,
                                 participant,
@@ -779,6 +860,7 @@ export default function LocalServerRunningSession({
                             variant="secondary"
                             disabled={
                               isBusy ||
+                              isServerUnavailable ||
                               !canParticipantPurchaseAddon(
                                 session.settings,
                                 participant,
@@ -799,7 +881,7 @@ export default function LocalServerRunningSession({
                           <AppButton
                             type="button"
                             variant="secondary"
-                            disabled={isBusy}
+                            disabled={isBusy || isServerUnavailable}
                             onClick={() =>
                               isEditingStack
                                 ? setEditingStackParticipantId(null)
@@ -814,7 +896,11 @@ export default function LocalServerRunningSession({
                           <AppButton
                             type="button"
                             variant="danger"
-                            disabled={isBusy || !canEliminateParticipant}
+                            disabled={
+                              isBusy ||
+                              isServerUnavailable ||
+                              !canEliminateParticipant
+                            }
                             onClick={() =>
                               setParticipantDialog({
                                 type: "eliminate",
@@ -844,7 +930,7 @@ export default function LocalServerRunningSession({
                           value={stackDraft}
                           min={0}
                           step={100}
-                          disabled={isBusy}
+                          disabled={isBusy || isServerUnavailable}
                           onChange={setStackDraft}
                           className="mt-1"
                         />
@@ -854,6 +940,7 @@ export default function LocalServerRunningSession({
                           type="button"
                           disabled={
                             isBusy ||
+                            isServerUnavailable ||
                             !stackDraft.trim() ||
                             !Number.isSafeInteger(Number(stackDraft)) ||
                             Number(stackDraft) < 0
@@ -906,7 +993,7 @@ export default function LocalServerRunningSession({
                       <AppButton
                         type="button"
                         variant="secondary"
-                        disabled={isBusy}
+                        disabled={isBusy || isServerUnavailable}
                         onClick={() =>
                           setParticipantDialog({
                             type: "reinstate",
@@ -928,6 +1015,7 @@ export default function LocalServerRunningSession({
 
       <TournamentHistoryPanel
         session={session}
+        disableUndoActions={isServerUnavailable}
         onUndo={(eventId) =>
           void executeCommand({ type: "tournament.event.undo", eventId })
         }
@@ -954,7 +1042,7 @@ export default function LocalServerRunningSession({
               variant:
                 participantDialog.type === "eliminate" ? "danger" : "primary",
               onClick: () => void confirmParticipantAction(),
-              disabled: isBusy,
+              disabled: isBusy || isServerUnavailable,
             },
           ]}
         >

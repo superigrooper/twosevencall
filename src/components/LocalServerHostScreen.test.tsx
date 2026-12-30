@@ -89,6 +89,37 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("LocalServerHostScreen authentication", () => {
+  it("asks the host to sign in again when the Host session expires", async () => {
+    let expired = false;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const path = String(input);
+      if (path === "/api/local/sessions") {
+        return expired
+          ? jsonResponse({ error: "unauthorized" }, 401)
+          : jsonResponse({ sessions: [] });
+      }
+      if (path === "/api/local/templates") {
+        return jsonResponse({ templates: [] });
+      }
+      throw new Error(`Unexpected local API request: ${path}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderHostScreen();
+
+    await screen.findByText("Локальное хранилище готово");
+    expired = true;
+    fireEvent.click(screen.getByRole("button", { name: "Обновить" }));
+
+    expect(
+      await screen.findByText(
+        /Сессия организатора истекла\. Войдите снова с помощью bootstrap-секрета/,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Bootstrap-секрет")).toBeTruthy();
+  });
+});
+
 describe("LocalServerHostScreen draft creation", () => {
   it("creates a standard-settings draft with the chosen game type and initial players", async () => {
     const fetchMock = setupLocalHost();
