@@ -7,9 +7,9 @@ This prototype tests the first real desktop wrapper around the existing local-pr
 - Tauri 2 owns the desktop window and process lifecycle.
 - The application packages a regular Node.js 26 executable as a Tauri external binary.
 - The existing Next.js standalone output, including its native `better-sqlite3` dependency, is bundled as a resource and run by that Node executable.
-- Rust starts the sidecar, generates the bootstrap token, chooses a loopback port, supplies the app-data directory, and waits for `/api/local/health`.
-- The WebView is navigated to the ready local server only after the health contract reports `local` + `sqlite`.
-- The renderer receives no shell permissions and never receives the bootstrap token.
+- Rust generates a server-compatible base64url bootstrap token, chooses a loopback port, supplies the app-data directory, and waits for `/api/local/health`.
+- Rust then calls the same-origin host bootstrap endpoint itself and installs the returned host-session cookie into the WebView as an HttpOnly cookie before navigating to the local UI.
+- The WebView starts with an authenticated host session; the bootstrap token never enters JavaScript, the URL, process arguments, or logs. The renderer receives no shell permissions.
 - Closing the app kills the child process group / Windows job object.
 
 This intentionally keeps the SQLite native addon on the regular Node ABI. It is not loaded inside Tauri's Rust process or another embedded Node runtime.
@@ -31,6 +31,8 @@ The Tauri pre-build hook runs the existing standalone Next build, stages its res
 ## CI coverage
 
 The dedicated workflow compiles the wrapper and stages the actual runtime payload on Windows x64, macOS Intel, and macOS Apple Silicon. It verifies the Node major version, host/target architecture match, resource entry point, and Tauri compilation.
+
+The app's explicit **Log out** action still clears the host cookie. Restarting the desktop app performs a fresh native bootstrap; the current host session has the existing 24-hour server TTL.
 
 ## Explicitly not proven
 
