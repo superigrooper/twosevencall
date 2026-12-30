@@ -455,6 +455,7 @@ describe("LocalServerRunningSession", () => {
       0, 1, 2,
     ]);
   });
+
   it("reloads persisted state when the tab becomes active again", async () => {
     const initial = createRunningRecord();
     const refreshed: LocalServerSessionRecord = {
@@ -508,13 +509,10 @@ describe("LocalServerRunningSession", () => {
       await screen.findByRole("button", { name: "Продолжить" }),
     ).toBeTruthy();
     expect(
-      await screen.findByText(
-        /Ответ сервера на операцию не получен/,
-      ),
+      await screen.findByText(/Ответ сервера на операцию не получен/),
     ).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[0]?.[1]?.method).toBe("POST");
     expect(fetchMock.mock.calls[1]?.[1]?.method).toBeUndefined();
   });
-
 });
