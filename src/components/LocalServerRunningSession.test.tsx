@@ -522,7 +522,9 @@ describe("LocalServerRunningSession", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
 
     isAvailable = true;
-    fireEvent.click(screen.getByRole("button", { name: "Повторить подключение" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Повторить подключение" }),
+    );
 
     await waitFor(() => {
       expect(
