@@ -43,10 +43,7 @@ class MockEventSource {
     MockEventSource.instances.push(this);
   }
 
-  addEventListener(
-    type: string,
-    callback: EventListenerOrEventListenerObject,
-  ) {
+  addEventListener(type: string, callback: EventListenerOrEventListenerObject) {
     const listener =
       typeof callback === "function"
         ? (callback as (event: Event) => void)
@@ -369,14 +366,17 @@ describe("TournamentTvViewer initial connection", () => {
       if (String(input) !== "/api/local/devices/claim") {
         throw new Error(`Unexpected request: ${String(input)}`);
       }
-      return jsonResponse({
-        device: {
-          deviceId: LOCAL_DEVICE_ID,
-          sessionId: "session-local-tv",
-          role: "viewer",
-          expiresAt: Date.now() + 60_000,
+      return jsonResponse(
+        {
+          device: {
+            deviceId: LOCAL_DEVICE_ID,
+            sessionId: "session-local-tv",
+            role: "viewer",
+            expiresAt: Date.now() + 60_000,
+          },
         },
-      }, 201);
+        201,
+      );
     });
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("EventSource", MockEventSource);
@@ -408,9 +408,9 @@ describe("TournamentTvViewer initial connection", () => {
     expect(source?.closed).toBe(false);
 
     source?.dispatch("heartbeat");
-    expect(screen.getByTestId("tournament-tv-live-status").textContent).toContain(
-      "В эфире",
-    );
+    expect(
+      screen.getByTestId("tournament-tv-live-status").textContent,
+    ).toContain("В эфире");
 
     source?.dispatch("access-revoked");
     await screen.findByRole("heading", { name: "Не удалось подключиться" });
@@ -424,7 +424,9 @@ describe("TournamentTvViewer initial connection", () => {
       `/tournaments/tv?mode=local&deviceId=${LOCAL_DEVICE_ID}`,
     );
     const fetchMock = vi.fn(async () => {
-      throw new Error("A restored device should connect without a claim request.");
+      throw new Error(
+        "A restored device should connect without a claim request.",
+      );
     });
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("EventSource", MockEventSource);
