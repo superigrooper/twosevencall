@@ -7,8 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
 import { DELETE as revokeDevice } from "@/app/api/local/sessions/[id]/devices/[deviceId]/route";
 import {
-  DELETE as revokePairings,
   POST as createPairing,
+  DELETE as revokePairings,
 } from "@/app/api/local/sessions/[id]/devices/pairings/route";
 import {
   GET as getDevices,
