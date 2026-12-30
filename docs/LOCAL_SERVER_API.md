@@ -67,10 +67,12 @@ to expose the host interface.
 - `GET /api/local/devices/:deviceId` — read the authenticated device session metadata.
 - `DELETE /api/local/devices/:deviceId` — revoke the current device session and clear its cookie.
 
-Session, template and device-list reads require the host cookie. Bootstrap and every
-mutating request require an exact same-origin `Origin` / `Host` match;
-session creation, command submission, template mutations, pairing issuance and
-device revocation also require the host cookie.
+Session, template and Host-side device-list reads require the Host cookie. All
+mutating endpoints require an exact same-origin `Origin` / `Host` match.
+Host-side mutations (session/template operations, pairing issuance and Host
+device revocation) also require the Host cookie. Device claim does not use the
+Host cookie; device metadata and self-disconnect use the separate path-scoped
+device cookie issued by a successful claim.
 
 ## LAN device invitations and host access management
 
