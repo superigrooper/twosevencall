@@ -156,7 +156,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
           }
 
           if (!closed) {
-            controller.enqueue(encoder.encode(": keep-alive\n\n"));
+            send("heartbeat", { serverNow: Date.now() });
           }
         } catch {
           send("stream-error", { error: "device_access_check_failed" });
