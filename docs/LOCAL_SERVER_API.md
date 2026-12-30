@@ -63,6 +63,9 @@ to expose the host interface.
 - `GET /api/local/sessions/:id/devices` — list active connected devices without credential material.
 - `DELETE /api/local/sessions/:id/devices` — revoke every device session and pending invitation for a tournament.
 - `DELETE /api/local/sessions/:id/devices/:deviceId` — revoke one connected device.
+- `POST /api/local/devices/claim` — exchange a one-time invitation for a separate device session.
+- `GET /api/local/devices/:deviceId` — read the authenticated device session metadata.
+- `DELETE /api/local/devices/:deviceId` — revoke the current device session and clear its cookie.
 
 Session, template and device-list reads require the host cookie. Bootstrap and every
 mutating request require an exact same-origin `Origin` / `Host` match;
@@ -87,9 +90,32 @@ The invitation expires after five minutes. SQLite stores only its SHA-256 hash;
 unknown body fields and caller-supplied tokens are rejected. The Host response
 is marked no-store and uses the same Origin/Host protection as other mutations.
 
-The claim endpoint and device cookie are deliberately a separate next step: an
-invitation cannot yet be exchanged by a phone or TV for a persistent device
-session. Do not send the Host cookie or bootstrap secret to another device.
+## Claim a device invitation
+
+`POST /api/local/devices/claim` is the only exchange path for a pairing token.
+It accepts a strict JSON object with one `token` property; the token is sent
+in the request body, never in the URL, query string or Referer. The endpoint
+requires an exact same-origin `Origin` / `Host` match but does not require the
+Host cookie. The pairing repository consumes the invitation and creates the
+device capability session atomically. Replays return HTTP 400, expired
+invitations return HTTP 410, and a second active Remote claim returns HTTP 409
+without consuming that still-pending invitation.
+
+On success the server generates a fresh 256-bit device token and returns only
+the device ID, tournament ID, role and expiry in the JSON body. The raw device
+token is never returned to JavaScript: it is set as an HttpOnly cookie named
+`twosevencall_local_device`, with `SameSite=Strict`, `Secure` on HTTPS and a
+Path scoped to `/api/local/devices/:deviceId`. The cookie expires with the
+24-hour device session. SQLite stores only the SHA-256 token hash. Each device
+has its own path-scoped cookie; the Host cookie and bootstrap secret are never
+shared with a phone or TV.
+
+`GET /api/local/devices/:deviceId` authenticates the cookie against the stored
+hash, expiry and revocation state, and updates `lastSeenAt`. It returns only
+device metadata. `DELETE /api/local/devices/:deviceId` performs a same-origin
+self-disconnect, revokes that device session and clears its path-scoped cookie.
+A Host-side revocation immediately makes the same cookie unusable. Device
+session metadata and raw tokens are never exposed by the response body.
 
 `GET /api/local/sessions/:id/devices` returns active, unexpired sessions with
 their device ID, role, creation/expiry/last-seen timestamps and revocation
@@ -181,10 +207,7 @@ metadata; raw pairing and device tokens are returned only once to the caller
 that is allowed to deliver them. Pairing invitations are consumed atomically,
 cannot be replayed, and a tournament can have only one active Remote session
 at a time while multiple Viewer sessions are allowed. The Host API now issues five-minute Viewer/Remote invitations and supports
-listing and revoking device access. Claiming an invitation, setting an
-HttpOnly device cookie and authenticating the device session remain the next
-LAN implementation step. SQLite online backups include templates and local
-device capability metadata automatically.
+listing and revoking device access. The claim route, separate 24-hour HttpOnly device cookies, device-session
 
 ## Command contract
 
