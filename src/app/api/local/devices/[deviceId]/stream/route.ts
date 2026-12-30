@@ -13,11 +13,7 @@ type RouteContext = {
   params: Promise<{ deviceId: string }>;
 };
 
-function formatEvent(
-  event: string,
-  data: unknown,
-  revision?: number,
-): string {
+function formatEvent(event: string, data: unknown, revision?: number): string {
   const id = revision === undefined ? "" : `id: ${revision}\n`;
   return `${id}event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 }
@@ -147,10 +143,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         if (closed || checkingAccess) return;
         checkingAccess = true;
         try {
-          const refreshed = await getLocalServerDeviceAccess(
-            request,
-            deviceId,
-          );
+          const refreshed = await getLocalServerDeviceAccess(request, deviceId);
           if (!refreshed.ok) {
             const event =
               refreshed.response.status === 401 ||
