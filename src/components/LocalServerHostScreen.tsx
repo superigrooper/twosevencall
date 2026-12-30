@@ -114,9 +114,7 @@ export default function LocalServerHostScreen() {
       const sessionIdToRestore =
         pendingSessionIdRef.current ?? selectedSessionIdRef.current;
       const matchingSession = sessionIdToRestore
-        ? nextSessions.find(
-            (item) => item.session.id === sessionIdToRestore,
-          )
+        ? nextSessions.find((item) => item.session.id === sessionIdToRestore)
         : null;
       const restoredSession = matchingSession
         ? await getLocalServerSession(matchingSession.session.id)
