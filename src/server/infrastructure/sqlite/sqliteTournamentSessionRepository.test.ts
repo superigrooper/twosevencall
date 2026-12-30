@@ -102,6 +102,167 @@ describe("SqliteTournamentSessionRepository", () => {
     }
   });
 
+  it("persists one-time device pairings and revocable viewer/remote sessions", async () => {
+    const databasePath = createDatabasePath();
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+    const session = {
+      ...createSession("local-device-session"),
+      status: "running" as const,
+      startedAt: NOW,
+    };
+
+    try {
+      await repository.create(session);
+      expect(
+        await repository.createPairing({
+          pairingId: "remote-pairing-1",
+          sessionId: session.id,
+          role: "remote",
+          tokenHash: "1".repeat(64),
+          createdAt: NOW,
+          expiresAt: NOW + 5 * 60_000,
+        }),
+      ).toBe(true);
+
+      repository.close();
+      const reopenedRepository =
+        openSqliteTournamentSessionRepository(databasePath);
+      try {
+        const remoteClaim = await reopenedRepository.claimPairing({
+          tokenHash: "1".repeat(64),
+          deviceId: "remote-device-1",
+          deviceTokenHash: "2".repeat(64),
+          now: NOW + 1_000,
+          deviceExpiresAt: NOW + 12 * 60 * 60_000,
+        });
+        expect(remoteClaim).toEqual({
+          status: "claimed",
+          deviceId: "remote-device-1",
+          sessionId: session.id,
+          role: "remote",
+          expiresAt: NOW + 12 * 60 * 60_000,
+        });
+        expect(
+          await reopenedRepository.claimPairing({
+            tokenHash: "1".repeat(64),
+            deviceId: "remote-device-replay",
+            deviceTokenHash: "5".repeat(64),
+            now: NOW + 2_000,
+            deviceExpiresAt: NOW + 12 * 60 * 60_000,
+          }),
+        ).toEqual({ status: "invalid" });
+
+        await expect(
+          reopenedRepository.createPairing({
+            pairingId: "remote-pairing-2",
+            sessionId: session.id,
+            role: "remote",
+            tokenHash: "3".repeat(64),
+            createdAt: NOW + 2_000,
+            expiresAt: NOW + 5 * 60_000,
+          }),
+        ).resolves.toBe(true);
+        expect(
+          await reopenedRepository.claimPairing({
+            tokenHash: "3".repeat(64),
+            deviceId: "remote-device-2",
+            deviceTokenHash: "6".repeat(64),
+            now: NOW + 3_000,
+            deviceExpiresAt: NOW + 12 * 60 * 60_000,
+          }),
+        ).toEqual({ status: "remote-busy" });
+
+        await expect(
+          reopenedRepository.createPairing({
+            pairingId: "viewer-pairing-1",
+            sessionId: session.id,
+            role: "viewer",
+            tokenHash: "4".repeat(64),
+            createdAt: NOW + 3_000,
+            expiresAt: NOW + 5 * 60_000,
+          }),
+        ).resolves.toBe(true);
+        expect(
+          await reopenedRepository.claimPairing({
+            tokenHash: "4".repeat(64),
+            deviceId: "viewer-device-1",
+            deviceTokenHash: "7".repeat(64),
+            now: NOW + 4_000,
+            deviceExpiresAt: NOW + 12 * 60 * 60_000,
+          }),
+        ).toMatchObject({
+          status: "claimed",
+          role: "viewer",
+          sessionId: session.id,
+        });
+
+        const activeDevices = await reopenedRepository.listDeviceSessions(
+          session.id,
+          NOW + 5_000,
+        );
+        expect(activeDevices.map((device) => device.role)).toEqual([
+          "remote",
+          "viewer",
+        ]);
+        expect(activeDevices[0]).not.toHaveProperty("tokenHash");
+        expect(
+          await reopenedRepository.authenticateDeviceSession({
+            deviceId: "remote-device-1",
+            tokenHash: "2".repeat(64),
+            now: NOW + 6_000,
+          }),
+        ).toMatchObject({
+          deviceId: "remote-device-1",
+          role: "remote",
+          lastSeenAt: NOW + 6_000,
+        });
+
+        expect(
+          await reopenedRepository.revokeDeviceSession(
+            session.id,
+            "remote-device-1",
+            NOW + 7_000,
+          ),
+        ).toBe(true);
+        expect(
+          await reopenedRepository.authenticateDeviceSession({
+            deviceId: "remote-device-1",
+            tokenHash: "2".repeat(64),
+            now: NOW + 8_000,
+          }),
+        ).toBeNull();
+
+        expect(
+          await reopenedRepository.revokeDeviceSessions(
+            session.id,
+            NOW + 9_000,
+          ),
+        ).toBe(1);
+        expect(
+          await reopenedRepository.listDeviceSessions(
+            session.id,
+            NOW + 10_000,
+          ),
+        ).toEqual([]);
+        expect(
+          await reopenedRepository.revokePendingPairings(
+            session.id,
+            NOW + 11_000,
+          ),
+        ).toBe(1);
+      } finally {
+        reopenedRepository.close();
+      }
+    } finally {
+      // The first connection was closed before reopening.
+      try {
+        repository.close();
+      } catch {
+        // It is already closed.
+      }
+    }
+  });
+
   it("imports legacy remote receipts and prevents an old command from running again", async () => {
     const databasePath = createDatabasePath();
     const session = createSession("session-legacy", {
@@ -529,7 +690,7 @@ describe("SqliteTournamentSessionRepository", () => {
     }
   });
 
-  it("upgrades an existing schema-v1 database without changing saved sessions", async () => {
+  it("upgrades an existing schema-v1 database to schema v3 without changing saved sessions", async () => {
     const databasePath = createDatabasePath();
     const session = createSession("legacy-session");
     const initialRepository =
@@ -541,7 +702,9 @@ describe("SqliteTournamentSessionRepository", () => {
     try {
       legacyDatabase.exec(
         `DROP TABLE tournament_templates;
-         DELETE FROM schema_migrations WHERE version = 2;
+         DROP TABLE local_device_sessions;
+         DROP TABLE local_device_pairings;
+         DELETE FROM schema_migrations WHERE version >= 2;
          PRAGMA user_version = 1;`,
       );
     } finally {
@@ -558,7 +721,16 @@ describe("SqliteTournamentSessionRepository", () => {
       expect(await upgradedRepository.listTemplates()).toEqual([]);
       const inspection = new Database(databasePath);
       try {
-        expect(inspection.pragma("user_version", { simple: true })).toBe(2);
+        expect(inspection.pragma("user_version", { simple: true })).toBe(3);
+        const deviceTables = inspection
+          .prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('local_device_pairings', 'local_device_sessions') ORDER BY name",
+          )
+          .all() as Array<{ name: string }>;
+        expect(deviceTables.map((table) => table.name)).toEqual([
+          "local_device_pairings",
+          "local_device_sessions",
+        ]);
       } finally {
         inspection.close();
       }
