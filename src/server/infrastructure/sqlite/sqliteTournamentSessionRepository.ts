@@ -8,6 +8,11 @@ import type {
   LocalDeviceSessionRecord,
 } from "@/server/ports/localDeviceAccessRepository";
 import type {
+  TournamentBackupImportInput,
+  TournamentBackupImportRepository,
+  TournamentBackupImportResult,
+} from "@/server/ports/tournamentBackupImportRepository";
+import type {
   CommitTournamentCommandInput,
   CommitTournamentCommandResult,
   TournamentCommandReceipt,
@@ -25,7 +30,7 @@ import type {
   TournamentTemplate,
 } from "@/types/tournament";
 
-const DATABASE_SCHEMA_VERSION = 3;
+const DATABASE_SCHEMA_VERSION = 4;
 const SQLITE_BUSY_TIMEOUT_MS = 5_000;
 
 type SqliteSessionRow = {
@@ -54,6 +59,11 @@ type SqliteReceiptRow = {
   code: string | null;
   message: string | null;
   processed_at: number;
+};
+
+type SqliteBackupImportRow = {
+  sessions_imported: number;
+  templates_imported: number;
 };
 
 type SqliteLocalDeviceSessionRow = {
@@ -213,6 +223,7 @@ export class SqliteTournamentSessionRepository
   implements
     TournamentSessionRepository,
     TournamentTemplateRepository,
+    TournamentBackupImportRepository,
     LocalDeviceAccessRepository
 {
   private readonly database: Database.Database;
@@ -809,6 +820,130 @@ export class SqliteTournamentSessionRepository
   }
 
   /**
+   * Imports a complete validated backup without replacing existing rows.
+   * Templates, sessions, events, legacy command receipts and the import receipt
+   * are written inside one immediate transaction.
+   */
+  async importBackup(
+    input: TournamentBackupImportInput,
+  ): Promise<TournamentBackupImportResult> {
+    if (
+      !/^[a-f0-9]{64}$/.test(input.sourceHash) ||
+      !isSafeTimestamp(input.importedAt)
+    ) {
+      throw new Error("Tournament backup import metadata is invalid.");
+    }
+
+    return this.withTransaction(() => {
+      const previousImport = this.database
+        .prepare(
+          `SELECT sessions_imported, templates_imported
+           FROM backup_imports WHERE source_hash = ?`,
+        )
+        .get(input.sourceHash) as SqliteBackupImportRow | undefined;
+
+      if (previousImport) {
+        return {
+          status: "duplicate",
+          sessionsImported: previousImport.sessions_imported,
+          templatesImported: previousImport.templates_imported,
+        };
+      }
+
+      const sessionIds: string[] = [];
+      const templateIds: string[] = [];
+      const eventIds: string[] = [];
+      const seenSessionIds = new Set<string>();
+      const seenTemplateIds = new Set<string>();
+      const seenEventIds = new Set<string>();
+      const incomingTemplateIds = new Set(
+        input.templates.map((template) => template.id),
+      );
+
+      for (const session of input.sessions) {
+        if (seenSessionIds.has(session.id)) sessionIds.push(session.id);
+        seenSessionIds.add(session.id);
+        const existing = this.database
+          .prepare("SELECT id FROM tournament_sessions WHERE id = ?")
+          .get(session.id);
+        if (existing) sessionIds.push(session.id);
+
+        if (
+          session.templateId !== null &&
+          !incomingTemplateIds.has(session.templateId) &&
+          !this.database
+            .prepare("SELECT id FROM tournament_templates WHERE id = ?")
+            .get(session.templateId)
+        ) {
+          templateIds.push(session.templateId);
+        }
+
+        for (const event of session.events) {
+          if (seenEventIds.has(event.id)) eventIds.push(event.id);
+          seenEventIds.add(event.id);
+          const existingEvent = this.database
+            .prepare(
+              "SELECT event_id FROM tournament_events WHERE event_id = ?",
+            )
+            .get(event.id);
+          if (existingEvent) eventIds.push(event.id);
+        }
+      }
+
+      for (const template of input.templates) {
+        if (seenTemplateIds.has(template.id)) templateIds.push(template.id);
+        seenTemplateIds.add(template.id);
+        const existing = this.database
+          .prepare("SELECT id FROM tournament_templates WHERE id = ?")
+          .get(template.id);
+        if (existing) templateIds.push(template.id);
+      }
+
+      const uniqueSessionIds = [...new Set(sessionIds)].sort();
+      const uniqueTemplateIds = [...new Set(templateIds)].sort();
+      const uniqueEventIds = [...new Set(eventIds)].sort();
+      if (
+        uniqueSessionIds.length > 0 ||
+        uniqueTemplateIds.length > 0 ||
+        uniqueEventIds.length > 0
+      ) {
+        return {
+          status: "conflict",
+          sessionIds: uniqueSessionIds,
+          templateIds: uniqueTemplateIds,
+          eventIds: uniqueEventIds,
+        };
+      }
+
+      for (const template of input.templates) {
+        this.insertTemplateSync(template);
+      }
+      for (const session of input.sessions) {
+        this.insertSessionSync(session);
+      }
+
+      this.database
+        .prepare(
+          `INSERT INTO backup_imports (
+             source_hash, imported_at, sessions_imported, templates_imported
+           ) VALUES (?, ?, ?, ?)`,
+        )
+        .run(
+          input.sourceHash,
+          input.importedAt,
+          input.sessions.length,
+          input.templates.length,
+        );
+
+      return {
+        status: "imported",
+        sessionsImported: input.sessions.length,
+        templatesImported: input.templates.length,
+      };
+    });
+  }
+
+  /**
    * Creates a consistent file backup using SQLite's online backup API.
    * The destination path is owned by the caller.
    */
@@ -884,6 +1019,13 @@ export class SqliteTournamentSessionRepository
         CREATE INDEX IF NOT EXISTS tournament_templates_created
           ON tournament_templates(created_at DESC, id ASC);
 
+        CREATE TABLE IF NOT EXISTS backup_imports (
+          source_hash TEXT PRIMARY KEY NOT NULL CHECK (length(source_hash) = 64),
+          imported_at INTEGER NOT NULL,
+          sessions_imported INTEGER NOT NULL CHECK (sessions_imported >= 0),
+          templates_imported INTEGER NOT NULL CHECK (templates_imported >= 0)
+        ) STRICT;
+
         CREATE TABLE IF NOT EXISTS local_device_pairings (
           id TEXT PRIMARY KEY NOT NULL,
           session_id TEXT NOT NULL
@@ -921,6 +1063,7 @@ export class SqliteTournamentSessionRepository
       if (currentVersion < 1) insertMigration.run(1, migrationAppliedAt);
       if (currentVersion < 2) insertMigration.run(2, migrationAppliedAt);
       if (currentVersion < 3) insertMigration.run(3, migrationAppliedAt);
+      if (currentVersion < 4) insertMigration.run(4, migrationAppliedAt);
       this.database.exec(`PRAGMA user_version = ${DATABASE_SCHEMA_VERSION}`);
     });
   }
