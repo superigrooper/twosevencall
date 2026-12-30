@@ -186,7 +186,9 @@ export default function LocalServerBackupImport({
             </AppButton>
           ) : (
             <p className="mt-4 text-sm text-[var(--ru-color-warning)]">
-              {t("В этой резервной копии нет турниров или шаблонов для импорта в SQLite.")}
+              {t(
+                "В этой резервной копии нет турниров или шаблонов для импорта в SQLite.",
+              )}
             </p>
           )}
         </div>
