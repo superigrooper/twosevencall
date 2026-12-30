@@ -47,7 +47,7 @@ pub fn run() {
         .expect("TWOSEVENCALL desktop sidecar failed to start");
 }
 
-fn start_local_server(app: &mut tauri::App) -> Result<u16, Box<dyn Error>> {
+fn start_local_server<R: tauri::Runtime>(app: &mut tauri::App<R>) -> Result<u16, Box<dyn Error>> {
     let resource_directory = app.path().resource_dir()?;
     let standalone_directory = resource_directory.join("resources").join("standalone");
     let server_entry = standalone_directory.join("server.js");
