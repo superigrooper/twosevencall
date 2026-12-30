@@ -336,13 +336,9 @@ export default function LocalServerDeviceManager({
               >
                 {t("Создать QR для телевизора")}
               </AppButton>
-              <AppButton
-                variant="secondary"
-                disabled={isLoading || isMutating || !selectedAddress}
-                onClick={() => void handleCreatePairing("remote")}
-              >
-                {t("Создать QR для мобильного пульта")}
-              </AppButton>
+              <p className="text-xs leading-5 text-[var(--ru-color-text-muted)]">
+                {t("Подключение мобильного пульта появится после реализации его локального интерфейса. Сейчас доступен просмотр на телевизоре.")}
+              </p>
             </div>
           ) : (
             <p className="text-sm text-[var(--ru-color-text-muted)]">
