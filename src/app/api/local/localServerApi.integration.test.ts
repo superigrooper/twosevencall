@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
-import { POST as importTournamentBackup } from "@/app/api/local/import/backup/route";
 import { POST as logout } from "@/app/api/local/auth/logout/route";
+import { POST as importTournamentBackup } from "@/app/api/local/import/backup/route";
 import { POST as postCommand } from "@/app/api/local/sessions/[id]/commands/route";
 import { GET as getSession } from "@/app/api/local/sessions/[id]/route";
 import {
@@ -238,7 +238,9 @@ describe("local server HTTP API", () => {
     expect(
       existsSync(join(dataDirectory, "backups", applied.preImportBackup)),
     ).toBe(true);
-    await expect(runtime?.repository.get(sourceSession.id)).resolves.toMatchObject({
+    await expect(
+      runtime?.repository.get(sourceSession.id),
+    ).resolves.toMatchObject({
       revision: 0,
       session: { id: sourceSession.id, name: "Imported tournament" },
     });
@@ -284,7 +286,6 @@ describe("local server HTTP API", () => {
     expect(await getLocalServerRuntime()?.repository.list()).toEqual([]);
     expect(existsSync(join(dataDirectory, "backups"))).toBe(false);
   });
-
 
   it("creates a server-owned draft from validated setup input", async () => {
     const dataDirectory = createTemporaryDirectory();
