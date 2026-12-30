@@ -112,6 +112,7 @@ export default function LocalServerDeviceManager({
 
   const loadPanel = useCallback(async () => {
     setIsLoading(true);
+    setNow(Date.now());
     setErrorMessage("");
     setSuccessMessage("");
 
@@ -149,20 +150,24 @@ export default function LocalServerDeviceManager({
     return () => window.clearInterval(refreshInterval);
   }, [isOpen, loadPanel, refreshDevices]);
 
-  useEffect(() => {
-    if (pairings.length === 0) return;
-
-    const clockInterval = window.setInterval(() => {
-      setNow(Date.now());
-    }, 1_000);
-
-    return () => window.clearInterval(clockInterval);
-  }, [pairings.length]);
-
   const visiblePairings = useMemo(
     () => pairings.filter((pairing) => pairing.expiresAt > now),
     [now, pairings],
   );
+
+  useEffect(() => {
+    if (!isOpen || visiblePairings.length === 0) return;
+
+    const clockInterval = window.setInterval(() => {
+      const currentTime = Date.now();
+      setNow(currentTime);
+      setPairings((current) =>
+        current.filter((pairing) => pairing.expiresAt > currentTime),
+      );
+    }, 1_000);
+
+    return () => window.clearInterval(clockInterval);
+  }, [isOpen, visiblePairings.length]);
 
   const handleCreatePairing = async (role: LocalServerDeviceRole) => {
     if (isMutating || !selectedAddress) return;
