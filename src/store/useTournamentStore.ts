@@ -57,7 +57,20 @@ function createId(prefix: string): string {
     return `${prefix}-${crypto.randomUUID()}`;
   }
 
-  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.getRandomValues === "function"
+  ) {
+    const randomBytes = new Uint8Array(16);
+    crypto.getRandomValues(randomBytes);
+    const suffix = Array.from(randomBytes, (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join("");
+
+    return `${prefix}-${suffix}`;
+  }
+
+  throw new Error("Secure random ID generation is unavailable.");
 }
 
 function cloneSettings(settings: TournamentSettings): TournamentSettings {
