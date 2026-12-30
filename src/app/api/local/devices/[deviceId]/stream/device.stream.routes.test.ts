@@ -143,8 +143,31 @@ async function createConnectedViewer() {
 
   return {
     runtime,
+    hostCookie,
     deviceId: payload.device.deviceId,
     sessionId: payload.device.sessionId,
+    deviceToken: token as string,
+  };
+}
+
+async function claimAdditionalViewer(hostCookie: string) {
+  const invitation = await createInvitation(hostCookie);
+  const claimed = await claimDevice(
+    createRequest("/api/local/devices/claim", {
+      method: "POST",
+      body: JSON.stringify({ token: invitation }),
+    }),
+  );
+
+  expect(claimed.status).toBe(201);
+  const payload = (await claimed.json()) as {
+    device: { deviceId: string; sessionId: string; role: string };
+  };
+  const token = claimed.cookies.get(LOCAL_SERVER_DEVICE_SESSION_COOKIE)?.value;
+  expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+
+  return {
+    deviceId: payload.device.deviceId,
     deviceToken: token as string,
   };
 }
@@ -244,6 +267,108 @@ describe("local server LAN device event stream", () => {
       expect(updatedEvent).toContain('"isPaused":false');
     } finally {
       await reader.cancel();
+    }
+  });
+
+  it("delivers revisions to multiple viewers independently and sends a fresh snapshot after reconnect", async () => {
+    const firstViewer = await createConnectedViewer();
+    const secondViewer = await claimAdditionalViewer(firstViewer.hostCookie);
+    const firstPath = `/api/local/devices/${firstViewer.deviceId}/stream`;
+    const secondPath = `/api/local/devices/${secondViewer.deviceId}/stream`;
+
+    const firstResponse = await streamDevice(
+      createRequest(firstPath, {
+        cookieHeader: deviceCookieHeader(firstViewer.deviceToken),
+      }),
+      { params: Promise.resolve({ deviceId: firstViewer.deviceId }) },
+    );
+    const secondResponse = await streamDevice(
+      createRequest(secondPath, {
+        cookieHeader: deviceCookieHeader(secondViewer.deviceToken),
+      }),
+      { params: Promise.resolve({ deviceId: secondViewer.deviceId }) },
+    );
+
+    expect(firstResponse.status).toBe(200);
+    expect(secondResponse.status).toBe(200);
+
+    const firstReader = firstResponse.body?.getReader();
+    const secondReader = secondResponse.body?.getReader();
+    if (!firstReader || !secondReader) {
+      throw new Error("Both viewer streams must have response bodies.");
+    }
+
+    let reconnectedReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+
+    try {
+      const firstInitial = await readChunk(firstReader);
+      const secondInitial = await readChunk(secondReader);
+      expect(firstInitial).toContain("id: 0\nevent: snapshot\n");
+      expect(secondInitial).toContain("id: 0\nevent: snapshot\n");
+
+      const resumed = await firstViewer.runtime.commandService.execute({
+        sessionId: firstViewer.sessionId,
+        commandId: "stream-command-0001",
+        expectedRevision: 0,
+        command: { type: "timer.resume" },
+        actor: {
+          id: "local-host",
+          role: "host",
+          actorName: "Test host",
+          deviceId: "local-host",
+          deviceLabel: "Local manager",
+        },
+      });
+      expect(resumed.status).toBe("applied");
+
+      const firstUpdate = await readChunk(firstReader);
+      const secondUpdate = await readChunk(secondReader);
+      expect(firstUpdate).toContain("id: 1\nevent: snapshot\n");
+      expect(secondUpdate).toContain("id: 1\nevent: snapshot\n");
+      expect(firstUpdate).toContain('"isPaused":false');
+      expect(secondUpdate).toContain('"isPaused":false');
+
+      await firstReader.cancel();
+
+      const paused = await firstViewer.runtime.commandService.execute({
+        sessionId: firstViewer.sessionId,
+        commandId: "stream-command-0002",
+        expectedRevision: 1,
+        command: { type: "timer.pause" },
+        actor: {
+          id: "local-host",
+          role: "host",
+          actorName: "Test host",
+          deviceId: "local-host",
+          deviceLabel: "Local manager",
+        },
+      });
+      expect(paused.status).toBe("applied");
+
+      const secondUpdateAfterDisconnect = await readChunk(secondReader);
+      expect(secondUpdateAfterDisconnect).toContain("id: 2\nevent: snapshot\n");
+      expect(secondUpdateAfterDisconnect).toContain('"isPaused":true');
+
+      const reconnectResponse = await streamDevice(
+        createRequest(firstPath, {
+          cookieHeader: deviceCookieHeader(firstViewer.deviceToken),
+        }),
+        { params: Promise.resolve({ deviceId: firstViewer.deviceId }) },
+      );
+      expect(reconnectResponse.status).toBe(200);
+      reconnectedReader = reconnectResponse.body?.getReader() ?? null;
+      if (!reconnectedReader) {
+        throw new Error("The reconnected viewer stream has no response body.");
+      }
+
+      const reconnectSnapshot = await readChunk(reconnectedReader);
+      expect(reconnectSnapshot).toContain("id: 2\nevent: snapshot\n");
+      expect(reconnectSnapshot).toContain('"isPaused":true');
+      expect(reconnectSnapshot).toContain('"revision":2');
+    } finally {
+      await firstReader.cancel().catch(() => undefined);
+      await secondReader.cancel().catch(() => undefined);
+      await reconnectedReader?.cancel().catch(() => undefined);
     }
   });
 
