@@ -9,7 +9,7 @@ function ipv4(address: string, internal = false): NetworkInterfaceInfo {
     family: "IPv4",
     mac: "00:00:00:00:00:00",
     internal,
-    cidr: address + "/24",
+    cidr: `${address}/24`,
   };
 }
 
