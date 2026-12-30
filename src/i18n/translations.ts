@@ -1774,7 +1774,7 @@ const english: Record<string, string> = {
   "Пока нет подключённых устройств.": "No devices are connected yet.",
   "Последняя активность": "Last activity",
   "Действует до": "Expires",
-  "Отключить": "Disconnect",
+  Отключить: "Disconnect",
   "Отключить все устройства?": "Disconnect all devices?",
   "Отозвать доступ устройства?": "Revoke device access?",
   "Все подключённые устройства и ожидающие приглашения потеряют доступ к этому турниру.":
