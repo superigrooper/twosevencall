@@ -113,7 +113,7 @@ function setupApi() {
         );
       }
 
-      if (url === \`/api/local/devices/\${DEVICE_ID}\` && method === "GET") {
+      if (url === `/api/local/devices/${DEVICE_ID}` && method === "GET") {
         return jsonResponse({
           device: {
             deviceId: DEVICE_ID,
@@ -127,7 +127,7 @@ function setupApi() {
       }
 
       if (
-        url === \`/api/local/devices/\${DEVICE_ID}/commands\` &&
+        url === `/api/local/devices/${DEVICE_ID}/commands` &&
         method === "POST"
       ) {
         return jsonResponse({
@@ -151,7 +151,7 @@ function setupApi() {
         });
       }
 
-      throw new Error(\`Unexpected request: \${method} \${url}\`);
+      throw new Error(`Unexpected request: ${method} ${url}`);
     },
   );
 
