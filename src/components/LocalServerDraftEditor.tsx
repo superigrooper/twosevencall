@@ -193,10 +193,7 @@ export default function LocalServerDraftEditor({
           return false;
       }
     } catch (error) {
-      if (
-        error instanceof LocalServerApiError &&
-        error.status === 401
-      ) {
+      if (error instanceof LocalServerApiError && error.status === 401) {
         onAuthenticationRequired();
       } else {
         setErrorMessage(getCommandError(error, t));
