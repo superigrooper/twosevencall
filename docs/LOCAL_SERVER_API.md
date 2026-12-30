@@ -78,7 +78,7 @@ device cookie issued by a successful claim.
 
 ## LAN address discovery
 
-The Host-only \`GET /api/local/network\` endpoint returns the IPv4 addresses
+The Host-only `GET /api/local/network` endpoint returns the IPv4 addresses
 of active, non-internal network interfaces only when they belong to a private
 RFC 1918 range. Loopback, link-local, public and IPv6 addresses are omitted.
 The response contains the interface name and address, but no host secrets or
