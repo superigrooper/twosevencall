@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Database from "better-sqlite3";
@@ -870,15 +870,212 @@ describe("SqliteTournamentSessionRepository", () => {
     }
   });
 
+  it("rolls back the aggregate update and receipt when an event write is interrupted", async () => {
+    const databasePath = createDatabasePath();
+    const session = createSession("interrupted-write-session");
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+    const inspection = new Database(databasePath);
+    const updatedSession = {
+      ...session,
+      name: "Must be rolled back",
+      updatedAt: NOW + 1,
+      events: [createEvent("interrupted-write-event", NOW + 1)],
+    };
+    const command = {
+      sessionId: session.id,
+      commandId: "interrupted-write-command",
+      payloadHash: "interrupted-write-payload",
+      expectedRevision: 0,
+      processedAt: NOW + 1,
+      outcome: { status: "applied" as const, session: updatedSession },
+    };
+
+    try {
+      await repository.create(session);
+      inspection.exec(`
+        CREATE TRIGGER reject_interrupted_event
+        BEFORE INSERT ON tournament_events
+        BEGIN
+          SELECT RAISE(ABORT, 'simulated interrupted write');
+        END;
+      `);
+
+      await expect(repository.commitCommand(command)).rejects.toThrow(
+        "simulated interrupted write",
+      );
+      await expect(repository.get(session.id)).resolves.toEqual({
+        session,
+        revision: 0,
+      });
+      await expect(
+        repository.getCommandReceipt(session.id, command.commandId),
+      ).resolves.toBeNull();
+      expect(inspection.pragma("integrity_check", { simple: true })).toBe("ok");
+
+      inspection.exec("DROP TRIGGER reject_interrupted_event");
+      await expect(repository.commitCommand(command)).resolves.toMatchObject({
+        status: "applied",
+        current: { revision: 1, session: { name: "Must be rolled back" } },
+      });
+    } finally {
+      inspection.close();
+      repository.close();
+    }
+
+    const reopened = openSqliteTournamentSessionRepository(databasePath);
+    try {
+      await expect(reopened.get(session.id)).resolves.toMatchObject({
+        revision: 1,
+        session: {
+          name: "Must be rolled back",
+          events: [{ id: "interrupted-write-event" }],
+        },
+      });
+    } finally {
+      reopened.close();
+    }
+  });
+
+  it("rolls back a command when SQLite reaches its configured maximum page count", async () => {
+    const databasePath = createDatabasePath();
+    const session = createSession("full-database-session");
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+    const inspection = new Database(databasePath);
+
+    try {
+      await repository.create(session);
+      const pageCount = Number(
+        inspection.pragma("page_count", { simple: true }),
+      );
+      expect(pageCount).toBeGreaterThan(0);
+      expect(
+        Number(
+          inspection.pragma(`max_page_count = ${pageCount}`, {
+            simple: true,
+          }),
+        ),
+      ).toBe(pageCount);
+
+      const oversizedSession = {
+        ...session,
+        name: "Tournament".repeat(300_000),
+        updatedAt: NOW + 1,
+      };
+      const result = repository.commitCommand({
+        sessionId: session.id,
+        commandId: "full-database-command",
+        payloadHash: "full-database-payload",
+        expectedRevision: 0,
+        processedAt: NOW + 1,
+        outcome: { status: "applied", session: oversizedSession },
+      });
+
+      await expect(result).rejects.toMatchObject({ code: "SQLITE_FULL" });
+      await expect(repository.get(session.id)).resolves.toEqual({
+        session,
+        revision: 0,
+      });
+      await expect(
+        repository.getCommandReceipt(session.id, "full-database-command"),
+      ).resolves.toBeNull();
+      expect(inspection.pragma("integrity_check", { simple: true })).toBe("ok");
+    } finally {
+      inspection.close();
+      repository.close();
+    }
+
+    const reopened = openSqliteTournamentSessionRepository(databasePath);
+    try {
+      await expect(reopened.get(session.id)).resolves.toEqual({
+        session,
+        revision: 0,
+      });
+    } finally {
+      reopened.close();
+    }
+  });
+
+  it("fails closed on a corrupt database file without overwriting the original bytes", () => {
+    const databasePath = createDatabasePath();
+    const corruptBytes = Buffer.from(
+      "not a SQLite database: preserve this diagnostic payload",
+      "utf8",
+    );
+    writeFileSync(databasePath, corruptBytes);
+
+    expect(() => openSqliteTournamentSessionRepository(databasePath)).toThrow();
+    expect(readFileSync(databasePath)).toEqual(corruptBytes);
+  });
+
+  it("restores a running timer after the SQLite connection is closed and reopened", async () => {
+    const databasePath = createDatabasePath();
+    const session: TournamentSession = {
+      ...createSession("active-timer-restart-session"),
+      status: "running",
+      startedAt: NOW,
+      updatedAt: NOW + 10_000,
+      timer: {
+        currentRowIndex: 2,
+        secondsRemaining: 137,
+        isPaused: false,
+        updatedAt: NOW + 10_000,
+      },
+    };
+    const firstRepository =
+      openSqliteTournamentSessionRepository(databasePath);
+
+    await firstRepository.create(session);
+    firstRepository.close();
+
+    const reopened = openSqliteTournamentSessionRepository(databasePath);
+    try {
+      await expect(reopened.get(session.id)).resolves.toEqual({
+        session,
+        revision: 0,
+      });
+      expect(
+        await reopened.get(session.id),
+      ).toMatchObject({
+        session: {
+          status: "running",
+          timer: {
+            currentRowIndex: 2,
+            secondsRemaining: 137,
+            isPaused: false,
+            updatedAt: NOW + 10_000,
+          },
+        },
+      });
+    } finally {
+      reopened.close();
+    }
+  });
+
   it("creates a backup that can be reopened, replayed and written to", async () => {
     const databasePath = createDatabasePath();
     const backupPath = `${databasePath}.backup`;
-    const session = createSession();
+    const session: TournamentSession = {
+      ...createSession(),
+      status: "running",
+      startedAt: NOW,
+      updatedAt: NOW,
+      timer: {
+        currentRowIndex: 2,
+        secondsRemaining: 147,
+        isPaused: false,
+        updatedAt: NOW,
+      },
+    };
     const repository = openSqliteTournamentSessionRepository(databasePath);
-    const committedSession = {
+    const committedSession: TournamentSession = {
       ...session,
       name: "Committed before backup",
       updatedAt: NOW + 1,
+      timer: {
+        ...session.timer,
+        secondsRemaining: 137,
+        updatedAt: NOW + 1,
+      },
     };
     const template = createTemplate("backup-template");
 
@@ -906,6 +1103,17 @@ describe("SqliteTournamentSessionRepository", () => {
       expect(await restoredRepository.get(session.id)).toEqual({
         session: committedSession,
         revision: 1,
+      });
+      expect(await restoredRepository.get(session.id)).toMatchObject({
+        session: {
+          status: "running",
+          timer: {
+            currentRowIndex: 2,
+            secondsRemaining: 137,
+            isPaused: false,
+            updatedAt: NOW + 1,
+          },
+        },
       });
       expect(await restoredRepository.getTemplate(template.id)).toEqual(
         template,
