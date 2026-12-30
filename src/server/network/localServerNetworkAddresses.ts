@@ -35,7 +35,7 @@ export function getLocalServerNetworkAddresses(
     for (const entry of entries ?? []) {
       if (
         entry.internal ||
-        (entry.family !== "IPv4" && entry.family !== 4) ||
+        entry.family !== "IPv4" ||
         !isPrivateIPv4(entry.address)
       ) {
         continue;
