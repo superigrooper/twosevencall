@@ -56,7 +56,7 @@ function createRequest(
     headers.set("content-type", "application/json");
   }
 
-  return new NextRequest("http://" + host + path, {
+  return new NextRequest(`http://${host}${path}`, {
     method: options.method ?? "GET",
     headers,
     ...(options.body !== undefined ? { body: options.body } : {}),
@@ -208,7 +208,7 @@ describe("local Remote command endpoint", () => {
     expect(stored?.revision).toBe(1);
 
     const reusedId = await postRemoteCommand(
-      createRequest("/api/local/devices/" + remote.deviceId + "/commands", {
+      createRequest(`/api/local/devices/${remote.deviceId}/commands`, {
         method: "POST",
         deviceCookie: remote.cookie,
         body: JSON.stringify({
