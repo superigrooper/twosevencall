@@ -1821,10 +1821,7 @@ const english: Record<string, string> = {
   "Выберите JSON-файл, созданный в разделе «Данные и резервные копии». Импорт добавляет турниры и шаблоны в SQLite, не заменяя существующие записи.":
     "Select a JSON file created in Data and backups. The import adds tournaments and templates to SQLite without replacing existing records.",
   "Проверяем резервную копию…": "Validating backup…",
-  "Турниры": "Tournaments",
-  "Шаблоны": "Templates",
-  "Участники": "Participants",
-  "Операции": "Operations",
+  Операции: "Operations",
   "В SQLite будут импортированы только турниры, участники, финансовые записи, история операций и шаблоны турниров.":
     "Only tournaments, participants, financial entries, operation history and tournament templates will be imported into SQLite.",
   "Настройки классического таймера, данные H.O.R.S.E. и сохранённые списки игроков остаются в исходном JSON-файле и не изменяются.":
@@ -1845,19 +1842,21 @@ const english: Record<string, string> = {
   " записей истории.": " history entries.",
   "Эта резервная копия уже была импортирована ранее. Повторных записей не создано.":
     "This backup has already been imported. No duplicate records were created.",
-  "Импорт завершён. Добавлено турниров: ": "Import complete. Tournaments added: ",
+  "Импорт завершён. Добавлено турниров: ":
+    "Import complete. Tournaments added: ",
   "шаблонов: ": "templates: ",
   "Резервная копия до импорта: ": "Pre-import backup: ",
-  "сохранена": "saved",
+  сохранена: "saved",
   "Ожидается JSON-файл резервной копии.": "A JSON backup file is expected.",
-  "Размер файла резервной копии превышает 25 МБ.": "The backup file exceeds 25 MB.",
+  "Размер файла резервной копии превышает 25 МБ.":
+    "The backup file exceeds 25 MB.",
   "Файл резервной копии пуст.": "The backup file is empty.",
   "Размер файла указан неверно.": "The file size is invalid.",
-  "Не удалось прочитать файл резервной копии.": "Could not read the backup file.",
+  "Не удалось прочитать файл резервной копии.":
+    "Could not read the backup file.",
   "Запрос должен поступить с того же адреса локального сервера.":
     "The request must originate from the same local server address.",
-  "Неизвестный режим импорта резервной копии.":
-    "Unknown backup import mode.",
+  "Неизвестный режим импорта резервной копии.": "Unknown backup import mode.",
   "Сначала проверьте резервную копию. Подтверждение должно совпадать с её контрольной суммой.":
     "Preview the backup first. The confirmation must match its checksum.",
   "В базе уже есть записи с такими ID. Существующие данные не изменены.":
@@ -1930,9 +1929,11 @@ export function translateText(language: AppLanguage, source: string): string {
   );
   if (backupImportCorruptRecord) {
     const labels: Record<string, string> = {
-      "Журнал удалённых команд турнира": "The remote command journal for tournament",
+      "Журнал удалённых команд турнира":
+        "The remote command journal for tournament",
       "Список участников турнира": "The participant list for tournament",
-      "Финансовый журнал участника турнира": "The financial records for a participant in tournament",
+      "Финансовый журнал участника турнира":
+        "The financial records for a participant in tournament",
       "Запись взноса турнира": "An entry record in tournament",
     };
     return `${labels[backupImportCorruptRecord[1]]} “${backupImportCorruptRecord[2]}” is corrupted.`;
@@ -1943,9 +1944,12 @@ export function translateText(language: AppLanguage, source: string): string {
   );
   if (backupImportDuplicateScopedIds) {
     const labels: Record<string, string> = {
-      "Повторяются ID участников турнира": "Duplicate participant IDs in tournament",
-      "Повторяются ID финансовых записей турнира": "Duplicate financial entry IDs in tournament",
-      "Повторяются ID удалённых команд турнира": "Duplicate remote command IDs in tournament",
+      "Повторяются ID участников турнира":
+        "Duplicate participant IDs in tournament",
+      "Повторяются ID финансовых записей турнира":
+        "Duplicate financial entry IDs in tournament",
+      "Повторяются ID удалённых команд турнира":
+        "Duplicate remote command IDs in tournament",
     };
     return `${labels[backupImportDuplicateScopedIds[1]]} “${backupImportDuplicateScopedIds[2]}”: ${backupImportDuplicateScopedIds[3]}.`;
   }
@@ -1956,12 +1960,12 @@ export function translateText(language: AppLanguage, source: string): string {
   if (backupImportUnsupportedSessionData) {
     const [, kind, name, issue] = backupImportUnsupportedSessionData;
     if (issue === "повреждены")
-      return \`ICM settlement for tournament “\${name}” is corrupted.\`;
+      return `ICM settlement for tournament “${name}” is corrupted.`;
     if (issue === "выходит за границы структуры")
-      return \`Timer position for tournament “\${name}” is outside the blind structure.\`;
+      return `Timer position for tournament “${name}” is outside the blind structure.`;
     if (kind === "Журнал команд турнира")
-      return \`The command log for tournament “\${name}” contains unsupported records.\`;
-    return \`Tournament “\${name}” contains records in an unsupported format.\`;
+      return `The command log for tournament “${name}” contains unsupported records.`;
+    return `Tournament “${name}” contains records in an unsupported format.`;
   }
 
   const backupImportMissingTemplate = source.match(
