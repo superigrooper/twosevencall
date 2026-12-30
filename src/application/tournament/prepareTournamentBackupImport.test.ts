@@ -158,6 +158,25 @@ describe("prepareTournamentBackupImport", () => {
       ),
     ).toThrow("повторяются ID турниров");
 
+    const duplicateTemplate = createTemplate("duplicate-template");
+    expect(() =>
+      prepareTournamentBackupImport(
+        JSON.stringify(
+          createRawBackup([], [duplicateTemplate, { ...duplicateTemplate }]),
+        ),
+      ),
+    ).toThrow("повторяются ID шаблонов");
+
+    const duplicateParticipants = createSession("participants-session");
+    duplicateParticipants.participants.push({
+      ...duplicateParticipants.participants[0],
+    });
+    expect(() =>
+      prepareTournamentBackupImport(
+        JSON.stringify(createRawBackup([duplicateParticipants], [])),
+      ),
+    ).toThrow("Повторяются ID участников турнира");
+
     const duplicateEvent = createSession("second-session");
     duplicateEvent.events[0].id = first.events[0].id;
     expect(() =>
