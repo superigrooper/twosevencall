@@ -6,8 +6,8 @@ import AppDialog from "@/components/AppDialog";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   applyLocalServerBackup,
-  type LocalServerBackupPreview,
   LocalServerApiError,
+  type LocalServerBackupPreview,
   previewLocalServerBackup,
 } from "@/lib/localServerClient";
 
@@ -72,11 +72,16 @@ export default function LocalServerBackupImport({
     setIsConfirmOpen(false);
 
     try {
-      const result = await applyLocalServerBackup(rawBackup, preview.sourceHash);
+      const result = await applyLocalServerBackup(
+        rawBackup,
+        preview.sourceHash,
+      );
       await onImported();
       setSuccessMessage(
         result.status === "duplicate"
-          ? t("Эта резервная копия уже была импортирована ранее. Повторных записей не создано.")
+          ? t(
+              "Эта резервная копия уже была импортирована ранее. Повторных записей не создано.",
+            )
           : t(
               "Импорт завершён. Добавлено турниров: " +
                 result.sessionsImported +
@@ -133,7 +138,10 @@ export default function LocalServerBackupImport({
       />
 
       {isBusy && (
-        <p role="status" className="mt-3 text-sm text-[var(--ru-color-text-muted)]">
+        <p
+          role="status"
+          className="mt-3 text-sm text-[var(--ru-color-text-muted)]"
+        >
           {t("Проверяем резервную копию…")}
         </p>
       )}
@@ -213,10 +221,15 @@ export default function LocalServerBackupImport({
           wide
         >
           <div className="mt-4 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-3 text-sm text-[var(--ru-color-text-muted)]">
-            {t("Будет добавлено: ")}{preview.sessions}{t(" турниров, ")}
-            {preview.templates}{t(" шаблонов, ")}
-            {preview.participants}{t(" участников и ")}
-            {preview.events}{t(" записей истории.")}
+            {t("Будет добавлено: ")}
+            {preview.sessions}
+            {t(" турниров, ")}
+            {preview.templates}
+            {t(" шаблонов, ")}
+            {preview.participants}
+            {t(" участников и ")}
+            {preview.events}
+            {t(" записей истории.")}
           </div>
         </AppDialog>
       )}
