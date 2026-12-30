@@ -415,5 +415,4 @@ describe("local server LAN device host API", () => {
       ).toBe(true);
     }
   });
-
 });
