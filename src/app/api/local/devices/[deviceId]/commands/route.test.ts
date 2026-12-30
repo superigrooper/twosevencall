@@ -174,7 +174,7 @@ describe("local Remote command endpoint", () => {
     expect(first.status).toBe(200);
     await expect(first.json()).resolves.toMatchObject({
       status: "applied",
-      current: { revision: 1, session: { timer: { isPaused: false } } },
+      current: { revision: 1, snapshot: { timer: { isPaused: false } } },
       receipt: { commandId: command.commandId, status: "applied", revision: 1 },
     });
 
