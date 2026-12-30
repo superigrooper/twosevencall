@@ -8,9 +8,7 @@ import { GET as streamDevice } from "@/app/api/local/devices/[deviceId]/stream/r
 import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
-import {
-  LOCAL_SERVER_DEVICE_SESSION_COOKIE,
-} from "@/server/http/localServerHttp";
+import { LOCAL_SERVER_DEVICE_SESSION_COOKIE } from "@/server/http/localServerHttp";
 import {
   closeLocalServerRuntime,
   getLocalServerRuntime,
@@ -45,7 +43,8 @@ function createRequest(
 
   if (options.token) headers.set("authorization", `Bearer ${options.token}`);
   if (options.cookieHeader) headers.set("cookie", options.cookieHeader);
-  if (options.body !== undefined) headers.set("content-type", "application/json");
+  if (options.body !== undefined)
+    headers.set("content-type", "application/json");
 
   return new NextRequest(`http://${host}${path}`, {
     method: options.method ?? "GET",
@@ -269,11 +268,12 @@ describe("local server LAN device event stream", () => {
       const initialEvent = await readChunk(reader);
       expect(initialEvent).toContain("event: snapshot\n");
 
-      const revoked = await device.runtime.deviceAccessRepository.revokeDeviceSession(
-        device.sessionId,
-        device.deviceId,
-        Date.now(),
-      );
+      const revoked =
+        await device.runtime.deviceAccessRepository.revokeDeviceSession(
+          device.sessionId,
+          device.deviceId,
+          Date.now(),
+        );
       expect(revoked).toBe(true);
 
       await vi.advanceTimersByTimeAsync(LOCAL_DEVICE_STREAM_HEARTBEAT_MS);
