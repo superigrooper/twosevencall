@@ -40,8 +40,7 @@ logout endpoint clears the browser cookie.
 
 The bootstrap credential is an operator secret. Do not expose it through
 client-side environment variables, logs, screenshots, source control, or
-public reverse proxies. The first API stage is host-only; remote phone and TV
-capabilities will use separate pairing flows and cannot reuse this host cookie.
+public reverse proxies. The Host interface is authenticated separately from device capabilities. Phones and TVs use one-time pairing invitations and path-scoped device cookies; they never receive or reuse the Host cookie.
 Do not treat an untrusted LAN or an unencrypted public network as a safe place
 to expose the host interface.
 
@@ -66,6 +65,7 @@ to expose the host interface.
 - `DELETE /api/local/sessions/:id/devices/:deviceId` — revoke one connected device.
 - `POST /api/local/devices/claim` — exchange a one-time invitation for a separate device session.
 - `GET /api/local/devices/:deviceId` — read the authenticated device session metadata.
+- `POST /api/local/devices/:deviceId/commands` — execute one strict, revisioned Remote command through the local application layer.
 - `GET /api/local/devices/:deviceId/stream` — subscribe to read-only tournament snapshots over Server-Sent Events.
 - `DELETE /api/local/devices/:deviceId` — revoke the current device session and clear its cookie.
 
@@ -185,6 +185,56 @@ reclaiming the consumed invitation. Host revocation or expiry ends the view.
 
 The existing cloud TV route remains unchanged and continues to use its
 `?id=<stream-id>#<viewer-token>` link format.
+
+## Local mobile Remote controller
+
+The mobile controller uses the existing `/tournaments/remote` page with
+`?mode=local#<pairing-token>`. The one-time token stays in the URL fragment and
+is submitted only in the JSON body of `POST /api/local/devices/claim`. After a
+successful claim, the page removes the fragment and replaces the URL with
+`?mode=local&deviceId=<device-id>`. Reloads authenticate with the separate
+path-scoped HttpOnly device cookie; the Host credential is never sent to the
+phone.
+
+The controller subscribes to
+`GET /api/local/devices/:deviceId/stream`, the same minimal read-only snapshot
+stream used by the TV. It does not open the cloud Redis/Upstash transport.
+The server sends a complete snapshot on connect and reconnect, and committed
+revisions arrive over SSE. A revoked capability ends the stream.
+
+Remote commands are sent directly to
+`POST /api/local/devices/:deviceId/commands`. The strict JSON body contains
+only:
+
+```json
+{
+  "commandId": "remote-command-0001",
+  "expectedRevision": 4,
+  "command": {
+    "type": "timer.pause"
+  }
+}
+```
+
+The endpoint requires a valid device cookie with the `remote` role and an exact
+same-origin request. Viewer devices receive HTTP 403. The caller cannot supply
+an actor identity; the server attributes the event to the authenticated
+device. The allowed command schema is the existing `tournamentTvRemote.ts`
+contract, so Host-only commands such as tournament start, draft edits, timer
+synchronization and history undo are not available to the mobile controller.
+
+The local `TournamentCommandService` checks the expected SQLite revision,
+validates the domain transition, binds the command ID to its canonical payload,
+and commits the receipt with the updated aggregate atomically. Exact retries
+return the original receipt without applying the operation twice. Reusing the
+same ID with a different payload returns HTTP 409; a stale revision returns
+HTTP 409 with the current revision. Domain-rule rejection returns HTTP 422.
+
+Command responses contain only the revision and the same minimal TV snapshot
+projection used by the SSE stream. They do not return the full session
+aggregate, operation history, participant financial ledger, device token or
+other Host-only data. If the HTTP response is lost, the phone can resend the
+same command ID and payload to recover the stored receipt safely.
 
 ## Create a tournament draft
 
@@ -426,7 +476,6 @@ synchronization are not used by this local API.
 ## Not included in this stage
 
 - Importing sessions or templates from the browser profile and backup files.
-- Mobile Remote command processing through the local application layer.
 - HTTPS certificates and firewall integration.
 - ICM settlement and report exports.
 - Desktop shell and installer packaging.
