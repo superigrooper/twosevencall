@@ -939,38 +939,45 @@ describe("SqliteTournamentSessionRepository", () => {
   it("rolls back a command when SQLite reaches its configured maximum page count", async () => {
     const databasePath = createDatabasePath();
     const session = createSession("full-database-session");
-    const repository = openSqliteTournamentSessionRepository(databasePath);
-    const inspection = new Database(databasePath);
+    const initialRepository =
+      openSqliteTournamentSessionRepository(databasePath);
 
+    await initialRepository.create(session);
+    initialRepository.close();
+
+    const constrainedDatabase = new Database(databasePath);
+    const pageCount = Number(
+      constrainedDatabase.pragma("page_count", { simple: true }),
+    );
+    expect(pageCount).toBeGreaterThan(0);
+    expect(
+      Number(
+        constrainedDatabase.pragma(`max_page_count = ${pageCount}`, {
+          simple: true,
+        }),
+      ),
+    ).toBe(pageCount);
+
+    const repository = openSqliteTournamentSessionRepository(
+      databasePath,
+      constrainedDatabase,
+    );
     try {
-      await repository.create(session);
-      const pageCount = Number(
-        inspection.pragma("page_count", { simple: true }),
-      );
-      expect(pageCount).toBeGreaterThan(0);
-      expect(
-        Number(
-          inspection.pragma(`max_page_count = ${pageCount}`, {
-            simple: true,
-          }),
-        ),
-      ).toBe(pageCount);
-
       const oversizedSession = {
         ...session,
         name: "Tournament".repeat(300_000),
         updatedAt: NOW + 1,
       };
-      const result = repository.commitCommand({
-        sessionId: session.id,
-        commandId: "full-database-command",
-        payloadHash: "full-database-payload",
-        expectedRevision: 0,
-        processedAt: NOW + 1,
-        outcome: { status: "applied", session: oversizedSession },
-      });
-
-      await expect(result).rejects.toMatchObject({ code: "SQLITE_FULL" });
+      await expect(
+        repository.commitCommand({
+          sessionId: session.id,
+          commandId: "full-database-command",
+          payloadHash: "full-database-payload",
+          expectedRevision: 0,
+          processedAt: NOW + 1,
+          outcome: { status: "applied", session: oversizedSession },
+        }),
+      ).rejects.toMatchObject({ code: "SQLITE_FULL" });
       await expect(repository.get(session.id)).resolves.toEqual({
         session,
         revision: 0,
@@ -978,9 +985,10 @@ describe("SqliteTournamentSessionRepository", () => {
       await expect(
         repository.getCommandReceipt(session.id, "full-database-command"),
       ).resolves.toBeNull();
-      expect(inspection.pragma("integrity_check", { simple: true })).toBe("ok");
+      expect(
+        constrainedDatabase.pragma("integrity_check", { simple: true }),
+      ).toBe("ok");
     } finally {
-      inspection.close();
       repository.close();
     }
 
