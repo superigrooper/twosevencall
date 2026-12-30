@@ -112,7 +112,7 @@ jobs:
           test -x "$node_binary"
           test -f "$standalone_root/server.js"
 
-          DESKTOP_SIDECAR_NODE_BINARY="$node_binary"           DESKTOP_SIDECAR_STANDALONE_ROOT="$standalone_root"             node spikes/desktop-shell/sidecar-smoke.mjs
+          DESKTOP_SIDECAR_NODE_BINARY="$node_binary" DESKTOP_SIDECAR_STANDALONE_ROOT="$standalone_root" node spikes/desktop-shell/sidecar-smoke.mjs
 
       - name: Run Rust lifecycle contract tests
         working-directory: spikes/desktop-tauri
