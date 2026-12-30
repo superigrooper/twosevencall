@@ -131,8 +131,8 @@ credentials.
 
 A reconnect always starts with a new full snapshot; `Last-Event-ID` replay is
 not required because the stream is a state projection, not an event log. The
-server sends a heartbeat every 15 seconds and revalidates the path-scoped
-device cookie during each heartbeat. A revoked or expired session produces
+server sends a named `heartbeat` event every 15 seconds and revalidates the
+path-scoped device cookie during each heartbeat. A revoked or expired session produces
 `access-revoked` and closes the stream. When the tournament stops running,
 the server sends `session-ended` and closes the stream. Cancelling the HTTP
 request removes the revision subscription and heartbeat timer. The stream
@@ -146,6 +146,29 @@ with `DELETE /api/local/sessions/:id/devices/:deviceId`, revoke all devices
 and pending invitations with `DELETE /api/local/sessions/:id/devices`, or
 revoke only pending invitations with `DELETE /api/local/sessions/:id/devices/pairings`.
 All mutations require Host authentication and same-origin validation.
+
+## Local TV viewer connection
+
+The shared TV page uses the local transport when opened with
+`/tournaments/tv?mode=local#<pairing-token>`. The one-time pairing token is
+placed only in the URL fragment, so it is not sent in the HTTP request or
+Referer. The page posts it to `POST /api/local/devices/claim` in a JSON body.
+After a successful claim, the page removes the fragment and replaces the URL
+with `/tournaments/tv?mode=local&deviceId=<device-id>`. The device ID is an
+identifier, not a credential; access is carried only by the path-scoped
+HttpOnly device cookie.
+
+The page opens `EventSource` at
+`/api/local/devices/:deviceId/stream`. It renders the initial `snapshot`
+and subsequent revision snapshots using the same TV presentation as the
+existing cloud mode. The server's `heartbeat` events update connection
+status. On a network interruption, EventSource reconnects and the server
+sends a fresh full snapshot; the browser does not need the cloud TV cache or
+Redis. Reloading the page uses the device ID and HttpOnly cookie without
+reclaiming the consumed invitation. Host revocation or expiry ends the view.
+
+The existing cloud TV route remains unchanged and continues to use its
+`?id=<stream-id>#<viewer-token>` link format.
 
 ## Create a tournament draft
 
