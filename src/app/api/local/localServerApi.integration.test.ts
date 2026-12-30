@@ -131,6 +131,39 @@ afterEach(() => {
 });
 
 describe("local server HTTP API", () => {
+  it("restores the active tournament and timer after the local runtime restarts", async () => {
+    const dataDirectory = createTemporaryDirectory();
+    vi.stubEnv("TWOSEVENCALL_MODE", "local");
+    vi.stubEnv("TWOSEVENCALL_DATA_DIR", dataDirectory);
+    vi.stubEnv("TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN", BOOTSTRAP_TOKEN);
+
+    const session: TournamentSession = {
+      ...createSession(),
+      timer: {
+        currentRowIndex: 2,
+        secondsRemaining: 137,
+        isPaused: false,
+        updatedAt: NOW + 10_000,
+      },
+      updatedAt: NOW + 10_000,
+    };
+    const firstRuntime = getLocalServerRuntime();
+    expect(firstRuntime).toBeTruthy();
+    await firstRuntime?.repository.create(session);
+
+    closeLocalServerRuntime();
+
+    const restartedRuntime = getLocalServerRuntime();
+    expect(restartedRuntime).toBeTruthy();
+    await expect(restartedRuntime?.repository.get(session.id)).resolves.toEqual(
+      {
+        session,
+        revision: 0,
+      },
+    );
+    await expect(restartedRuntime?.repository.list()).resolves.toHaveLength(1);
+  });
+
   it("previews and imports a JSON backup only after confirmation and saves the previous SQLite database", async () => {
     const dataDirectory = createTemporaryDirectory();
     vi.stubEnv("TWOSEVENCALL_MODE", "local");
