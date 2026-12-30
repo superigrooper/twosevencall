@@ -650,7 +650,7 @@ export default function LocalServerHostScreen() {
                 onAuthenticationRequired={() =>
                   requireHostAuthentication(editingSession.session.id)
                 }
-                onUpdated={(nextRecord) => {}
+                onUpdated={(nextRecord) => {
                   setEditingSession(nextRecord);
                   setSessions((current) =>
                     current.map((item) =>
@@ -671,7 +671,7 @@ export default function LocalServerHostScreen() {
                 onAuthenticationRequired={() =>
                   requireHostAuthentication(editingSession.session.id)
                 }
-                onUpdated={(nextRecord) => {}
+                onUpdated={(nextRecord) => {
                   setEditingSession(nextRecord);
                   setSessions((current) =>
                     current.map((item) =>
