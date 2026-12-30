@@ -111,7 +111,9 @@ function adaptSnapshot(
 }
 
 function createCommandId(): string {
-  return window.crypto.randomUUID().replaceAll("-", "");
+  const bytes = new Uint8Array(24);
+  window.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function formatNumber(value: number | null, language: "ru" | "en"): string {
