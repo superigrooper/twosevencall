@@ -11,13 +11,18 @@ import {
   type LocalServerRemoteCommandInput,
 } from "@/lib/localServerClient";
 import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
-import {
-  tournamentTvSnapshotPayloadSchema,
-  type TournamentTvSnapshotPayload,
-} from "@/lib/tournamentTvSnapshot";
 import type { TournamentTvServerSnapshot } from "@/lib/tournamentTvRepository";
+import {
+  type TournamentTvSnapshotPayload,
+  tournamentTvSnapshotPayloadSchema,
+} from "@/lib/tournamentTvSnapshot";
 
-type RemoteStatus = "connecting" | "active" | "offline" | "invalid" | "unavailable";
+type RemoteStatus =
+  | "connecting"
+  | "active"
+  | "offline"
+  | "invalid"
+  | "unavailable";
 
 type RemoteNotice = {
   label: string;
@@ -47,7 +52,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-async function parseResponse(response: Response): Promise<Record<string, unknown>> {
+async function parseResponse(
+  response: Response,
+): Promise<Record<string, unknown>> {
   try {
     const body: unknown = await response.json();
     return isRecord(body) ? body : {};
@@ -110,7 +117,9 @@ function adaptSnapshot(
 function createCommandId(): string {
   const bytes = new Uint8Array(24);
   window.crypto.getRandomValues(bytes);
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
+    "",
+  );
 }
 
 function formatNumber(value: number | null, language: "ru" | "en"): string {
@@ -124,7 +133,9 @@ function formatTime(seconds: number): string {
   const safe = Math.max(0, seconds);
   const minutes = Math.floor(safe / 60);
   const remaining = safe % 60;
-  return `${String(minutes).padStart(2, "0")}:${String(remaining).padStart(2, "0")}`;
+  return (
+    `${String(minutes).padStart(2, "0")}:${String(remaining).padStart(2, "0")}`
+  );
 }
 
 function getBlindLabel(
@@ -138,7 +149,10 @@ function getBlindLabel(
     formatNumber(level.bigBlind, language),
   ];
   if (level.ante !== null && level.ante > 0) {
-    values.push((language === "en" ? "Ante " : "Анте ") + formatNumber(level.ante, language));
+    values.push(
+      (language === "en" ? "Ante " : "Анте ") +
+        formatNumber(level.ante, language),
+    );
   }
   return values.join(" / ");
 }
@@ -151,10 +165,14 @@ export default function LocalServerRemoteController({
   const { t, language } = useLanguage();
   const [deviceId, setDeviceId] = useState(initialDeviceId);
   const [status, setStatus] = useState<RemoteStatus>("connecting");
-  const [snapshot, setSnapshot] = useState<TournamentTvServerSnapshot | null>(null);
+  const [snapshot, setSnapshot] = useState<TournamentTvServerSnapshot | null>(
+    null,
+  );
   const [now, setNow] = useState(() => Date.now());
   const [isSending, setIsSending] = useState(false);
-  const [pendingCommand, setPendingCommand] = useState<PendingCommand | null>(null);
+  const [pendingCommand, setPendingCommand] = useState<PendingCommand | null>(
+    null,
+  );
   const [notice, setNotice] = useState<RemoteNotice | null>(null);
   const [lateName, setLateName] = useState("");
   const [stackValue, setStackValue] = useState("");
@@ -201,15 +219,23 @@ export default function LocalServerRemoteController({
       eventSource.addEventListener("snapshot", (event) => {
         if (disposed || terminal) return;
         try {
-          const message = JSON.parse((event as MessageEvent<string>).data) as unknown;
+          const message = JSON.parse(
+            (event as MessageEvent<string>).data,
+          ) as unknown;
           if (!isRecord(message) || !isRecord(message.snapshot)) {
             throw new Error("Invalid local TV snapshot envelope.");
           }
           const revision = message.revision;
-          if (!Number.isSafeInteger(revision) || typeof revision !== "number" || revision < 0) {
+          if (
+            !Number.isSafeInteger(revision) ||
+            typeof revision !== "number" ||
+            revision < 0
+          ) {
             throw new Error("Invalid local TV snapshot revision.");
           }
-          const parsed = tournamentTvSnapshotPayloadSchema.safeParse(message.snapshot);
+          const parsed = tournamentTvSnapshotPayloadSchema.safeParse(
+            message.snapshot,
+          );
           if (!parsed.success) throw new Error("Invalid local TV snapshot.");
           setSnapshot(adaptSnapshot(parsed.data, revision));
           setStatus("active");
@@ -219,7 +245,9 @@ export default function LocalServerRemoteController({
           setNotice({
             label: t("Мобильный пульт"),
             tone: "warning",
-            message: t("Не удалось прочитать состояние турнира. Ожидаем следующий снимок."),
+            message: t(
+              "Не удалось прочитать состояние турнира. Ожидаем следующий снимок.",
+            ),
           });
         }
       });
@@ -272,7 +300,11 @@ export default function LocalServerRemoteController({
           url.searchParams.set("mode", "local");
           url.searchParams.set("deviceId", activeDeviceId);
           url.hash = "";
-          window.history.replaceState(window.history.state, "", url.pathname + url.search);
+          window.history.replaceState(
+            window.history.state,
+            "",
+            url.pathname + url.search,
+          );
           setDeviceId(activeDeviceId);
         }
 
@@ -286,7 +318,10 @@ export default function LocalServerRemoteController({
           },
         );
         if (disposed || terminal) return;
-        if (metadataResponse.status === 401 || metadataResponse.status === 404) {
+        if (
+          metadataResponse.status === 401 ||
+          metadataResponse.status === 404
+        ) {
           invalidate();
           return;
         }
@@ -304,9 +339,15 @@ export default function LocalServerRemoteController({
         connectStream(activeDeviceId);
       } catch (error) {
         if (disposed || terminal) return;
-        if (error instanceof LocalRemoteClaimError && (error.status === 400 || error.status === 403 || error.status === 401)) {
+        if (
+          error instanceof LocalRemoteClaimError &&
+          (error.status === 400 || error.status === 403 || error.status === 401)
+        ) {
           invalidate();
-        } else if (error instanceof LocalRemoteClaimError && error.status === 410) {
+        } else if (
+          error instanceof LocalRemoteClaimError &&
+          error.status === 410
+        ) {
           finishSession();
         } else {
           setStatus("offline");
@@ -325,7 +366,9 @@ export default function LocalServerRemoteController({
   const participants = snapshot?.participants ?? [];
   const selectedParticipant = useMemo(
     () =>
-      participants.find((participant) => participant.id === selectedParticipantId) ??
+      participants.find(
+        (participant) => participant.id === selectedParticipantId,
+      ) ??
       participants.find((participant) => participant.status === "active") ??
       participants[0] ??
       null,
@@ -336,17 +379,20 @@ export default function LocalServerRemoteController({
       ? snapshot.timer.remainingSecondsAtCapture
       : Math.max(0, Math.ceil((snapshot.serverDeadlineAt - now) / 1_000))
     : 0;
-  const canControl = status === "active" && Boolean(snapshot) && !isSending && !pendingCommand;
+  const canControl =
+    status === "active" && Boolean(snapshot) && !isSending && !pendingCommand;
   const currentRowIndex = snapshot?.currentRowIndex ?? 0;
   const levelCount = snapshot?.levelCount ?? 0;
   const canMovePrevious = currentRowIndex > 0;
   const canMoveNext = currentRowIndex + 1 < levelCount;
 
   const updateSnapshotFromResponse = useCallback(
-    (current: {
-      revision: number;
-      snapshot: TournamentTvSnapshotPayload | null;
-    } | null) => {
+    (
+      current: {
+        revision: number;
+        snapshot: TournamentTvSnapshotPayload | null;
+      } | null,
+    ) => {
       if (!current?.snapshot) return;
       setSnapshot(adaptSnapshot(current.snapshot, current.revision));
       setStatus("active");
