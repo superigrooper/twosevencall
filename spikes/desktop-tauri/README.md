@@ -37,7 +37,7 @@ The app's explicit **Log out** action still clears the host cookie. Restarting t
 ## Explicitly not proven
 
 - Manual launch and shutdown on clean end-user Windows/macOS machines.
-- Installer signing, notarization, WebView2 offline installation, upgrades, or auto-update.
+- Branded platform icon assets and installer bundling/signing, notarization, WebView2 offline installation, upgrades, or auto-update.
 - Firewall prompts, LAN reachability from a real phone/TV, sleep/resume, or crash recovery.
 - Full Stage 5 physical acceptance or Stage 6 release readiness.
 
