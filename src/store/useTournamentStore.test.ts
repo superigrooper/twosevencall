@@ -157,10 +157,34 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
 describe("useTournamentStore — drafts and templates", () => {
+  it("uses cryptographic random bytes when randomUUID is unavailable", () => {
+    const getRandomValues = vi.fn((array: Uint8Array) => {
+      array.set(Array.from({ length: 16 }, (_, index) => index));
+      return array;
+    });
+    vi.stubGlobal("crypto", { getRandomValues });
+
+    const sessionId = createValidDraft(NOW, []);
+
+    expect(sessionId).toBe(
+      "tournament-000102030405060708090a0b0c0d0e0f",
+    );
+    expect(getRandomValues).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails rather than using insecure randomness when Web Crypto is unavailable", () => {
+    vi.stubGlobal("crypto", {});
+
+    expect(() => createValidDraft(NOW, [])).toThrow(
+      "Secure random ID generation is unavailable.",
+    );
+  });
+
   it("creates a draft with buy-in ledger entries and an independent settings snapshot", () => {
     const settings = createSettings();
     const sessionId = useTournamentStore.getState().createDraft(
