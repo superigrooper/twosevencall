@@ -265,7 +265,9 @@ describe("LocalServerRemoteController", () => {
   it("retries the same command after a lost response and accepts its stored receipt", async () => {
     const { fetchMock, snapshot } = setupApi();
     const originalFetch = fetchMock.getMockImplementation();
-    if (!originalFetch) throw new Error("Mock fetch implementation is missing.");
+    if (!originalFetch) {
+      throw new Error("Mock fetch implementation is missing.");
+    }
 
     const commandBodies: Array<Record<string, unknown>> = [];
     let loseFirstCommandResponse = true;
