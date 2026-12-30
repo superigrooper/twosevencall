@@ -120,6 +120,25 @@ self-disconnect, revokes that device session and clears its path-scoped cookie.
 A Host-side revocation immediately makes the same cookie unusable. Device
 session metadata and raw tokens are never exposed by the response body.
 
+`GET /api/local/devices/:deviceId/stream` opens an authenticated
+Server-Sent Events connection for the device's tournament. The first message
+is a complete `snapshot` event; its `id` is the SQLite revision. Each
+committed revision for this tournament causes the server to reload the
+aggregate from SQLite and publish a fresh minimal
+`projectTournamentTvSnapshot` projection. The stream never exposes the full
+aggregate, event history, financial ledger, token hashes or other device
+credentials.
+
+A reconnect always starts with a new full snapshot; `Last-Event-ID` replay is
+not required because the stream is a state projection, not an event log. The
+server sends a heartbeat every 15 seconds and revalidates the path-scoped
+device cookie during each heartbeat. A revoked or expired session produces
+`access-revoked` and closes the stream. When the tournament stops running,
+the server sends `session-ended` and closes the stream. Cancelling the HTTP
+request removes the revision subscription and heartbeat timer. The stream
+uses the process-local revision publisher and SQLite; it does not depend on
+Redis.
+
 `GET /api/local/sessions/:id/devices` returns active, unexpired sessions with
 their device ID, role, creation/expiry/last-seen timestamps and revocation
 state. It never includes the stored token hash. The Host can revoke one device
