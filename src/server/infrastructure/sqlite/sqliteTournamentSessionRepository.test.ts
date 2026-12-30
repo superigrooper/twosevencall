@@ -239,10 +239,7 @@ describe("SqliteTournamentSessionRepository", () => {
           ),
         ).toBe(1);
         expect(
-          await reopenedRepository.listDeviceSessions(
-            session.id,
-            NOW + 10_000,
-          ),
+          await reopenedRepository.listDeviceSessions(session.id, NOW + 10_000),
         ).toEqual([]);
         expect(
           await reopenedRepository.revokePendingPairings(
