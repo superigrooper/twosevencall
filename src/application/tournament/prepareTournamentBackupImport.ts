@@ -50,7 +50,9 @@ function getArray(
   const value = state[key];
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > maximum) {
-    fail("Поле " + key + " имеет неверный формат или превышает допустимый размер.");
+    fail(
+      "Поле " + key + " имеет неверный формат или превышает допустимый размер.",
+    );
   }
   return value;
 }
@@ -104,7 +106,10 @@ function validateRawSession(
   }
 
   assertUnique(participantIds, "Повторяются ID участников турнира " + value.id);
-  assertUnique(entryIds, "Повторяются ID финансовых записей турнира " + value.id);
+  assertUnique(
+    entryIds,
+    "Повторяются ID финансовых записей турнира " + value.id,
+  );
 
   const commandIds: string[] = [];
   for (const command of value.processedRemoteCommands ?? []) {
@@ -113,17 +118,16 @@ function validateRawSession(
     }
     commandIds.push(command.commandId);
   }
-  assertUnique(commandIds, "Повторяются ID удалённых команд турнира " + value.id);
+  assertUnique(
+    commandIds,
+    "Повторяются ID удалённых команд турнира " + value.id,
+  );
 }
 
 function validateRawTemplate(
   value: unknown,
 ): asserts value is Record<string, unknown> {
-  if (
-    !isRecord(value) ||
-    typeof value.id !== "string" ||
-    !value.id.trim()
-  ) {
+  if (!isRecord(value) || typeof value.id !== "string" || !value.id.trim()) {
     fail("Один из шаблонов турнира имеет повреждённую структуру.");
   }
 }
@@ -151,7 +155,10 @@ export function prepareTournamentBackupImport(
     };
   }
 
-  if (!isRecord(storedTournamentState) || !isRecord(storedTournamentState.state)) {
+  if (
+    !isRecord(storedTournamentState) ||
+    !isRecord(storedTournamentState.state)
+  ) {
     fail("Хранилище турниров в резервной копии повреждено.");
   }
 
@@ -200,23 +207,32 @@ export function prepareTournamentBackupImport(
     );
   }
 
-  const templatesById = new Set(normalized.templates.map((template) => template.id));
+  const templatesById = new Set(
+    normalized.templates.map((template) => template.id),
+  );
   const allEventIds: string[] = [];
   let participantCount = 0;
   let eventCount = 0;
 
   for (const rawValue of rawSessions) {
     const rawSession = rawValue as Record<string, unknown>;
-    const session = normalized.sessions.find((item) => item.id === rawSession.id);
+    const session = normalized.sessions.find(
+      (item) => item.id === rawSession.id,
+    );
     if (!session) {
       fail("Не удалось сопоставить турнир после проверки резервной копии.");
     }
 
     if (
-      session.participants.length !== (rawSession.participants as unknown[]).length ||
+      session.participants.length !==
+        (rawSession.participants as unknown[]).length ||
       session.events.length !== (rawSession.events as unknown[]).length
     ) {
-      fail("Турнир " + session.name + " содержит записи неподдерживаемого формата.");
+      fail(
+        "Турнир " +
+          session.name +
+          " содержит записи неподдерживаемого формата.",
+      );
     }
 
     if (
@@ -224,7 +240,11 @@ export function prepareTournamentBackupImport(
       session.processedRemoteCommands?.length !==
         (rawSession.processedRemoteCommands as unknown[]).length
     ) {
-      fail("Журнал команд турнира " + session.name + " содержит неподдерживаемые записи.");
+      fail(
+        "Журнал команд турнира " +
+          session.name +
+          " содержит неподдерживаемые записи.",
+      );
     }
 
     if (
@@ -239,13 +259,14 @@ export function prepareTournamentBackupImport(
       isRecord(rawTimer) &&
       rawTimer.currentRowIndex !== session.timer.currentRowIndex
     ) {
-      fail("Позиция таймера турнира " + session.name + " выходит за границы структуры.");
+      fail(
+        "Позиция таймера турнира " +
+          session.name +
+          " выходит за границы структуры.",
+      );
     }
 
-    if (
-      session.templateId !== null &&
-      !templatesById.has(session.templateId)
-    ) {
+    if (session.templateId !== null && !templatesById.has(session.templateId)) {
       fail("Для турнира " + session.name + " не найден сохранённый шаблон.");
     }
 
