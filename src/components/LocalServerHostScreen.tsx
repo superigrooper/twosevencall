@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import AppButton from "@/components/AppButton";
+import LocalServerBackupImport from "@/components/LocalServerBackupImport";
 import Footer from "@/components/Footer";
 import LocalServerDraftEditor from "@/components/LocalServerDraftEditor";
 import LocalServerRunningSession from "@/components/LocalServerRunningSession";
@@ -450,6 +451,8 @@ export default function LocalServerHostScreen() {
                 </div>
               </div>
             </section>
+
+            <LocalServerBackupImport onImported={loadWorkspace} />
 
             {successMessage && (
               <p
