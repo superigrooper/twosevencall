@@ -1,5 +1,6 @@
 "use client";
 
+import LocalServerRemoteController from "@/components/LocalServerRemoteController";
 import { useCallback, useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
@@ -140,7 +141,7 @@ function getCommandStatusLabel(status: CommandNotice["status"]): string {
   }
 }
 
-export default function TournamentRemoteController({
+function CloudTournamentRemoteController({
   streamId,
 }: {
   streamId: string;
@@ -1857,3 +1858,20 @@ export default function TournamentRemoteController({
     </main>
   );
 }
+
+export default function TournamentRemoteController({
+  streamId,
+  localMode = false,
+  deviceId = "",
+}: {
+  streamId: string;
+  localMode?: boolean;
+  deviceId?: string;
+}) {
+  if (localMode) {
+    return <LocalServerRemoteController deviceId={deviceId} />;
+  }
+
+  return <CloudTournamentRemoteController streamId={streamId} />;
+}
+
