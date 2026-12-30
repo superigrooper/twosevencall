@@ -206,8 +206,13 @@ Those tables persist only token hashes, role, expiry, last-seen and revocation
 metadata; raw pairing and device tokens are returned only once to the caller
 that is allowed to deliver them. Pairing invitations are consumed atomically,
 cannot be replayed, and a tournament can have only one active Remote session
-at a time while multiple Viewer sessions are allowed. The Host API now issues five-minute Viewer/Remote invitations and supports
-listing and revoking device access. The claim route, separate 24-hour HttpOnly device cookies, device-session
+at a time while multiple Viewer sessions are allowed. The Host API issues
+five-minute Viewer/Remote invitations and supports listing and revoking device
+access. The device claim route, separate 24-hour HttpOnly device cookies,
+server-side authentication, last-seen updates and self-disconnect are
+implemented. Phone/TV pages, QR display and LAN discovery remain separate
+UI/network steps. SQLite online backups include templates and local device
+capability metadata automatically.
 
 ## Command contract
 
