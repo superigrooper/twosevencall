@@ -32,8 +32,13 @@ function buildPairingUrl(
   origin: string,
   address: string,
   token: string,
+  role: LocalServerDeviceRole,
 ): string {
-  const url = new URL("/tournaments/tv?mode=local", origin);
+  const pathname =
+    role === "remote"
+      ? "/tournaments/remote?mode=local"
+      : "/tournaments/tv?mode=local";
+  const url = new URL(pathname, origin);
   url.hostname = address;
   url.hash = token;
   return url.toString();
@@ -352,11 +357,13 @@ export default function LocalServerDeviceManager({
               >
                 {t("Создать QR для телевизора")}
               </AppButton>
-              <p className="text-xs leading-5 text-[var(--ru-color-text-muted)]">
-                {t(
-                  "Подключение мобильного пульта появится после реализации его локального интерфейса. Сейчас доступен просмотр на телевизоре.",
-                )}
-              </p>
+              <AppButton
+                variant="secondary"
+                disabled={isLoading || isMutating || !selectedAddress}
+                onClick={() => void handleCreatePairing("remote")}
+              >
+                {t("Создать QR для мобильного пульта")}
+              </AppButton>
             </div>
           ) : (
             <p className="text-sm text-[var(--ru-color-text-muted)]">
@@ -385,7 +392,12 @@ export default function LocalServerDeviceManager({
                 {visiblePairings.map((pairing) => {
                   const link =
                     origin && selectedAddress
-                      ? buildPairingUrl(origin, selectedAddress, pairing.token)
+                      ? buildPairingUrl(
+                          origin,
+                          selectedAddress,
+                          pairing.token,
+                          pairing.role,
+                        )
                       : "";
 
                   return (

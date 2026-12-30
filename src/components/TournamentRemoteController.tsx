@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
 import LanguageSelector from "@/components/LanguageSelector";
+import LocalServerRemoteController from "@/components/LocalServerRemoteController";
 import TournamentOperatorIdentityField from "@/components/TournamentOperatorIdentityField";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import type { AppLanguage } from "@/i18n/translations";
@@ -140,11 +141,7 @@ function getCommandStatusLabel(status: CommandNotice["status"]): string {
   }
 }
 
-export default function TournamentRemoteController({
-  streamId,
-}: {
-  streamId: string;
-}) {
+function CloudTournamentRemoteController({ streamId }: { streamId: string }) {
   const { t, language } = useLanguage();
   const pendingCommandStorageKey = `twosevencall:tv-remote-command:v2:${streamId}`;
   const legacyPendingCommandStorageKey = `twosevencall:tv-remote-command:v1:${streamId}`;
@@ -1856,4 +1853,20 @@ export default function TournamentRemoteController({
       )}
     </main>
   );
+}
+
+export default function TournamentRemoteController({
+  streamId,
+  localMode = false,
+  deviceId = "",
+}: {
+  streamId: string;
+  localMode?: boolean;
+  deviceId?: string;
+}) {
+  if (localMode) {
+    return <LocalServerRemoteController deviceId={deviceId} />;
+  }
+
+  return <CloudTournamentRemoteController streamId={streamId} />;
 }
