@@ -849,7 +849,9 @@ describe("SqliteTournamentSessionRepository", () => {
         eventIds: ["global-event-id"],
       });
       await expect(repository.get(candidate.id)).resolves.toBeNull();
-      await expect(repository.getTemplate(candidateTemplate.id)).resolves.toBeNull();
+      await expect(
+        repository.getTemplate(candidateTemplate.id),
+      ).resolves.toBeNull();
       await expect(repository.list()).resolves.toHaveLength(1);
 
       await expect(
