@@ -1017,6 +1017,7 @@ export default function LocalServerRunningSession({
 
       <TournamentHistoryPanel
         session={session}
+        disableUndoActions={isServerUnavailable}
         onUndo={(eventId) =>
           void executeCommand({ type: "tournament.event.undo", eventId })
         }
@@ -1043,7 +1044,7 @@ export default function LocalServerRunningSession({
               variant:
                 participantDialog.type === "eliminate" ? "danger" : "primary",
               onClick: () => void confirmParticipantAction(),
-              disabled: isBusy,
+              disabled: isBusy || isServerUnavailable,
             },
           ]}
         >
