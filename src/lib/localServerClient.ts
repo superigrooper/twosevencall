@@ -416,4 +416,3 @@ export async function getLocalServerNetworkAddresses(): Promise<
   }>("/api/local/network");
   return response.addresses;
 }
-
