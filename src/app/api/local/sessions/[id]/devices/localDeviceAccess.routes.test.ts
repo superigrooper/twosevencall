@@ -386,15 +386,15 @@ describe("local server LAN device host API", () => {
   });
 
   it("exposes private LAN addresses only to an authenticated Host", async () => {
-    const unauthenticated = await getNetworkAddresses(
-      createRequest("/api/local/network"),
-    );
-    expect(unauthenticated.status).toBe(401);
-
     const dataDirectory = createTemporaryDirectory();
     vi.stubEnv("TWOSEVENCALL_MODE", "local");
     vi.stubEnv("TWOSEVENCALL_DATA_DIR", dataDirectory);
     vi.stubEnv("TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN", BOOTSTRAP_TOKEN);
+
+    const unauthenticated = await getNetworkAddresses(
+      createRequest("/api/local/network"),
+    );
+    expect(unauthenticated.status).toBe(401);
 
     const cookie = await bootstrapHost();
     const response = await getNetworkAddresses(
