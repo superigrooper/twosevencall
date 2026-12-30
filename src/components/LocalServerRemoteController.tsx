@@ -10,10 +10,7 @@ import {
   submitLocalServerRemoteCommand,
   type LocalServerRemoteCommandInput,
 } from "@/lib/localServerClient";
-import {
-  tournamentTvRemoteCommandSchema,
-  type TournamentTvRemoteCommand,
-} from "@/lib/tournamentTvRemote";
+import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
 import {
   tournamentTvSnapshotPayloadSchema,
   type TournamentTvSnapshotPayload,
@@ -61,7 +58,7 @@ async function parseResponse(response: Response): Promise<Record<string, unknown
 
 class LocalRemoteClaimError extends Error {
   constructor(readonly status: number) {
-    super("Local Remote claim failed with HTTP " + status + ".");
+    super(`Local Remote claim failed with HTTP ${status}.`);
   }
 }
 
@@ -127,7 +124,7 @@ function formatTime(seconds: number): string {
   const safe = Math.max(0, seconds);
   const minutes = Math.floor(safe / 60);
   const remaining = safe % 60;
-  return String(minutes).padStart(2, "0") + ":" + String(remaining).padStart(2, "0");
+  return `${String(minutes).padStart(2, "0")}:${String(remaining).padStart(2, "0")}`;
 }
 
 function getBlindLabel(
@@ -198,7 +195,7 @@ export default function LocalServerRemoteController({
     const connectStream = (nextDeviceId: string) => {
       if (disposed || terminal) return;
       eventSource = new EventSource(
-        "/api/local/devices/" + encodeURIComponent(nextDeviceId) + "/stream",
+        `/api/local/devices/${encodeURIComponent(nextDeviceId)}/stream`,
       );
 
       eventSource.addEventListener("snapshot", (event) => {
@@ -280,7 +277,7 @@ export default function LocalServerRemoteController({
         }
 
         const metadataResponse = await fetch(
-          "/api/local/devices/" + encodeURIComponent(activeDeviceId),
+          `/api/local/devices/${encodeURIComponent(activeDeviceId)}`,
           {
             method: "GET",
             cache: "no-store",
@@ -489,7 +486,7 @@ export default function LocalServerRemoteController({
     setIsSending(true);
     try {
       const response = await fetch(
-        "/api/local/devices/" + encodeURIComponent(deviceId),
+        `/api/local/devices/${encodeURIComponent(deviceId)}`,
         {
           method: "DELETE",
           cache: "no-store",
@@ -642,7 +639,7 @@ export default function LocalServerRemoteController({
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-sm font-semibold">{t("Уровень блайндов")}</h2>
                 <span className="text-xs tabular-nums text-[var(--ru-color-text-muted)]">
-                  {levelCount > 0 ? (currentRowIndex + 1) + " / " + levelCount : "—"}
+                  {levelCount > 0 ? `${currentRowIndex + 1} / ${levelCount}` : "—"}
                 </span>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2">
@@ -695,7 +692,7 @@ export default function LocalServerRemoteController({
                       <option key={participant.id} value={participant.id}>
                         {participant.displayName} ·{" "}
                         {participant.status === "active"
-                          ? formatNumber(participant.stack, language) + " " + t("фишек")
+                          ? `${formatNumber(participant.stack, language)} ${t("фишек")}`
                           : t("выбыл")}
                       </option>
                     ))}
