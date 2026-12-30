@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import type { NextRequest, NextResponse } from "next/server";
-import type { LocalDeviceSessionRecord } from "@/server/ports/localDeviceAccessRepository";
 import {
   LOCAL_SERVER_DEVICE_SESSION_COOKIE,
   localServerError,
 } from "@/server/http/localServerHttp";
+import type { LocalDeviceSessionRecord } from "@/server/ports/localDeviceAccessRepository";
 import {
   getLocalServerRuntime,
   type LocalServerRuntime,
@@ -83,11 +83,12 @@ export async function getLocalServerDeviceAccess(
   }
 
   try {
-    const device = await runtime.deviceAccessRepository.authenticateDeviceSession({
-      deviceId,
-      tokenHash: createHash("sha256").update(token, "utf8").digest("hex"),
-      now: Date.now(),
-    });
+    const device =
+      await runtime.deviceAccessRepository.authenticateDeviceSession({
+        deviceId,
+        tokenHash: createHash("sha256").update(token, "utf8").digest("hex"),
+        now: Date.now(),
+      });
     if (!device) {
       return {
         ok: false,
