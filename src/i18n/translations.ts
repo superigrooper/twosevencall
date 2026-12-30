@@ -1886,6 +1886,13 @@ const english: Record<string, string> = {
     "The backup contains duplicate event IDs",
   "В резервной копии нет турниров или шаблонов для импорта в SQLite.":
     "The backup contains no tournaments or templates to import into SQLite.",
+
+  "Один из шаблонов турнира имеет повреждённую структуру.":
+    "One of the tournament templates has a damaged structure.",
+  "Резервная копия не содержит сохранённых турниров и шаблонов.":
+    "The backup contains no saved tournaments or templates.",
+  "Настройки таймера, данные H.O.R.S.E. и сохранённые списки игроков остаются в исходном JSON-файле и не импортируются в SQLite.":
+    "Timer settings, H.O.R.S.E. data and saved player lists remain in the original JSON file and are not imported into SQLite.",
 };
 
 const backupStorageLabels: Record<string, string> = {
