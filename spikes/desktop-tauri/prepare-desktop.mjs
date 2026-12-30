@@ -118,9 +118,13 @@ run(
 
 await rm(standaloneDestination, { recursive: true, force: true });
 await mkdir(dirname(standaloneDestination), { recursive: true });
+// pnpm's standalone output contains symlinks from node_modules entries into
+// .pnpm. Materialize those links before Tauri bundles the resources: the
+// packaged .app must not depend on symlink preservation by the DMG bundler.
 await cp(standaloneSource, standaloneDestination, {
   recursive: true,
   force: true,
+  dereference: true,
 });
 
 await mkdir(binariesDirectory, { recursive: true });
