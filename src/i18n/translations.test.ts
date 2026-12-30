@@ -214,10 +214,7 @@ describe("English translations", () => {
       ),
     ).toBe("Duplicate participant IDs in tournament “Friday Main”: p1, p2.");
     expect(
-      translateText(
-        "en",
-        "Выплаты ICM турнира Friday Main повреждены.",
-      ),
+      translateText("en", "Выплаты ICM турнира Friday Main повреждены."),
     ).toBe("ICM settlement for tournament “Friday Main” is corrupted.");
   });
 
