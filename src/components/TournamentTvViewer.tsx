@@ -101,7 +101,10 @@ function claimLocalDevice(token: string): Promise<string> {
           : null;
       const deviceId = device?.deviceId;
 
-      if (typeof deviceId !== "string" || !localDeviceIdPattern.test(deviceId)) {
+      if (
+        typeof deviceId !== "string" ||
+        !localDeviceIdPattern.test(deviceId)
+      ) {
         throw new Error("The local device claim response is invalid.");
       }
 
