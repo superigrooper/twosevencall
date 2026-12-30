@@ -51,27 +51,27 @@ describe("LocalServerBackupImport", () => {
     const fetchMock = vi.fn(
       async (input: RequestInfo | URL, init?: RequestInit) => {
         const path = String(input);
-      if (path === "/api/local/import/backup?action=preview") {
-        expect(init?.method).toBe("POST");
-        expect(init?.body).toBe(rawBackup);
-        return jsonResponse(previewPayload);
-      }
-      if (path === "/api/local/import/backup?action=apply") {
-        expect(init?.method).toBe("POST");
-        expect(init?.body).toBe(rawBackup);
-        expect(
-          new Headers(init?.headers).get(
-            "x-twosevencall-backup-confirmation",
-          ),
-        ).toBe(previewPayload.sourceHash);
-        return jsonResponse({
-          status: "imported",
-          sessionsImported: 2,
-          templatesImported: 1,
-          preImportBackup: "twosevencall-before-import.sqlite",
-          warnings: previewPayload.warnings,
-        });
-      }
+        if (path === "/api/local/import/backup?action=preview") {
+          expect(init?.method).toBe("POST");
+          expect(init?.body).toBe(rawBackup);
+          return jsonResponse(previewPayload);
+        }
+        if (path === "/api/local/import/backup?action=apply") {
+          expect(init?.method).toBe("POST");
+          expect(init?.body).toBe(rawBackup);
+          expect(
+            new Headers(init?.headers).get(
+              "x-twosevencall-backup-confirmation",
+            ),
+          ).toBe(previewPayload.sourceHash);
+          return jsonResponse({
+            status: "imported",
+            sessionsImported: 2,
+            templatesImported: 1,
+            preImportBackup: "twosevencall-before-import.sqlite",
+            warnings: previewPayload.warnings,
+          });
+        }
         throw new Error("Unexpected request: " + path);
       },
     );
