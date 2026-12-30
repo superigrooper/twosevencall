@@ -74,3 +74,7 @@ jobs:
       - name: Compile Tauri wrapper and stage runtime
         working-directory: spikes/desktop-tauri
         run: pnpm dlx @tauri-apps/cli@2.13.1 build --no-bundle
+
+      - name: Run Rust lifecycle contract tests
+        working-directory: spikes/desktop-tauri
+        run: cargo test --manifest-path src-tauri/Cargo.toml
