@@ -1029,8 +1029,7 @@ describe("SqliteTournamentSessionRepository", () => {
         updatedAt: NOW + 10_000,
       },
     };
-    const firstRepository =
-      openSqliteTournamentSessionRepository(databasePath);
+    const firstRepository = openSqliteTournamentSessionRepository(databasePath);
 
     await firstRepository.create(session);
     firstRepository.close();
@@ -1041,9 +1040,7 @@ describe("SqliteTournamentSessionRepository", () => {
         session,
         revision: 0,
       });
-      expect(
-        await reopened.get(session.id),
-      ).toMatchObject({
+      expect(await reopened.get(session.id)).toMatchObject({
         session: {
           status: "running",
           timer: {
