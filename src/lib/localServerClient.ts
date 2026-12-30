@@ -37,6 +37,27 @@ export interface LocalServerSessionRecord {
   revision: number;
 }
 
+export interface LocalServerBackupPreview {
+  status: "preview";
+  sourceHash: string;
+  sourceApp: "twosevencall" | "raise-up";
+  backupCreatedAt: string;
+  sourceStoreVersion: number | null;
+  sessions: number;
+  templates: number;
+  participants: number;
+  events: number;
+  warnings: string[];
+}
+
+export interface LocalServerBackupImportResult {
+  status: "imported" | "duplicate";
+  sessionsImported: number;
+  templatesImported: number;
+  preImportBackup?: string;
+  warnings: string[];
+}
+
 export interface LocalServerCommandReceipt {
   commandId: string;
   status: "applied" | "rejected";
@@ -404,6 +425,34 @@ export function submitLocalServerCommand(
       body: JSON.stringify(input),
     },
     [409, 422],
+  );
+}
+
+export function previewLocalServerBackup(
+  rawBackup: string,
+): Promise<LocalServerBackupPreview> {
+  return requestJson<LocalServerBackupPreview>(
+    "/api/local/import/backup?action=preview",
+    {
+      method: "POST",
+      body: rawBackup,
+    },
+  );
+}
+
+export function applyLocalServerBackup(
+  rawBackup: string,
+  sourceHash: string,
+): Promise<LocalServerBackupImportResult> {
+  return requestJson<LocalServerBackupImportResult>(
+    "/api/local/import/backup?action=apply",
+    {
+      method: "POST",
+      headers: {
+        "x-twosevencall-backup-confirmation": sourceHash,
+      },
+      body: rawBackup,
+    },
   );
 }
 
