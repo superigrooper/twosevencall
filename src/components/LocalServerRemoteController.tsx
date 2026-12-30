@@ -825,7 +825,9 @@ export default function LocalServerRemoteController({
                     </AppButton>
                     <AppButton
                       variant="secondary"
-                      disabled={!canControl || selectedParticipant?.status !== "active"}
+                      disabled={
+                        !canControl || selectedParticipant?.status !== "active"
+                      }
                       onClick={() =>
                         selectedParticipant &&
                         requestConfirmation(
