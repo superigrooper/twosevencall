@@ -21,7 +21,7 @@ struct SidecarState {
 }
 
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .manage(SidecarState::default())
         .plugin(tauri_plugin_shell::init())
         .setup(|app| {
@@ -42,13 +42,14 @@ pub fn run() {
                 }
             }
         })
-        .on_run_event(|app_handle, event| {
-            if let RunEvent::Exit = event {
-                stop_sidecar(&app_handle.state::<SidecarState>());
-            }
-        })
-        .run(tauri::generate_context!())
-        .expect("TWOSEVENCALL desktop sidecar failed to start");
+        .build(tauri::generate_context!())
+        .expect("TWOSEVENCALL desktop sidecar failed to build");
+
+    app.run(|app_handle, event| {
+        if let RunEvent::Exit = event {
+            stop_sidecar(&app_handle.state::<SidecarState>());
+        }
+    });
 }
 
 fn start_local_server<R: tauri::Runtime>(
@@ -127,9 +128,13 @@ fn available_loopback_port() -> Result<u16, std::io::Error> {
     Ok(port)
 }
 
-fn create_bootstrap_token() -> Result<String, getrandom::Error> {
+fn create_bootstrap_token() -> Result<String, std::io::Error> {
     let mut bytes = [0_u8; 32];
-    getrandom::fill(&mut bytes)?;
+    getrandom::fill(&mut bytes).map_err(|error| {
+        std::io::Error::other(format!(
+            "Secure bootstrap token generation failed: {error}"
+        ))
+    })?;
     Ok(URL_SAFE_NO_PAD.encode(bytes))
 }
 
