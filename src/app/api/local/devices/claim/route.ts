@@ -69,8 +69,7 @@ export async function POST(request: NextRequest) {
   const now = Date.now();
   const deviceId = randomUUID();
   const deviceToken = randomBytes(32).toString("base64url");
-  const deviceExpiresAt =
-    now + LOCAL_SERVER_DEVICE_SESSION_TTL_SECONDS * 1_000;
+  const deviceExpiresAt = now + LOCAL_SERVER_DEVICE_SESSION_TTL_SECONDS * 1_000;
 
   try {
     const result = await runtime.deviceAccessRepository.claimPairing({
