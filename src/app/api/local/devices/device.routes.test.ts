@@ -4,23 +4,23 @@ import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
-import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
 import {
   DELETE as disconnectDevice,
   GET as getDevice,
 } from "@/app/api/local/devices/[deviceId]/route";
+import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
 import { DELETE as revokeHostDevice } from "@/app/api/local/sessions/[id]/devices/[deviceId]/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
+import {
+  LOCAL_SERVER_DEVICE_SESSION_COOKIE,
+  LOCAL_SERVER_DEVICE_SESSION_TTL_SECONDS,
+} from "@/server/http/localServerHttp";
 import {
   closeLocalServerRuntime,
   getLocalServerRuntime,
 } from "@/server/runtime/localServerRuntime";
 import { LOCAL_SERVER_HOST_SESSION_COOKIE } from "@/server/security/localServerHostSession";
-import {
-  LOCAL_SERVER_DEVICE_SESSION_COOKIE,
-  LOCAL_SERVER_DEVICE_SESSION_TTL_SECONDS,
-} from "@/server/http/localServerHttp";
 import type { TournamentSession } from "@/types/tournament";
 
 const temporaryDirectories: string[] = [];
@@ -286,7 +286,9 @@ describe("local server LAN device claim API", () => {
     });
     const clearCookie = disconnected.headers.get("set-cookie") ?? "";
     expect(clearCookie).toContain("Max-Age=0");
-    expect(clearCookie).toContain(`Path=/api/local/devices/${payload.device.deviceId}`);
+    expect(clearCookie).toContain(
+      `Path=/api/local/devices/${payload.device.deviceId}`,
+    );
 
     const afterDisconnect = await getDevice(
       createRequest(path, {
