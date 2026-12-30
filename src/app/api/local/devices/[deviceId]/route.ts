@@ -45,11 +45,12 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   if (!access.ok) return access.response;
 
   try {
-    const revoked = await access.runtime.deviceAccessRepository.revokeDeviceSession(
-      access.device.sessionId,
-      deviceId,
-      Date.now(),
-    );
+    const revoked =
+      await access.runtime.deviceAccessRepository.revokeDeviceSession(
+        access.device.sessionId,
+        deviceId,
+        Date.now(),
+      );
     if (!revoked) {
       return localServerError(
         "device_not_found",
