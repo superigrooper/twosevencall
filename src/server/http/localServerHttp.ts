@@ -6,6 +6,9 @@ import {
   verifyLocalServerHostSessionCookie,
 } from "@/server/security/localServerHostSession";
 
+export const LOCAL_SERVER_DEVICE_SESSION_COOKIE = "twosevencall_local_device";
+export const LOCAL_SERVER_DEVICE_SESSION_TTL_SECONDS = 24 * 60 * 60;
+
 export function localServerJson(
   value: unknown,
   status = 200,
@@ -120,6 +123,35 @@ export function clearLocalServerHostSessionCookie(
     secure: isSecureLocalServerRequest(request),
     sameSite: "strict",
     path: "/api/local",
+    maxAge: 0,
+  });
+}
+
+export function setLocalServerDeviceSessionCookie(
+  request: NextRequest,
+  response: NextResponse,
+  deviceId: string,
+  value: string,
+): void {
+  response.cookies.set(LOCAL_SERVER_DEVICE_SESSION_COOKIE, value, {
+    httpOnly: true,
+    secure: isSecureLocalServerRequest(request),
+    sameSite: "strict",
+    path: `/api/local/devices/${deviceId}`,
+    maxAge: LOCAL_SERVER_DEVICE_SESSION_TTL_SECONDS,
+  });
+}
+
+export function clearLocalServerDeviceSessionCookie(
+  request: NextRequest,
+  response: NextResponse,
+  deviceId: string,
+): void {
+  response.cookies.set(LOCAL_SERVER_DEVICE_SESSION_COOKIE, "", {
+    httpOnly: true,
+    secure: isSecureLocalServerRequest(request),
+    sameSite: "strict",
+    path: `/api/local/devices/${deviceId}`,
     maxAge: 0,
   });
 }
