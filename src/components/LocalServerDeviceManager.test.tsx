@@ -48,11 +48,14 @@ function setupApi() {
         path === "/api/local/sessions/session-1/devices/pairings" &&
         method === "POST"
       ) {
+        const payload = JSON.parse(String(init?.body)) as {
+          role: "viewer" | "remote";
+        };
         return jsonResponse(
           {
             pairing: {
-              token: "a".repeat(43),
-              role: "viewer",
+              token: payload.role === "remote" ? "b".repeat(43) : "a".repeat(43),
+              role: payload.role,
               createdAt: NOW,
               expiresAt: NOW + 5 * 60_000,
             },
@@ -168,6 +171,40 @@ describe("LocalServerDeviceManager", () => {
     expect(JSON.parse(String(postInit.body))).toEqual({
       role: "viewer",
     });
+  });
+
+  it("creates a Remote QR link for the local mobile controller", async () => {
+    const fetchMock = setupApi();
+    const { container } = renderManager();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Устройства и QR-подключение" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Создать QR для мобильного пульта",
+      }),
+    );
+
+    const input = await screen.findByRole("textbox", {
+      name: "Ссылка для подключения",
+    });
+    const url = new URL((input as HTMLInputElement).value);
+    expect(url.hostname).toBe("192.168.1.55");
+    expect(url.pathname).toBe("/tournaments/remote");
+    expect(url.search).toBe("?mode=local");
+    expect(url.hash).toBe("#" + "b".repeat(43));
+    expect(container.querySelector("svg")).not.toBeNull();
+
+    const postCall = fetchMock.mock.calls.find(
+      ([requestPath, init]) =>
+        String(requestPath).endsWith("/devices/pairings") &&
+        (init as RequestInit | undefined)?.method === "POST",
+    );
+    if (!postCall) throw new Error("Remote pairing request was not sent.");
+    const postInit = postCall[1];
+    if (!postInit) throw new Error("Remote pairing request has no options.");
+    expect(JSON.parse(String(postInit.body))).toEqual({ role: "remote" });
   });
 
   it("revokes one device only after the Host confirms the action", async () => {
