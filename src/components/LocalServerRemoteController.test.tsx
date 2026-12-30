@@ -262,7 +262,7 @@ describe("LocalServerRemoteController", () => {
     expect(MockEventSource.latest).toBeNull();
   });
 
-  it("retries a command with the same ID and restores the stored receipt after a lost response", async () => {
+  it("retries the same command after a lost response and accepts its stored receipt", async () => {
     const { fetchMock, snapshot } = setupApi();
     const originalFetch = fetchMock.getMockImplementation();
     if (!originalFetch) throw new Error("Mock fetch implementation is missing.");
@@ -271,7 +271,10 @@ describe("LocalServerRemoteController", () => {
     let loseFirstCommandResponse = true;
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input);
-      if (url === `/api/local/devices/${DEVICE_ID}/commands` && init?.method === "POST") {
+      if (
+        url === `/api/local/devices/${DEVICE_ID}/commands` &&
+        init?.method === "POST"
+      ) {
         const body = JSON.parse(String(init.body)) as Record<string, unknown>;
         commandBodies.push(body);
         if (loseFirstCommandResponse) {
@@ -324,7 +327,9 @@ describe("LocalServerRemoteController", () => {
       name: "Повторить отправку",
     });
     expect(commandBodies).toHaveLength(1);
-    expect(await screen.findByText("Команда ожидает подтверждения.")).toBeTruthy();
+    expect(
+      await screen.findByText("Команда ожидает подтверждения."),
+    ).toBeTruthy();
 
     fireEvent.click(retryButton);
 
