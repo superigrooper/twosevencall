@@ -228,10 +228,7 @@ export class SqliteTournamentSessionRepository
 {
   private readonly database: Database.Database;
 
-  constructor(
-    databasePath: string,
-    database?: Database.Database,
-  ) {
+  constructor(databasePath: string, database?: Database.Database) {
     this.database =
       database ??
       new Database(databasePath, {
