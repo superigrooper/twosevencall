@@ -127,7 +127,6 @@ export function clearLocalServerHostSessionCookie(
   });
 }
 
-
 export function setLocalServerDeviceSessionCookie(
   request: NextRequest,
   response: NextResponse,
