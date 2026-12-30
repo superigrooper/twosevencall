@@ -48,8 +48,9 @@ afterEach(() => {
 describe("LocalServerBackupImport", () => {
   it("previews a backup and imports it only after explicit confirmation", async () => {
     const rawBackup = JSON.stringify({ app: "twosevencall", schemaVersion: 1 });
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = String(input);
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = String(input);
       if (path === "/api/local/import/backup?action=preview") {
         expect(init?.method).toBe("POST");
         expect(init?.body).toBe(rawBackup);
@@ -58,9 +59,11 @@ describe("LocalServerBackupImport", () => {
       if (path === "/api/local/import/backup?action=apply") {
         expect(init?.method).toBe("POST");
         expect(init?.body).toBe(rawBackup);
-        expect(new Headers(init?.headers).get("x-twosevencall-backup-confirmation")).toBe(
-          previewPayload.sourceHash,
-        );
+        expect(
+          new Headers(init?.headers).get(
+            "x-twosevencall-backup-confirmation",
+          ),
+        ).toBe(previewPayload.sourceHash);
         return jsonResponse({
           status: "imported",
           sessionsImported: 2,
@@ -69,8 +72,9 @@ describe("LocalServerBackupImport", () => {
           warnings: previewPayload.warnings,
         });
       }
-      throw new Error("Unexpected request: " + path);
-    });
+        throw new Error("Unexpected request: " + path);
+      },
+    );
     vi.stubGlobal("fetch", fetchMock);
     const { onImported } = renderImport();
 
@@ -84,17 +88,29 @@ describe("LocalServerBackupImport", () => {
       target: { files: [file] },
     });
 
-    expect(await screen.findByText("Файл проверен: browser-backup.json")).toBeTruthy();
-    expect(screen.getByText("Импорт добавляет данные и не удаляет существующие турниры или шаблоны.")).toBeTruthy();
+    expect(
+      await screen.findByText("Файл проверен: browser-backup.json"),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Импорт добавляет данные и не удаляет существующие турниры или шаблоны.",
+      ),
+    ).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Импортировать в SQLite" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Импортировать в SQLite" }),
+    );
     expect(await screen.findByRole("alertdialog")).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Подтвердить импорт" }));
     expect(await screen.findByRole("status")).toBeTruthy();
-    expect(await screen.findByText(/Импорт завершён\. Добавлено турниров: 2; шаблонов: 1\./)).toBeTruthy();
+    expect(
+      await screen.findByText(
+        /Импорт завершён\. Добавлено турниров: 2; шаблонов: 1\./,
+      ),
+    ).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(onImported).toHaveBeenCalledTimes(1);
   });
@@ -120,10 +136,13 @@ describe("LocalServerBackupImport", () => {
       target: { files: [file] },
     });
 
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(
+      "Версия хранилища турниров не поддерживается для импорта.",
+    );
     expect(
-      await screen.findByRole("alert"),
-    ).toHaveTextContent("Версия хранилища турниров не поддерживается для импорта.");
-    expect(screen.queryByRole("button", { name: "Импортировать в SQLite" })).toBeNull();
+      screen.queryByRole("button", { name: "Импортировать в SQLite" }),
+    ).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
