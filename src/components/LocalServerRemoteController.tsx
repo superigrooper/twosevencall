@@ -84,7 +84,7 @@ function claimLocalRemoteDevice(token: string): Promise<string> {
       if (
         typeof deviceId !== "string" ||
         !DEVICE_ID_PATTERN.test(deviceId) ||
-        device.role !== "remote"
+        device?.role !== "remote"
       ) {
         throw new LocalRemoteClaimError(403);
       }
