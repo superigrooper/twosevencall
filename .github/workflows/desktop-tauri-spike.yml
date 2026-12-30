@@ -1,0 +1,76 @@
+
+name: Desktop Tauri wrapper spike
+
+on:
+  push:
+    branches:
+      - "spike/desktop-*"
+      - "spike/tauri-*"
+    paths:
+      - "spikes/desktop-tauri/**"
+      - "spikes/desktop-shell/**"
+      - ".github/workflows/desktop-tauri-spike.yml"
+      - "next.config.ts"
+  pull_request:
+    branches:
+      - "foundation/**"
+    paths:
+      - "spikes/desktop-tauri/**"
+      - "spikes/desktop-shell/**"
+      - ".github/workflows/desktop-tauri-spike.yml"
+      - "next.config.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-tauri-spike-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wrapper-build:
+    name: Tauri wrapper (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: windows-x64
+          - os: macos-15-intel
+            label: macos-x64
+          - os: macos-26
+            label: macos-arm64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12.30.1
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.1
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: spikes/desktop-tauri/src-tauri -> target
+
+      - name: Install application dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Compile Tauri wrapper and stage runtime
+        working-directory: spikes/desktop-tauri
+        run: pnpm dlx @tauri-apps/cli@2.13.1 build --no-bundle
