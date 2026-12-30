@@ -1955,7 +1955,7 @@ export function translateText(language: AppLanguage, source: string): string {
   }
 
   const backupImportDuplicateGlobalIds = source.match(
-    /^В резервной копии повторяются ID (турниров|шаблонов|событий): (.+)\\.$/,
+    /^В резервной копии повторяются ID (турниров|шаблонов|событий): (.+)\.$/,
   );
   if (backupImportDuplicateGlobalIds) {
     const labels: Record<string, string> = {
