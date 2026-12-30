@@ -8,15 +8,15 @@ import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   createLocalServerDevicePairing,
   getLocalServerNetworkAddresses,
-  listLocalServerDevices,
   LocalServerApiError,
-  revokeAllLocalServerDevices,
-  revokeLocalServerDevice,
-  revokeLocalServerPendingPairings,
+  type LocalServerDevicePairing,
   type LocalServerDeviceRole,
   type LocalServerDeviceSession,
   type LocalServerNetworkAddress,
-  type LocalServerDevicePairing,
+  listLocalServerDevices,
+  revokeAllLocalServerDevices,
+  revokeLocalServerDevice,
+  revokeLocalServerPendingPairings,
 } from "@/lib/localServerClient";
 
 interface LocalServerDeviceManagerProps {
@@ -45,7 +45,7 @@ function formatCountdown(remainingMs: number): string {
   const remainingSeconds = Math.max(0, Math.ceil(remainingMs / 1_000));
   const minutes = Math.floor(remainingSeconds / 60);
   const seconds = remainingSeconds % 60;
-  return String(minutes) + ":" + String(seconds).padStart(2, "0");
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
 function getRoleLabel(
@@ -180,7 +180,9 @@ export default function LocalServerDeviceManager({
       const response = await createLocalServerDevicePairing(sessionId, role);
       setPairings((current) => [...current, response.pairing]);
       setNow(Date.now());
-      setSuccessMessage(t("Приглашение создано. Оно действительно пять минут."));
+      setSuccessMessage(
+        t("Приглашение создано. Оно действительно пять минут."),
+      );
     } catch (error) {
       if (error instanceof LocalServerApiError && error.status === 409) {
         handleRequestError(
@@ -208,7 +210,9 @@ export default function LocalServerDeviceManager({
       await navigator.clipboard.writeText(value);
       setSuccessMessage(t("Ссылка скопирована."));
     } catch {
-      setErrorMessage(t("Не удалось скопировать ссылку. Скопируйте её из поля."));
+      setErrorMessage(
+        t("Не удалось скопировать ссылку. Скопируйте её из поля."),
+      );
     }
   };
 
@@ -244,7 +248,9 @@ export default function LocalServerDeviceManager({
       if (revokeRequest.type === "device") {
         await revokeLocalServerDevice(sessionId, revokeRequest.deviceId);
         setDevices((current) =>
-          current.filter((device) => device.deviceId !== revokeRequest.deviceId),
+          current.filter(
+            (device) => device.deviceId !== revokeRequest.deviceId,
+          ),
         );
         setSuccessMessage(t("Доступ устройства отозван."));
       } else {
@@ -287,7 +293,10 @@ export default function LocalServerDeviceManager({
       {isOpen && (
         <div className="mt-4 space-y-5">
           {isLoading && (
-            <p role="status" className="text-sm text-[var(--ru-color-text-muted)]">
+            <p
+              role="status"
+              className="text-sm text-[var(--ru-color-text-muted)]"
+            >
               {t("Загружаем устройства и адреса сети…")}
             </p>
           )}
@@ -325,11 +334,15 @@ export default function LocalServerDeviceManager({
             </label>
             {addresses.length === 0 && !isLoading && (
               <p className="mt-2 text-sm text-[var(--ru-color-warning)]">
-                {t("Не найдены частные IPv4-адреса. Проверьте подключение компьютера к локальной сети.")}
+                {t(
+                  "Не найдены частные IPv4-адреса. Проверьте подключение компьютера к локальной сети.",
+                )}
               </p>
             )}
             <p className="mt-2 text-xs leading-5 text-[var(--ru-color-text-subtle)]">
-              {t("Телефон и телевизор должны быть подключены к той же локальной сети. Порт сервера сохраняется автоматически.")}
+              {t(
+                "Телефон и телевизор должны быть подключены к той же локальной сети. Порт сервера сохраняется автоматически.",
+              )}
             </p>
           </div>
 
@@ -342,12 +355,16 @@ export default function LocalServerDeviceManager({
                 {t("Создать QR для телевизора")}
               </AppButton>
               <p className="text-xs leading-5 text-[var(--ru-color-text-muted)]">
-                {t("Подключение мобильного пульта появится после реализации его локального интерфейса. Сейчас доступен просмотр на телевизоре.")}
+                {t(
+                  "Подключение мобильного пульта появится после реализации его локального интерфейса. Сейчас доступен просмотр на телевизоре.",
+                )}
               </p>
             </div>
           ) : (
             <p className="text-sm text-[var(--ru-color-text-muted)]">
-              {t("Новые устройства можно подключить только пока турнир запущен.")}
+              {t(
+                "Новые устройства можно подключить только пока турнир запущен.",
+              )}
             </p>
           )}
 
@@ -393,7 +410,8 @@ export default function LocalServerDeviceManager({
                           {getRoleLabel(pairing.role, t)}
                         </p>
                         <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                          {t("Срок действия")}: {formatCountdown(pairing.expiresAt - now)}
+                          {t("Срок действия")}:{" "}
+                            {formatCountdown(pairing.expiresAt - now)}
                         </p>
                         <label className="mt-3 block text-xs font-medium text-[var(--ru-color-text-muted)]">
                           {t("Ссылка для подключения")}
@@ -465,10 +483,12 @@ export default function LocalServerDeviceManager({
                         ID: {device.deviceId}
                       </p>
                       <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                        {t("Последняя активность")}: {dateFormatter.format(device.lastSeenAt)}
+                        {t("Последняя активность")}:{" "}
+                        {dateFormatter.format(device.lastSeenAt)}
                       </p>
                       <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                        {t("Действует до")}: {dateFormatter.format(device.expiresAt)}
+                        {t("Действует до")}:{" "}
+                        {dateFormatter.format(device.expiresAt)}
                       </p>
                     </div>
                     <AppButton
