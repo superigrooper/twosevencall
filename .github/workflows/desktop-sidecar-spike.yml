@@ -1,0 +1,109 @@
+name: Desktop sidecar spike
+
+on:
+  push:
+    branches:
+      - "spike/desktop-*"
+    paths:
+      - "spikes/desktop-shell/**"
+      - ".github/workflows/desktop-sidecar-spike.yml"
+      - "next.config.ts"
+  pull_request:
+    branches:
+      - "foundation/**"
+    paths:
+      - "spikes/desktop-shell/**"
+      - ".github/workflows/desktop-sidecar-spike.yml"
+      - "next.config.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-sidecar-spike-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  standalone-sidecar:
+    if: github.event_name == 'pull_request'
+    name: Standalone server sidecar (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            label: linux-x64
+          - os: windows-latest
+            label: windows-x64
+          - os: macos-15-intel
+            label: macos-x64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12.30.1
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.1
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Next.js standalone output
+        run: pnpm build
+        env:
+          TWOSEVENCALL_DESKTOP_BUILD: "1"
+          NEXT_TELEMETRY_DISABLED: "1"
+
+      - name: Copy static and public assets into standalone output
+        run: node spikes/desktop-shell/prepare-standalone.mjs
+
+      - name: Start, check SQLite health, and stop the sidecar
+        run: node spikes/desktop-shell/sidecar-smoke.mjs
+
+  standalone-sidecar-macos-arm64:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    name: Standalone server sidecar (macos-arm64)
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12.30.1
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.1
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Next.js standalone output
+        run: pnpm build
+        env:
+          TWOSEVENCALL_DESKTOP_BUILD: "1"
+          NEXT_TELEMETRY_DISABLED: "1"
+
+      - name: Copy static and public assets into standalone output
+        run: node spikes/desktop-shell/prepare-standalone.mjs
+
+      - name: Start, check SQLite health, and stop the sidecar
+        run: node spikes/desktop-shell/sidecar-smoke.mjs

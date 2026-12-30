@@ -30,6 +30,9 @@ const appBuildEnvironment =
 const appBuildTime = new Date().toISOString();
 
 const nextConfig: NextConfig = {
+  ...(process.env.TWOSEVENCALL_DESKTOP_BUILD === "1"
+    ? { output: "standalone" }
+    : {}),
   reactCompiler: true,
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   env: {
