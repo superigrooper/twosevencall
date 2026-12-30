@@ -409,7 +409,7 @@ export default function LocalServerDeviceManager({
                         </p>
                         <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
                           {t("Срок действия")}:{" "}
-                            {formatCountdown(pairing.expiresAt - now)}
+                          {formatCountdown(pairing.expiresAt - now)}
                         </p>
                         <label className="mt-3 block text-xs font-medium text-[var(--ru-color-text-muted)]">
                           {t("Ссылка для подключения")}
