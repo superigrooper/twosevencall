@@ -49,9 +49,11 @@ function createRequest(
     cookies.push(`${LOCAL_SERVER_HOST_SESSION_COOKIE}=${options.hostCookie}`);
   }
   if (options.deviceCookie) {
-    cookies.push(`${LOCAL_SERVER_DEVICE_SESSION_COOKIE}=${options.deviceCookie}`);
+    cookies.push(
+      `${LOCAL_SERVER_DEVICE_SESSION_COOKIE}=${options.deviceCookie}`,
+    );
   }
-  if (cookies.length > 0) headers.set("cookie", cookies.join("; "));
+  if (cookies.length > 0) headers.set("cookie", cookies.join("; "));;
   if (options.body !== undefined) {
     headers.set("content-type", "application/json");
   }
