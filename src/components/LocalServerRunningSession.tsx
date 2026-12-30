@@ -197,7 +197,9 @@ export default function LocalServerRunningSession({
       if (isServerUnavailable) {
         if (!quiet) {
           setErrorMessage(
-            t("Сначала восстановите связь с локальным сервером. Операции временно заблокированы."),
+            t(
+              "Сначала восстановите связь с локальным сервером. Операции временно заблокированы.",
+            ),
           );
         }
         return false;
@@ -240,10 +242,7 @@ export default function LocalServerRunningSession({
             return false;
         }
       } catch (error) {
-        if (
-          error instanceof LocalServerApiError &&
-          error.status === 401
-        ) {
+        if (error instanceof LocalServerApiError && error.status === 401) {
           onAuthenticationRequired();
           return false;
         }
@@ -362,10 +361,7 @@ export default function LocalServerRunningSession({
         onUpdated(await getLocalServerSession(session.id));
         setIsServerUnavailable(false);
       } catch (error) {
-        if (
-          error instanceof LocalServerApiError &&
-          error.status === 401
-        ) {
+        if (error instanceof LocalServerApiError && error.status === 401) {
           onAuthenticationRequired();
         } else {
           const unavailable =
@@ -550,9 +546,7 @@ export default function LocalServerRunningSession({
             disabled={isBusy}
             onClick={() => void refreshSession()}
           >
-            {isServerUnavailable
-              ? t("Повторить подключение")
-              : t("Обновить")}
+            {isServerUnavailable ? t("Повторить подключение") : t("Обновить")}
           </AppButton>
           <AppButton variant="secondary" disabled={isBusy} onClick={onClose}>
             {t("Закрыть")}
@@ -640,7 +634,9 @@ export default function LocalServerRunningSession({
           <div className="mt-5 flex flex-wrap gap-2">
             {timer.isPaused ? (
               <AppButton
-                disabled={!canControlTimer || isTimerFinished || isServerUnavailable}
+                disabled={
+                  !canControlTimer || isTimerFinished || isServerUnavailable
+                }
                 onClick={() => void executeCommand({ type: "timer.resume" })}
               >
                 {t("Продолжить")}
@@ -668,8 +664,8 @@ export default function LocalServerRunningSession({
               variant="secondary"
               disabled={
                 !canControlTimer ||
-                  isServerUnavailable ||
-                  timer.currentRowIndex >= rows.length - 1
+                isServerUnavailable ||
+                timer.currentRowIndex >= rows.length - 1
               }
               onClick={() => setLevel(timer.currentRowIndex + 1)}
             >
@@ -744,7 +740,9 @@ export default function LocalServerRunningSession({
                 value={lateRegistrationName}
                 maxLength={80}
                 disabled={
-                  isBusy || isServerUnavailable || !actionAvailability.canRegisterLate
+                  isBusy ||
+                  isServerUnavailable ||
+                  !actionAvailability.canRegisterLate
                 }
                 onChange={(event) =>
                   setLateRegistrationName(event.target.value)
