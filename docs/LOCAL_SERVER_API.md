@@ -85,9 +85,9 @@ The response contains the interface name and address, but no host secrets or
 device credentials.
 
 The Host device panel uses the selected address together with the protocol and
-port of the current Host page to construct a TV/phone pairing URL. The
+port of the current Host page to construct a Viewer pairing URL. The
 one-time invitation token is placed in the URL fragment, never in the query
-string or path. The phone or TV must be connected to the same LAN. When the
+string or path. The TV must be connected to the same LAN. When the
 computer has multiple network interfaces, the operator selects the address
 that belongs to the intended Wi-Fi or Ethernet network.
 
