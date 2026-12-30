@@ -177,6 +177,10 @@ fn bootstrap_local_server_host(
         })
         .ok_or_else(|| std::io::Error::other("Bootstrap response has no host cookie"))?;
 
+    parse_host_session_cookie(set_cookie)
+}
+
+fn parse_host_session_cookie(set_cookie: &str) -> Result<Cookie<'static>, Box<dyn Error>> {
     let mut cookie = Cookie::parse(set_cookie.to_owned())?;
     if cookie.name() != HOST_SESSION_COOKIE_NAME {
         return Err(std::io::Error::other("Bootstrap returned an unexpected cookie").into());
@@ -330,9 +334,38 @@ fn stop_sidecar(state: &SidecarState) {
 
 #[cfg(test)]
 mod tests {
-    use super::health_response_is_ready;
+    use super::{health_response_is_ready, SameSite};
 
     const HEALTH_BODY: &str = r#"{"status":"ok","profile":"local","storage":"sqlite"}"#;
+
+
+    #[test]
+    fn generates_a_server_compatible_bootstrap_token() {
+        let token = super::create_bootstrap_token().expect("token generation should succeed");
+
+        assert_eq!(token.len(), 43);
+        assert!(token
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'-'));
+    }
+
+    #[test]
+    fn preserves_the_host_session_cookie_security_attributes() {
+        let cookie = super::parse_host_session_cookie(
+            "twosevencall_local_host=payload.signature; Path=/api/local; Max-Age=86400; HttpOnly; SameSite=Strict",
+        )
+        .expect("server host cookie should parse");
+
+        assert_eq!(cookie.domain(), Some("127.0.0.1"));
+        assert_eq!(cookie.path(), Some("/api/local"));
+        assert_eq!(cookie.http_only(), Some(true));
+        assert_eq!(cookie.secure(), Some(false));
+        assert_eq!(cookie.same_site(), Some(SameSite::Strict));
+        assert_eq!(
+            cookie.max_age().map(|duration| duration.whole_seconds()),
+            Some(86_400)
+        );
+    }
 
     #[test]
     fn accepts_the_expected_local_sqlite_health_response() {
