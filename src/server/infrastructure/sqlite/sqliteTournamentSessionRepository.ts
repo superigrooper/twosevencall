@@ -228,10 +228,12 @@ export class SqliteTournamentSessionRepository
 {
   private readonly database: Database.Database;
 
-  constructor(databasePath: string) {
-    this.database = new Database(databasePath, {
-      timeout: SQLITE_BUSY_TIMEOUT_MS,
-    });
+  constructor(databasePath: string, database?: Database.Database) {
+    this.database =
+      database ??
+      new Database(databasePath, {
+        timeout: SQLITE_BUSY_TIMEOUT_MS,
+      });
 
     try {
       this.database.pragma("foreign_keys = ON");
@@ -1202,6 +1204,7 @@ export class SqliteTournamentSessionRepository
 
 export function openSqliteTournamentSessionRepository(
   databasePath: string,
+  database?: Database.Database,
 ): SqliteTournamentSessionRepository {
-  return new SqliteTournamentSessionRepository(databasePath);
+  return new SqliteTournamentSessionRepository(databasePath, database);
 }
