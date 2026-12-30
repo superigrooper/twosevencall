@@ -254,9 +254,7 @@ export default function LocalServerRunningSession({
             }
           }
         } else if (!quiet) {
-          setErrorMessage(
-            t("Не удалось сохранить состояние турнира."),
-          );
+          setErrorMessage(t("Не удалось сохранить состояние турнира."));
         }
         return false;
       } finally {
