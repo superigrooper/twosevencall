@@ -8,6 +8,11 @@ import type {
   LocalDeviceSessionRecord,
 } from "@/server/ports/localDeviceAccessRepository";
 import type {
+  TournamentBackupImportInput,
+  TournamentBackupImportRepository,
+  TournamentBackupImportResult,
+} from "@/server/ports/tournamentBackupImportRepository";
+import type {
   CommitTournamentCommandInput,
   CommitTournamentCommandResult,
   TournamentCommandReceipt,
@@ -18,11 +23,6 @@ import type {
   DeleteTournamentTemplateResult,
   TournamentTemplateRepository,
 } from "@/server/ports/tournamentTemplateRepository";
-import type {
-  TournamentBackupImportInput,
-  TournamentBackupImportRepository,
-  TournamentBackupImportResult,
-} from "@/server/ports/tournamentBackupImportRepository";
 import type {
   ProcessedTournamentRemoteCommand,
   TournamentEvent,
@@ -827,7 +827,10 @@ export class SqliteTournamentSessionRepository
   async importBackup(
     input: TournamentBackupImportInput,
   ): Promise<TournamentBackupImportResult> {
-    if (!/^[a-f0-9]{64}$/.test(input.sourceHash) || !isSafeTimestamp(input.importedAt)) {
+    if (
+      !/^[a-f0-9]{64}$/.test(input.sourceHash) ||
+      !isSafeTimestamp(input.importedAt)
+    ) {
       throw new Error("Tournament backup import metadata is invalid.");
     }
 
@@ -853,7 +856,9 @@ export class SqliteTournamentSessionRepository
       const seenSessionIds = new Set<string>();
       const seenTemplateIds = new Set<string>();
       const seenEventIds = new Set<string>();
-      const incomingTemplateIds = new Set(input.templates.map((template) => template.id));
+      const incomingTemplateIds = new Set(
+        input.templates.map((template) => template.id),
+      );
 
       for (const session of input.sessions) {
         if (seenSessionIds.has(session.id)) sessionIds.push(session.id);
@@ -877,7 +882,9 @@ export class SqliteTournamentSessionRepository
           if (seenEventIds.has(event.id)) eventIds.push(event.id);
           seenEventIds.add(event.id);
           const existingEvent = this.database
-            .prepare("SELECT event_id FROM tournament_events WHERE event_id = ?")
+            .prepare(
+              "SELECT event_id FROM tournament_events WHERE event_id = ?",
+            )
             .get(event.id);
           if (existingEvent) eventIds.push(event.id);
         }
