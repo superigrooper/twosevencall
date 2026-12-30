@@ -1,4 +1,3 @@
-
 import { spawnSync } from "node:child_process";
 import { chmod, copyFile, cp, mkdir, readdir, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -23,7 +22,9 @@ function run(command, args, options) {
   }
 
   if (result.status !== 0) {
-    throw new Error(`${command} exited with status ${result.status ?? "unknown"}.`);
+    throw new Error(
+      `${command} exited with status ${result.status ?? "unknown"}.`,
+    );
   }
 }
 
@@ -42,7 +43,9 @@ function hostTargetTriple() {
 const nodeMajor = Number(process.versions.node.split(".")[0]);
 
 if (nodeMajor !== 26) {
-  throw new Error(`The desktop spike requires Node.js 26; found ${process.version}.`);
+  throw new Error(
+    `The desktop spike requires Node.js 26; found ${process.version}.`,
+  );
 }
 
 const hostTriple = hostTargetTriple();
