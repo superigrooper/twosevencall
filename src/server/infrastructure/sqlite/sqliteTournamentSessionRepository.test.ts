@@ -721,7 +721,9 @@ describe("SqliteTournamentSessionRepository", () => {
         expect(inspection.pragma("user_version", { simple: true })).toBe(4);
         expect(
           inspection
-            .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'backup_imports'")
+            .prepare(
+              "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'backup_imports'",
+            )
             .get(),
         ).toBeTruthy();
         const deviceTables = inspection
@@ -780,7 +782,9 @@ describe("SqliteTournamentSessionRepository", () => {
           events: [{ id: "backup-import-event" }],
         },
       });
-      await expect(repository.getTemplate(template.id)).resolves.toEqual(template);
+      await expect(repository.getTemplate(template.id)).resolves.toEqual(
+        template,
+      );
       await expect(
         repository.getCommandReceipt(session.id, "legacy-command-0001"),
       ).resolves.toMatchObject({ status: "applied", revision: 0 });
@@ -804,7 +808,9 @@ describe("SqliteTournamentSessionRepository", () => {
       });
       const inspection = new Database(databasePath);
       try {
-        expect(inspection.pragma("integrity_check", { simple: true })).toBe("ok");
+        expect(inspection.pragma("integrity_check", { simple: true })).toBe(
+          "ok",
+        );
       } finally {
         inspection.close();
       }
