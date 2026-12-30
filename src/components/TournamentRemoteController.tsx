@@ -1870,4 +1870,3 @@ export default function TournamentRemoteController({
 
   return <CloudTournamentRemoteController streamId={streamId} />;
 }
-
