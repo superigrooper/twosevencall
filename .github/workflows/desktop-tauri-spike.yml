@@ -29,19 +29,25 @@ concurrency:
 
 jobs:
   wrapper-build:
-    name: Tauri wrapper (${{ matrix.label }})
+    name: Tauri installer preview (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: windows-latest
             label: windows-x64
+            bundle: nsis
+            artifact_path: spikes/desktop-tauri/src-tauri/target/release/bundle/nsis/*.exe
           - os: macos-15-intel
             label: macos-x64
+            bundle: dmg
+            artifact_path: spikes/desktop-tauri/src-tauri/target/release/bundle/dmg/*.dmg
           - os: macos-26
             label: macos-arm64
+            bundle: dmg
+            artifact_path: spikes/desktop-tauri/src-tauri/target/release/bundle/dmg/*.dmg
 
     steps:
       - name: Checkout repository
@@ -70,10 +76,19 @@ jobs:
       - name: Install application dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Compile Tauri wrapper and stage runtime
+      - name: Build Tauri wrapper and unsigned installer
         working-directory: spikes/desktop-tauri
-        run: pnpm dlx @tauri-apps/cli@2.13.1 build --no-bundle
+        run: pnpm dlx @tauri-apps/cli@2.13.1 build --bundles "${{ matrix.bundle }}"
 
       - name: Run Rust lifecycle contract tests
         working-directory: spikes/desktop-tauri
         run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Upload unsigned installer preview
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: twosevencall-desktop-${{ matrix.label }}-unsigned-preview
+          path: ${{ matrix.artifact_path }}
+          if-no-files-found: error
+          retention-days: 14
