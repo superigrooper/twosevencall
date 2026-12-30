@@ -156,8 +156,32 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.useRealTimers();
+});
+
+describe("useTournamentStore — secure IDs", () => {
+  it("uses cryptographically secure random bytes when randomUUID is unavailable", () => {
+    const getRandomValues = vi.fn((bytes: Uint8Array) => {
+      bytes.fill(0xab);
+      return bytes;
+    });
+    vi.stubGlobal("crypto", { getRandomValues });
+
+    const sessionId = createValidDraft(NOW, []);
+
+    expect(sessionId).toBe(`tournament-${"ab".repeat(16)}`);
+    expect(getRandomValues).toHaveBeenCalledOnce();
+  });
+
+  it("does not generate IDs when secure randomness is unavailable", () => {
+    vi.stubGlobal("crypto", undefined);
+
+    expect(() => createValidDraft(NOW, [])).toThrow(
+      "Secure random ID generation is unavailable.",
+    );
+  });
 });
 
 describe("useTournamentStore — drafts and templates", () => {
