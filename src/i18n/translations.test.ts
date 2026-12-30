@@ -202,14 +202,20 @@ describe("English translations", () => {
     }
 
     expect(
-      translateText("en", "У турнира Friday Main указана неизвестная разновидность игры."),
-    ).toBe('Tournament “Friday Main” specifies an unknown game type.');
+      translateText(
+        "en",
+        "У турнира Friday Main указана неизвестная разновидность игры.",
+      ),
+    ).toBe("Tournament “Friday Main” specifies an unknown game type.");
     expect(
-      translateText("en", "Повторяются ID участников турнира Friday Main: p1, p2."),
-    ).toBe('Duplicate participant IDs in tournament “Friday Main”: p1, p2.');
+      translateText(
+        "en",
+        "Повторяются ID участников турнира Friday Main: p1, p2.",
+      ),
+    ).toBe("Duplicate participant IDs in tournament “Friday Main”: p1, p2.");
     expect(
       translateText("en", "Выплаты ICM турнира Friday Main повреждены."),
-    ).toBe('ICM settlement for tournament “Friday Main” is corrupted.');
+    ).toBe("ICM settlement for tournament “Friday Main” is corrupted.");
   });
 
   it("translates backup persistence states and export messages", () => {
