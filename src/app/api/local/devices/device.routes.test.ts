@@ -228,6 +228,15 @@ describe("local server LAN device claim API", () => {
 
     const replay = await claim(invitation.token);
     expect(replay.status).toBe(400);
+
+    vi.spyOn(Date, "now").mockReturnValue(payload.device.expiresAt + 1);
+    const expiredDevice = await getDevice(
+      createRequest(`/api/local/devices/${payload.device.deviceId}`, {
+        cookieHeader: deviceCookieHeader(deviceToken as string),
+      }),
+      { params: Promise.resolve({ deviceId: payload.device.deviceId }) },
+    );
+    expect(expiredDevice.status).toBe(401);
   });
 
   it("supports self-disconnect and clears only this device cookie path", async () => {
