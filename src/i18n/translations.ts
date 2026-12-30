@@ -1759,6 +1759,7 @@ const english: Record<string, string> = {
   "Последняя активность": "Last activity",
   "Действует до": "Expires",
   "Отключить": "Disconnect",
+  "Отмена": "Cancel",
   "Отключить все устройства?": "Disconnect all devices?",
   "Отозвать доступ устройства?": "Revoke device access?",
   "Все подключённые устройства и ожидающие приглашения потеряют доступ к этому турниру.": "All connected devices and pending invitations will lose access to this tournament.",
