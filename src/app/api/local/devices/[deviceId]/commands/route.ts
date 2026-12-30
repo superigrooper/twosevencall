@@ -1,6 +1,10 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { tournamentTvRemoteCommandIdSchema, tournamentTvRemoteCommandSchema } from "@/lib/tournamentTvRemote";
+import {
+  tournamentTvRemoteCommandIdSchema,
+  tournamentTvRemoteCommandSchema,
+} from "@/lib/tournamentTvRemote";
+import { projectTournamentTvSnapshot } from "@/lib/tournamentTvSnapshot";
 import { getLocalServerDeviceAccess } from "@/server/http/localServerDeviceAccess";
 import {
   localServerError,
@@ -26,9 +30,17 @@ type RouteContext = {
   params: Promise<{ deviceId: string }>;
 };
 
-function currentValue(current: { session: unknown; revision: number } | null) {
+function currentValue(
+  current: {
+    session: Parameters<typeof projectTournamentTvSnapshot>[0];
+    revision: number;
+  } | null,
+) {
   return current
-    ? { session: current.session, revision: current.revision }
+    ? {
+        revision: current.revision,
+        snapshot: projectTournamentTvSnapshot(current.session, Date.now()),
+      }
     : null;
 }
 
@@ -84,18 +96,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
   }
 
   try {
-    const session = await access.runtime.repository.get(access.device.sessionId);
-    if (!session) {
-      return localServerError("session_not_found", "Турнир не найден.", 404);
-    }
-    if (session.session.status !== "running") {
-      return localServerError(
-        "session_not_running",
-        "Управление доступно только во время запущенного турнира.",
-        409,
-      );
-    }
-
     const result = await access.runtime.commandService.execute({
       sessionId: access.device.sessionId,
       commandId: parsed.data.commandId,
