@@ -256,7 +256,7 @@ describe("local Remote command endpoint", () => {
 
     const remote = await claimDeviceInvitation(hostCookie, "remote");
     const hostCommand = await postRemoteCommand(
-      createRequest("/api/local/devices/" + remote.deviceId + "/commands", {
+      createRequest(`/api/local/devices/${remote.deviceId}/commands`, {
         method: "POST",
         deviceCookie: remote.cookie,
         body: JSON.stringify({
@@ -276,7 +276,7 @@ describe("local Remote command endpoint", () => {
   it("rejects cross-origin requests and stale revisions", async () => {
     const { remote } = await setupRemote();
     const crossOrigin = await postRemoteCommand(
-      createRequest("/api/local/devices/" + remote.deviceId + "/commands", {
+      createRequest(`/api/local/devices/${remote.deviceId}/commands`, {
         method: "POST",
         deviceCookie: remote.cookie,
         origin: "http://attacker.example",
@@ -291,7 +291,7 @@ describe("local Remote command endpoint", () => {
     expect(crossOrigin.status).toBe(403);
 
     const stale = await postRemoteCommand(
-      createRequest("/api/local/devices/" + remote.deviceId + "/commands", {
+      createRequest(`/api/local/devices/${remote.deviceId}/commands`, {
         method: "POST",
         deviceCookie: remote.cookie,
         body: JSON.stringify({
