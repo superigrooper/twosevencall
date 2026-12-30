@@ -81,6 +81,39 @@ jobs:
         working-directory: spikes/desktop-tauri
         run: pnpm dlx @tauri-apps/cli@2.13.1 build --bundles "${{ matrix.bundle }}"
 
+      - name: Smoke test packaged macOS app resources
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          dmg_path="$(find spikes/desktop-tauri/src-tauri/target/release/bundle/dmg -maxdepth 1 -name '*.dmg' -print -quit)"
+          if [[ -z "$dmg_path" ]]; then
+            echo "Tauri DMG was not produced."
+            exit 1
+          fi
+
+          mount_path="$RUNNER_TEMP/twosevencall-dmg"
+          mkdir -p "$mount_path"
+          hdiutil attach "$dmg_path" -readonly -nobrowse -mountpoint "$mount_path" >/dev/null
+          cleanup() {
+            hdiutil detach "$mount_path" -quiet || true
+          }
+          trap cleanup EXIT
+
+          app_path="$(find "$mount_path" -maxdepth 2 -type d -name '*.app' -print -quit)"
+          if [[ -z "$app_path" ]]; then
+            echo "TWOSEVENCALL .app bundle was not found inside the DMG."
+            exit 1
+          fi
+
+          node_binary="$app_path/Contents/MacOS/node"
+          standalone_root="$app_path/Contents/Resources/r"
+          test -x "$node_binary"
+          test -f "$standalone_root/server.js"
+
+          DESKTOP_SIDECAR_NODE_BINARY="$node_binary"           DESKTOP_SIDECAR_STANDALONE_ROOT="$standalone_root"             node spikes/desktop-shell/sidecar-smoke.mjs
+
       - name: Run Rust lifecycle contract tests
         working-directory: spikes/desktop-tauri
         run: cargo test --manifest-path src-tauri/Cargo.toml
