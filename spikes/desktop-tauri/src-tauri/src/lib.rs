@@ -56,7 +56,7 @@ fn start_local_server<R: tauri::Runtime>(
     app: &mut tauri::App<R>,
 ) -> Result<(u16, Cookie<'static>), Box<dyn Error>> {
     let resource_directory = app.path().resource_dir()?;
-    let standalone_directory = resource_directory.join("resources").join("standalone");
+    let standalone_directory = resource_directory.join("r");
     let server_entry = standalone_directory.join("server.js");
 
     if !server_entry.is_file() {
