@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import LocalServerRemoteController from "@/components/LocalServerRemoteController";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
@@ -53,7 +59,10 @@ function createSnapshot(isPaused = false) {
 
 class MockEventSource {
   static latest: MockEventSource | null = null;
-  readonly listeners = new Map<string, Array<(event: MessageEvent<string>) => void>>();
+  readonly listeners = new Map<
+    string,
+    Array<(event: MessageEvent<string>) => void>
+  >();
   closed = false;
   onerror: ((event: Event) => unknown) | null = null;
 
@@ -85,7 +94,8 @@ class MockEventSource {
 function setupApi() {
   const snapshot = createSnapshot(false);
   const updatedSnapshot = createSnapshot(true);
-  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+  const fetchMock = vi.fn(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? "GET";
 
@@ -100,7 +110,7 @@ function setupApi() {
       }, 201);
     }
 
-    if (url === "/api/local/devices/" + DEVICE_ID && method === "GET") {
+    if (url === `/api/local/devices/${DEVICE_ID}` && method === "GET") {
       return jsonResponse({
         device: {
           deviceId: DEVICE_ID,
@@ -113,7 +123,7 @@ function setupApi() {
       });
     }
 
-    if (url === "/api/local/devices/" + DEVICE_ID + "/commands" && method === "POST") {
+    if (url === `/api/local/devices/${DEVICE_ID}/commands` && method === "POST") {
       return jsonResponse({
         status: "applied",
         current: {
@@ -132,8 +142,9 @@ function setupApi() {
       });
     }
 
-    throw new Error("Unexpected request: " + method + " " + url);
-  });
+    throw new Error(`Unexpected request: ${method} ${url}`);
+    },
+  );
 
   vi.stubGlobal("fetch", fetchMock);
   vi.stubGlobal("EventSource", MockEventSource);
@@ -162,17 +173,17 @@ describe("LocalServerRemoteController", () => {
     window.history.replaceState(
       {},
       "",
-      "/tournaments/remote?mode=local#" + PAIRING_TOKEN,
+      `/tournaments/remote?mode=local#${PAIRING_TOKEN}`,
     );
     renderController();
 
     await waitFor(() => {
       expect(MockEventSource.latest?.url).toBe(
-        "/api/local/devices/" + DEVICE_ID + "/stream",
+        `/api/local/devices/${DEVICE_ID}/stream`,
       );
     });
     expect(window.location.hash).toBe("");
-    expect(window.location.search).toContain("deviceId=" + DEVICE_ID);
+    expect(window.location.search).toContain(`deviceId=${DEVICE_ID}`);
 
     MockEventSource.latest?.emit("snapshot", {
       revision: 0,
@@ -221,7 +232,7 @@ describe("LocalServerRemoteController", () => {
           },
         }, 201);
       }
-      throw new Error("Unexpected request: " + String(init?.method ?? "GET") + " " + url);
+      throw new Error(`Unexpected request: ${String(init?.method ?? "GET")} ${url}`);
     });
 
     window.history.replaceState(
