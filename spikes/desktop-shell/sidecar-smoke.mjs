@@ -8,7 +8,13 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const projectRoot = process.cwd();
-const standaloneRoot = resolve(projectRoot, ".next", "standalone");
+const standaloneRoot = resolve(
+  process.env.DESKTOP_SIDECAR_STANDALONE_ROOT ??
+    join(projectRoot, ".next", "standalone"),
+);
+const nodeBinary = resolve(
+  process.env.DESKTOP_SIDECAR_NODE_BINARY ?? process.execPath,
+);
 const serverEntry = resolve(standaloneRoot, "server.js");
 const startupTimeoutMs = Number(
   process.env.DESKTOP_SIDECAR_STARTUP_TIMEOUT_MS ?? 60_000,
@@ -17,6 +23,10 @@ const startupTimeoutMs = Number(
 if (!Number.isFinite(startupTimeoutMs) || startupTimeoutMs < 1_000) {
   throw new Error("DESKTOP_SIDECAR_STARTUP_TIMEOUT_MS must be at least 1000.");
 }
+
+await access(nodeBinary).catch(() => {
+  throw new Error(`Missing Node sidecar executable: ${nodeBinary}`);
+});
 
 await access(serverEntry).catch(() => {
   throw new Error(
@@ -63,7 +73,7 @@ await mkdir(dataDirectory, { recursive: true });
 const port = await getAvailablePort();
 const url = `http://127.0.0.1:${port}/api/local/health`;
 const logs = { value: "" };
-const child = spawn(process.execPath, [serverEntry], {
+const child = spawn(nodeBinary, [serverEntry], {
   cwd: standaloneRoot,
   env: {
     ...process.env,
@@ -172,7 +182,7 @@ try {
   await stopServer();
 
   console.log(
-    `Standalone local server passed startup, SQLite health, and stop checks on port ${port}.`,
+    `Standalone local server passed startup, SQLite health, and stop checks using ${nodeBinary} on port ${port}.`,
   );
 } finally {
   if (spawned && !exitInfo) {

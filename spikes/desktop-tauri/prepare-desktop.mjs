@@ -142,6 +142,32 @@ if (process.platform !== "win32") {
   await chmod(runtimeDestination, 0o755);
 }
 
+const smokeScript = join(
+  repositoryRoot,
+  "spikes",
+  "desktop-shell",
+  "sidecar-smoke.mjs",
+);
+const smokeResult = spawnSync(process.execPath, [smokeScript], {
+  cwd: repositoryRoot,
+  env: {
+    ...process.env,
+    DESKTOP_SIDECAR_NODE_BINARY: runtimeDestination,
+    DESKTOP_SIDECAR_STANDALONE_ROOT: standaloneDestination,
+  },
+  stdio: "inherit",
+});
+
+if (smokeResult.error) {
+  throw smokeResult.error;
+}
+
+if (smokeResult.status !== 0) {
+  throw new Error(
+    `Staged Node sidecar smoke test exited with status ${smokeResult.status ?? "unknown"}.`,
+  );
+}
+
 console.log(
-  `Prepared standalone server resources and Node.js ${process.version} for ${targetTriple}.`,
+  `Prepared and smoke-tested standalone server resources and Node.js ${process.version} for ${targetTriple}.`,
 );
