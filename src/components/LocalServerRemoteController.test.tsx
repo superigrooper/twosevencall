@@ -96,60 +96,63 @@ function setupApi() {
   const updatedSnapshot = createSnapshot(true);
   const fetchMock = vi.fn(
     async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input);
-    const method = init?.method ?? "GET";
+      const url = String(input);
+      const method = init?.method ?? "GET";
 
-        if (url === "/api/local/devices/claim" && method === "POST") {
-          return jsonResponse(
-            {
-              device: {
-                deviceId: DEVICE_ID,
-                sessionId: "session-1",
-                role: "remote",
-                expiresAt: Date.now() + 60 * 60_000,
-              },
-            },
-            201,
-          );
-        }
-
-        if (url === `/api/local/devices/${DEVICE_ID}` && method === "GET") {
-          return jsonResponse({
+      if (url === "/api/local/devices/claim" && method === "POST") {
+        return jsonResponse(
+          {
             device: {
               deviceId: DEVICE_ID,
               sessionId: "session-1",
               role: "remote",
-              createdAt: Date.now(),
               expiresAt: Date.now() + 60 * 60_000,
-              lastSeenAt: Date.now(),
             },
-          });
-        }
+          },
+          201,
+        );
+      }
 
-        if (
-          url === `/api/local/devices/${DEVICE_ID}/commands` &&
-          method === "POST"
-        ) {
-          return jsonResponse({
-        status: "applied",
-        current: {
-          revision: 1,
-          snapshot: updatedSnapshot,
-        },
-        receipt: {
-          commandId: JSON.parse(String(init?.body)).commandId,
+      if (url === \`/api/local/devices/\${DEVICE_ID}\` && method === "GET") {
+        return jsonResponse({
+          device: {
+            deviceId: DEVICE_ID,
+            sessionId: "session-1",
+            role: "remote",
+            createdAt: Date.now(),
+            expiresAt: Date.now() + 60 * 60_000,
+            lastSeenAt: Date.now(),
+          },
+        });
+      }
+
+      if (
+        url === \`/api/local/devices/\${DEVICE_ID}/commands\` &&
+        method === "POST"
+      ) {
+        return jsonResponse({
           status: "applied",
-          revision: 1,
-          code: null,
-          message: null,
-          processedAt: Date.now(),
-        },
-        notification: "published",
-          });
-        }
+          current: {
+            revision: 1,
+            snapshot: updatedSnapshot,
+          },
+          receipt: {
+            commandId: JSON.parse(String(init?.body)).commandId,
+            status: "applied",
+            revision: 1,
+            code: null,
+            message: null,
+            processedAt: Date.now(),
+          },
+          notification: {
+            sessionId: "session-1",
+            revision: 1,
+          },
+        });
+      }
 
-        throw new Error(`Unexpected request: ${method} ${url}`);
-      },
+      throw new Error(\`Unexpected request: \${method} \${url}\`);
+    },
   );
 
   vi.stubGlobal("fetch", fetchMock);
