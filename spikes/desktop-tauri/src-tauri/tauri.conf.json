@@ -27,7 +27,7 @@
     "active": true,
     "targets": "all",
     "category": "Business",
-    "icon": [],
+    "icon": ["icons/icon.png", "icons/icon.ico"],
     "externalBin": ["binaries/node"],
     "resources": ["resources/standalone/"]
   }
