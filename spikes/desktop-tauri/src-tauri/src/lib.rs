@@ -5,12 +5,15 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+use tauri::webview::{cookie::SameSite, Cookie};
 use tauri::{Manager, RunEvent};
 use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
 
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(60);
 const HEALTH_RETRY_INTERVAL: Duration = Duration::from_millis(250);
+const HOST_SESSION_COOKIE_NAME: &str = "twosevencall_local_host";
 
 #[derive(Default)]
 struct SidecarState {
@@ -23,10 +26,11 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .setup(|app| {
             match start_local_server(app) {
-                Ok(port) => {
+                Ok((port, host_cookie)) => {
                     let window = app
                         .get_webview_window("main")
                         .ok_or_else(|| std::io::Error::other("Main window is missing"))?;
+                    window.set_cookie(host_cookie)?;
                     let url = format!("http://127.0.0.1:{port}/");
                     window.navigate(url.parse()?)?;
                     window.show()?;
@@ -47,7 +51,9 @@ pub fn run() {
         .expect("TWOSEVENCALL desktop sidecar failed to start");
 }
 
-fn start_local_server<R: tauri::Runtime>(app: &mut tauri::App<R>) -> Result<u16, Box<dyn Error>> {
+fn start_local_server<R: tauri::Runtime>(
+    app: &mut tauri::App<R>,
+) -> Result<(u16, Cookie<'static>), Box<dyn Error>> {
     let resource_directory = app.path().resource_dir()?;
     let standalone_directory = resource_directory.join("resources").join("standalone");
     let server_entry = standalone_directory.join("server.js");
@@ -81,7 +87,7 @@ fn start_local_server<R: tauri::Runtime>(app: &mut tauri::App<R>) -> Result<u16,
         )
         .env(
             "TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN",
-            bootstrap_token,
+            bootstrap_token.clone(),
         )
         .env("NEXT_TELEMETRY_DISABLED", "1")
         .kill_on_drop(true)
@@ -98,6 +104,7 @@ fn start_local_server<R: tauri::Runtime>(app: &mut tauri::App<R>) -> Result<u16,
     }
 
     wait_for_health(port, || events.try_recv().ok())?;
+    let host_cookie = bootstrap_local_server_host(port, &bootstrap_token)?;
 
     let app_handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
@@ -110,7 +117,7 @@ fn start_local_server<R: tauri::Runtime>(app: &mut tauri::App<R>) -> Result<u16,
         }
     });
 
-    Ok(port)
+    Ok((port, host_cookie))
 }
 
 fn available_loopback_port() -> Result<u16, std::io::Error> {
@@ -123,7 +130,65 @@ fn available_loopback_port() -> Result<u16, std::io::Error> {
 fn create_bootstrap_token() -> Result<String, getrandom::Error> {
     let mut bytes = [0_u8; 32];
     getrandom::fill(&mut bytes)?;
-    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+    Ok(URL_SAFE_NO_PAD.encode(bytes))
+}
+
+fn bootstrap_local_server_host(
+    port: u16,
+    bootstrap_token: &str,
+) -> Result<Cookie<'static>, Box<dyn Error>> {
+    let address = SocketAddr::from(([127, 0, 0, 1], port));
+    let mut stream = TcpStream::connect_timeout(&address, Duration::from_secs(2))?;
+    stream.set_read_timeout(Some(Duration::from_secs(2)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(2)))?;
+
+    let request = format!(
+        "POST /api/local/auth/bootstrap HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nOrigin: http://127.0.0.1:{port}\r\nAuthorization: Bearer {bootstrap_token}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+    );
+
+    stream.write_all(request.as_bytes())?;
+    let mut response = Vec::new();
+    stream.read_to_end(&mut response)?;
+
+    let separator = response
+        .windows(4)
+        .position(|window| window == b"\r\n\r\n")
+        .ok_or_else(|| std::io::Error::other("Bootstrap response has no HTTP headers"))?;
+    let headers = String::from_utf8_lossy(&response[..separator]);
+    let status_code = headers
+        .lines()
+        .next()
+        .and_then(|line| line.split_whitespace().nth(1));
+
+    if status_code != Some("200") {
+        return Err(std::io::Error::other(format!(
+            "Local host bootstrap failed with HTTP {}",
+            status_code.unwrap_or("unknown")
+        ))
+        .into());
+    }
+
+    let set_cookie = headers
+        .lines()
+        .find_map(|line| {
+            let (name, value) = line.split_once(':')?;
+            name.eq_ignore_ascii_case("set-cookie")
+                .then_some(value.trim())
+        })
+        .ok_or_else(|| std::io::Error::other("Bootstrap response has no host cookie"))?;
+
+    let mut cookie = Cookie::parse(set_cookie.to_owned())?;
+    if cookie.name() != HOST_SESSION_COOKIE_NAME {
+        return Err(std::io::Error::other("Bootstrap returned an unexpected cookie").into());
+    }
+
+    cookie.set_domain("127.0.0.1");
+    cookie.set_path("/api/local");
+    cookie.set_http_only(true);
+    cookie.set_secure(false);
+    cookie.set_same_site(SameSite::Strict);
+
+    Ok(cookie.into_owned())
 }
 
 fn wait_for_health<F>(port: u16, mut next_event: F) -> Result<(), Box<dyn Error>>
