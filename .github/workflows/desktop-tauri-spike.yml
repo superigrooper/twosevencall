@@ -1,10 +1,11 @@
 name: Desktop Tauri wrapper spike
 
 on:
+  # Run on foundation updates after merge; PR checks already cover spike branches.
+  # This avoids running the same three-platform matrix twice for every PR commit.
   push:
     branches:
-      - "spike/desktop-*"
-      - "spike/tauri-*"
+      - "foundation/**"
     paths:
       - "spikes/desktop-tauri/**"
       - "spikes/desktop-shell/**"
