@@ -1815,6 +1815,83 @@ const english: Record<string, string> = {
     "The host computer will reinstate this player in the tournament.",
   "Компьютер организатора остаётся источником данных. Управление выполняется локально в сети.":
     "The host computer remains the source of truth. Controls operate locally over the network.",
+
+  "Перенос данных": "Data transfer",
+  "Импорт резервной копии браузера": "Import a browser backup",
+  "Выберите JSON-файл, созданный в разделе «Данные и резервные копии». Импорт добавляет турниры и шаблоны в SQLite, не заменяя существующие записи.":
+    "Select a JSON file created in Data and backups. The import adds tournaments and templates to SQLite without replacing existing records.",
+  "Проверяем резервную копию…": "Validating backup…",
+  Операции: "Operations",
+  "В SQLite будут импортированы только турниры, участники, финансовые записи, история операций и шаблоны турниров.":
+    "Only tournaments, participants, financial entries, operation history and tournament templates will be imported into SQLite.",
+  "Настройки классического таймера, данные H.O.R.S.E. и сохранённые списки игроков остаются в исходном JSON-файле и не изменяются.":
+    "Classic timer settings, H.O.R.S.E. data and saved player lists remain in the original JSON file and are not changed.",
+  "Импорт добавляет данные и не удаляет существующие турниры или шаблоны.":
+    "The import adds data and does not delete existing tournaments or templates.",
+  "Импортировать в SQLite": "Import into SQLite",
+  "В этой резервной копии нет турниров или шаблонов для импорта в SQLite.":
+    "This backup contains no tournaments or templates to import into SQLite.",
+  "Подтвердить импорт резервной копии": "Confirm backup import",
+  "Текущая база SQLite не будет заменена. Новые турниры и шаблоны будут добавлены одной транзакцией. Перед импортом сервер создаст дополнительную резервную копию текущей базы.":
+    "The current SQLite database will not be replaced. New tournaments and templates will be added in one transaction. The server will create an additional backup of the current database before importing.",
+  "Подтвердить импорт": "Confirm import",
+  "Будет добавлено: ": "Will be added: ",
+  " турниров, ": " tournaments, ",
+  " шаблонов, ": " templates, ",
+  " участников и ": " participants and ",
+  " записей истории.": " history entries.",
+  "Эта резервная копия уже была импортирована ранее. Повторных записей не создано.":
+    "This backup has already been imported. No duplicate records were created.",
+  "Импорт завершён. Добавлено турниров: ":
+    "Import complete. Tournaments added: ",
+  "шаблонов: ": "templates: ",
+  "Резервная копия до импорта: ": "Pre-import backup: ",
+  сохранена: "saved",
+  "Ожидается JSON-файл резервной копии.": "A JSON backup file is expected.",
+  "Размер файла резервной копии превышает 25 МБ.":
+    "The backup file exceeds 25 MB.",
+  "Файл резервной копии пуст.": "The backup file is empty.",
+  "Размер файла указан неверно.": "The file size is invalid.",
+  "Не удалось прочитать файл резервной копии.":
+    "Could not read the backup file.",
+  "Запрос должен поступить с того же адреса локального сервера.":
+    "The request must originate from the same local server address.",
+  "Неизвестный режим импорта резервной копии.": "Unknown backup import mode.",
+  "Сначала проверьте резервную копию. Подтверждение должно совпадать с её контрольной суммой.":
+    "Preview the backup first. The confirmation must match its checksum.",
+  "В базе уже есть записи с такими ID. Существующие данные не изменены.":
+    "The database already contains records with these IDs. Existing data was not changed.",
+  "Не удалось создать и проверить резервную копию текущей базы. Импорт не выполнялся.":
+    "Could not create and verify a backup of the current database. The import was not performed.",
+  "Импорт не завершён. Транзакция SQLite отменена; резервная копия до импорта сохранена.":
+    "The import did not complete. The SQLite transaction was rolled back; the pre-import backup was preserved.",
+  "Версия хранилища турниров не поддерживается для импорта.":
+    "This tournament storage version is not supported for import.",
+  "Одна из турнирных сессий имеет повреждённую структуру.":
+    "One of the tournament sessions has a damaged structure.",
+  "Хранилище турниров в резервной копии повреждено.":
+    "The tournament store in the backup is corrupted.",
+  "Активный турнир в резервной копии не найден в списке турниров.":
+    "The active tournament in the backup is not present in the tournament list.",
+  "Часть турниров или шаблонов не прошла проверку. Импорт остановлен, чтобы не потерять данные.":
+    "Some tournaments or templates failed validation. Import was stopped to avoid data loss.",
+  "Не удалось сопоставить турнир после проверки резервной копии.":
+    "Could not match a tournament after validating the backup.",
+  "В резервной копии повторяются ID турниров":
+    "The backup contains duplicate tournament IDs",
+  "В резервной копии повторяются ID шаблонов":
+    "The backup contains duplicate template IDs",
+  "В резервной копии повторяются ID событий":
+    "The backup contains duplicate event IDs",
+  "В резервной копии нет турниров или шаблонов для импорта в SQLite.":
+    "The backup contains no tournaments or templates to import into SQLite.",
+
+  "Один из шаблонов турнира имеет повреждённую структуру.":
+    "One of the tournament templates has a damaged structure.",
+  "Резервная копия не содержит сохранённых турниров и шаблонов.":
+    "The backup contains no saved tournaments or templates.",
+  "Настройки таймера, данные H.O.R.S.E. и сохранённые списки игроков остаются в исходном JSON-файле и не импортируются в SQLite.":
+    "Timer settings, H.O.R.S.E. data and saved player lists remain in the original JSON file and are not imported into SQLite.",
 };
 
 const backupStorageLabels: Record<string, string> = {
@@ -1828,6 +1905,87 @@ export function translateText(language: AppLanguage, source: string): string {
   if (language === "ru") return source;
   const exact = english[source];
   if (exact) return exact;
+
+  const backupImportFieldError = source.match(
+    /^Поле (.+) имеет неверный формат или превышает допустимый размер\.$/,
+  );
+  if (backupImportFieldError) {
+    const field =
+      backupImportFieldError[1] === "sessions"
+        ? "sessions"
+        : backupImportFieldError[1] === "templates"
+          ? "templates"
+          : backupImportFieldError[1];
+    return `The ${field} field has an invalid format or exceeds the size limit.`;
+  }
+  const backupImportGameTypeError = source.match(
+    /^У турнира (.+) указана неизвестная разновидность игры\.$/,
+  );
+  if (backupImportGameTypeError)
+    return `Tournament “${backupImportGameTypeError[1]}” specifies an unknown game type.`;
+
+  const backupImportCorruptRecord = source.match(
+    /^(Журнал удалённых команд турнира|Список участников турнира|Финансовый журнал участника турнира|Запись взноса турнира) (.+) (повреждён|повреждена)\.$/,
+  );
+  if (backupImportCorruptRecord) {
+    const labels: Record<string, string> = {
+      "Журнал удалённых команд турнира":
+        "The remote command journal for tournament",
+      "Список участников турнира": "The participant list for tournament",
+      "Финансовый журнал участника турнира":
+        "The financial records for a participant in tournament",
+      "Запись взноса турнира": "An entry record in tournament",
+    };
+    return `${labels[backupImportCorruptRecord[1]]} “${backupImportCorruptRecord[2]}” is corrupted.`;
+  }
+
+  const backupImportDuplicateScopedIds = source.match(
+    /^(Повторяются ID участников турнира|Повторяются ID финансовых записей турнира|Повторяются ID удалённых команд турнира) (.+): (.+)\.$/,
+  );
+  if (backupImportDuplicateScopedIds) {
+    const labels: Record<string, string> = {
+      "Повторяются ID участников турнира":
+        "Duplicate participant IDs in tournament",
+      "Повторяются ID финансовых записей турнира":
+        "Duplicate financial entry IDs in tournament",
+      "Повторяются ID удалённых команд турнира":
+        "Duplicate remote command IDs in tournament",
+    };
+    return `${labels[backupImportDuplicateScopedIds[1]]} “${backupImportDuplicateScopedIds[2]}”: ${backupImportDuplicateScopedIds[3]}.`;
+  }
+
+  const backupImportDuplicateGlobalIds = source.match(
+    /^В резервной копии повторяются ID (турниров|шаблонов|событий): (.+)\.$/,
+  );
+  if (backupImportDuplicateGlobalIds) {
+    const labels: Record<string, string> = {
+      турниров: "tournament",
+      шаблонов: "template",
+      событий: "event",
+    };
+    return `The backup contains duplicate ${labels[backupImportDuplicateGlobalIds[1]]} IDs: ${backupImportDuplicateGlobalIds[2]}.`;
+  }
+
+  const backupImportUnsupportedSessionData = source.match(
+    /^(Турнир|Журнал команд турнира|Выплаты ICM турнира|Позиция таймера турнира) (.+) (содержит записи неподдерживаемого формата|содержит неподдерживаемые записи|повреждены|выходит за границы структуры)\.$/,
+  );
+  if (backupImportUnsupportedSessionData) {
+    const [, kind, name, issue] = backupImportUnsupportedSessionData;
+    if (issue === "повреждены")
+      return `ICM settlement for tournament “${name}” is corrupted.`;
+    if (issue === "выходит за границы структуры")
+      return `Timer position for tournament “${name}” is outside the blind structure.`;
+    if (kind === "Журнал команд турнира")
+      return `The command log for tournament “${name}” contains unsupported records.`;
+    return `Tournament “${name}” contains records in an unsupported format.`;
+  }
+
+  const backupImportMissingTemplate = source.match(
+    /^Для турнира (.+) не найден сохранённый шаблон\.$/,
+  );
+  if (backupImportMissingTemplate)
+    return `No saved template was found for tournament “${backupImportMissingTemplate[1]}”.`;
+
   const backupStorageReadError = source.match(
     /^Не удалось прочитать локальные данные: (.+)\.$/,
   );
