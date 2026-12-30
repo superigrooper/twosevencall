@@ -172,11 +172,13 @@ describe("local Remote command endpoint", () => {
 
     const first = await request();
     expect(first.status).toBe(200);
-    await expect(first.json()).resolves.toMatchObject({
+    const firstPayload = await first.json();
+    expect(firstPayload).toMatchObject({
       status: "applied",
       current: { revision: 1, snapshot: { timer: { isPaused: false } } },
       receipt: { commandId: command.commandId, status: "applied", revision: 1 },
     });
+    expect(firstPayload.current).not.toHaveProperty("session");
 
     const retry = await request();
     expect(retry.status).toBe(200);
