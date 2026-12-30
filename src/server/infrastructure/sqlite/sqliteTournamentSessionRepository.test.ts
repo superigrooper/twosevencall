@@ -718,7 +718,12 @@ describe("SqliteTournamentSessionRepository", () => {
       expect(await upgradedRepository.listTemplates()).toEqual([]);
       const inspection = new Database(databasePath);
       try {
-        expect(inspection.pragma("user_version", { simple: true })).toBe(3);
+        expect(inspection.pragma("user_version", { simple: true })).toBe(4);
+        expect(
+          inspection
+            .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'backup_imports'")
+            .get(),
+        ).toBeTruthy();
         const deviceTables = inspection
           .prepare(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('local_device_pairings', 'local_device_sessions') ORDER BY name",
@@ -733,6 +738,127 @@ describe("SqliteTournamentSessionRepository", () => {
       }
     } finally {
       upgradedRepository.close();
+    }
+  });
+
+  it("imports a backup atomically and makes retries idempotent", async () => {
+    const databasePath = createDatabasePath();
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+    const template = createTemplate("backup-import-template");
+    const session = {
+      ...createSession("backup-import-session", {
+        events: [createEvent("backup-import-event")],
+        processedRemoteCommands: [
+          {
+            commandId: "legacy-command-0001",
+            status: "applied" as const,
+            message: null,
+            processedAt: NOW,
+          },
+        ],
+      }),
+      templateId: template.id,
+    };
+    const input = {
+      sourceHash: "a".repeat(64),
+      importedAt: NOW + 1,
+      sessions: [session],
+      templates: [template],
+    };
+
+    try {
+      await expect(repository.importBackup(input)).resolves.toEqual({
+        status: "imported",
+        sessionsImported: 1,
+        templatesImported: 1,
+      });
+      await expect(repository.get(session.id)).resolves.toMatchObject({
+        revision: 0,
+        session: {
+          id: session.id,
+          templateId: template.id,
+          events: [{ id: "backup-import-event" }],
+        },
+      });
+      await expect(repository.getTemplate(template.id)).resolves.toEqual(template);
+      await expect(
+        repository.getCommandReceipt(session.id, "legacy-command-0001"),
+      ).resolves.toMatchObject({ status: "applied", revision: 0 });
+
+      await expect(repository.importBackup(input)).resolves.toEqual({
+        status: "duplicate",
+        sessionsImported: 1,
+        templatesImported: 1,
+      });
+      await expect(repository.list()).resolves.toHaveLength(1);
+      await expect(repository.listTemplates()).resolves.toHaveLength(1);
+    } finally {
+      repository.close();
+    }
+
+    const reopened = openSqliteTournamentSessionRepository(databasePath);
+    try {
+      await expect(reopened.get(session.id)).resolves.toMatchObject({
+        session: { name: session.name, templateId: template.id },
+        revision: 0,
+      });
+      const inspection = new Database(databasePath);
+      try {
+        expect(inspection.pragma("integrity_check", { simple: true })).toBe("ok");
+      } finally {
+        inspection.close();
+      }
+    } finally {
+      reopened.close();
+    }
+  });
+
+  it("rejects ID and event conflicts without importing any part of the backup", async () => {
+    const databasePath = createDatabasePath();
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+    const existing = createSession("existing-session", {
+      events: [createEvent("global-event-id")],
+    });
+    const candidateTemplate = createTemplate("candidate-template");
+    const candidate = {
+      ...createSession("candidate-session", {
+        events: [createEvent("global-event-id")],
+      }),
+      templateId: candidateTemplate.id,
+    };
+
+    try {
+      await repository.create(existing);
+      await expect(
+        repository.importBackup({
+          sourceHash: "b".repeat(64),
+          importedAt: NOW + 1,
+          sessions: [candidate],
+          templates: [candidateTemplate],
+        }),
+      ).resolves.toEqual({
+        status: "conflict",
+        sessionIds: [],
+        templateIds: [],
+        eventIds: ["global-event-id"],
+      });
+      await expect(repository.get(candidate.id)).resolves.toBeNull();
+      await expect(repository.getTemplate(candidateTemplate.id)).resolves.toBeNull();
+      await expect(repository.list()).resolves.toHaveLength(1);
+
+      await expect(
+        repository.importBackup({
+          sourceHash: "c".repeat(64),
+          importedAt: NOW + 2,
+          sessions: [existing],
+          templates: [],
+        }),
+      ).resolves.toMatchObject({
+        status: "conflict",
+        sessionIds: ["existing-session"],
+      });
+    } finally {
+      repository.close();
     }
   });
 
