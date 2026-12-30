@@ -23,22 +23,48 @@ From the repository root:
 ```bash
 pnpm install --frozen-lockfile
 cd spikes/desktop-tauri
+```
+
+Compile the wrapper without creating an installer:
+
+```bash
 pnpm dlx @tauri-apps/cli@2.13.1 build --no-bundle
 ```
 
-The Tauri pre-build hook first decodes the checked-in temporary PNG/ICO icon sources into the expected platform files, then runs the existing standalone Next build, stages its resources, and copies the current platform's Node executable into the expected Tauri target-triple filename. Generated binaries and icon files are ignored by Git. These neutral placeholder icons only unblock the compile spike; final TWOSEVENCALL branding will replace them before installer work.
+Create an unsigned installer preview on the matching host OS:
 
-## CI coverage
+```bash
+# Windows x64: NSIS setup executable
+pnpm dlx @tauri-apps/cli@2.13.1 build --bundles nsis
 
-The dedicated workflow compiles the wrapper and stages the actual runtime payload on Windows x64, macOS Intel, and macOS Apple Silicon. It verifies the Node major version, host/target architecture match, resource entry point, and Tauri compilation.
+# macOS: DMG for the current host architecture
+pnpm dlx @tauri-apps/cli@2.13.1 build --bundles dmg
+```
+
+The Tauri pre-build hook first decodes the checked-in temporary PNG/ICO icon sources into the expected platform files, then runs the existing standalone Next build, stages its resources, and copies the current platform's Node executable into the expected Tauri target-triple filename. Generated binaries and icon files are ignored by Git. These neutral placeholder icons only unblock the compile spike; final TWOSEVENCALL branding will replace them before a release.
+
+## CI artifacts
+
+The dedicated workflow builds the actual installer payload on Windows x64, macOS Intel, and macOS Apple Silicon. It also runs the Rust lifecycle contract tests and uploads the unsigned NSIS/DMG package as a short-lived GitHub Actions artifact. The artifact names include the operating system and architecture.
+
+These are **packaging previews, not release installers**:
+
+- The Windows NSIS package uses Tauri's default WebView2 download-bootstrapper mode. A Windows 10/11 machine normally already has WebView2; a machine without it needs internet during installation. A fully offline WebView2 package is a separate, much larger packaging decision.
+- The macOS DMG is not signed or notarized. macOS Gatekeeper may block it, so it is only suitable for controlled developer testing.
+- Both platforms still use neutral placeholder icons and the explicit `TWOSEVENCALL Desktop Spike` product identity.
+- No upgrade, uninstall/data-preservation, clean-machine, LAN, sleep/resume, or crash-recovery acceptance is implied by a successful bundle build.
+
+The CI artifacts are retained for 14 days. Do not distribute them as production releases.
+
+## Session behavior
 
 The app's explicit **Log out** action still clears the host cookie. Restarting the desktop app performs a fresh native bootstrap; the current host session has the existing 24-hour server TTL.
 
 ## Explicitly not proven
 
-- Manual launch and shutdown on clean end-user Windows/macOS machines.
-- Branded platform icon assets and installer bundling/signing, notarization, WebView2 offline installation, upgrades, or auto-update.
+- Manual installation, launch, and shutdown on clean end-user Windows/macOS machines.
+- Final branded platform icons, signing, notarization, WebView2 offline installation, upgrades, or auto-update.
 - Firewall prompts, LAN reachability from a real phone/TV, sleep/resume, or crash recovery.
 - Full Stage 5 physical acceptance or Stage 6 release readiness.
 
-The workflow's successful compile is a wrapper build proof, not a desktop release. Keep this branch isolated until the user accepts the PR; do not merge the foundation branch into `main` on this basis.
+An unsigned installer build proves that the project can produce platform packages; it does not prove that the installed app is safe to distribute or fully accepted. Keep this branch isolated and do not merge the foundation branch into `main` on this basis.
