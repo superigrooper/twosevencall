@@ -361,9 +361,7 @@ export async function listLocalServerDevices(
 ): Promise<LocalServerDeviceSession[]> {
   const response = await requestJson<{
     devices: LocalServerDeviceSession[];
-  }>(
-    `/api/local/sessions/${encodeURIComponent(sessionId)}/devices`,
-  );
+  }>(`/api/local/sessions/${encodeURIComponent(sessionId)}/devices`);
   return response.devices;
 }
 
@@ -394,9 +392,7 @@ export function revokeAllLocalServerDevices(
   sessionId: string,
 ): Promise<{ revokedDevices: number; revokedPairings: number }> {
   return requestJson(
-    "/api/local/sessions/" +
-      encodeURIComponent(sessionId) +
-      "/devices",
+    `/api/local/sessions/${encodeURIComponent(sessionId)}/devices`,
     { method: "DELETE" },
   );
 }
