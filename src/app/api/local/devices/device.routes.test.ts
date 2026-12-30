@@ -193,7 +193,7 @@ describe("local server LAN device claim API", () => {
     expect(deviceToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
     const setCookie = response.headers.get("set-cookie") ?? "";
     expect(setCookie).toContain("HttpOnly");
-    expect(setCookie).toContain("SameSite=Strict");
+    expect(setCookie.toLowerCase()).toContain("samesite=strict");
     expect(setCookie).toContain(
       `Path=/api/local/devices/${payload.device.deviceId}`,
     );
