@@ -424,7 +424,9 @@ describe("TournamentTvViewer initial connection", () => {
       `/tournaments/tv?mode=local&deviceId=${LOCAL_DEVICE_ID}`,
     );
     const fetchMock = vi.fn(async () => {
-      throw new Error("The access check is unavailable while the stream is offline.");
+      throw new Error(
+        "The access check is unavailable while the stream is offline.",
+      );
     });
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("EventSource", MockEventSource);
@@ -453,7 +455,9 @@ describe("TournamentTvViewer initial connection", () => {
       new Event("error"),
     );
 
-    expect(await screen.findByTestId("tournament-tv-connection-warning")).toBeTruthy();
+    expect(
+      await screen.findByTestId("tournament-tv-connection-warning"),
+    ).toBeTruthy();
     expect(screen.getByTestId("tournament-tv-name").textContent).toBe(
       "First connection",
     );
@@ -475,7 +479,9 @@ describe("TournamentTvViewer initial connection", () => {
         "Recovered after reconnect",
       );
     });
-    expect(screen.queryByTestId("tournament-tv-connection-warning")).toBeNull();
+    expect(
+      screen.queryByTestId("tournament-tv-connection-warning"),
+    ).toBeNull();
     expect(source?.closed).toBe(false);
   });
 
