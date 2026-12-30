@@ -8,15 +8,15 @@ import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
 import { POST as postRemoteCommand } from "@/app/api/local/devices/[deviceId]/commands/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
+import {
+  LOCAL_SERVER_DEVICE_SESSION_COOKIE,
+  LOCAL_SERVER_HOST_SESSION_COOKIE,
+} from "@/server/http/localServerHttp";
 import type { LocalDeviceRole } from "@/server/ports/localDeviceAccessRepository";
 import {
   closeLocalServerRuntime,
   getLocalServerRuntime,
 } from "@/server/runtime/localServerRuntime";
-import {
-  LOCAL_SERVER_HOST_SESSION_COOKIE,
-  LOCAL_SERVER_DEVICE_SESSION_COOKIE,
-} from "@/server/http/localServerHttp";
 import type { TournamentSession } from "@/types/tournament";
 
 const temporaryDirectories: string[] = [];
@@ -53,7 +53,7 @@ function createRequest(
       `${LOCAL_SERVER_DEVICE_SESSION_COOKIE}=${options.deviceCookie}`,
     );
   }
-  if (cookies.length > 0) headers.set("cookie", cookies.join("; "));;
+  if (cookies.length > 0) headers.set("cookie", cookies.join("; "));
   if (options.body !== undefined) {
     headers.set("content-type", "application/json");
   }
