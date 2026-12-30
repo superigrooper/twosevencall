@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import LocalServerDeviceManager from "@/components/LocalServerDeviceManager";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
@@ -37,7 +44,10 @@ function setupApi() {
         });
       }
 
-      if (path === "/api/local/sessions/session-1/devices/pairings" && method === "POST") {
+      if (
+        path === "/api/local/sessions/session-1/devices/pairings" &&
+        method === "POST"
+      ) {
         return jsonResponse(
           {
             pairing: {
@@ -51,25 +61,37 @@ function setupApi() {
         );
       }
 
-      if (path === "/api/local/sessions/session-1/devices/pairings" && method === "DELETE") {
+      if (
+        path === "/api/local/sessions/session-1/devices/pairings" &&
+        method === "DELETE"
+      ) {
         return jsonResponse({ revokedPairings: 1 });
       }
 
-      if (path === "/api/local/sessions/session-1/devices/device-viewer-123" && method === "DELETE") {
+      if (
+        path === "/api/local/sessions/session-1/devices/device-viewer-123" &&
+        method === "DELETE"
+      ) {
         devices = [];
         return jsonResponse({ revoked: true, deviceId: "device-viewer-123" });
       }
 
-      if (path === "/api/local/sessions/session-1/devices" && method === "DELETE") {
+      if (
+        path === "/api/local/sessions/session-1/devices" &&
+        method === "DELETE"
+      ) {
         devices = [];
         return jsonResponse({ revokedDevices: 1, revokedPairings: 0 });
       }
 
-      if (path === "/api/local/sessions/session-1/devices" && method === "GET") {
+      if (
+        path === "/api/local/sessions/session-1/devices" &&
+        method === "GET"
+      ) {
         return jsonResponse({ devices });
       }
 
-      throw new Error("Unexpected request: " + method + " " + path);
+      throw new Error(`Unexpected request: ${method} ${path}`);
     },
   );
 
@@ -99,13 +121,18 @@ describe("LocalServerDeviceManager", () => {
     const fetchMock = setupApi();
     renderManager();
 
-    fireEvent.click(screen.getByRole("button", { name: "Устройства и QR-подключение" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Устройства и QR-подключение" }),
+    );
 
     expect(await screen.findByText("Экран просмотра (Viewer)")).toBeTruthy();
     expect(screen.getByText("192.168.1.55 · en0")).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/local/network",
-      expect.objectContaining({ cache: "no-store", credentials: "same-origin" }),
+      expect.objectContaining({
+        cache: "no-store",
+        credentials: "same-origin",
+      }),
     );
   });
 
@@ -113,17 +140,21 @@ describe("LocalServerDeviceManager", () => {
     const fetchMock = setupApi();
     const { container } = renderManager();
 
-    fireEvent.click(screen.getByRole("button", { name: "Устройства и QR-подключение" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Устройства и QR-подключение" }),
+    );
     fireEvent.click(
       await screen.findByRole("button", { name: "Создать QR для телевизора" }),
     );
 
-    const input = await screen.findByRole("textbox", { name: "Ссылка для подключения" });
+    const input = await screen.findByRole("textbox", {
+      name: "Ссылка для подключения",
+    });
     const url = new URL((input as HTMLInputElement).value);
     expect(url.hostname).toBe("192.168.1.55");
     expect(url.pathname).toBe("/tournaments/tv");
     expect(url.search).toBe("?mode=local");
-    expect(url.hash).toBe("#" + "a".repeat(43));
+    expect(url.hash).toBe(`#${"a".repeat(43)}`);
     expect(container.querySelector("svg")).not.toBeNull();
 
     const postCall = fetchMock.mock.calls.find(
@@ -131,8 +162,10 @@ describe("LocalServerDeviceManager", () => {
         String(path).endsWith("/devices/pairings") &&
         (init as RequestInit | undefined)?.method === "POST",
     );
-    expect(postCall).toBeDefined();
-    expect(JSON.parse(String((postCall?.[1] as RequestInit).body))).toEqual({
+    if (!postCall) throw new Error("Pairing request was not sent.");
+    const postInit = postCall[1];
+    if (!postInit) throw new Error("Pairing request has no options.");
+    expect(JSON.parse(String(postInit.body))).toEqual({
       role: "viewer",
     });
   });
@@ -141,14 +174,22 @@ describe("LocalServerDeviceManager", () => {
     const fetchMock = setupApi();
     renderManager();
 
-    fireEvent.click(screen.getByRole("button", { name: "Устройства и QR-подключение" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Устройства и QR-подключение" }),
+    );
     const device = await screen.findByText("ID: device-viewer-123");
     const listItem = device.closest("li");
     if (!listItem) throw new Error("Device list item was not rendered.");
 
-    fireEvent.click(within(listItem).getByRole("button", { name: "Отключить" }));
+    fireEvent.click(
+      within(listItem).getByRole("button", { name: "Отключить" }),
+    );
     expect(await screen.findByRole("alertdialog")).toBeTruthy();
-    expect(screen.getByText("Устройство будет отключено от турнира. Его открытая ТВ-страница или пульт потеряют доступ.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Устройство будет отключено от турнира. Его открытая ТВ-страница или пульт потеряют доступ.",
+      ),
+    ).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Отозвать доступ" }));
     await waitFor(() => {
@@ -164,10 +205,22 @@ describe("LocalServerDeviceManager", () => {
     setupApi();
     renderManager(false);
 
-    fireEvent.click(screen.getByRole("button", { name: "Устройства и QR-подключение" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Устройства и QR-подключение" }),
+    );
 
-    expect(await screen.findByText("Новые устройства можно подключить только пока турнир запущен.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Создать QR для телевизора" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Создать QR для мобильного пульта" })).toBeNull();
+    expect(
+      await screen.findByText(
+        "Новые устройства можно подключить только пока турнир запущен.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Создать QR для телевизора" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: "Создать QR для мобильного пульта",
+      }),
+    ).toBeNull();
   });
 });
