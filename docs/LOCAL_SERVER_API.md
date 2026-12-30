@@ -65,6 +65,7 @@ to expose the host interface.
 - `DELETE /api/local/sessions/:id/devices/:deviceId` — revoke one connected device.
 - `POST /api/local/devices/claim` — exchange a one-time invitation for a separate device session.
 - `GET /api/local/devices/:deviceId` — read the authenticated device session metadata.
+- `GET /api/local/devices/:deviceId/stream` — subscribe to read-only tournament snapshots over Server-Sent Events.
 - `DELETE /api/local/devices/:deviceId` — revoke the current device session and clear its cookie.
 
 Session, template and Host-side device-list reads require the Host cookie. All
@@ -357,17 +358,19 @@ repository, shared domain command applier, secure event ID generator, SHA-256
 payload hasher and command service.
 
 A successful command is committed before the in-process revision publisher is
-notified. The current publisher is process-local infrastructure for the next
-SSE step; it is not yet a network event stream. Clients can always recover by
-reading the persisted session and revision again. Redis and the existing
-cloud TV synchronization are not used by this local API.
+notified. Authenticated device streams subscribe to that publisher and reload
+the latest session from SQLite before sending a new minimal TV snapshot. The
+publisher is process-local and does not retain an event log; every connection
+and reconnection starts with a full snapshot, so no update is lost across a
+network interruption or server restart. Redis and the existing cloud TV
+synchronization are not used by this local API.
 
 ## Not included in this stage
 
 - Importing sessions or templates from the browser profile and backup files.
-- Phone/TV claim flow, HttpOnly device cookies and the actual Viewer/Remote device UI.
-- LAN discovery, HTTPS certificates and firewall integration.
-- SSE delivery to remote devices.
+- Phone/TV Viewer/Remote device pages, QR display and LAN discovery.
+- HTTPS certificates and firewall integration.
+- Mobile Remote command processing through the local application layer.
 - ICM settlement and report exports.
 
 - Desktop shell and installer packaging.
