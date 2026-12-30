@@ -6,6 +6,7 @@ import { ThemeSelector } from "@/components/ThemeSelector";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import type { AppLanguage } from "@/i18n/translations";
 import type { TournamentTvServerSnapshot } from "@/lib/tournamentTvRepository";
+import { tournamentTvSnapshotPayloadSchema } from "@/lib/tournamentTvSnapshot";
 import {
   deleteTournamentTvViewerSnapshot,
   readTournamentTvViewerSnapshot,
@@ -68,7 +69,61 @@ async function parseResponse(
   return {};
 }
 
-export default function TournamentTvViewer({ streamId }: { streamId: string }) {
+const localDeviceIdPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const localDeviceClaimPromises = new Map<string, Promise<string>>();
+
+class LocalDeviceClaimError extends Error {
+  constructor(readonly status: number) {
+    super(`Local device claim failed with HTTP ${status}.`);
+  }
+}
+
+function claimLocalDevice(token: string): Promise<string> {
+  const existing = localDeviceClaimPromises.get(token);
+  if (existing) return existing;
+
+  const pending = fetch("/api/local/devices/claim", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+    cache: "no-store",
+    credentials: "same-origin",
+  })
+    .then(async (response) => {
+      if (!response.ok) throw new LocalDeviceClaimError(response.status);
+
+      const payload = await parseResponse(response);
+      const device =
+        typeof payload.device === "object" && payload.device !== null
+          ? (payload.device as Record<string, unknown>)
+          : null;
+      const deviceId = device?.deviceId;
+
+      if (typeof deviceId !== "string" || !localDeviceIdPattern.test(deviceId)) {
+        throw new Error("The local device claim response is invalid.");
+      }
+
+      return deviceId;
+    })
+    .finally(() => {
+      localDeviceClaimPromises.delete(token);
+    });
+
+  localDeviceClaimPromises.set(token, pending);
+  return pending;
+}
+
+export default function TournamentTvViewer({
+  streamId,
+  localMode = false,
+  deviceId = "",
+}: {
+  streamId: string;
+  localMode?: boolean;
+  deviceId?: string;
+}) {
   const { t, language } = useLanguage();
   const formatNumber = (value: number) =>
     formatNumberWithLocale(value, language);
@@ -105,14 +160,16 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
     setLastSnapshotReceivedAt(receivedAt);
     setIsCachedSnapshot(false);
     setStatus("active");
-    void writeTournamentTvViewerSnapshot({
-      schemaVersion: 1,
-      streamId,
-      savedAt: receivedAt,
-      serverOffset: nextServerOffset,
-      lastHeartbeatAt: result.lastHeartbeatAt,
-      snapshot: result.snapshot,
-    });
+    if (!localMode) {
+      void writeTournamentTvViewerSnapshot({
+        schemaVersion: 1,
+        streamId,
+        savedAt: receivedAt,
+        serverOffset: nextServerOffset,
+        lastHeartbeatAt: result.lastHeartbeatAt,
+        snapshot: result.snapshot,
+      });
+    }
   };
   const updateSnapshotRef = useRef(updateSnapshot);
   updateSnapshotRef.current = updateSnapshot;
@@ -135,6 +192,221 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
   }, []);
 
   useEffect(() => {
+    if (localMode) {
+      let disposed = false;
+      let eventSource: EventSource | null = null;
+      let activeDeviceId = deviceId;
+      let accessCheckPending = false;
+      terminalRef.current = false;
+      pollingRef.current = false;
+      setStatus("loading");
+      setSnapshot(null);
+      setServerReachable(true);
+      setHeartbeatStatus(null);
+      setIsCachedSnapshot(false);
+
+      const markInvalid = () => {
+        if (disposed) return;
+        terminalRef.current = true;
+        eventSource?.close();
+        setStatus("invalid");
+        setSnapshot(null);
+        setServerReachable(true);
+        setHeartbeatStatus("offline");
+      };
+
+      const markUnavailable = () => {
+        if (disposed) return;
+        terminalRef.current = true;
+        eventSource?.close();
+        setStatus("unavailable");
+        setSnapshot(null);
+        setServerReachable(true);
+        setHeartbeatStatus("offline");
+      };
+
+      const updateHeartbeat = () => {
+        if (disposed || terminalRef.current) return;
+        setServerReachable(true);
+        setHeartbeatStatus("online");
+        setLastHeartbeatAt(Date.now());
+        setStatus((current) => (current === "active" ? current : "loading"));
+      };
+
+      const connectStream = (nextDeviceId: string) => {
+        if (disposed || terminalRef.current) return;
+
+        eventSource = new EventSource(
+          `/api/local/devices/${nextDeviceId}/stream`,
+        );
+
+        eventSource.onopen = () => updateHeartbeat();
+        eventSource.onerror = () => {
+          if (disposed || terminalRef.current) return;
+          setServerReachable(false);
+          setHeartbeatStatus("offline");
+
+          if (accessCheckPending) return;
+          accessCheckPending = true;
+          void fetch(`/api/local/devices/${nextDeviceId}`, {
+            method: "GET",
+            cache: "no-store",
+            credentials: "same-origin",
+          })
+            .then((response) => {
+              if (disposed || terminalRef.current) return;
+              if (response.status === 401 || response.status === 404) {
+                markInvalid();
+                return;
+              }
+              if (response.ok) {
+                setServerReachable(false);
+              }
+            })
+            .catch(() => {
+              // EventSource will retry automatically when the connection returns.
+            })
+            .finally(() => {
+              accessCheckPending = false;
+            });
+        };
+
+        eventSource.addEventListener("snapshot", (event) => {
+          if (disposed || terminalRef.current) return;
+
+          try {
+            const message = event as MessageEvent<string>;
+            const envelope: unknown = JSON.parse(message.data);
+            if (
+              typeof envelope !== "object" ||
+              envelope === null ||
+              !("snapshot" in envelope)
+            ) {
+              throw new Error("The local TV snapshot envelope is invalid.");
+            }
+
+            const parsedSnapshot = tournamentTvSnapshotPayloadSchema.safeParse(
+              envelope.snapshot,
+            );
+            if (!parsedSnapshot.success) {
+              throw new Error("The local TV snapshot payload is invalid.");
+            }
+
+            const revisionFromEvent = Number(message.lastEventId);
+            const revisionFromPayload =
+              "revision" in envelope && typeof envelope.revision === "number"
+                ? envelope.revision
+                : Number.NaN;
+            const revision = Number.isSafeInteger(revisionFromEvent)
+              ? revisionFromEvent
+              : revisionFromPayload;
+            if (!Number.isSafeInteger(revision) || revision < 0) {
+              throw new Error("The local TV snapshot revision is invalid.");
+            }
+
+            const payload = parsedSnapshot.data;
+            const capturedAt = payload.capturedAt;
+            const adaptedSnapshot: TournamentTvServerSnapshot = {
+              ...payload,
+              revision,
+              publishedAt: capturedAt,
+              serverDeadlineAt: payload.timer.isPaused
+                ? null
+                : capturedAt + payload.timer.remainingSecondsAtCapture * 1000,
+            };
+
+            updateSnapshotRef.current({
+              snapshot: adaptedSnapshot,
+              serverNow: capturedAt,
+              lastHeartbeatAt: Date.now(),
+              connectionStatus: "online",
+            });
+          } catch {
+            if (!disposed) {
+              setServerReachable(false);
+              setHeartbeatStatus("offline");
+            }
+          }
+        });
+
+        eventSource.addEventListener("heartbeat", () => updateHeartbeat());
+
+        eventSource.addEventListener("access-revoked", () => markInvalid());
+
+        eventSource.addEventListener("session-ended", () => markUnavailable());
+
+        eventSource.addEventListener("stream-error", () => {
+          if (disposed || terminalRef.current) return;
+          setServerReachable(false);
+          setHeartbeatStatus("offline");
+        });
+      };
+
+      const connectLocalDevice = async () => {
+        try {
+          if (activeDeviceId) {
+            if (!localDeviceIdPattern.test(activeDeviceId)) {
+              markInvalid();
+              return;
+            }
+          } else {
+            let token: string;
+            try {
+              token = decodeURIComponent(window.location.hash.slice(1));
+            } catch {
+              markInvalid();
+              return;
+            }
+
+            if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+              markInvalid();
+              return;
+            }
+
+            activeDeviceId = await claimLocalDevice(token);
+            if (disposed || terminalRef.current) return;
+
+            const nextUrl = new URL(window.location.href);
+            nextUrl.searchParams.set("mode", "local");
+            nextUrl.searchParams.set("deviceId", activeDeviceId);
+            nextUrl.hash = "";
+            window.history.replaceState(
+              window.history.state,
+              "",
+              `${nextUrl.pathname}${nextUrl.search}`,
+            );
+          }
+
+          if (!disposed && !terminalRef.current) {
+            connectStream(activeDeviceId);
+          }
+        } catch (error) {
+          if (disposed) return;
+          if (error instanceof LocalDeviceClaimError) {
+            if (error.status === 410) {
+              markUnavailable();
+            } else if (error.status === 400 || error.status === 401) {
+              markInvalid();
+            } else {
+              setServerReachable(false);
+              setHeartbeatStatus("offline");
+            }
+            return;
+          }
+
+          setServerReachable(false);
+          setHeartbeatStatus("offline");
+        }
+      };
+
+      void connectLocalDevice();
+
+      return () => {
+        disposed = true;
+        eventSource?.close();
+      };
+    }
+
     if (!streamId || !/^[A-Za-z0-9_-]{16,64}$/.test(streamId)) {
       setStatus("invalid");
       terminalRef.current = true;
@@ -363,7 +635,7 @@ export default function TournamentTvViewer({ streamId }: { streamId: string }) {
       disposed = true;
       if (pollInterval !== null) window.clearInterval(pollInterval);
     };
-  }, [streamId]);
+  }, [streamId, localMode, deviceId]);
 
   const remainingSeconds = useMemo(() => {
     if (!snapshot) return 0;
