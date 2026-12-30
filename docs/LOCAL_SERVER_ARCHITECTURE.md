@@ -452,7 +452,7 @@ Desktop shell появляется после того, как локальны�
 - точный список операций первой версии;
 - стратегия LAN-адресации, портов и работы с firewall на разных ОС;
 - нужна ли локальная TLS-обвязка для дополнительных browser APIs;
-- Tauri или Electron;
+- окончательный выбор Tauri или Electron после проверки wrapper-прототипа; ADR 0003 предлагает начать с Tauri 2, сохраняя Electron как fallback;
 - механизм обновления desktop shell и резервного копирования при обновлении;
 - политика одновременной работы нескольких администраторов.
 
@@ -472,6 +472,7 @@ Desktop shell появляется после того, как локальны�
 ## 16. Связанные документы
 
 - `docs/adr/0001-local-server-application-boundaries.md` — границы domain/application/server-ports, контракт команд, версии состояния и идемпотентность.
+- `docs/adr/0003-desktop-wrapper-evaluation.md` — сравнение Tauri/Electron и критерии wrapper-прототипа.
 - `docs/TOURNAMENT_TV_SYNC_ARCHITECTURE.md` — существующий ТВ-экран, мобильный пульт, удалённые снимки, команды и текущая Redis/Upstash архитектура.
 - `docs/DEVELOPMENT.md` — структура репозитория, тесты и команды разработки.
 - `docs/DEPLOYMENT.md` — текущие окружения и запуск приложения.
