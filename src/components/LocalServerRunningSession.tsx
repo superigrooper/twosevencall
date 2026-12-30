@@ -10,8 +10,8 @@ import {
 } from "react";
 import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
-import LocalServerDeviceManager from "@/components/LocalServerDeviceManager";
 import DraftNumberInput from "@/components/DraftNumberInput";
+import LocalServerDeviceManager from "@/components/LocalServerDeviceManager";
 import TournamentHistoryPanel from "@/components/TournamentHistoryPanel";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
