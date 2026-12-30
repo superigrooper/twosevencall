@@ -48,11 +48,12 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
       return localServerError("session_not_found", "Турнир не найден.", 404);
     }
 
-    const revoked = await access.runtime.deviceAccessRepository.revokeDeviceSession(
-      id,
-      deviceId,
-      Date.now(),
-    );
+    const revoked =
+      await access.runtime.deviceAccessRepository.revokeDeviceSession(
+        id,
+        deviceId,
+        Date.now(),
+      );
     if (!revoked) {
       return localServerError(
         "device_not_found",
