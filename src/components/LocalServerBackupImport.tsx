@@ -82,9 +82,7 @@ export default function LocalServerBackupImport({
           ? t(
               "Эта резервная копия уже была импортирована ранее. Повторных записей не создано.",
             )
-          : t(
-              `Импорт завершён. Добавлено турниров: ${result.sessionsImported}; шаблонов: ${result.templatesImported}. Резервная копия до импорта: ${result.preImportBackup ?? "сохранена"}.`,
-            ),
+          : `${t("Импорт завершён. Добавлено турниров: ")}${result.sessionsImported}; ${t("шаблонов: ")}${result.templatesImported}. ${t("Резервная копия до импорта: ")}${result.preImportBackup ?? t("сохранена")}.`,
       );
       setRawBackup(null);
       setPreview(null);
