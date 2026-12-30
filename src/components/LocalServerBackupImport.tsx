@@ -83,11 +83,7 @@ export default function LocalServerBackupImport({
               "Эта резервная копия уже была импортирована ранее. Повторных записей не создано.",
             )
           : t(
-              "Импорт завершён. Добавлено турниров: " +
-                result.sessionsImported +
-                "; шаблонов: " +
-                result.templatesImported +
-                ".",
+              `Импорт завершён. Добавлено турниров: ${result.sessionsImported}; шаблонов: ${result.templatesImported}. Резервная копия до импорта: ${result.preImportBackup ?? "сохранена"}.`,
             ),
       );
       setRawBackup(null);
@@ -181,14 +177,20 @@ export default function LocalServerBackupImport({
               </li>
             ))}
           </ul>
-          <AppButton
-            type="button"
-            disabled={isBusy}
-            onClick={() => setIsConfirmOpen(true)}
-            className="mt-4 w-full sm:w-auto"
-          >
-            {t("Импортировать в SQLite")}
-          </AppButton>
+          {preview.sessions + preview.templates > 0 ? (
+            <AppButton
+              type="button"
+              disabled={isBusy}
+              onClick={() => setIsConfirmOpen(true)}
+              className="mt-4 w-full sm:w-auto"
+            >
+              {t("Импортировать в SQLite")}
+            </AppButton>
+          ) : (
+            <p className="mt-4 text-sm text-[var(--ru-color-warning)]">
+              {t("В этой резервной копии нет турниров или шаблонов для импорта в SQLite.")}
+            </p>
+          )}
         </div>
       )}
 
