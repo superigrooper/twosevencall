@@ -166,11 +166,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
         return localServerError("session_not_found", "Турнир не найден.", 404);
 
       case "invalid":
-        return localServerError(
-          result.code.toLowerCase(),
-          result.message,
-          400,
-        );
+        return localServerError(result.code.toLowerCase(), result.message, 400);
     }
   } catch {
     return localServerError(
