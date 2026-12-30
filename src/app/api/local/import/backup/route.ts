@@ -126,6 +126,12 @@ async function readBackupBody(request: NextRequest): Promise<BackupBodyResult> {
   }
 }
 
+function removeSqliteBackupFiles(backupPath: string): void {
+  for (const suffix of ["", "-shm", "-wal", "-journal"]) {
+    rmSync(backupPath + suffix, { force: true });
+  }
+}
+
 async function createPreImportBackup(
   dataDirectory: string,
   backupTo: (destinationPath: string) => Promise<void>,
@@ -140,23 +146,32 @@ async function createPreImportBackup(
   try {
     await backupTo(backupPath);
     const inspection = new Database(backupPath, {
-      readonly: true,
       fileMustExist: true,
     });
     try {
+      const journalMode = inspection.pragma("journal_mode = DELETE", {
+        simple: true,
+      });
       const integrity = inspection.pragma("integrity_check", { simple: true });
       const version = Number(
         inspection.pragma("user_version", { simple: true }) ?? 0,
       );
-      if (integrity !== "ok" || version !== 4) {
+      if (
+        journalMode !== "delete" ||
+        integrity !== "ok" ||
+        version !== 4
+      ) {
         throw new Error("Pre-import database backup failed validation.");
       }
     } finally {
       inspection.close();
     }
+    for (const suffix of ["-shm", "-wal", "-journal"]) {
+      rmSync(backupPath + suffix, { force: true });
+    }
     return { path: backupPath, fileName };
   } catch (error) {
-    rmSync(backupPath, { force: true });
+    removeSqliteBackupFiles(backupPath);
     throw error;
   }
 }
@@ -259,7 +274,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (result.status === "conflict") {
-      rmSync(preImportBackup.path, { force: true });
+      removeSqliteBackupFiles(preImportBackup.path);
       return localServerJson(
         {
           error: "backup_import_conflict",
@@ -272,7 +287,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (result.status === "duplicate") {
-      rmSync(preImportBackup.path, { force: true });
+      removeSqliteBackupFiles(preImportBackup.path);
     }
 
     return localServerJson({
