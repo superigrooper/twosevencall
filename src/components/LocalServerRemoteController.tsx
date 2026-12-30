@@ -7,8 +7,8 @@ import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   LocalServerApiError,
-  submitLocalServerRemoteCommand,
   type LocalServerRemoteCommandInput,
+  submitLocalServerRemoteCommand,
 } from "@/lib/localServerClient";
 import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
 import type { TournamentTvServerSnapshot } from "@/lib/tournamentTvRepository";
@@ -17,7 +17,8 @@ import {
   tournamentTvSnapshotPayloadSchema,
 } from "@/lib/tournamentTvSnapshot";
 
-type RemoteStatus = "connecting" | "active" | "offline" | "invalid" | "unavailable";
+type RemoteStatus =
+  "connecting" | "active" | "offline" | "invalid" | "unavailable";
 
 type RemoteNotice = {
   label: string;
@@ -784,11 +785,16 @@ export default function LocalServerRemoteController({
                           {selectedParticipant.displayName}
                         </span>
                         <span className="text-xs text-[var(--ru-color-text-muted)]">
-                          {t(selectedParticipant.status === "active" ? "В игре" : "Выбыл")}
+                          {t(
+                            selectedParticipant.status === "active"
+                              ? "В игре"
+                              : "Выбыл",
+                          )}
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                        {t("Стек:")} {formatNumber(selectedParticipant.stack, language)}
+                        {t("Стек:")}{" "}
+                        {formatNumber(selectedParticipant.stack, language)}
                       </p>
                     </div>
                   )}
@@ -796,14 +802,21 @@ export default function LocalServerRemoteController({
                   <div className="mt-3 grid grid-cols-2 gap-2">
                     <AppButton
                       variant="secondary"
-                      disabled={!canControl || selectedParticipant?.status !== "active"}
+                      disabled={
+                        !canControl || selectedParticipant?.status !== "active"
+                      }
                       onClick={() =>
                         selectedParticipant &&
                         requestConfirmation(
-                          { type: "participant.rebuy", participantId: selectedParticipant.id },
+                          {
+                            type: "participant.rebuy",
+                            participantId: selectedParticipant.id,
+                          },
                           t("Ребай"),
                           t("Подтвердить ребай?"),
-                          t("Ребай будет записан в журнал турнира организатором."),
+                          t(
+                            "Ребай будет записан в журнал турнира организатором.",
+                          ),
                           t("Подтвердить ребай"),
                         )
                       }
@@ -816,10 +829,15 @@ export default function LocalServerRemoteController({
                       onClick={() =>
                         selectedParticipant &&
                         requestConfirmation(
-                          { type: "participant.addon", participantId: selectedParticipant.id },
+                          {
+                            type: "participant.addon",
+                            participantId: selectedParticipant.id,
+                          },
                           t("Аддон"),
                           t("Подтвердить аддон?"),
-                          t("Аддон будет записан в журнал турнира организатором."),
+                          t(
+                            "Аддон будет записан в журнал турнира организатором.",
+                          ),
                           t("Подтвердить аддон"),
                         )
                       }
@@ -849,7 +867,11 @@ export default function LocalServerRemoteController({
                       />
                       <AppButton
                         variant="secondary"
-                        disabled={!canControl || selectedParticipant?.status !== "active" || !stackValue}
+                        disabled={
+                          !canControl ||
+                          selectedParticipant?.status !== "active" ||
+                          !stackValue
+                        }
                         onClick={handleStackUpdate}
                       >
                         {t("Сохранить")}
@@ -866,10 +888,15 @@ export default function LocalServerRemoteController({
                           disabled={!canControl}
                           onClick={() =>
                             requestConfirmation(
-                              { type: "participant.eliminate", participantId: selectedParticipant.id },
+                              {
+                                type: "participant.eliminate",
+                                participantId: selectedParticipant.id,
+                              },
                               t("Выбытие игрока"),
                               t("Отметить выбытие?"),
-                              t("Игрок будет отмечен как выбывший на компьютере организатора."),
+                              t(
+                                "Игрок будет отмечен как выбывший на компьютере организатора.",
+                              ),
                               t("Подтвердить выбытие"),
                               true,
                             )
@@ -884,10 +911,15 @@ export default function LocalServerRemoteController({
                           disabled={!canControl}
                           onClick={() =>
                             requestConfirmation(
-                              { type: "participant.reinstate", participantId: selectedParticipant.id },
+                              {
+                                type: "participant.reinstate",
+                                participantId: selectedParticipant.id,
+                              },
                               t("Восстановление игрока"),
                               t("Вернуть игрока в игру?"),
-                              t("Игрок будет возвращён в турнир компьютером организатора."),
+                              t(
+                                "Игрок будет возвращён в турнир компьютером организатора.",
+                              ),
                               t("Вернуть в игру"),
                             )
                           }
@@ -944,7 +976,9 @@ export default function LocalServerRemoteController({
         )}
 
         <p className="text-center text-[11px] leading-5 text-[var(--ru-color-text-muted)]">
-          {t("Компьютер организатора остаётся источником данных. Управление выполняется локально в сети.")}
+          {t(
+            "Компьютер организатора остаётся источником данных. Управление выполняется локально в сети.",
+          )}
         </p>
       </div>
 
