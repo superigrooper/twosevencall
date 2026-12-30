@@ -99,7 +99,6 @@ export interface LocalServerCommandInput {
   command: TournamentApplicationCommand;
 }
 
-
 export interface LocalServerRemoteCommandInput {
   commandId: string;
   expectedRevision: number;
@@ -114,7 +113,10 @@ export type LocalServerRemoteCommandResponse =
         snapshot: TournamentTvSnapshotPayload | null;
       } | null;
       receipt: LocalServerCommandReceipt;
-      notification?: "published" | "deferred";
+      notification?: {
+        sessionId: string;
+        revision: number;
+      };
     }
   | {
       status: "rejected";
@@ -479,4 +481,3 @@ export function submitLocalServerRemoteCommand(
     [409, 422],
   );
 }
-
