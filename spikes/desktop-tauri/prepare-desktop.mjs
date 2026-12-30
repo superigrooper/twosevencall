@@ -16,7 +16,9 @@ const spikeRoot = dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = resolve(spikeRoot, "../..");
 const tauriRoot = join(spikeRoot, "src-tauri");
 const standaloneSource = join(repositoryRoot, ".next", "standalone");
-const standaloneDestination = join(tauriRoot, "resources", "standalone");
+// Keep this destination short: NSIS still encounters MAX_PATH limits when
+// packaging deeply nested pnpm/Next.js paths on Windows.
+const standaloneDestination = join(tauriRoot, "r");
 const binariesDirectory = join(tauriRoot, "binaries");
 
 const iconsDirectory = join(tauriRoot, "icons");
