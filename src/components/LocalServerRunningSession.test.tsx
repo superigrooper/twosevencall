@@ -161,9 +161,11 @@ function setupRunningApi(initial: LocalServerSessionRecord) {
 function RunningSessionHarness({
   initial,
   onRecord,
+  onAuthenticationRequired,
 }: {
   initial: LocalServerSessionRecord;
   onRecord?: (record: LocalServerSessionRecord) => void;
+  onAuthenticationRequired?: () => void;
 }) {
   const [record, setRecord] = useState(initial);
   const [isOpen, setIsOpen] = useState(true);
@@ -174,6 +176,7 @@ function RunningSessionHarness({
         <LocalServerRunningSession
           record={record}
           onClose={() => setIsOpen(false)}
+          onAuthenticationRequired={onAuthenticationRequired}
           onUpdated={(nextRecord) => {
             setRecord(nextRecord);
             onRecord?.(nextRecord);
@@ -454,6 +457,81 @@ describe("LocalServerRunningSession", () => {
     expect(requests.map((request) => request.expectedRevision)).toEqual([
       0, 1, 2,
     ]);
+  });
+
+  it("requests Host re-authentication when the server rejects an expired session", async () => {
+    const initial = createRunningRecord();
+    const onAuthenticationRequired = vi.fn();
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({ error: "unauthorized" }, 401),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <RunningSessionHarness
+        initial={initial}
+        onAuthenticationRequired={onAuthenticationRequired}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Пауза" }));
+
+    await waitFor(() => {
+      expect(onAuthenticationRequired).toHaveBeenCalledOnce();
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a persistent offline banner and blocks mutations until refresh succeeds", async () => {
+    const initial = createRunningRecord();
+    const refreshed: LocalServerSessionRecord = {
+      revision: 1,
+      session: {
+        ...initial.session,
+        timer: {
+          ...initial.session.timer,
+          isPaused: true,
+        },
+      },
+    };
+    let isAvailable = false;
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          throw new TypeError("fetch failed");
+        }
+        if (!isAvailable) throw new TypeError("fetch failed");
+        return jsonResponse(refreshed);
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<RunningSessionHarness initial={initial} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Пауза" }));
+
+    expect(
+      await screen.findByText(
+        /Связь с локальным сервером отсутствует\. На экране показано последнее подтверждённое состояние/,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Повторить подключение" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Пауза" }).hasAttribute("disabled"),
+    ).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    isAvailable = true;
+    fireEvent.click(screen.getByRole("button", { name: "Повторить подключение" }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText(
+          /Связь с локальным сервером отсутствует\. На экране показано последнее подтверждённое состояние/,
+        ),
+      ).toBeNull();
+    });
+    expect(screen.getByRole("button", { name: "Обновить" })).toBeTruthy();
   });
 
   it("reloads persisted state when the tab becomes active again", async () => {
