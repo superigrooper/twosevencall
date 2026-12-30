@@ -472,6 +472,7 @@ Desktop shell появляется после того, как локальны�
 ## 16. Связанные документы
 
 - `docs/adr/0001-local-server-application-boundaries.md` — границы domain/application/server-ports, контракт команд, версии состояния и идемпотентность.
+- `docs/adr/0003-desktop-wrapper-evaluation.md` — сравнение Tauri/Electron и критерии wrapper-прототипа.
 - `docs/TOURNAMENT_TV_SYNC_ARCHITECTURE.md` — существующий ТВ-экран, мобильный пульт, удалённые снимки, команды и текущая Redis/Upstash архитектура.
 - `docs/DEVELOPMENT.md` — структура репозитория, тесты и команды разработки.
 - `docs/DEPLOYMENT.md` — текущие окружения и запуск приложения.
