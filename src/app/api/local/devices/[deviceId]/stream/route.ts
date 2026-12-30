@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { projectTournamentTvSnapshot } from "@/lib/tournamentTvSnapshot";
 import { getLocalServerDeviceAccess } from "@/server/http/localServerDeviceAccess";
 import { localServerError } from "@/server/http/localServerHttp";
+import type { VersionedTournamentSession } from "@/server/ports/tournamentSessionRepository";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   const access = await getLocalServerDeviceAccess(request, deviceId);
   if (!access.ok) return access.response;
 
-  let initialSession;
+  let initialSession: VersionedTournamentSession | null;
   try {
     initialSession = await access.runtime.repository.get(
       access.device.sessionId,
