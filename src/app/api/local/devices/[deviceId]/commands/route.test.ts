@@ -9,12 +9,12 @@ import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import { LOCAL_SERVER_DEVICE_SESSION_COOKIE } from "@/server/http/localServerHttp";
-import { LOCAL_SERVER_HOST_SESSION_COOKIE } from "@/server/security/localServerHostSession";
 import type { LocalDeviceRole } from "@/server/ports/localDeviceAccessRepository";
 import {
   closeLocalServerRuntime,
   getLocalServerRuntime,
 } from "@/server/runtime/localServerRuntime";
+import { LOCAL_SERVER_HOST_SESSION_COOKIE } from "@/server/security/localServerHostSession";
 import type { TournamentSession } from "@/types/tournament";
 
 const temporaryDirectories: string[] = [];
