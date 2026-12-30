@@ -1,4 +1,6 @@
 import type { TournamentApplicationCommand } from "@/lib/tournamentApplicationCommand";
+import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
+import type { TournamentTvSnapshotPayload } from "@/lib/tournamentTvSnapshot";
 import type {
   TournamentGameType,
   TournamentSession,
@@ -96,6 +98,53 @@ export interface LocalServerCommandInput {
   expectedRevision: number;
   command: TournamentApplicationCommand;
 }
+
+
+export interface LocalServerRemoteCommandInput {
+  commandId: string;
+  expectedRevision: number;
+  command: TournamentTvRemoteCommand;
+}
+
+export type LocalServerRemoteCommandResponse =
+  | {
+      status: "applied" | "duplicate";
+      current: {
+        revision: number;
+        snapshot: TournamentTvSnapshotPayload | null;
+      } | null;
+      receipt: LocalServerCommandReceipt;
+      notification?: "published" | "deferred";
+    }
+  | {
+      status: "rejected";
+      current: {
+        revision: number;
+        snapshot: TournamentTvSnapshotPayload | null;
+      } | null;
+      receipt: LocalServerCommandReceipt;
+      code: string | null;
+      message: string | null;
+    }
+  | {
+      status: "conflict";
+      current: {
+        revision: number;
+        snapshot: TournamentTvSnapshotPayload | null;
+      } | null;
+      error: "revision_conflict";
+      message: string;
+    }
+  | {
+      status: "idempotency-key-reuse";
+      current: {
+        revision: number;
+        snapshot: TournamentTvSnapshotPayload | null;
+      } | null;
+      receipt: LocalServerCommandReceipt;
+      error: "idempotency_key_reuse";
+      message: string;
+    };
 
 export type LocalServerProfileState =
   | { profile: "web" }
@@ -416,3 +465,18 @@ export async function getLocalServerNetworkAddresses(): Promise<
   }>("/api/local/network");
   return response.addresses;
 }
+
+export function submitLocalServerRemoteCommand(
+  deviceId: string,
+  input: LocalServerRemoteCommandInput,
+): Promise<LocalServerRemoteCommandResponse> {
+  return requestJson<LocalServerRemoteCommandResponse>(
+    \`/api/local/devices/\${encodeURIComponent(deviceId)}/commands\`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    [409, 422],
+  );
+}
+
