@@ -1,5 +1,6 @@
 /src-tauri/target/
 /src-tauri/binaries/node-*
+/src-tauri/r/
 /src-tauri/resources/standalone/
 /src-tauri/icons/icon.png
 /src-tauri/icons/icon.ico
