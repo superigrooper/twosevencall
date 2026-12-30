@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -1179,4 +1180,156 @@ describe("SqliteTournamentSessionRepository", () => {
       restoredRepository.close();
     }
   });
+
+  it("rolls back an uncommitted transaction after the writer process is killed", async () => {
+    const databasePath = createDatabasePath();
+    const session = createSession("process-crash-recovery", {
+      events: [createEvent("committed-before-crash")],
+    });
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+    await repository.create(session);
+    repository.close();
+
+    const workerScript = [
+      'const Database = require("better-sqlite3");',
+      "const database = new Database(process.env.LOCAL_SERVER_SQLITE_PATH);",
+      "const sessionId = process.env.LOCAL_SERVER_SQLITE_SESSION_ID;",
+      'database.exec("BEGIN IMMEDIATE");',
+      "database",
+      '  .prepare("UPDATE tournament_sessions SET state_json = ? WHERE id = ?")',
+      '  .run(JSON.stringify({ name: "uncommitted change" }), sessionId);',
+      "database",
+      '  .prepare("INSERT INTO tournament_events (event_id, session_id, event_json, occurred_at) VALUES (?, ?, ?, ?)")',
+      "  .run(",
+      '    "uncommitted-after-process-kill",',
+      "    sessionId,",
+      "    JSON.stringify({",
+      '      id: "uncommitted-after-process-kill",',
+      '      type: "crash-test",',
+      "      occurredAt: 1,",
+      '      actor: { source: "system", actorName: "Crash worker" },',
+      "    }),",
+      "    1,",
+      "  );",
+      'process.stdout.write("transaction-open");',
+      "setInterval(() => {}, 1_000);",
+    ].join("\n");
+    const worker = spawn(process.execPath, ["-e", workerScript], {
+      cwd: process.cwd(),
+      env: {
+        ...process.env,
+        LOCAL_SERVER_SQLITE_PATH: databasePath,
+        LOCAL_SERVER_SQLITE_SESSION_ID: session.id,
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let workerError = "";
+
+    try {
+      await new Promise<void>((resolve, reject) => {
+        let output = "";
+        let settled = false;
+        const timeout = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          reject(
+            new Error(
+              `SQLite crash worker did not open its transaction. ${workerError}`,
+            ),
+          );
+        }, 8_000);
+
+        const finish = (error?: Error) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timeout);
+          if (error) {
+            reject(error);
+          } else {
+            resolve();
+          }
+        };
+
+        worker.stdout.on("data", (chunk: Buffer) => {
+          output += chunk.toString();
+          if (output.includes("transaction-open")) finish();
+        });
+        worker.stderr.on("data", (chunk: Buffer) => {
+          workerError += chunk.toString();
+        });
+        worker.once("error", finish);
+        worker.once("exit", (code, signal) => {
+          finish(
+            new Error(
+              `SQLite crash worker exited before opening its transaction (${code}, ${signal}). ${workerError}`,
+            ),
+          );
+        });
+      });
+
+      const terminated = new Promise<void>((resolve, reject) => {
+        worker.once("error", reject);
+        worker.once("exit", () => resolve());
+      });
+      expect(worker.kill("SIGKILL")).toBe(true);
+      await terminated;
+    } finally {
+      if (worker.exitCode === null && worker.signalCode === null) {
+        const terminated = new Promise<void>((resolve) => {
+          worker.once("exit", () => resolve());
+        });
+        worker.kill("SIGKILL");
+        await terminated;
+      }
+    }
+
+    const recoveredRepository =
+      openSqliteTournamentSessionRepository(databasePath);
+    try {
+      await expect(recoveredRepository.get(session.id)).resolves.toEqual({
+        session,
+        revision: 0,
+      });
+    } finally {
+      recoveredRepository.close();
+    }
+
+    const inspection = new Database(databasePath);
+    try {
+      expect(
+        inspection
+          .prepare("SELECT event_id FROM tournament_events WHERE event_id = ?")
+          .all("uncommitted-after-process-kill"),
+      ).toEqual([]);
+      expect(inspection.pragma("integrity_check", { simple: true })).toBe("ok");
+    } finally {
+      inspection.close();
+    }
+
+    const writableRepository =
+      openSqliteTournamentSessionRepository(databasePath);
+    try {
+      const updatedSession = {
+        ...session,
+        name: "Writable after process crash",
+        updatedAt: NOW + 1,
+      };
+      await expect(
+        writableRepository.commitCommand({
+          sessionId: session.id,
+          commandId: "after-process-crash",
+          payloadHash: "after-process-crash-hash",
+          expectedRevision: 0,
+          processedAt: NOW + 1,
+          outcome: { status: "applied", session: updatedSession },
+        }),
+      ).resolves.toMatchObject({ status: "applied" });
+      await expect(writableRepository.get(session.id)).resolves.toEqual({
+        session: updatedSession,
+        revision: 1,
+      });
+    } finally {
+      writableRepository.close();
+    }
+  }, 15_000);
 });
