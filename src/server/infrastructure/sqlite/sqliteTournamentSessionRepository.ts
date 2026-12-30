@@ -1,12 +1,5 @@
 import Database from "better-sqlite3";
 import type {
-  CommitTournamentCommandInput,
-  CommitTournamentCommandResult,
-  TournamentCommandReceipt,
-  TournamentSessionRepository,
-  VersionedTournamentSession,
-} from "@/server/ports/tournamentSessionRepository";
-import type {
   ClaimLocalDevicePairingInput,
   ClaimLocalDevicePairingResult,
   CreateLocalDevicePairingInput,
@@ -14,6 +7,13 @@ import type {
   LocalDeviceRole,
   LocalDeviceSessionRecord,
 } from "@/server/ports/localDeviceAccessRepository";
+import type {
+  CommitTournamentCommandInput,
+  CommitTournamentCommandResult,
+  TournamentCommandReceipt,
+  TournamentSessionRepository,
+  VersionedTournamentSession,
+} from "@/server/ports/tournamentSessionRepository";
 import type {
   DeleteTournamentTemplateResult,
   TournamentTemplateRepository,
@@ -417,11 +417,9 @@ export class SqliteTournamentSessionRepository
            WHERE id = ? AND token_hash = ?
              AND revoked_at IS NULL AND expires_at > ?`,
         )
-        .get(
-          input.deviceId,
-          input.tokenHash,
-          input.now,
-        ) as SqliteLocalDeviceSessionRow | undefined;
+        .get(input.deviceId, input.tokenHash, input.now) as
+        | SqliteLocalDeviceSessionRow
+        | undefined;
 
       if (!row) return null;
 
