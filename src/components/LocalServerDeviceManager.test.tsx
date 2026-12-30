@@ -54,7 +54,8 @@ function setupApi() {
         return jsonResponse(
           {
             pairing: {
-              token: payload.role === "remote" ? "b".repeat(43) : "a".repeat(43),
+              token:
+                payload.role === "remote" ? "b".repeat(43) : "a".repeat(43),
               role: payload.role,
               createdAt: NOW,
               expiresAt: NOW + 5 * 60_000,
@@ -193,7 +194,7 @@ describe("LocalServerDeviceManager", () => {
     expect(url.hostname).toBe("192.168.1.55");
     expect(url.pathname).toBe("/tournaments/remote");
     expect(url.search).toBe("?mode=local");
-    expect(url.hash).toBe("#" + "b".repeat(43));
+    expect(url.hash).toBe(`#${"b".repeat(43)}`);
     expect(container.querySelector("svg")).not.toBeNull();
 
     const postCall = fetchMock.mock.calls.find(
