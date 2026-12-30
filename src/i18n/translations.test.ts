@@ -216,6 +216,15 @@ describe("English translations", () => {
     expect(
       translateText("en", "Выплаты ICM турнира Friday Main повреждены."),
     ).toBe("ICM settlement for tournament “Friday Main” is corrupted.");
+    expect(
+      translateText("en", "В резервной копии повторяются ID турниров: t1, t2."),
+    ).toBe("The backup contains duplicate tournament IDs: t1, t2.");
+    expect(
+      translateText("en", "В резервной копии повторяются ID шаблонов: s1, s2."),
+    ).toBe("The backup contains duplicate template IDs: s1, s2.");
+    expect(
+      translateText("en", "В резервной копии повторяются ID событий: e1, e2."),
+    ).toBe("The backup contains duplicate event IDs: e1, e2.");
   });
 
   it("translates backup persistence states and export messages", () => {
