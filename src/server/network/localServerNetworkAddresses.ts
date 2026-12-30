@@ -11,9 +11,7 @@ function isPrivateIPv4(address: string): boolean {
   const octets = address.split(".").map((part) => Number(part));
   if (
     octets.length !== 4 ||
-    octets.some(
-      (part) => !Number.isInteger(part) || part < 0 || part > 255,
-    )
+    octets.some((part) => !Number.isInteger(part) || part < 0 || part > 255)
   ) {
     return false;
   }
