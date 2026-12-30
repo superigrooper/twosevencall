@@ -261,4 +261,90 @@ describe("LocalServerRemoteController", () => {
     expect(await screen.findByText("Нет доступа")).toBeTruthy();
     expect(MockEventSource.latest).toBeNull();
   });
+
+  it("retries a command with the same ID and restores the stored receipt after a lost response", async () => {
+    const { fetchMock, snapshot } = setupApi();
+    const originalFetch = fetchMock.getMockImplementation();
+    if (!originalFetch) throw new Error("Mock fetch implementation is missing.");
+
+    const commandBodies: Array<Record<string, unknown>> = [];
+    let loseFirstCommandResponse = true;
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === `/api/local/devices/${DEVICE_ID}/commands` && init?.method === "POST") {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        commandBodies.push(body);
+        if (loseFirstCommandResponse) {
+          loseFirstCommandResponse = false;
+          throw new TypeError("fetch failed");
+        }
+
+        return jsonResponse({
+          status: "duplicate",
+          current: {
+            revision: 1,
+            snapshot: createSnapshot(true),
+          },
+          receipt: {
+            commandId: body.commandId,
+            status: "applied",
+            revision: 1,
+            code: null,
+            message: null,
+            processedAt: Date.now(),
+          },
+        });
+      }
+
+      return originalFetch(input, init);
+    });
+
+    window.history.replaceState(
+      {},
+      "",
+      `/tournaments/remote?mode=local#${PAIRING_TOKEN}`,
+    );
+    renderController();
+
+    await waitFor(() => {
+      expect(MockEventSource.latest?.url).toBe(
+        `/api/local/devices/${DEVICE_ID}/stream`,
+      );
+    });
+    MockEventSource.latest?.emit("snapshot", {
+      revision: 0,
+      snapshot,
+    });
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Поставить на паузу" }),
+    );
+
+    const retryButton = await screen.findByRole("button", {
+      name: "Повторить отправку",
+    });
+    expect(commandBodies).toHaveLength(1);
+    expect(await screen.findByText("Команда ожидает подтверждения.")).toBeTruthy();
+
+    fireEvent.click(retryButton);
+
+    await waitFor(() => {
+      expect(commandBodies).toHaveLength(2);
+    });
+    expect(commandBodies[1]).toEqual(commandBodies[0]);
+    expect(commandBodies[0]).toMatchObject({
+      expectedRevision: 0,
+      command: { type: "timer.pause" },
+    });
+
+    expect(
+      await screen.findByText("Изменение принято компьютером организатора."),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Продолжить таймер" }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Повторить отправку" }),
+    ).toBeNull();
+  });
 });
