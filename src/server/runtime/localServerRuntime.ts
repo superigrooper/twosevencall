@@ -12,15 +12,17 @@ import {
   openSqliteTournamentSessionRepository,
   type SqliteTournamentSessionRepository,
 } from "@/server/infrastructure/sqlite/sqliteTournamentSessionRepository";
+import type { LocalDeviceAccessRepository } from "@/server/ports/localDeviceAccessRepository";
 import type { TournamentTemplateRepository } from "@/server/ports/tournamentTemplateRepository";
 
-const LOCAL_SERVER_RUNTIME_VERSION = 2;
+const LOCAL_SERVER_RUNTIME_VERSION = 3;
 
 export interface LocalServerRuntime {
   runtimeVersion: typeof LOCAL_SERVER_RUNTIME_VERSION;
   config: LocalServerConfig;
   repository: SqliteTournamentSessionRepository;
   templateRepository: TournamentTemplateRepository;
+  deviceAccessRepository: LocalDeviceAccessRepository;
   commandService: TournamentCommandService;
   revisionPublisher: InMemoryTournamentRevisionPublisher;
 }
@@ -72,6 +74,7 @@ export function getLocalServerRuntime(): LocalServerRuntime | null {
     config,
     repository,
     templateRepository: repository,
+    deviceAccessRepository: repository,
     commandService,
     revisionPublisher,
   };
