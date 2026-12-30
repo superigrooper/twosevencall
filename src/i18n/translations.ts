@@ -1954,6 +1954,18 @@ export function translateText(language: AppLanguage, source: string): string {
     return `${labels[backupImportDuplicateScopedIds[1]]} “${backupImportDuplicateScopedIds[2]}”: ${backupImportDuplicateScopedIds[3]}.`;
   }
 
+  const backupImportDuplicateGlobalIds = source.match(
+    /^В резервной копии повторяются ID (турниров|шаблонов|событий): (.+)\\.$/,
+  );
+  if (backupImportDuplicateGlobalIds) {
+    const labels: Record<string, string> = {
+      турниров: "tournament",
+      шаблонов: "template",
+      событий: "event",
+    };
+    return `The backup contains duplicate ${labels[backupImportDuplicateGlobalIds[1]]} IDs: ${backupImportDuplicateGlobalIds[2]}.`;
+  }
+
   const backupImportUnsupportedSessionData = source.match(
     /^(Турнир|Журнал команд турнира|Выплаты ICM турнира|Позиция таймера турнира) (.+) (содержит записи неподдерживаемого формата|содержит неподдерживаемые записи|повреждены|выходит за границы структуры)\.$/,
   );
