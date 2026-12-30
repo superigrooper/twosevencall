@@ -25,10 +25,7 @@ interface LocalServerDeviceManagerProps {
   onAuthenticationRequired?: () => void;
 }
 
-type RevokeRequest =
-  | { type: "device"; deviceId: string }
-  | { type: "all" }
-  | null;
+type RevokeRequest = { type: "device"; deviceId: string } | { type: "all" } | null;
 
 function buildPairingUrl(
   origin: string,
