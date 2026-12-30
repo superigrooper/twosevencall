@@ -417,6 +417,69 @@ describe("TournamentTvViewer initial connection", () => {
     expect(source?.closed).toBe(true);
   });
 
+  it("keeps the last snapshot visible offline and recovers when the EventSource reconnects", async () => {
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `/tournaments/tv?mode=local&deviceId=${LOCAL_DEVICE_ID}`,
+    );
+    const fetchMock = vi.fn(async () => {
+      throw new Error(
+        "The access check is unavailable while the stream is offline.",
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("EventSource", MockEventSource);
+
+    renderWithLanguage(
+      createElement(TournamentTvViewer, {
+        streamId: "",
+        localMode: true,
+        deviceId: LOCAL_DEVICE_ID,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(MockEventSource.instances).toHaveLength(1);
+    });
+    const source = MockEventSource.instances[0];
+    const initialSnapshot = createViewerResponse().snapshot;
+    source?.dispatchSnapshot(initialSnapshot, 4);
+
+    expect((await screen.findByTestId("tournament-tv-name")).textContent).toBe(
+      "First connection",
+    );
+
+    source?.onerror?.call(source as unknown as EventSource, new Event("error"));
+
+    expect(
+      await screen.findByTestId("tournament-tv-connection-warning"),
+    ).toBeTruthy();
+    expect(screen.getByTestId("tournament-tv-name").textContent).toBe(
+      "First connection",
+    );
+    expect(source?.closed).toBe(false);
+
+    source?.dispatchSnapshot(
+      {
+        ...initialSnapshot,
+        tournament: {
+          ...initialSnapshot.tournament,
+          name: "Recovered after reconnect",
+        },
+      },
+      5,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("tournament-tv-name").textContent).toBe(
+        "Recovered after reconnect",
+      );
+    });
+    expect(screen.queryByTestId("tournament-tv-connection-warning")).toBeNull();
+    expect(source?.closed).toBe(false);
+  });
+
   it("restores a previously claimed local device without a pairing token", async () => {
     window.history.replaceState(
       window.history.state,
