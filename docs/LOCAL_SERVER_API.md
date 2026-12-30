@@ -1,8 +1,8 @@
 # Local server HTTP API
 
-This document describes the first authenticated HTTP API for the explicit
-`TWOSEVENCALL_MODE=local` profile. It does not change the existing web profile
-or its browser storage.
+This document describes the authenticated HTTP API and storage contracts for
+the explicit `TWOSEVENCALL_MODE=local` profile. It does not change the existing
+web profile or its browser storage.
 
 ## Client module
 
@@ -138,9 +138,17 @@ draft with fresh IDs, an empty roster and a paused timer. The new session keeps
 the template ID until the template is deleted. A caller may provide a new
 `name`; otherwise the template name is used.
 
-Template reads and mutations are Host-only. The SQLite schema migration from
-version 1 to version 2 creates template storage without changing existing
-tournament sessions. SQLite online backups include templates automatically.
+Template reads and mutations are Host-only. SQLite schema v2 adds template
+storage without changing existing tournament sessions. Schema v3 adds
+`local_device_pairings` and `local_device_sessions` for LAN device access.
+Those tables persist only token hashes, role, expiry, last-seen and revocation
+metadata; raw pairing and device tokens are returned only once to the caller
+that is allowed to deliver them. Pairing invitations are consumed atomically,
+cannot be replayed, and a tournament can have only one active Remote session
+at a time while multiple Viewer sessions are allowed. The Host API, claim
+endpoint and HttpOnly device cookies are the next LAN implementation step;
+they are not exposed yet. SQLite online backups include templates and local
+device capability metadata automatically.
 
 ## Command contract
 
