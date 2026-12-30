@@ -1,9 +1,10 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
+import { POST as importTournamentBackup } from "@/app/api/local/import/backup/route";
 import { POST as logout } from "@/app/api/local/auth/logout/route";
 import { POST as postCommand } from "@/app/api/local/sessions/[id]/commands/route";
 import { GET as getSession } from "@/app/api/local/sessions/[id]/route";
@@ -39,6 +40,7 @@ type RequestOptions = {
   cookie?: string;
   origin?: string;
   body?: string;
+  headers?: Record<string, string>;
 };
 
 function createRequest(
@@ -62,6 +64,9 @@ function createRequest(
   }
   if (options.body !== undefined) {
     headers.set("content-type", "application/json");
+  }
+  for (const [key, value] of Object.entries(options.headers ?? {})) {
+    headers.set(key, value);
   }
 
   return new NextRequest(`http://${host}${path}`, {
@@ -126,6 +131,161 @@ afterEach(() => {
 });
 
 describe("local server HTTP API", () => {
+  it("previews and imports a JSON backup only after confirmation and saves the previous SQLite database", async () => {
+    const dataDirectory = createTemporaryDirectory();
+    vi.stubEnv("TWOSEVENCALL_MODE", "local");
+    vi.stubEnv("TWOSEVENCALL_DATA_DIR", dataDirectory);
+    vi.stubEnv("TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN", BOOTSTRAP_TOKEN);
+
+    const cookie = await bootstrapHost();
+    const sourceSession: TournamentSession = {
+      ...createSession(),
+      id: "backup-imported-session",
+      name: "Imported tournament",
+      status: "draft",
+      settings: createDefaultTournamentSettings(),
+      participants: [],
+      events: [],
+      processedRemoteCommands: [],
+      timer: {
+        currentRowIndex: 0,
+        secondsRemaining: 600,
+        isPaused: true,
+        updatedAt: NOW,
+      },
+      startedAt: null,
+      completedAt: null,
+    };
+    const rawBackup = JSON.stringify({
+      app: "twosevencall",
+      schemaVersion: 1,
+      createdAt: new Date(NOW).toISOString(),
+      data: {
+        "poker-timer": { state: {}, version: 13 },
+        "horse-mode": { state: {}, version: 5 },
+        "raise-up-tournaments": {
+          state: {
+            templates: [],
+            sessions: [sourceSession],
+            activeSessionId: sourceSession.id,
+          },
+          version: 4,
+        },
+        "raise-up-saved-player-lists-v1": [],
+      },
+    });
+
+    const runtime = getLocalServerRuntime();
+    expect(runtime).toBeTruthy();
+    const previewResponse = await importTournamentBackup(
+      createRequest("/api/local/import/backup?action=preview", {
+        method: "POST",
+        cookie,
+        body: rawBackup,
+      }),
+    );
+    expect(previewResponse.status).toBe(200);
+    const preview = (await previewResponse.json()) as {
+      status: string;
+      sourceHash: string;
+      sessions: number;
+      templates: number;
+      participants: number;
+      events: number;
+      warnings: string[];
+    };
+    expect(preview).toMatchObject({
+      status: "preview",
+      sessions: 1,
+      templates: 0,
+      participants: 0,
+      events: 0,
+    });
+    expect(preview.sourceHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(await runtime?.repository.list()).toEqual([]);
+    expect(existsSync(join(dataDirectory, "backups"))).toBe(false);
+
+    const unconfirmed = await importTournamentBackup(
+      createRequest("/api/local/import/backup?action=apply", {
+        method: "POST",
+        cookie,
+        body: rawBackup,
+      }),
+    );
+    expect(unconfirmed.status).toBe(409);
+    expect(await runtime?.repository.list()).toEqual([]);
+
+    const appliedResponse = await importTournamentBackup(
+      createRequest("/api/local/import/backup?action=apply", {
+        method: "POST",
+        cookie,
+        body: rawBackup,
+        headers: { "x-twosevencall-backup-confirmation": preview.sourceHash },
+      }),
+    );
+    expect(appliedResponse.status).toBe(200);
+    const applied = (await appliedResponse.json()) as {
+      status: string;
+      sessionsImported: number;
+      templatesImported: number;
+      preImportBackup: string;
+    };
+    expect(applied).toMatchObject({
+      status: "imported",
+      sessionsImported: 1,
+      templatesImported: 0,
+    });
+    expect(
+      existsSync(join(dataDirectory, "backups", applied.preImportBackup)),
+    ).toBe(true);
+    await expect(runtime?.repository.get(sourceSession.id)).resolves.toMatchObject({
+      revision: 0,
+      session: { id: sourceSession.id, name: "Imported tournament" },
+    });
+
+    const retryResponse = await importTournamentBackup(
+      createRequest("/api/local/import/backup?action=apply", {
+        method: "POST",
+        cookie,
+        body: rawBackup,
+        headers: { "x-twosevencall-backup-confirmation": preview.sourceHash },
+      }),
+    );
+    expect(retryResponse.status).toBe(200);
+    await expect(retryResponse.json()).resolves.toMatchObject({
+      status: "duplicate",
+      sessionsImported: 1,
+      templatesImported: 0,
+    });
+    expect(readdirSync(join(dataDirectory, "backups"))).toEqual([
+      applied.preImportBackup,
+    ]);
+    await expect(runtime?.repository.list()).resolves.toHaveLength(1);
+  });
+
+  it("rejects a malformed backup without writing to SQLite", async () => {
+    const dataDirectory = createTemporaryDirectory();
+    vi.stubEnv("TWOSEVENCALL_MODE", "local");
+    vi.stubEnv("TWOSEVENCALL_DATA_DIR", dataDirectory);
+    vi.stubEnv("TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN", BOOTSTRAP_TOKEN);
+
+    const cookie = await bootstrapHost();
+    const response = await importTournamentBackup(
+      createRequest("/api/local/import/backup?action=preview", {
+        method: "POST",
+        cookie,
+        body: "{broken-json",
+      }),
+    );
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "invalid_backup",
+    });
+    expect(await getLocalServerRuntime()?.repository.list()).toEqual([]);
+    expect(existsSync(join(dataDirectory, "backups"))).toBe(false);
+  });
+
+
   it("creates a server-owned draft from validated setup input", async () => {
     const dataDirectory = createTemporaryDirectory();
     vi.stubEnv("TWOSEVENCALL_MODE", "local");
