@@ -9,8 +9,14 @@ import { POST as postRemoteCommand } from "@/app/api/local/devices/[deviceId]/co
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import type { LocalDeviceRole } from "@/server/ports/localDeviceAccessRepository";
-import { closeLocalServerRuntime, getLocalServerRuntime } from "@/server/runtime/localServerRuntime";
-import { LOCAL_SERVER_HOST_SESSION_COOKIE, LOCAL_SERVER_DEVICE_SESSION_COOKIE } from "@/server/http/localServerHttp";
+import {
+  closeLocalServerRuntime,
+  getLocalServerRuntime,
+} from "@/server/runtime/localServerRuntime";
+import {
+  LOCAL_SERVER_HOST_SESSION_COOKIE,
+  LOCAL_SERVER_DEVICE_SESSION_COOKIE,
+} from "@/server/http/localServerHttp";
 import type { TournamentSession } from "@/types/tournament";
 
 const temporaryDirectories: string[] = [];
@@ -27,23 +33,28 @@ type RequestOptions = {
   body?: string;
 };
 
-function createRequest(path: string, options: RequestOptions = {}): NextRequest {
+function createRequest(
+  path: string,
+  options: RequestOptions = {},
+): NextRequest {
   const host = "127.0.0.1:3000";
   const headers = new Headers({
     host,
-    origin: options.origin ?? "http://" + host,
+    origin: options.origin ?? `http://${host}`,
   });
 
-  if (options.token) headers.set("authorization", "Bearer " + options.token);
+  if (options.token) headers.set("authorization", `Bearer ${options.token}`);
   const cookies: string[] = [];
   if (options.hostCookie) {
-    cookies.push(LOCAL_SERVER_HOST_SESSION_COOKIE + "=" + options.hostCookie);
+    cookies.push(`${LOCAL_SERVER_HOST_SESSION_COOKIE}=${options.hostCookie}`);
   }
   if (options.deviceCookie) {
-    cookies.push(LOCAL_SERVER_DEVICE_SESSION_COOKIE + "=" + options.deviceCookie);
+    cookies.push(`${LOCAL_SERVER_DEVICE_SESSION_COOKIE}=${options.deviceCookie}`);
   }
   if (cookies.length > 0) headers.set("cookie", cookies.join("; "));
-  if (options.body !== undefined) headers.set("content-type", "application/json");
+  if (options.body !== undefined) {
+    headers.set("content-type", "application/json");
+  }
 
   return new NextRequest("http://" + host + path, {
     method: options.method ?? "GET",
@@ -95,9 +106,12 @@ async function bootstrapHost(): Promise<string> {
   return cookie as string;
 }
 
-async function createInvitation(hostCookie: string, role: LocalDeviceRole): Promise<string> {
+async function createInvitation(
+  hostCookie: string,
+  role: LocalDeviceRole,
+): Promise<string> {
   const response = await createPairing(
-    createRequest("/api/local/sessions/" + SESSION_ID + "/devices/pairings", {
+    createRequest(`/api/local/sessions/${SESSION_ID}/devices/pairings`, {
       method: "POST",
       hostCookie,
       body: JSON.stringify({ role }),
@@ -124,7 +138,9 @@ async function claimDeviceInvitation(
   const payload = (await response.json()) as {
     device: { deviceId: string; role: LocalDeviceRole };
   };
-  const cookie = response.cookies.get(LOCAL_SERVER_DEVICE_SESSION_COOKIE)?.value;
+  const cookie = response.cookies.get(
+    LOCAL_SERVER_DEVICE_SESSION_COOKIE,
+  )?.value;
   expect(payload.device.role).toBe(role);
   expect(cookie).toBeTruthy();
   return { deviceId: payload.device.deviceId, cookie: cookie as string };
@@ -162,7 +178,7 @@ describe("local Remote command endpoint", () => {
     };
     const request = () =>
       postRemoteCommand(
-        createRequest("/api/local/devices/" + remote.deviceId + "/commands", {
+        createRequest(`/api/local/devices/${remote.deviceId}/commands`, {
           method: "POST",
           deviceCookie: remote.cookie,
           body: JSON.stringify(command),
@@ -220,7 +236,7 @@ describe("local Remote command endpoint", () => {
 
     const viewer = await claimDeviceInvitation(hostCookie, "viewer");
     const viewerCommand = await postRemoteCommand(
-      createRequest("/api/local/devices/" + viewer.deviceId + "/commands", {
+      createRequest(`/api/local/devices/${viewer.deviceId}/commands`, {
         method: "POST",
         deviceCookie: viewer.cookie,
         body: JSON.stringify({
