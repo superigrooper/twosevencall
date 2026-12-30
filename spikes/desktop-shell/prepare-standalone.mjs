@@ -11,7 +11,9 @@ async function requirePath(path, label) {
   try {
     await access(path);
   } catch {
-    throw new Error(`Missing ${label}: ${path}. Build with TWOSEVENCALL_DESKTOP_BUILD=1 first.`);
+    throw new Error(
+      `Missing ${label}: ${path}. Build with TWOSEVENCALL_DESKTOP_BUILD=1 first.`,
+    );
   }
 }
 
