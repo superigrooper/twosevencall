@@ -1744,6 +1744,7 @@ const english: Record<string, string> = {
   "Создать QR для телевизора": "Create TV QR code",
   "Создать QR для мобильного пульта": "Create mobile remote QR code",
   "Новые устройства можно подключить только пока турнир запущен.": "New devices can only be paired while the tournament is running.",
+  "Подключение мобильного пульта появится после реализации его локального интерфейса. Сейчас доступен просмотр на телевизоре.": "Mobile remote pairing will be available when its local interface is implemented. TV viewing is available now.",
   "Активные QR-приглашения": "Active QR invitations",
   "Отменить все приглашения": "Revoke all invitations",
   "Экран просмотра (Viewer)": "Viewer display",
