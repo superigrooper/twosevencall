@@ -41,7 +41,7 @@ pnpm dlx @tauri-apps/cli@2.13.1 build --bundles nsis
 pnpm dlx @tauri-apps/cli@2.13.1 build --bundles dmg
 ```
 
-The Tauri pre-build hook first decodes the checked-in temporary PNG/ICO icon sources into the expected platform files, then runs the existing standalone Next build, stages its resources under the short `src-tauri/r/` path, and copies the current platform's Node executable into the expected Tauri target-triple filename. The short staging path is intentional: it keeps deeply nested pnpm/Next.js filenames below the Windows NSIS path-length limit. Generated binaries and icon files are ignored by Git. These neutral placeholder icons only unblock the compile spike; final TWOSEVENCALL branding will replace them before a release.
+The Tauri pre-build hook first decodes the checked-in temporary PNG/ICO icon sources into the expected platform files, then runs the existing standalone Next build, stages its resources under the short `src-tauri/r/` path, and copies the current platform's Node executable into the expected Tauri target-triple filename. It then runs the standalone server smoke test using that exact staged Node executable and resource directory. The test starts the local server with a temporary SQLite data directory, checks the local/SQLite health response, and stops the server. This catches Node ABI or native `better-sqlite3` failures before producing an installer. The short staging path is intentional: it keeps deeply nested pnpm/Next.js filenames below the Windows NSIS path-length limit. Generated binaries and staging directories are ignored by Git. These neutral placeholder icons only unblock the compile spike; final TWOSEVENCALL branding will replace them before a release.
 
 ## CI artifacts
 
