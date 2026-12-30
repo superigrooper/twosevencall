@@ -247,6 +247,36 @@ describe("local server LAN device event stream", () => {
     }
   });
 
+  it("sends an observable heartbeat after revalidating device access", async () => {
+    vi.useFakeTimers();
+    const device = await createConnectedViewer();
+    const path = `/api/local/devices/${device.deviceId}/stream`;
+    const response = await streamDevice(
+      createRequest(path, {
+        cookieHeader: deviceCookieHeader(device.deviceToken),
+      }),
+      {
+        params: Promise.resolve({ deviceId: device.deviceId }),
+      },
+    );
+
+    expect(response.status).toBe(200);
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error("The device stream has no response body.");
+
+    try {
+      const initialEvent = await readChunk(reader);
+      expect(initialEvent).toContain("event: snapshot\n");
+
+      await vi.advanceTimersByTimeAsync(LOCAL_DEVICE_STREAM_HEARTBEAT_MS);
+      const heartbeatEvent = await readChunk(reader);
+      expect(heartbeatEvent).toContain("event: heartbeat\n");
+      expect(heartbeatEvent).toContain('"serverNow":');
+    } finally {
+      await reader.cancel();
+    }
+  });
+
   it("ends the stream promptly after the device session is revoked", async () => {
     vi.useFakeTimers();
     const device = await createConnectedViewer();
