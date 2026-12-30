@@ -167,6 +167,51 @@ describe("English translations", () => {
     );
   });
 
+  it("translates the local backup import workflow and validation errors", () => {
+    const translations = [
+      ["Перенос данных", "Data transfer"],
+      ["Импорт резервной копии браузера", "Import a browser backup"],
+      [
+        "Импорт добавляет данные и не удаляет существующие турниры или шаблоны.",
+        "The import adds data and does not delete existing tournaments or templates.",
+      ],
+      [
+        "В этой резервной копии нет турниров или шаблонов для импорта в SQLite.",
+        "This backup contains no tournaments or templates to import into SQLite.",
+      ],
+      [
+        "Резервная копия не содержит сохранённых турниров и шаблонов.",
+        "The backup contains no saved tournaments or templates.",
+      ],
+      [
+        "Настройки таймера, данные H.O.R.S.E. и сохранённые списки игроков остаются в исходном JSON-файле и не импортируются в SQLite.",
+        "Timer settings, H.O.R.S.E. data and saved player lists remain in the original JSON file and are not imported into SQLite.",
+      ],
+      [
+        "Размер файла резервной копии превышает 25 МБ.",
+        "The backup file exceeds 25 MB.",
+      ],
+      [
+        "Версия хранилища турниров не поддерживается для импорта.",
+        "This tournament storage version is not supported for import.",
+      ],
+    ] as const;
+
+    for (const [source, expected] of translations) {
+      expect(translateText("en", source)).toBe(expected);
+    }
+
+    expect(
+      translateText("en", "У турнира Friday Main указана неизвестная разновидность игры."),
+    ).toBe('Tournament “Friday Main” specifies an unknown game type.');
+    expect(
+      translateText("en", "Повторяются ID участников турнира Friday Main: p1, p2."),
+    ).toBe('Duplicate participant IDs in tournament “Friday Main”: p1, p2.');
+    expect(
+      translateText("en", "Выплаты ICM турнира Friday Main повреждены."),
+    ).toBe('Выплаты ICM турнира Friday Main повреждены.');
+  });
+
   it("translates backup persistence states and export messages", () => {
     const translations = [
       ["Проверяем настройки браузера…", "Checking browser settings…"],
