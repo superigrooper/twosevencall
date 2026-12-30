@@ -182,6 +182,7 @@ describe("local server LAN device host API", () => {
     expect(unauthenticated.status).toBe(401);
 
     const cookie = await bootstrapHost();
+    await getLocalServerRuntime()?.repository.create(createSession());
     const crossOrigin = await createPairing(
       createRequest(`/api/local/sessions/${SESSION_ID}/devices/pairings`, {
         method: "POST",
@@ -268,6 +269,7 @@ describe("local server LAN device host API", () => {
 
     const cookie = await bootstrapHost();
     const runtime = getLocalServerRuntime();
+    await runtime?.repository.create(createSession());
     await runtime?.repository.create(createSession("draft-lan-session", "draft"));
 
     const notRunning = await createPairing(
@@ -308,6 +310,7 @@ describe("local server LAN device host API", () => {
     vi.stubEnv("TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN", BOOTSTRAP_TOKEN);
 
     const cookie = await bootstrapHost();
+    await getLocalServerRuntime()?.repository.create(createSession());
     const first = await createInvitation(cookie, "viewer");
     const second = await createInvitation(cookie, "viewer");
     const pending = await createInvitation(cookie, "remote");
@@ -359,6 +362,7 @@ describe("local server LAN device host API", () => {
     vi.stubEnv("TWOSEVENCALL_LOCAL_SERVER_BOOTSTRAP_TOKEN", BOOTSTRAP_TOKEN);
 
     const cookie = await bootstrapHost();
+    await getLocalServerRuntime()?.repository.create(createSession());
     const invitation = await createInvitation(cookie, "remote");
 
     const revoked = await revokePairings(
