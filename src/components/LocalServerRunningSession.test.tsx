@@ -455,4 +455,64 @@ describe("LocalServerRunningSession", () => {
       0, 1, 2,
     ]);
   });
+
+  it("reloads persisted state when the tab becomes active again", async () => {
+    const initial = createRunningRecord();
+    const refreshed: LocalServerSessionRecord = {
+      revision: 1,
+      session: {
+        ...initial.session,
+        timer: {
+          ...initial.session.timer,
+          isPaused: true,
+        },
+      },
+    };
+    const fetchMock = vi.fn(async () => jsonResponse(refreshed));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<RunningSessionHarness initial={initial} />);
+
+    window.dispatchEvent(new Event("focus"));
+
+    expect(
+      await screen.findByRole("button", { name: "Продолжить" }),
+    ).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("reloads the session after a command response is lost without replaying it", async () => {
+    const initial = createRunningRecord();
+    const refreshed: LocalServerSessionRecord = {
+      revision: 1,
+      session: {
+        ...initial.session,
+        timer: {
+          ...initial.session.timer,
+          isPaused: true,
+        },
+      },
+    };
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          throw new TypeError("fetch failed");
+        }
+        return jsonResponse(refreshed);
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<RunningSessionHarness initial={initial} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Пауза" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Продолжить" }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByText(/Ответ сервера на операцию не получен/),
+    ).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe("POST");
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBeUndefined();
+  });
 });

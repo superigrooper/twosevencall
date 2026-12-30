@@ -228,13 +228,33 @@ export default function LocalServerRunningSession({
             return false;
         }
       } catch (error) {
-        if (!quiet) {
-          setErrorMessage(
-            error instanceof LocalServerApiError &&
-              error.code === "network_error"
-              ? t("Не удалось связаться с локальным сервером.")
-              : t("Не удалось сохранить состояние турнира."),
-          );
+        const isNetworkError =
+          error instanceof LocalServerApiError &&
+          error.code === "network_error";
+
+        if (isNetworkError) {
+          try {
+            // The command may have committed even if its response was lost.
+            // Read the persisted aggregate; never replay a mutation with a new ID.
+            onUpdated(await getLocalServerSession(session.id));
+            if (!quiet) {
+              setErrorMessage(
+                t(
+                  "Ответ сервера на операцию не получен. Актуальное состояние загружено; проверьте историю перед повтором действия.",
+                ),
+              );
+            }
+          } catch {
+            if (!quiet) {
+              setErrorMessage(
+                t(
+                  "Связь с локальным сервером потеряна. Результат операции неизвестен. Обновите состояние перед повтором.",
+                ),
+              );
+            }
+          }
+        } else if (!quiet) {
+          setErrorMessage(t("Не удалось сохранить состояние турнира."));
         }
         return false;
       } finally {
@@ -278,20 +298,52 @@ export default function LocalServerRunningSession({
     timer.isPaused,
   ]);
 
-  const refreshSession = async () => {
-    if (busyRef.current) return;
-    setErrorMessage("");
-    setSuccessMessage("");
-    try {
-      onUpdated(await getLocalServerSession(session.id));
-    } catch (error) {
-      setErrorMessage(
-        error instanceof LocalServerApiError && error.code === "network_error"
-          ? t("Не удалось связаться с локальным сервером.")
-          : t("Не удалось обновить состояние турнира."),
-      );
-    }
-  };
+  const refreshSession = useCallback(
+    async (quiet = false) => {
+      if (busyRef.current) return;
+      busyRef.current = true;
+      setIsBusy(true);
+      if (!quiet) {
+        setErrorMessage("");
+        setSuccessMessage("");
+      }
+
+      try {
+        onUpdated(await getLocalServerSession(session.id));
+      } catch (error) {
+        if (!quiet) {
+          setErrorMessage(
+            error instanceof LocalServerApiError &&
+              error.code === "network_error"
+              ? t("Не удалось связаться с локальным сервером.")
+              : t("Не удалось обновить состояние турнира."),
+          );
+        }
+      } finally {
+        busyRef.current = false;
+        setIsBusy(false);
+      }
+    },
+    [onUpdated, session.id, t],
+  );
+
+  useEffect(() => {
+    const refreshWhenActive = () => {
+      void refreshSession(true);
+    };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") {
+        refreshWhenActive();
+      }
+    };
+
+    window.addEventListener("focus", refreshWhenActive);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.removeEventListener("focus", refreshWhenActive);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [refreshSession]);
 
   const handleLateRegistration = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

@@ -1654,6 +1654,10 @@ const english: Record<string, string> = {
   "Игрок возвращён в игру.": "Player returned to the game.",
   "Изменения турнира сохранены.": "Tournament changes saved.",
   "Не удалось сохранить состояние турнира.": "Could not save tournament state.",
+  "Ответ сервера на операцию не получен. Актуальное состояние загружено; проверьте историю перед повтором действия.":
+    "The operation response was lost. The latest state has been reloaded; check the history before trying again.",
+  "Связь с локальным сервером потеряна. Результат операции неизвестен. Обновите состояние перед повтором.":
+    "The local server connection was lost. The operation result is unknown. Refresh the state before trying again.",
   "Добавьте игрока с обычным бай-ином и стартовым стеком.":
     "Add a player with the standard buy-in and starting stack.",
   "Поздняя регистрация сейчас закрыта.":
