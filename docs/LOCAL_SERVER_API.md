@@ -58,11 +58,46 @@ to expose the host interface.
 - `PATCH /api/local/templates/:id` — rename a saved template.
 - `DELETE /api/local/templates/:id` — delete a template and clear references from linked sessions.
 - `POST /api/local/sessions/:id/commands` — apply a validated timer, participant or host lifecycle command.
+- `POST /api/local/sessions/:id/devices/pairings` — issue a short-lived Viewer or Remote invitation for a running tournament.
+- `DELETE /api/local/sessions/:id/devices/pairings` — revoke all pending invitations for a tournament.
+- `GET /api/local/sessions/:id/devices` — list active connected devices without credential material.
+- `DELETE /api/local/sessions/:id/devices` — revoke every device session and pending invitation for a tournament.
+- `DELETE /api/local/sessions/:id/devices/:deviceId` — revoke one connected device.
 
-Session and template reads require the host cookie. Bootstrap and every
+Session, template and device-list reads require the host cookie. Bootstrap and every
 mutating request require an exact same-origin `Origin` / `Host` match;
-session creation, command submission and all template mutations also require
-the host cookie.
+session creation, command submission, template mutations, pairing issuance and
+device revocation also require the host cookie.
+
+## LAN device invitations and host access management
+
+The Host issues an invitation with a strict JSON body containing only the role:
+
+```json
+{
+  "role": "viewer"
+}
+```
+
+The role is either `viewer` (read-only TV) or `remote` (mobile controller).
+Invitations can be created only while the target tournament is `running`. The
+server generates a cryptographically random 256-bit base64url token and gives
+the raw token to the authenticated Host exactly once in the HTTP 201 response.
+The invitation expires after five minutes. SQLite stores only its SHA-256 hash;
+unknown body fields and caller-supplied tokens are rejected. The Host response
+is marked no-store and uses the same Origin/Host protection as other mutations.
+
+The claim endpoint and device cookie are deliberately a separate next step: an
+invitation cannot yet be exchanged by a phone or TV for a persistent device
+session. Do not send the Host cookie or bootstrap secret to another device.
+
+`GET /api/local/sessions/:id/devices` returns active, unexpired sessions with
+their device ID, role, creation/expiry/last-seen timestamps and revocation
+state. It never includes the stored token hash. The Host can revoke one device
+with `DELETE /api/local/sessions/:id/devices/:deviceId`, revoke all devices
+and pending invitations with `DELETE /api/local/sessions/:id/devices`, or
+revoke only pending invitations with `DELETE /api/local/sessions/:id/devices/pairings`.
+All mutations require Host authentication and same-origin validation.
 
 ## Create a tournament draft
 
@@ -145,9 +180,10 @@ Those tables persist only token hashes, role, expiry, last-seen and revocation
 metadata; raw pairing and device tokens are returned only once to the caller
 that is allowed to deliver them. Pairing invitations are consumed atomically,
 cannot be replayed, and a tournament can have only one active Remote session
-at a time while multiple Viewer sessions are allowed. The Host API, claim
-endpoint and HttpOnly device cookies are the next LAN implementation step;
-they are not exposed yet. SQLite online backups include templates and local
+at a time while multiple Viewer sessions are allowed. The Host API now issues five-minute Viewer/Remote invitations and supports
+listing and revoking device access. Claiming an invitation, setting an
+HttpOnly device cookie and authenticating the device session remain the next
+LAN implementation step. SQLite online backups include templates and local
 device capability metadata automatically.
 
 ## Command contract
@@ -299,7 +335,7 @@ cloud TV synchronization are not used by this local API.
 ## Not included in this stage
 
 - Importing sessions or templates from the browser profile and backup files.
-- Phone/TV pairing, device management and separate viewer/remote capabilities.
+- Phone/TV claim flow, HttpOnly device cookies and the actual Viewer/Remote device UI.
 - LAN discovery, HTTPS certificates and firewall integration.
 - SSE delivery to remote devices.
 - ICM settlement and report exports.
