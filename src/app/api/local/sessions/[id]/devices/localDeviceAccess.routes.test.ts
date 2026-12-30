@@ -411,7 +411,7 @@ describe("local server LAN device host API", () => {
     for (const address of payload.addresses) {
       expect(address.interfaceName.length).toBeGreaterThan(0);
       expect(
-        /^(10\.|192\.168\.|172\.(1[6-9]|2\\d|3[01])\.)/.test(address.address),
+        /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(address.address),
       ).toBe(true);
     }
   });
