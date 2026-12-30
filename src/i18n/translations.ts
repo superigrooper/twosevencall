@@ -1782,25 +1782,37 @@ const english: Record<string, string> = {
   "Устройство будет отключено от турнира. Его открытая ТВ-страница или пульт потеряют доступ.":
     "This device will be disconnected from the tournament. Its open TV page or remote will lose access.",
   "Отозвать доступ": "Revoke access",
-  "Не удалось прочитать состояние турнира. Ожидаем следующий снимок.": "Could not read the tournament state. Waiting for the next snapshot.",
-  "Изменение принято компьютером организатора.": "The change was accepted by the host computer.",
-  "Компьютер организатора отклонил изменение.": "The host computer rejected the change.",
+  "Не удалось прочитать состояние турнира. Ожидаем следующий снимок.":
+    "Could not read the tournament state. Waiting for the next snapshot.",
+  "Изменение принято компьютером организатора.":
+    "The change was accepted by the host computer.",
+  "Компьютер организатора отклонил изменение.":
+    "The host computer rejected the change.",
   "Турнир уже изменился. Состояние обновлено. Проверьте его и повторите действие.":
     "The tournament has changed. Its state has been refreshed. Review it and try again.",
-  "Срок действия подключения мобильного пульта истёк или доступ был отозван.": "The mobile remote session has expired or access has been revoked.",
+  "Срок действия подключения мобильного пульта истёк или доступ был отозван.":
+    "The mobile remote session has expired or access has been revoked.",
   "Ответ сервера не получен. Повторите отправку: будет использован тот же идентификатор команды.":
     "No server response was received. Retry the request; the same command ID will be reused.",
-  "Введите целое неотрицательное количество фишек.": "Enter a non-negative whole number of chips.",
-  "Мобильный пульт отключён от турнира.": "The mobile remote has disconnected from the tournament.",
-  "Не удалось отключить мобильный пульт.": "Could not disconnect the mobile remote.",
+  "Введите целое неотрицательное количество фишек.":
+    "Enter a non-negative whole number of chips.",
+  "Мобильный пульт отключён от турнира.":
+    "The mobile remote has disconnected from the tournament.",
+  "Не удалось отключить мобильный пульт.":
+    "Could not disconnect the mobile remote.",
   "Команда ожидает подтверждения.": "The command is awaiting confirmation.",
-  "При повторе будет использован тот же ID команды.": "The same command ID will be reused on retry.",
+  "При повторе будет использован тот же ID команды.":
+    "The same command ID will be reused on retry.",
   "Отправляем…": "Sending…",
   "Повторить отправку": "Retry sending",
-  "Ребай будет записан в журнал турнира организатором.": "The host computer will record the rebuy in the tournament ledger.",
-  "Аддон будет записан в журнал турнира организатором.": "The host computer will record the add-on in the tournament ledger.",
-  "Игрок будет отмечен как выбывший на компьютере организатора.": "The host computer will mark this player as eliminated.",
-  "Игрок будет возвращён в турнир компьютером организатора.": "The host computer will reinstate this player in the tournament.",
+  "Ребай будет записан в журнал турнира организатором.":
+    "The host computer will record the rebuy in the tournament ledger.",
+  "Аддон будет записан в журнал турнира организатором.":
+    "The host computer will record the add-on in the tournament ledger.",
+  "Игрок будет отмечен как выбывший на компьютере организатора.":
+    "The host computer will mark this player as eliminated.",
+  "Игрок будет возвращён в турнир компьютером организатора.":
+    "The host computer will reinstate this player in the tournament.",
   "Компьютер организатора остаётся источником данных. Управление выполняется локально в сети.":
     "The host computer remains the source of truth. Controls operate locally over the network.",
 };
