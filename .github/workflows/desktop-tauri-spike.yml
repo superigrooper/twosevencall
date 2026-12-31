@@ -109,7 +109,7 @@ jobs:
 
           codesign --verify --deep --strict --verbose=2 "$app_path"
           signature_info="$(codesign --display --verbose=4 "$app_path" 2>&1)"
-          printf "%s\\n" "$signature_info"
+          printf "%s\n" "$signature_info"
           if ! grep -q "Signature=adhoc" <<< "$signature_info"; then
             echo "The packaged macOS app does not have the expected ad-hoc signature."
             exit 1
