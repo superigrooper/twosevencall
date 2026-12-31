@@ -77,7 +77,7 @@ jobs:
       - name: Install application dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build Tauri wrapper and unsigned installer
+      - name: Build Tauri wrapper and installer preview
         working-directory: spikes/desktop-tauri
         run: pnpm dlx @tauri-apps/cli@2.13.1 build --bundles "${{ matrix.bundle }}"
 
@@ -107,6 +107,14 @@ jobs:
             exit 1
           fi
 
+          codesign --verify --deep --strict --verbose=2 "$app_path"
+          signature_info="$(codesign --display --verbose=4 "$app_path" 2>&1)"
+          printf "%s\\n" "$signature_info"
+          if ! grep -q "Signature=adhoc" <<< "$signature_info"; then
+            echo "The packaged macOS app does not have the expected ad-hoc signature."
+            exit 1
+          fi
+
           node_binary="$app_path/Contents/MacOS/node"
           standalone_root="$app_path/Contents/Resources/r"
           test -x "$node_binary"
@@ -118,11 +126,11 @@ jobs:
         working-directory: spikes/desktop-tauri
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
-      - name: Upload unsigned installer preview
+      - name: Upload installer preview
         if: success()
         uses: actions/upload-artifact@v7
         with:
-          name: twosevencall-desktop-${{ matrix.label }}-unsigned-preview
+          name: twosevencall-desktop-${{ matrix.label }}-preview
           path: ${{ matrix.artifact_path }}
           if-no-files-found: error
           retention-days: 14
