@@ -31,13 +31,13 @@ Compile the wrapper without creating an installer:
 pnpm dlx @tauri-apps/cli@2.13.1 build --no-bundle
 ```
 
-Create an unsigned installer preview on the matching host OS:
+Create an installer preview on the matching host OS:
 
 ```bash
 # Windows x64: NSIS setup executable
 pnpm dlx @tauri-apps/cli@2.13.1 build --bundles nsis
 
-# macOS: DMG for the current host architecture
+# macOS: ad-hoc-signed DMG for the current host architecture
 pnpm dlx @tauri-apps/cli@2.13.1 build --bundles dmg
 ```
 
@@ -47,16 +47,27 @@ The macOS CI matrix also mounts each finished DMG and runs that same smoke test 
 
 ## CI artifacts
 
-The dedicated workflow builds the actual installer payload on Windows x64, macOS Intel, and macOS Apple Silicon. It also runs the Rust lifecycle contract tests and uploads the unsigned NSIS/DMG package as a short-lived GitHub Actions artifact. The artifact names include the operating system and architecture.
+The dedicated workflow builds the actual installer payload on Windows x64, macOS Intel, and macOS Apple Silicon. It also runs the Rust lifecycle contract tests and uploads the NSIS/DMG preview packages as short-lived GitHub Actions artifacts. The artifact names include the operating system and architecture.
 
 These are **packaging previews, not release installers**:
 
-- The Windows NSIS package uses Tauri's default WebView2 download-bootstrapper mode. A Windows 10/11 machine normally already has WebView2; a machine without it needs internet during installation. A fully offline WebView2 package is a separate, much larger packaging decision.
-- The macOS DMG is not signed or notarized. macOS Gatekeeper may block it, so it is only suitable for controlled developer testing.
+- The Windows NSIS package is unsigned and uses Tauri's default WebView2 download-bootstrapper mode. A Windows 10/11 machine normally already has WebView2; a machine without it needs internet during installation. A fully offline WebView2 package is a separate, much larger packaging decision.
+- The macOS app bundle is ad-hoc code-signed with the `-` identity and is not notarized. This provides a valid local code signature, but it is not a trusted Developer ID signature. Gatekeeper may still require explicit user approval for a downloaded preview; use it only for controlled developer testing.
 - Both platforms still use neutral placeholder icons and the explicit `TWOSEVENCALL Desktop Spike` product identity.
 - No upgrade, uninstall/data-preservation, clean-machine, LAN, sleep/resume, or crash-recovery acceptance is implied by a successful bundle build.
 
 The CI artifacts are retained for 14 days. Do not distribute them as production releases.
+
+## Opening the macOS preview
+
+Because the preview is ad-hoc signed but not notarized, Gatekeeper can still block it after download. For a preview artifact you obtained from this repository and trust, remove the quarantine attribute from this app only:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/TWOSEVENCALL Desktop Spike.app"
+open "/Applications/TWOSEVENCALL Desktop Spike.app"
+```
+
+This does not disable Gatekeeper globally and is not a substitute for Developer ID signing and notarization for a public release.
 
 ## Session behavior
 
@@ -65,8 +76,8 @@ The app's explicit **Log out** action still clears the host cookie. Restarting t
 ## Explicitly not proven
 
 - Manual installation, launch, and shutdown on clean end-user Windows/macOS machines.
-- Final branded platform icons, signing, notarization, WebView2 offline installation, upgrades, or auto-update.
+- Final branded platform icons, Developer ID signing and notarization, WebView2 offline installation, upgrades, or auto-update.
 - Firewall prompts, LAN reachability from a real phone/TV, sleep/resume, or crash recovery.
 - Full Stage 5 physical acceptance or Stage 6 release readiness.
 
-An unsigned installer build proves that the project can produce platform packages; it does not prove that the installed app is safe to distribute or fully accepted. Keep this branch isolated and do not merge the foundation branch into `main` on this basis.
+A packaging preview proves that the project can produce platform packages and that the bundled macOS app has a valid ad-hoc signature; it does not prove that the installed app is trusted by Gatekeeper, safe to distribute, or fully accepted. Keep this branch isolated and do not merge the foundation branch into `main` on this basis.
