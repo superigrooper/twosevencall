@@ -154,26 +154,55 @@ await cp(standaloneSource, standaloneDestination, {
 
 const nextEntry = packageRequire.resolve("next");
 const nextRequire = createRequire(nextEntry);
-const swcHelpersEntry = nextRequire.resolve(
-  "@swc/helpers/_/_interop_require_default",
+const nextPackageRoot = await findPackageRoot(nextEntry, "next");
+const nextPackage = JSON.parse(
+  await readFile(join(nextPackageRoot, "package.json"), "utf8"),
 );
-const swcHelpersSource = await findPackageRoot(swcHelpersEntry, "@swc/helpers");
-const swcHelpersDestination = join(
-  standaloneDestination,
-  "node_modules",
-  "@swc",
-  "helpers",
+const runtimeDependencies = {
+  ...nextPackage.dependencies,
+  ...nextPackage.optionalDependencies,
+};
+const stagedDependencies = [];
+
+for (const dependencyName of Object.keys(runtimeDependencies)) {
+  let dependencyEntry;
+
+  try {
+    dependencyEntry = nextRequire.resolve(dependencyName);
+  } catch (error) {
+    if (dependencyName in (nextPackage.optionalDependencies ?? {})) {
+      continue;
+    }
+
+    throw new Error(
+      `Unable to resolve Next.js runtime dependency ${dependencyName}.`,
+      { cause: error },
+    );
+  }
+
+  const dependencySource = await findPackageRoot(
+    dependencyEntry,
+    dependencyName,
+  );
+  const dependencyDestination = join(
+    standaloneDestination,
+    "node_modules",
+    ...dependencyName.split("/"),
+  );
+
+  await rm(dependencyDestination, { recursive: true, force: true });
+  await mkdir(dirname(dependencyDestination), { recursive: true });
+  await cp(dependencySource, dependencyDestination, {
+    recursive: true,
+    force: true,
+    dereference: true,
+  });
+  stagedDependencies.push(dependencyName);
+}
+
+console.log(
+  `Materialized Next.js runtime dependencies: ${stagedDependencies.join(", ")}.`,
 );
-
-await rm(swcHelpersDestination, { recursive: true, force: true });
-await mkdir(dirname(swcHelpersDestination), { recursive: true });
-await cp(swcHelpersSource, swcHelpersDestination, {
-  recursive: true,
-  force: true,
-  dereference: true,
-});
-
-console.log("Materialized @swc/helpers for the packaged Next.js runtime.");
 
 await mkdir(binariesDirectory, { recursive: true });
 
