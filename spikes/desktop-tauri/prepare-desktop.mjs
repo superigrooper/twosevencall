@@ -1,5 +1,4 @@
 import { spawnSync } from "node:child_process";
-import { createRequire } from "node:module";
 import {
   chmod,
   copyFile,
@@ -10,6 +9,7 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -157,10 +157,7 @@ const nextRequire = createRequire(nextEntry);
 const swcHelpersEntry = nextRequire.resolve(
   "@swc/helpers/_/_interop_require_default",
 );
-const swcHelpersSource = await findPackageRoot(
-  swcHelpersEntry,
-  "@swc/helpers",
-);
+const swcHelpersSource = await findPackageRoot(swcHelpersEntry, "@swc/helpers");
 const swcHelpersDestination = join(
   standaloneDestination,
   "node_modules",
