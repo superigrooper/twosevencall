@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import {
   chmod,
   copyFile,
@@ -22,6 +23,30 @@ const standaloneDestination = join(tauriRoot, "r");
 const binariesDirectory = join(tauriRoot, "binaries");
 
 const iconsDirectory = join(tauriRoot, "icons");
+
+const packageRequire = createRequire(join(repositoryRoot, "package.json"));
+
+async function findPackageRoot(entryPath, packageName) {
+  let current = dirname(entryPath);
+
+  while (current !== dirname(current)) {
+    try {
+      const metadata = JSON.parse(
+        await readFile(join(current, "package.json"), "utf8"),
+      );
+
+      if (metadata.name === packageName) {
+        return current;
+      }
+    } catch {
+      // Keep walking toward the package root when a directory has no manifest.
+    }
+
+    current = dirname(current);
+  }
+
+  throw new Error(`Unable to find the package root for ${packageName}.`);
+}
 
 async function prepareIcons() {
   await mkdir(iconsDirectory, { recursive: true });
@@ -126,6 +151,32 @@ await cp(standaloneSource, standaloneDestination, {
   force: true,
   dereference: true,
 });
+
+const nextEntry = packageRequire.resolve("next");
+const nextRequire = createRequire(nextEntry);
+const swcHelpersEntry = nextRequire.resolve(
+  "@swc/helpers/_/_interop_require_default",
+);
+const swcHelpersSource = await findPackageRoot(
+  swcHelpersEntry,
+  "@swc/helpers",
+);
+const swcHelpersDestination = join(
+  standaloneDestination,
+  "node_modules",
+  "@swc",
+  "helpers",
+);
+
+await rm(swcHelpersDestination, { recursive: true, force: true });
+await mkdir(dirname(swcHelpersDestination), { recursive: true });
+await cp(swcHelpersSource, swcHelpersDestination, {
+  recursive: true,
+  force: true,
+  dereference: true,
+});
+
+console.log("Materialized @swc/helpers for the packaged Next.js runtime.");
 
 await mkdir(binariesDirectory, { recursive: true });
 
