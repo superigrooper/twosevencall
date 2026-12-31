@@ -31,30 +31,43 @@ Compile the wrapper without creating an installer:
 pnpm dlx @tauri-apps/cli@2.13.1 build --no-bundle
 ```
 
-Create an unsigned installer preview on the matching host OS:
+Create an installer preview on the matching host OS:
 
 ```bash
 # Windows x64: NSIS setup executable
 pnpm dlx @tauri-apps/cli@2.13.1 build --bundles nsis
 
-# macOS: DMG for the current host architecture
+# macOS: ad-hoc-signed DMG for the current host architecture
 pnpm dlx @tauri-apps/cli@2.13.1 build --bundles dmg
 ```
 
-The Tauri pre-build hook first decodes the checked-in temporary PNG/ICO icon sources into the expected platform files, then runs the existing standalone Next build, stages its resources under the short `src-tauri/r/` path, and copies the current platform's Node executable into the expected Tauri target-triple filename. It then runs the standalone server smoke test using that exact staged Node executable and resource directory. The test starts the local server with a temporary SQLite data directory, checks the local/SQLite health response, and stops the server. This catches Node ABI or native `better-sqlite3` failures before producing an installer. The short staging path is intentional: it keeps deeply nested pnpm/Next.js filenames below the Windows NSIS path-length limit. Generated binaries and staging directories are ignored by Git. These neutral placeholder icons only unblock the compile spike; final TWOSEVENCALL branding will replace them before a release.
+The Tauri pre-build hook first decodes the checked-in temporary PNG/ICO icon sources into the expected platform files, then runs the existing standalone Next build, stages its resources under the short `src-tauri/r/` path, and copies the current platform's Node executable into the expected Tauri target-triple filename. The standalone tree is copied with symlinks dereferenced: pnpm creates root package links into `.pnpm`, and those links must become real directories before Tauri packages the app resources. The build reads the installed Next.js package manifest and explicitly stages every resolvable required/optional runtime dependency into the standalone root, using the exact versions resolved by Next.js. The standalone trace can omit internal packages such as `@swc/helpers` or `@next/env` under pnpm's dependency layout; staging the declared runtime dependency set avoids fixing these omissions one package at a time. The hook then runs the standalone server smoke test using that exact staged Node executable and resource directory. The test starts the local server with a temporary SQLite data directory, checks the local/SQLite health response, and stops the server. This catches missing Next.js dependencies, Node ABI issues, or native `better-sqlite3` failures before producing an installer. The short staging path is intentional: it keeps deeply nested pnpm/Next.js filenames below the Windows NSIS path-length limit. Generated binaries and staging directories are ignored by Git. These neutral placeholder icons only unblock the compile spike; final TWOSEVENCALL branding will replace them before a release.
+
+The macOS CI matrix also mounts each finished DMG and runs that same smoke test with the Node executable and `Resources/r` directory from inside the packaged `.app`. This verifies the actual app-bundle resource layout rather than only the pre-bundle staging directory.
 
 ## CI artifacts
 
-The dedicated workflow builds the actual installer payload on Windows x64, macOS Intel, and macOS Apple Silicon. It also runs the Rust lifecycle contract tests and uploads the unsigned NSIS/DMG package as a short-lived GitHub Actions artifact. The artifact names include the operating system and architecture.
+The dedicated workflow builds the actual installer payload on Windows x64, macOS Intel, and macOS Apple Silicon. It also runs the Rust lifecycle contract tests and uploads the NSIS/DMG preview packages as short-lived GitHub Actions artifacts. The artifact names include the operating system and architecture.
 
 These are **packaging previews, not release installers**:
 
-- The Windows NSIS package uses Tauri's default WebView2 download-bootstrapper mode. A Windows 10/11 machine normally already has WebView2; a machine without it needs internet during installation. A fully offline WebView2 package is a separate, much larger packaging decision.
-- The macOS DMG is not signed or notarized. macOS Gatekeeper may block it, so it is only suitable for controlled developer testing.
+- The Windows NSIS package is unsigned and uses Tauri's default WebView2 download-bootstrapper mode. A Windows 10/11 machine normally already has WebView2; a machine without it needs internet during installation. A fully offline WebView2 package is a separate, much larger packaging decision.
+- The macOS app bundle is ad-hoc code-signed with the `-` identity and is not notarized. This provides a valid local code signature, but it is not a trusted Developer ID signature. Gatekeeper may still require explicit user approval for a downloaded preview; use it only for controlled developer testing.
 - Both platforms still use neutral placeholder icons and the explicit `TWOSEVENCALL Desktop Spike` product identity.
 - No upgrade, uninstall/data-preservation, clean-machine, LAN, sleep/resume, or crash-recovery acceptance is implied by a successful bundle build.
 
 The CI artifacts are retained for 14 days. Do not distribute them as production releases.
+
+## Opening the macOS preview
+
+Because the preview is ad-hoc signed but not notarized, Gatekeeper can still block it after download. For a preview artifact you obtained from this repository and trust, remove the quarantine attribute from this app only:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/TWOSEVENCALL Desktop Spike.app"
+open "/Applications/TWOSEVENCALL Desktop Spike.app"
+```
+
+This does not disable Gatekeeper globally and is not a substitute for Developer ID signing and notarization for a public release.
 
 ## Session behavior
 
@@ -63,8 +76,8 @@ The app's explicit **Log out** action still clears the host cookie. Restarting t
 ## Explicitly not proven
 
 - Manual installation, launch, and shutdown on clean end-user Windows/macOS machines.
-- Final branded platform icons, signing, notarization, WebView2 offline installation, upgrades, or auto-update.
+- Final branded platform icons, Developer ID signing and notarization, WebView2 offline installation, upgrades, or auto-update.
 - Firewall prompts, LAN reachability from a real phone/TV, sleep/resume, or crash recovery.
 - Full Stage 5 physical acceptance or Stage 6 release readiness.
 
-An unsigned installer build proves that the project can produce platform packages; it does not prove that the installed app is safe to distribute or fully accepted. Keep this branch isolated and do not merge the foundation branch into `main` on this basis.
+A packaging preview proves that the project can produce platform packages and that the bundled macOS app has a valid ad-hoc signature; it does not prove that the installed app is trusted by Gatekeeper, safe to distribute, or fully accepted. Keep this branch isolated and do not merge the foundation branch into `main` on this basis.

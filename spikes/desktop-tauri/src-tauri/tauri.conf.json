@@ -27,6 +27,9 @@
     "active": true,
     "targets": "all",
     "category": "Business",
+    "macOS": {
+      "signingIdentity": "-"
+    },
     "icon": ["icons/icon.png", "icons/icon.ico"],
     "externalBin": ["binaries/node"],
     "resources": ["r/"]

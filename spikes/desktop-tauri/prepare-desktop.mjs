@@ -9,6 +9,7 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -22,6 +23,30 @@ const standaloneDestination = join(tauriRoot, "r");
 const binariesDirectory = join(tauriRoot, "binaries");
 
 const iconsDirectory = join(tauriRoot, "icons");
+
+const packageRequire = createRequire(join(repositoryRoot, "package.json"));
+
+async function findPackageRoot(entryPath, packageName) {
+  let current = dirname(entryPath);
+
+  while (current !== dirname(current)) {
+    try {
+      const metadata = JSON.parse(
+        await readFile(join(current, "package.json"), "utf8"),
+      );
+
+      if (metadata.name === packageName) {
+        return current;
+      }
+    } catch {
+      // Keep walking toward the package root when a directory has no manifest.
+    }
+
+    current = dirname(current);
+  }
+
+  throw new Error(`Unable to find the package root for ${packageName}.`);
+}
 
 async function prepareIcons() {
   await mkdir(iconsDirectory, { recursive: true });
@@ -118,10 +143,66 @@ run(
 
 await rm(standaloneDestination, { recursive: true, force: true });
 await mkdir(dirname(standaloneDestination), { recursive: true });
+// pnpm's standalone output contains symlinks from node_modules entries into
+// .pnpm. Materialize those links before Tauri bundles the resources: the
+// packaged .app must not depend on symlink preservation by the DMG bundler.
 await cp(standaloneSource, standaloneDestination, {
   recursive: true,
   force: true,
+  dereference: true,
 });
+
+const nextEntry = packageRequire.resolve("next");
+const nextRequire = createRequire(nextEntry);
+const nextPackageRoot = await findPackageRoot(nextEntry, "next");
+const nextPackage = JSON.parse(
+  await readFile(join(nextPackageRoot, "package.json"), "utf8"),
+);
+const runtimeDependencies = {
+  ...nextPackage.dependencies,
+  ...nextPackage.optionalDependencies,
+};
+const stagedDependencies = [];
+
+for (const dependencyName of Object.keys(runtimeDependencies)) {
+  let dependencyEntry;
+
+  try {
+    dependencyEntry = nextRequire.resolve(dependencyName);
+  } catch (error) {
+    if (dependencyName in (nextPackage.optionalDependencies ?? {})) {
+      continue;
+    }
+
+    throw new Error(
+      `Unable to resolve Next.js runtime dependency ${dependencyName}.`,
+      { cause: error },
+    );
+  }
+
+  const dependencySource = await findPackageRoot(
+    dependencyEntry,
+    dependencyName,
+  );
+  const dependencyDestination = join(
+    standaloneDestination,
+    "node_modules",
+    ...dependencyName.split("/"),
+  );
+
+  await rm(dependencyDestination, { recursive: true, force: true });
+  await mkdir(dirname(dependencyDestination), { recursive: true });
+  await cp(dependencySource, dependencyDestination, {
+    recursive: true,
+    force: true,
+    dereference: true,
+  });
+  stagedDependencies.push(dependencyName);
+}
+
+console.log(
+  `Materialized Next.js runtime dependencies: ${stagedDependencies.join(", ")}.`,
+);
 
 await mkdir(binariesDirectory, { recursive: true });
 
