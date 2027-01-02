@@ -261,6 +261,143 @@ describe("SqliteTournamentSessionRepository", () => {
     }
   });
 
+  it("keeps a scanned device pending until the host approves its matching code", async () => {
+    const databasePath = createDatabasePath();
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+    const session = {
+      ...createSession("local-device-approval"),
+      status: "running" as const,
+      startedAt: NOW,
+    };
+
+    try {
+      await repository.create(session);
+      await expect(
+        repository.createPairing({
+          pairingId: "approval-pairing-1",
+          sessionId: session.id,
+          role: "viewer",
+          tokenHash: "a".repeat(64),
+          createdAt: NOW,
+          expiresAt: NOW + 5 * 60_000,
+        }),
+      ).resolves.toBe(true);
+
+      const pending = await repository.createPairingRequest({
+        pairingTokenHash: "a".repeat(64),
+        requestId: "approval-request-1",
+        deviceId: "approval-device-1",
+        requestTokenHash: "b".repeat(64),
+        confirmationCode: "123456",
+        now: NOW + 1_000,
+      });
+      expect(pending.status).toBe("pending");
+      await expect(
+        repository.listDeviceSessions(session.id, NOW + 1_000),
+      ).resolves.toEqual([]);
+      await expect(
+        repository.listPendingPairingRequests(session.id, NOW + 1_000),
+      ).resolves.toMatchObject([
+        {
+          requestId: "approval-request-1",
+          deviceId: "approval-device-1",
+          role: "viewer",
+          confirmationCode: "123456",
+        },
+      ]);
+      await expect(
+        repository.getPairingRequestStatus({
+          requestId: "approval-request-1",
+          requestTokenHash: "b".repeat(64),
+          now: NOW + 1_000,
+        }),
+      ).resolves.toEqual({ status: "pending" });
+
+      expect(
+        await repository.createPairingRequest({
+          pairingTokenHash: "a".repeat(64),
+          requestId: "approval-request-duplicate",
+          deviceId: "approval-device-duplicate",
+          requestTokenHash: "c".repeat(64),
+          confirmationCode: "654321",
+          now: NOW + 2_000,
+        }),
+      ).toEqual({ status: "request-pending" });
+
+      await expect(
+        repository.rejectPairingRequest({
+          sessionId: session.id,
+          requestId: "approval-request-1",
+          now: NOW + 2_000,
+        }),
+      ).resolves.toBe(true);
+      await expect(
+        repository.getPairingRequestStatus({
+          requestId: "approval-request-1",
+          requestTokenHash: "b".repeat(64),
+          now: NOW + 2_000,
+        }),
+      ).resolves.toEqual({ status: "rejected" });
+      await expect(
+        repository.listDeviceSessions(session.id, NOW + 2_000),
+      ).resolves.toEqual([]);
+
+      const retry = await repository.createPairingRequest({
+        pairingTokenHash: "a".repeat(64),
+        requestId: "approval-request-2",
+        deviceId: "approval-device-2",
+        requestTokenHash: "d".repeat(64),
+        confirmationCode: "654321",
+        now: NOW + 3_000,
+      });
+      expect(retry.status).toBe("pending");
+
+      await expect(
+        repository.approvePairingRequest({
+          sessionId: session.id,
+          requestId: "approval-request-2",
+          now: NOW + 4_000,
+          deviceExpiresAt: NOW + 12 * 60 * 60_000,
+        }),
+      ).resolves.toEqual({
+        status: "approved",
+        deviceId: "approval-device-2",
+        sessionId: session.id,
+        role: "viewer",
+        expiresAt: NOW + 12 * 60 * 60_000,
+      });
+      await expect(
+        repository.listDeviceSessions(session.id, NOW + 4_000),
+      ).resolves.toMatchObject([
+        {
+          deviceId: "approval-device-2",
+          role: "viewer",
+          revokedAt: null,
+        },
+      ]);
+      await expect(
+        repository.getPairingRequestStatus({
+          requestId: "approval-request-2",
+          requestTokenHash: "d".repeat(64),
+          now: NOW + 4_000,
+        }),
+      ).resolves.toMatchObject({
+        status: "approved",
+        deviceId: "approval-device-2",
+      });
+      await expect(
+        repository.approvePairingRequest({
+          sessionId: session.id,
+          requestId: "approval-request-2",
+          now: NOW + 5_000,
+          deviceExpiresAt: NOW + 12 * 60 * 60_000,
+        }),
+      ).resolves.toEqual({ status: "invalid" });
+    } finally {
+      repository.close();
+    }
+  });
+
   it("imports legacy remote receipts and prevents an old command from running again", async () => {
     const databasePath = createDatabasePath();
     const session = createSession("session-legacy", {
@@ -719,7 +856,7 @@ describe("SqliteTournamentSessionRepository", () => {
       expect(await upgradedRepository.listTemplates()).toEqual([]);
       const inspection = new Database(databasePath);
       try {
-        expect(inspection.pragma("user_version", { simple: true })).toBe(4);
+        expect(inspection.pragma("user_version", { simple: true })).toBe(5);
         expect(
           inspection
             .prepare(
@@ -729,10 +866,11 @@ describe("SqliteTournamentSessionRepository", () => {
         ).toBeTruthy();
         const deviceTables = inspection
           .prepare(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('local_device_pairings', 'local_device_sessions') ORDER BY name",
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('local_device_pairings', 'local_device_pairing_requests', 'local_device_sessions') ORDER BY name",
           )
           .all() as Array<{ name: string }>;
         expect(deviceTables.map((table) => table.name)).toEqual([
+          "local_device_pairing_requests",
           "local_device_pairings",
           "local_device_sessions",
         ]);

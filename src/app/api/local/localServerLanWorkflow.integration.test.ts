@@ -8,9 +8,12 @@ import { POST as remoteCommand } from "@/app/api/local/devices/[deviceId]/comman
 import { GET as getDevice } from "@/app/api/local/devices/[deviceId]/route";
 import { GET as getDeviceStream } from "@/app/api/local/devices/[deviceId]/stream/route";
 import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
+import { GET as getPairingRequestStatus } from "@/app/api/local/devices/pairing-requests/[requestId]/route";
 import { POST as hostCommand } from "@/app/api/local/sessions/[id]/commands/route";
 import { DELETE as revokeHostDevice } from "@/app/api/local/sessions/[id]/devices/[deviceId]/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
+import { GET as getPendingDeviceRequests } from "@/app/api/local/sessions/[id]/devices/requests/route";
+import { PATCH as handleDeviceRequest } from "@/app/api/local/sessions/[id]/devices/requests/[requestId]/route";
 import { GET as getHostSession } from "@/app/api/local/sessions/[id]/route";
 import { POST as createDraftSession } from "@/app/api/local/sessions/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
@@ -106,22 +109,91 @@ async function connectDevice(
     }),
   );
   expect(claimResponse.status).toBe(201);
-  const claimed = (await claimResponse.json()) as {
+  const requested = (await claimResponse.json()) as {
+    request: {
+      requestId: string;
+      deviceId: string;
+      role: string;
+      confirmationCode: string;
+      requestToken: string;
+    };
+  };
+  expect(requested.request.role).toBe(role);
+  expect(requested.request.confirmationCode).toMatch(/^\d{6}$/);
+  expect(
+    claimResponse.cookies.get(LOCAL_SERVER_DEVICE_SESSION_COOKIE),
+  ).toBeUndefined();
+
+  const beforeApproval = await getDevice(
+    createRequest(`/api/local/devices/${requested.request.deviceId}`),
+    { params: Promise.resolve({ deviceId: requested.request.deviceId }) },
+  );
+  expect(beforeApproval.status).toBe(401);
+
+  const pendingResponse = await getPendingDeviceRequests(
+    createRequest(
+      `/api/local/sessions/${sessionId}/devices/requests`,
+      { hostCookie },
+    ),
+    { params: Promise.resolve({ id: sessionId }) },
+  );
+  expect(pendingResponse.status).toBe(200);
+  const pendingBody = (await pendingResponse.json()) as {
+    requests: Array<{ requestId: string; confirmationCode: string; role: string }>;
+  };
+  expect(pendingBody.requests).toContainEqual(
+    expect.objectContaining({
+      requestId: requested.request.requestId,
+      confirmationCode: requested.request.confirmationCode,
+      role,
+    }),
+  );
+
+  const approvalResponse = await handleDeviceRequest(
+    createRequest(
+      `/api/local/sessions/${sessionId}/devices/requests/${requested.request.requestId}`,
+      {
+        method: "PATCH",
+        hostCookie,
+        body: JSON.stringify({ action: "approve" }),
+      },
+    ),
+    {
+      params: Promise.resolve({
+        id: sessionId,
+        requestId: requested.request.requestId,
+      }),
+    },
+  );
+  expect(approvalResponse.status).toBe(200);
+
+  const statusResponse = await getPairingRequestStatus(
+    createRequest(
+      `/api/local/devices/pairing-requests/${requested.request.requestId}`,
+      { token: requested.request.requestToken },
+    ),
+    { params: Promise.resolve({ requestId: requested.request.requestId }) },
+  );
+  expect(statusResponse.status).toBe(200);
+  const approved = (await statusResponse.json()) as {
+    status: string;
     device: { deviceId: string; sessionId: string; role: string };
   };
-  const cookie = claimResponse.cookies.get(
+  const cookie = statusResponse.cookies.get(
     LOCAL_SERVER_DEVICE_SESSION_COOKIE,
   )?.value;
 
-  expect(claimed.device.sessionId).toBe(sessionId);
-  expect(claimed.device.role).toBe(role);
+  expect(approved.status).toBe("approved");
+  expect(approved.device.deviceId).toBe(requested.request.deviceId);
+  expect(approved.device.sessionId).toBe(sessionId);
+  expect(approved.device.role).toBe(role);
   expect(cookie).toMatch(/^[A-Za-z0-9_-]{43}$/);
-  expect(claimResponse.headers.get("set-cookie")).toContain("HttpOnly");
+  expect(statusResponse.headers.get("set-cookie")).toContain("HttpOnly");
 
   return {
-    deviceId: claimed.device.deviceId,
+    deviceId: approved.device.deviceId,
     cookie: cookie as string,
-    role: claimed.device.role,
+    role: approved.device.role,
   };
 }
 

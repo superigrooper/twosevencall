@@ -509,6 +509,7 @@ export class SqliteTournamentSessionRepository
         .get(input.requestId, input.sessionId) as
         | (SqliteLocalDevicePairingRequestRow & {
             pairing_expires_at: number;
+            consumed_at: number | null;
           })
         | undefined;
 

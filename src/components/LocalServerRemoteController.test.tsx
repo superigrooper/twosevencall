@@ -13,6 +13,8 @@ import { LanguageProvider } from "@/i18n/LanguageProvider";
 
 const DEVICE_ID = "11111111-2222-4333-8444-555555555555";
 const PAIRING_TOKEN = "a".repeat(43);
+const PAIRING_REQUEST_ID = "22222222-3333-4333-8444-555555555555";
+const PAIRING_REQUEST_TOKEN = "p".repeat(43);
 
 function jsonResponse(payload: unknown, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -102,15 +104,32 @@ function setupApi() {
       if (url === "/api/local/devices/claim" && method === "POST") {
         return jsonResponse(
           {
-            device: {
+            request: {
+              requestId: PAIRING_REQUEST_ID,
               deviceId: DEVICE_ID,
-              sessionId: "session-1",
               role: "remote",
+              confirmationCode: "654321",
               expiresAt: Date.now() + 60 * 60_000,
+              requestToken: PAIRING_REQUEST_TOKEN,
             },
           },
           201,
         );
+      }
+
+      if (
+        url === `/api/local/devices/pairing-requests/${PAIRING_REQUEST_ID}` &&
+        method === "GET"
+      ) {
+        return jsonResponse({
+          status: "approved",
+          device: {
+            deviceId: DEVICE_ID,
+            sessionId: "session-1",
+            role: "remote",
+            expiresAt: Date.now() + 60 * 60_000,
+          },
+        });
       }
 
       if (url === `/api/local/devices/${DEVICE_ID}` && method === "GET") {
@@ -236,11 +255,13 @@ describe("LocalServerRemoteController", () => {
       if (url === "/api/local/devices/claim" && init?.method === "POST") {
         return jsonResponse(
           {
-            device: {
+            request: {
+              requestId: PAIRING_REQUEST_ID,
               deviceId: DEVICE_ID,
-              sessionId: "session-1",
               role: "viewer",
+              confirmationCode: "123456",
               expiresAt: Date.now() + 60 * 60_000,
+              requestToken: PAIRING_REQUEST_TOKEN,
             },
           },
           201,
