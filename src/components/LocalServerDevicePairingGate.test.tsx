@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { StrictMode } from "react";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { beginMock, createSecretsMock, pollMock } = vi.hoisted(() => ({
@@ -82,9 +82,7 @@ describe("LocalServerDevicePairingGate", () => {
     await waitFor(
       () => {
         expect(
-          screen.getByText(
-            "TV VIEWER 00000000-0000-4000-8000-000000000001",
-          ),
+          screen.getByText("TV VIEWER 00000000-0000-4000-8000-000000000001"),
         ).toBeTruthy();
       },
       { timeout: 5_000, interval: 100 },
@@ -125,7 +123,7 @@ describe("LocalServerDevicePairingGate", () => {
 
     const firstRender = render(
       <LanguageProvider>
-        <LocalServerDevicePairingGate role="viewer">
+        <LocalServerDevicePairingGate deviceRole="viewer">
           {(deviceId) => <p>TV VIEWER {deviceId}</p>}
         </LocalServerDevicePairingGate>
       </LanguageProvider>,
@@ -141,7 +139,7 @@ describe("LocalServerDevicePairingGate", () => {
 
     render(
       <LanguageProvider>
-        <LocalServerDevicePairingGate role="viewer">
+        <LocalServerDevicePairingGate deviceRole="viewer">
           {(deviceId) => <p>TV VIEWER {deviceId}</p>}
         </LocalServerDevicePairingGate>
       </LanguageProvider>,
