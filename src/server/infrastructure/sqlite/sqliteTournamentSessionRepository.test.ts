@@ -365,6 +365,26 @@ describe("SqliteTournamentSessionRepository", () => {
           role: "viewer",
         },
       });
+
+      await expect(
+        repository.createPairingRequest({
+          pairingTokenHash: "a".repeat(64),
+          requestId: "approval-request-reload",
+          deviceId: "replacement-device-id",
+          requestTokenHash: "b".repeat(64),
+          deviceTokenHash: "c".repeat(64),
+          confirmationCode: "999999",
+          now: NOW + 6_000,
+          expiresAt: NOW + 2 * 60_000,
+        }),
+      ).resolves.toMatchObject({
+        status: "pending",
+        request: {
+          requestId: "approval-request-1",
+          deviceId: "approved-viewer-device",
+          confirmationCode: "482913",
+        },
+      });
       await expect(
         repository.authenticateDeviceSession({
           deviceId: "approved-viewer-device",
