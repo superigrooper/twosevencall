@@ -42,7 +42,7 @@ export interface LocalDevicePairingRequestRecord {
 
 export type CreateLocalDevicePairingRequestResult =
   | { status: "pending"; request: LocalDevicePairingRequestRecord }
-  | { status: "invalid" | "expired" | "remote-busy" };
+  | { status: "invalid" | "expired" | "remote-busy" | "request-pending" };
 
 export type DecideLocalDevicePairingRequestResult =
   | { status: "approved"; device: LocalDeviceSessionRecord }
