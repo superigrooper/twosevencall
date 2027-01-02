@@ -9,7 +9,6 @@ import {
   createLocalServerDevicePairing,
   decideLocalServerDeviceRequest,
   getLocalServerNetworkAddresses,
-  listLocalServerPendingDeviceRequests,
   LocalServerApiError,
   type LocalServerDevicePairing,
   type LocalServerDeviceRole,
@@ -17,6 +16,7 @@ import {
   type LocalServerNetworkAddress,
   type LocalServerPendingDeviceRequest,
   listLocalServerDevices,
+  listLocalServerPendingDeviceRequests,
   revokeAllLocalServerDevices,
   revokeLocalServerDevice,
   revokeLocalServerPendingPairings,
@@ -440,7 +440,6 @@ export default function LocalServerDeviceManager({
             </p>
           )}
 
-
           {pendingRequests.length > 0 && (
             <section className="space-y-3 rounded-lg border border-[var(--ru-color-warning)]/30 bg-[var(--ru-color-surface)] p-3 sm:p-4">
               <div>
@@ -448,7 +447,9 @@ export default function LocalServerDeviceManager({
                   {t("Ожидают подтверждения")} ({pendingRequests.length})
                 </h4>
                 <p className="mt-1 text-xs leading-5 text-[var(--ru-color-text-muted)]">
-                  {t("Сверьте шестизначный код на Mac с кодом на нужном устройстве. Разрешайте доступ только при полном совпадении.")}
+                  {t(
+                    "Сверьте шестизначный код на Mac с кодом на нужном устройстве. Разрешайте доступ только при полном совпадении.",
+                  )}
                 </p>
               </div>
 
@@ -466,7 +467,8 @@ export default function LocalServerDeviceManager({
                         {formatConfirmationCode(request.confirmationCode)}
                       </p>
                       <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                        {t("Запрос действует ещё")} {formatCountdown(request.expiresAt - now)}
+                        {t("Запрос действует ещё")}{" "}
+                        {formatCountdown(request.expiresAt - now)}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2 sm:shrink-0">
@@ -474,7 +476,10 @@ export default function LocalServerDeviceManager({
                         variant="secondary"
                         disabled={isMutating}
                         onClick={() =>
-                          setPairingDecisionRequest({ request, decision: "reject" })
+                          setPairingDecisionRequest({
+                            request,
+                            decision: "reject",
+                          })
                         }
                       >
                         {t("Отклонить")}
@@ -482,7 +487,10 @@ export default function LocalServerDeviceManager({
                       <AppButton
                         disabled={isMutating}
                         onClick={() =>
-                          setPairingDecisionRequest({ request, decision: "approve" })
+                          setPairingDecisionRequest({
+                            request,
+                            decision: "approve",
+                          })
                         }
                       >
                         {t("Разрешить доступ")}
@@ -641,7 +649,6 @@ export default function LocalServerDeviceManager({
           </div>
         </div>
       )}
-
 
       {pairingDecisionRequest && (
         <AppDialog
