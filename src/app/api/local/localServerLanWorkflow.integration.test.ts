@@ -14,8 +14,8 @@ import { POST as hostCommand } from "@/app/api/local/sessions/[id]/commands/rout
 import { DELETE as revokeHostDevice } from "@/app/api/local/sessions/[id]/devices/[deviceId]/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
 import {
-  GET as listPairingRequests,
   POST as decidePairingRequest,
+  GET as listPairingRequests,
 } from "@/app/api/local/sessions/[id]/devices/requests/route";
 import { GET as getHostSession } from "@/app/api/local/sessions/[id]/route";
 import { POST as createDraftSession } from "@/app/api/local/sessions/route";
