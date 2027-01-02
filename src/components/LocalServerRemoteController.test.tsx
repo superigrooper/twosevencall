@@ -12,7 +12,6 @@ import LocalServerRemoteController from "@/components/LocalServerRemoteControlle
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 
 const DEVICE_ID = "11111111-2222-4333-8444-555555555555";
-const PAIRING_TOKEN = "a".repeat(43);
 
 function jsonResponse(payload: unknown, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -99,20 +98,6 @@ function setupApi() {
       const url = String(input);
       const method = init?.method ?? "GET";
 
-      if (url === "/api/local/devices/claim" && method === "POST") {
-        return jsonResponse(
-          {
-            device: {
-              deviceId: DEVICE_ID,
-              sessionId: "session-1",
-              role: "remote",
-              expiresAt: Date.now() + 60 * 60_000,
-            },
-          },
-          201,
-        );
-      }
-
       if (url === `/api/local/devices/${DEVICE_ID}` && method === "GET") {
         return jsonResponse({
           device: {
@@ -177,14 +162,14 @@ afterEach(() => {
 });
 
 describe("LocalServerRemoteController", () => {
-  it("claims a Remote invitation from the fragment and executes a revisioned command", async () => {
+  it("opens an approved Remote device and executes a revisioned command", async () => {
     const { fetchMock, snapshot } = setupApi();
     window.history.replaceState(
       {},
       "",
-      `/tournaments/remote?mode=local#${PAIRING_TOKEN}`,
+      `/tournaments/remote?mode=local&deviceId=${DEVICE_ID}`,
     );
-    renderController();
+    renderController(DEVICE_ID);
 
     await waitFor(() => {
       expect(MockEventSource.latest?.url).toBe(
@@ -229,34 +214,31 @@ describe("LocalServerRemoteController", () => {
     ).toBeTruthy();
   });
 
-  it("does not allow a Viewer invitation to open the mobile controller", async () => {
+  it("does not allow a Viewer device session to open the mobile controller", async () => {
     const { fetchMock } = setupApi();
-    fetchMock.mockImplementation(async (input, init) => {
+    fetchMock.mockImplementation(async (input) => {
       const url = String(input);
-      if (url === "/api/local/devices/claim" && init?.method === "POST") {
-        return jsonResponse(
-          {
-            device: {
-              deviceId: DEVICE_ID,
-              sessionId: "session-1",
-              role: "viewer",
-              expiresAt: Date.now() + 60 * 60_000,
-            },
+      if (url === `/api/local/devices/${DEVICE_ID}`) {
+        return jsonResponse({
+          device: {
+            deviceId: DEVICE_ID,
+            sessionId: "session-1",
+            role: "viewer",
+            createdAt: Date.now(),
+            expiresAt: Date.now() + 60 * 60_000,
+            lastSeenAt: Date.now(),
           },
-          201,
-        );
+        });
       }
-      throw new Error(
-        `Unexpected request: ${String(init?.method ?? "GET")} ${url}`,
-      );
+      throw new Error(`Unexpected request: ${url}`);
     });
 
     window.history.replaceState(
       {},
       "",
-      `/tournaments/remote?mode=local#${PAIRING_TOKEN}`,
+      `/tournaments/remote?mode=local&deviceId=${DEVICE_ID}`,
     );
-    renderController();
+    renderController(DEVICE_ID);
 
     expect(await screen.findByText("Нет доступа")).toBeTruthy();
     expect(MockEventSource.latest).toBeNull();
