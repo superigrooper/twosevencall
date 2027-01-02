@@ -1,6 +1,8 @@
 use std::error::Error;
+use std::fs::{self, OpenOptions};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::path::Path;
 use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -14,6 +16,7 @@ use tauri_plugin_shell::ShellExt;
 const STARTUP_TIMEOUT: Duration = Duration::from_secs(60);
 const HEALTH_RETRY_INTERVAL: Duration = Duration::from_millis(250);
 const HOST_SESSION_COOKIE_NAME: &str = "twosevencall_local_host";
+const SERVER_PORT_FILE_NAME: &str = "desktop-local-server-port";
 
 #[derive(Default)]
 struct SidecarState {
@@ -70,7 +73,7 @@ fn start_local_server<R: tauri::Runtime>(
     let data_directory = app.path().app_data_dir()?;
     std::fs::create_dir_all(&data_directory)?;
 
-    let port = available_loopback_port()?;
+    let port = load_or_create_server_port(&data_directory)?;
     let bootstrap_token = create_bootstrap_token()?;
 
     let command = app
@@ -121,11 +124,69 @@ fn start_local_server<R: tauri::Runtime>(
     Ok((port, host_cookie))
 }
 
-fn available_loopback_port() -> Result<u16, std::io::Error> {
-    let listener = TcpListener::bind(("127.0.0.1", 0))?;
+fn load_or_create_server_port(data_directory: &Path) -> Result<u16, Box<dyn Error>> {
+    let port_path = data_directory.join(SERVER_PORT_FILE_NAME);
+
+    match fs::read_to_string(&port_path) {
+        Ok(contents) => {
+            let port = contents
+                .trim()
+                .parse::<u16>()
+                .ok()
+                .filter(|port| *port != 0)
+                .ok_or_else(|| {
+                    std::io::Error::other(format!(
+                        "The saved local server port file is invalid: {}",
+                        port_path.display()
+                    ))
+                })?;
+
+            ensure_server_port_available(port)?;
+            Ok(port)
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            let port = available_lan_port()?;
+            persist_server_port(&port_path, port)?;
+            ensure_server_port_available(port)?;
+            Ok(port)
+        }
+        Err(error) => Err(error.into()),
+    }
+}
+
+fn available_lan_port() -> Result<u16, std::io::Error> {
+    let listener = TcpListener::bind(("0.0.0.0", 0))?;
     let port = listener.local_addr()?.port();
     drop(listener);
     Ok(port)
+}
+
+fn ensure_server_port_available(port: u16) -> Result<(), std::io::Error> {
+    let _listener = TcpListener::bind(("0.0.0.0", port)).map_err(|error| {
+        std::io::Error::new(
+            error.kind(),
+            format!(
+                "The persistent local server port {port} is unavailable. Close the other process using this port and restart TWOSEVENCALL. The port is kept stable so existing Remote and TV links continue to work."
+            ),
+        )
+    })?;
+
+    Ok(())
+}
+
+fn persist_server_port(path: &Path, port: u16) -> Result<(), Box<dyn Error>> {
+    let temporary_path = path.with_extension(format!("tmp-{}", std::process::id()));
+    let _ = fs::remove_file(&temporary_path);
+
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temporary_path)?;
+    writeln!(file, "{port}")?;
+    file.sync_all()?;
+    fs::rename(&temporary_path, path)?;
+
+    Ok(())
 }
 
 fn create_bootstrap_token() -> Result<String, std::io::Error> {
@@ -343,6 +404,92 @@ mod tests {
 
     const HEALTH_BODY: &str = r#"{"status":"ok","profile":"local","storage":"sqlite"}"#;
 
+
+    fn temporary_data_directory() -> std::path::PathBuf {
+        use std::time::{SystemTime, UNIX_EPOCH};
+
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("system clock should be after UNIX epoch")
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "twosevencall-tauri-port-test-{}-{nonce}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&path).expect("temporary directory should be created");
+        path
+    }
+
+    #[test]
+    fn reuses_the_same_lan_port_after_restart() {
+        let data_directory = temporary_data_directory();
+
+        let first = super::load_or_create_server_port(&data_directory)
+            .expect("first launch should persist a LAN port");
+        let second = super::load_or_create_server_port(&data_directory)
+            .expect("subsequent launch should reuse the persisted LAN port");
+        let persisted = std::fs::read_to_string(
+            data_directory.join(super::SERVER_PORT_FILE_NAME),
+        )
+        .expect("persisted port should be readable");
+
+        assert_ne!(first, 0);
+        assert_eq!(second, first);
+        assert_eq!(persisted.trim(), first.to_string());
+
+        std::fs::remove_dir_all(data_directory)
+            .expect("temporary data directory should be removed");
+    }
+
+    #[test]
+    fn does_not_rotate_a_persisted_port_when_another_process_uses_it() {
+        let data_directory = temporary_data_directory();
+        let listener = std::net::TcpListener::bind(("0.0.0.0", 0))
+            .expect("test listener should bind an ephemeral port");
+        let port = listener
+            .local_addr()
+            .expect("test listener should have an address")
+            .port();
+
+        std::fs::write(
+            data_directory.join(super::SERVER_PORT_FILE_NAME),
+            format!("{port}\\n"),
+        )
+        .expect("persisted port should be written");
+
+        let error = super::load_or_create_server_port(&data_directory)
+            .expect_err("a busy persisted port should fail closed");
+
+        assert!(error.to_string().contains(&port.to_string()));
+        assert_eq!(
+            std::fs::read_to_string(data_directory.join(super::SERVER_PORT_FILE_NAME))
+                .expect("persisted port should remain unchanged")
+                .trim(),
+            port.to_string()
+        );
+
+        drop(listener);
+        std::fs::remove_dir_all(data_directory)
+            .expect("temporary data directory should be removed");
+    }
+
+    #[test]
+    fn rejects_an_invalid_persisted_port_without_replacing_it() {
+        let data_directory = temporary_data_directory();
+        let port_path = data_directory.join(super::SERVER_PORT_FILE_NAME);
+        std::fs::write(&port_path, "0\\n").expect("invalid port file should be written");
+
+        assert!(super::load_or_create_server_port(&data_directory).is_err());
+        assert_eq!(
+            std::fs::read_to_string(&port_path)
+                .expect("invalid port file should remain available")
+                .trim(),
+            "0"
+        );
+
+        std::fs::remove_dir_all(data_directory)
+            .expect("temporary data directory should be removed");
+    }
 
     #[test]
     fn generates_a_server_compatible_bootstrap_token() {
