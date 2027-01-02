@@ -365,7 +365,8 @@ describe("TournamentTvViewer initial connection", () => {
     );
 
     let approvalPolls = 0;
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url === "/api/local/devices/claim") {
         return jsonResponse(
@@ -400,8 +401,9 @@ describe("TournamentTvViewer initial connection", () => {
               },
             });
       }
-      throw new Error(`Unexpected request: ${url}`);
-    });
+        throw new Error(`Unexpected request: ${url}`);
+      },
+    );
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("EventSource", MockEventSource);
 
