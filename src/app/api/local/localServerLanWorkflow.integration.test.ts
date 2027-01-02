@@ -138,7 +138,7 @@ async function connectDevice(
     (request) => request.role === role,
   );
   expect(pendingRequest).toBeDefined();
-  expect(pendingRequest?.confirmationCode).toMatch(/^\\d{6}$/);
+  expect(pendingRequest?.confirmationCode).toMatch(/^\d{6}$/);
 
   const approvalResponse = await decidePairingRequest(
     createRequest(`/api/local/sessions/${sessionId}/devices/requests`, {
