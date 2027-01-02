@@ -1,13 +1,11 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import {
-  LOCAL_SERVER_DEVICE_SESSION_TTL_SECONDS,
   localServerError,
   localServerJson,
   readLocalServerJsonBody,
   requestHasLocalServerSameOrigin,
-  setLocalServerDeviceSessionCookie,
 } from "@/server/http/localServerHttp";
 import { getLocalServerRuntime } from "@/server/runtime/localServerRuntime";
 
@@ -67,30 +65,32 @@ export async function POST(request: NextRequest) {
   }
 
   const now = Date.now();
+  const requestId = randomUUID();
   const deviceId = randomUUID();
-  const deviceToken = randomBytes(32).toString("base64url");
-  const deviceExpiresAt = now + LOCAL_SERVER_DEVICE_SESSION_TTL_SECONDS * 1_000;
+  const requestToken = randomBytes(32).toString("base64url");
+  const confirmationCode = String(randomInt(100_000, 1_000_000));
 
   try {
-    const result = await runtime.deviceAccessRepository.claimPairing({
-      tokenHash: hashToken(parsed.data.token),
+    const result = await runtime.deviceAccessRepository.createPairingRequest({
+      pairingTokenHash: hashToken(parsed.data.token),
+      requestId,
       deviceId,
-      deviceTokenHash: hashToken(deviceToken),
+      requestTokenHash: hashToken(requestToken),
+      confirmationCode,
       now,
-      deviceExpiresAt,
     });
 
     switch (result.status) {
       case "invalid":
         return localServerError(
           "invalid_pairing_token",
-          "Код подключения недействителен или уже использован.",
+          "Приглашение недействительно или уже использовано.",
           400,
         );
       case "expired":
         return localServerError(
           "pairing_expired",
-          "Срок действия кода подключения истёк.",
+          "Срок действия QR-приглашения истёк.",
           410,
         );
       case "remote-busy":
@@ -99,31 +99,31 @@ export async function POST(request: NextRequest) {
           "К турниру уже подключён мобильный пульт.",
           409,
         );
-      case "claimed": {
-        const response = localServerJson(
+      case "request-pending":
+        return localServerError(
+          "pairing_request_pending",
+          "Это QR-приглашение уже ожидает подтверждения организатора.",
+          409,
+        );
+      case "pending":
+        return localServerJson(
           {
-            device: {
-              deviceId: result.deviceId,
-              sessionId: result.sessionId,
-              role: result.role,
-              expiresAt: result.expiresAt,
+            request: {
+              requestId: result.request.requestId,
+              deviceId: result.request.deviceId,
+              role: result.request.role,
+              confirmationCode: result.request.confirmationCode,
+              expiresAt: result.request.expiresAt,
+              requestToken,
             },
           },
           201,
         );
-        setLocalServerDeviceSessionCookie(
-          request,
-          response,
-          result.deviceId,
-          deviceToken,
-        );
-        return response;
-      }
     }
   } catch {
     return localServerError(
       "local_storage_unavailable",
-      "Не удалось завершить подключение устройства.",
+      "Не удалось создать запрос на подключение устройства.",
       503,
     );
   }
