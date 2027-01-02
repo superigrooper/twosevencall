@@ -580,8 +580,13 @@ export function pollLocalServerDevicePairing(
   );
 }
 
-export interface StoredLocalServerDevicePairing extends LocalServerDevicePairingHandshake {
+export interface StoredLocalServerDevicePairing {
   pairingToken: string;
+  requestToken: string;
+  deviceToken: string;
+  role: LocalServerDeviceRole;
+  confirmationCode: string | null;
+  expiresAt: number | null;
 }
 
 const localDevicePairingStorage = new Map<
@@ -704,7 +709,10 @@ export async function connectLocalServerDevicePairing(
   let context: StoredLocalServerDevicePairing;
 
   if (pairingToken && LOCAL_PAIRING_TOKEN_PATTERN.test(pairingToken)) {
-    if (stored?.pairingToken === pairingToken) {
+    if (
+      stored?.pairingToken === pairingToken &&
+      (stored.expiresAt === null || stored.expiresAt > Date.now())
+    ) {
       context = stored;
     } else {
       const secrets = createLocalServerDevicePairingSecrets();
@@ -717,14 +725,20 @@ export async function connectLocalServerDevicePairing(
       };
       storeLocalServerDevicePairing(role, context);
     }
-  } else if (!pairingToken && stored) {
+  } else if (
+    !pairingToken &&
+    stored &&
+    (stored.expiresAt === null || stored.expiresAt > Date.now())
+  ) {
     context = stored;
   } else {
     clearStoredLocalServerDevicePairing(role);
     throw new LocalServerApiError(
-      "invalid_pairing_token",
-      "QR-приглашение недействительно. Попросите организатора показать новый код.",
-      400,
+      stored ? "pairing_expired" : "invalid_pairing_token",
+      stored
+        ? "Срок действия QR-приглашения истёк. Попросите организатора показать новый код."
+        : "QR-приглашение недействительно. Попросите организатора показать новый код.",
+      stored ? 410 : 400,
     );
   }
 
@@ -753,6 +767,20 @@ export async function connectLocalServerDevicePairing(
       ...handshake,
     };
     storeLocalServerDevicePairing(role, context);
+  }
+
+  try {
+    const url = new URL(window.location.href);
+    if (url.hash) {
+      url.hash = "";
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${url.pathname}${url.search}`,
+      );
+    }
+  } catch {
+    // Removing the fragment is a privacy improvement; pairing still works without it.
   }
 
   onConfirmationCode(context.confirmationCode);
