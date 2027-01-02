@@ -105,6 +105,12 @@ export async function POST(request: NextRequest) {
           "Мобильный пульт уже подключён или ожидает подтверждения.",
           409,
         );
+      case "request-pending":
+        return localServerError(
+          "pairing_request_pending",
+          "Это QR-приглашение уже открыто на другом устройстве. Дождитесь решения организатора или отклоните текущий запрос.",
+          409,
+        );
       case "pending":
         return localServerJson(
           {
