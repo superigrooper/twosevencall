@@ -367,6 +367,28 @@ describe("SqliteTournamentSessionRepository", () => {
       });
 
       await expect(
+        repository.createPairing({
+          pairingId: "later-pairing",
+          sessionId: session.id,
+          role: "viewer",
+          tokenHash: "d".repeat(64),
+          createdAt: NOW + 6 * 60_000,
+          expiresAt: NOW + 11 * 60_000,
+        }),
+      ).resolves.toBe(true);
+
+      await expect(
+        repository.getPairingRequestStatus({
+          requestTokenHash: "b".repeat(64),
+          deviceTokenHash: "c".repeat(64),
+          now: NOW + 6 * 60_000,
+        }),
+      ).resolves.toMatchObject({
+        status: "approved",
+        device: { deviceId: "approved-viewer-device" },
+      });
+
+      await expect(
         repository.createPairingRequest({
           pairingTokenHash: "a".repeat(64),
           requestId: "approval-request-reload",
