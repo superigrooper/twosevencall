@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import AppButton from "@/components/AppButton";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   beginLocalServerDevicePairing,
@@ -124,6 +125,7 @@ export default function LocalServerDevicePairingGate({
   const [now, setNow] = useState(() => Date.now());
   const [message, setMessage] = useState("");
   const [isRetrying, setIsRetrying] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
 
   useEffect(() => {
     const clock = window.setInterval(() => setNow(Date.now()), 1_000);
@@ -265,7 +267,7 @@ export default function LocalServerDevicePairingGate({
       disposed = true;
       clearPollTimer();
     };
-  }, [deviceId, role]);
+  }, [deviceId, retryNonce, role]);
 
   if (approvedDeviceId) {
     return children(approvedDeviceId);
@@ -322,13 +324,13 @@ export default function LocalServerDevicePairingGate({
 
         {stage === "rejected" && (
           <p role="alert" className="mt-4 text-sm text-[var(--ru-color-danger)]">
-            {t("Организатор отклонил запрос. Попросите создать новое QR-приглашение.")}
+            {t("Организатор отклонил запрос. Можно повторно отсканировать тот же QR, пока приглашение не истекло.")}
           </p>
         )}
 
         {stage === "expired" && (
           <p role="alert" className="mt-4 text-sm text-[var(--ru-color-danger)]">
-            {t("Время подтверждения истекло. Попросите организатора создать новый QR-код.")}
+            {t("Время подтверждения истекло. Отсканируйте тот же QR ещё раз; если истёк срок приглашения, попросите новый.")}
           </p>
         )}
 
@@ -336,6 +338,20 @@ export default function LocalServerDevicePairingGate({
           <p role="alert" className="mt-4 text-sm text-[var(--ru-color-danger)]">
             {message}
           </p>
+        )}
+
+        {(stage === "rejected" || stage === "expired" || stage === "failed") && (
+          <AppButton
+            className="mt-5 w-full"
+            onClick={() => {
+              setMessage("");
+              setIsRetrying(false);
+              setStage("starting");
+              setRetryNonce((current) => current + 1);
+            }}
+          >
+            {t("Повторить подключение")}
+          </AppButton>
         )}
       </section>
     </main>
