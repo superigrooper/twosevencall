@@ -19,6 +19,43 @@ export interface CreateLocalDevicePairingInput {
   expiresAt: number;
 }
 
+export interface CreateLocalDevicePairingRequestInput {
+  pairingTokenHash: string;
+  requestId: string;
+  deviceId: string;
+  requestTokenHash: string;
+  deviceTokenHash: string;
+  confirmationCode: string;
+  now: number;
+  expiresAt: number;
+}
+
+export interface LocalDevicePairingRequestRecord {
+  requestId: string;
+  sessionId: string;
+  deviceId: string;
+  role: LocalDeviceRole;
+  confirmationCode: string;
+  createdAt: number;
+  expiresAt: number;
+}
+
+export type CreateLocalDevicePairingRequestResult =
+  | { status: "pending"; request: LocalDevicePairingRequestRecord }
+  | { status: "invalid" | "expired" | "remote-busy" };
+
+export type DecideLocalDevicePairingRequestResult =
+  | { status: "approved"; device: LocalDeviceSessionRecord }
+  | { status: "rejected" }
+  | { status: "expired" | "invalid" | "remote-busy" };
+
+export type LocalDevicePairingRequestStatus =
+  | { status: "pending"; expiresAt: number }
+  | { status: "approved"; device: LocalDeviceSessionRecord }
+  | { status: "rejected" }
+  | { status: "expired" }
+  | { status: "invalid" };
+
 export interface ClaimLocalDevicePairingInput {
   tokenHash: string;
   deviceId: string;
@@ -51,6 +88,29 @@ export interface LocalDeviceAccessRepository {
   claimPairing(
     input: ClaimLocalDevicePairingInput,
   ): Promise<ClaimLocalDevicePairingResult>;
+
+  createPairingRequest(
+    input: CreateLocalDevicePairingRequestInput,
+  ): Promise<CreateLocalDevicePairingRequestResult>;
+
+  listPendingPairingRequests(
+    sessionId: string,
+    now: number,
+  ): Promise<LocalDevicePairingRequestRecord[]>;
+
+  decidePairingRequest(input: {
+    sessionId: string;
+    requestId: string;
+    decision: "approve" | "reject";
+    now: number;
+    deviceExpiresAt: number;
+  }): Promise<DecideLocalDevicePairingRequestResult>;
+
+  getPairingRequestStatus(input: {
+    requestTokenHash: string;
+    deviceTokenHash: string;
+    now: number;
+  }): Promise<LocalDevicePairingRequestStatus>;
 
   authenticateDeviceSession(input: {
     deviceId: string;
