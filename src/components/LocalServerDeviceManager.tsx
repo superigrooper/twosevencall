@@ -440,7 +440,6 @@ export default function LocalServerDeviceManager({
             </p>
           )}
 
-
           {pendingRequests.length > 0 && (
             <section className="space-y-3 rounded-xl border border-[var(--ru-color-warning)]/30 bg-[var(--ru-color-surface)] p-4">
               <div>

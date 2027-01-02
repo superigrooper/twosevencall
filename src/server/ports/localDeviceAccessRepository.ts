@@ -10,7 +10,6 @@ export interface LocalDeviceSessionRecord {
   revokedAt: number | null;
 }
 
-
 export interface CreateLocalDevicePairingRequestInput {
   pairingTokenHash: string;
   requestId: string;

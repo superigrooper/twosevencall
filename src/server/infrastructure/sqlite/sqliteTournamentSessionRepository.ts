@@ -5,9 +5,9 @@ import type {
   CreateLocalDevicePairingInput,
   CreateLocalDevicePairingRequestInput,
   CreateLocalDevicePairingRequestResult,
+  LocalDeviceAccessRepository,
   LocalDevicePairingRequestRecord,
   LocalDevicePairingRequestStatus,
-  LocalDeviceAccessRepository,
   LocalDeviceRole,
   LocalDeviceSessionRecord,
 } from "@/server/ports/localDeviceAccessRepository";
@@ -87,7 +87,6 @@ type SqliteLocalDevicePairingRow = {
   expires_at: number;
   consumed_at: number | null;
 };
-
 
 type SqliteLocalDevicePairingRequestRow = {
   id: string;
@@ -331,7 +330,6 @@ export class SqliteTournamentSessionRepository
     });
   }
 
-
   async createPairingRequest(
     input: CreateLocalDevicePairingRequestInput,
   ): Promise<CreateLocalDevicePairingRequestResult> {
@@ -513,11 +511,18 @@ export class SqliteTournamentSessionRepository
           })
         | undefined;
 
-      if (!request || request.status !== "pending" || request.consumed_at !== null) {
+      if (
+        !request ||
+        request.status !== "pending" ||
+        request.consumed_at !== null
+      ) {
         return { status: "invalid" };
       }
 
-      if (request.expires_at <= input.now || request.pairing_expires_at <= input.now) {
+      if (
+        request.expires_at <= input.now ||
+        request.pairing_expires_at <= input.now
+      ) {
         this.database
           .prepare(
             "UPDATE local_device_pairing_requests SET status = 'expired' WHERE id = ? AND status = 'pending'",

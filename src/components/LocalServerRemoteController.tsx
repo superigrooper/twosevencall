@@ -310,9 +310,16 @@ export default function LocalServerRemoteController({
         if (disposed || terminal) return;
         if (pairingAbortController.signal.aborted) return;
         if (error instanceof LocalServerApiError) {
-          if (error.status === 400 || error.status === 401 || error.status === 403) {
+          if (
+            error.status === 400 ||
+            error.status === 401 ||
+            error.status === 403
+          ) {
             invalidate();
-          } else if (error.status === 410 && error.code === "pairing_rejected") {
+          } else if (
+            error.status === 410 &&
+            error.code === "pairing_rejected"
+          ) {
             invalidate();
           } else if (error.status === 410) {
             finishSession();
