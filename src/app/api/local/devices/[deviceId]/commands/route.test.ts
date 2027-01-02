@@ -10,8 +10,8 @@ import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
 import { POST as pollPairingStatus } from "@/app/api/local/devices/claim/status/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
 import {
-  GET as listPairingRequests,
   POST as decidePairingRequest,
+  GET as listPairingRequests,
 } from "@/app/api/local/sessions/[id]/devices/requests/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import { LOCAL_SERVER_DEVICE_SESSION_COOKIE } from "@/server/http/localServerHttp";
