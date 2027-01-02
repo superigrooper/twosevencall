@@ -125,7 +125,6 @@ export async function POST(request: NextRequest) {
           202,
         );
     }
-
   } catch {
     return localServerError(
       "local_storage_unavailable",
