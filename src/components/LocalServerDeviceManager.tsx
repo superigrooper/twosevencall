@@ -6,15 +6,19 @@ import AppButton from "@/components/AppButton";
 import AppDialog from "@/components/AppDialog";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
+  approveLocalServerDevicePairingRequest,
   createLocalServerDevicePairing,
   getLocalServerNetworkAddresses,
   LocalServerApiError,
   type LocalServerDevicePairing,
+  type LocalServerDevicePairingRequest,
   type LocalServerDeviceRole,
   type LocalServerDeviceSession,
   type LocalServerNetworkAddress,
   listLocalServerDevices,
+  listLocalServerPendingDeviceRequests,
   revokeAllLocalServerDevices,
+  rejectLocalServerDevicePairingRequest,
   revokeLocalServerDevice,
   revokeLocalServerPendingPairings,
 } from "@/lib/localServerClient";
@@ -72,6 +76,7 @@ export default function LocalServerDeviceManager({
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [devices, setDevices] = useState<LocalServerDeviceSession[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<LocalServerDevicePairingRequest[]>([]);
   const [addresses, setAddresses] = useState<LocalServerNetworkAddress[]>([]);
   const [selectedAddress, setSelectedAddress] = useState("");
   const [origin, setOrigin] = useState("");
@@ -104,11 +109,16 @@ export default function LocalServerDeviceManager({
 
   const refreshDevices = useCallback(async () => {
     try {
-      setDevices(await listLocalServerDevices(sessionId));
+      const [nextDevices, nextRequests] = await Promise.all([
+        listLocalServerDevices(sessionId),
+        listLocalServerPendingDeviceRequests(sessionId),
+      ]);
+      setDevices(nextDevices);
+      setPendingRequests(nextRequests);
     } catch (error) {
       handleRequestError(
         error,
-        "Не удалось обновить список подключённых устройств.",
+        "Не удалось обновить список устройств и запросов на подключение.",
       );
     }
   }, [handleRequestError, sessionId]);
@@ -120,11 +130,13 @@ export default function LocalServerDeviceManager({
     setSuccessMessage("");
 
     try {
-      const [nextDevices, nextAddresses] = await Promise.all([
+      const [nextDevices, nextRequests, nextAddresses] = await Promise.all([
         listLocalServerDevices(sessionId),
+        listLocalServerPendingDeviceRequests(sessionId),
         getLocalServerNetworkAddresses(),
       ]);
       setDevices(nextDevices);
+      setPendingRequests(nextRequests);
       setAddresses(nextAddresses);
       setSelectedAddress((current) =>
         nextAddresses.some((item) => item.address === current)
@@ -148,7 +160,7 @@ export default function LocalServerDeviceManager({
     void loadPanel();
     const refreshInterval = window.setInterval(() => {
       void refreshDevices();
-    }, 15_000);
+    }, 2_000);
 
     return () => window.clearInterval(refreshInterval);
   }, [isOpen, loadPanel, refreshDevices]);
@@ -205,6 +217,58 @@ export default function LocalServerDeviceManager({
     }
   };
 
+
+  const handlePairingRequestAction = async (
+    request: LocalServerDevicePairingRequest,
+    action: "approve" | "reject",
+  ) => {
+    if (isMutating) return;
+
+    setIsMutating(true);
+    setErrorMessage("");
+    setSuccessMessage("");
+
+    try {
+      if (action === "approve") {
+        await approveLocalServerDevicePairingRequest(
+          sessionId,
+          request.requestId,
+        );
+        setSuccessMessage(
+          t(
+            request.role === "viewer"
+              ? "ТВ-экран подключён."
+              : "Мобильный пульт подключён.",
+          ),
+        );
+      } else {
+        await rejectLocalServerDevicePairingRequest(
+          sessionId,
+          request.requestId,
+        );
+        setSuccessMessage(
+          t("Запрос отклонён. QR-приглашение можно использовать повторно."),
+        );
+      }
+      setPendingRequests((current) =>
+        current.filter((item) => item.requestId !== request.requestId),
+      );
+      if (action === "approve") void refreshDevices();
+    } catch (error) {
+      if (error instanceof LocalServerApiError && error.status === 409) {
+        handleRequestError(
+          error,
+          "Не удалось подтвердить запрос. Возможно, мобильный пульт уже подключён.",
+        );
+      } else {
+        handleRequestError(error, "Не удалось обработать запрос устройства.");
+      }
+      void refreshDevices();
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
   const handleCopyLink = async (value: string) => {
     try {
       if (!navigator.clipboard?.writeText) {
@@ -229,6 +293,7 @@ export default function LocalServerDeviceManager({
     try {
       await revokeLocalServerPendingPairings(sessionId);
       setPairings([]);
+      setPendingRequests([]);
       setSuccessMessage(t("Все ожидающие приглашения отменены."));
     } catch (error) {
       handleRequestError(
@@ -260,6 +325,7 @@ export default function LocalServerDeviceManager({
         await revokeAllLocalServerDevices(sessionId);
         setDevices([]);
         setPairings([]);
+        setPendingRequests([]);
         setSuccessMessage(t("Доступ всех устройств и приглашения отозваны."));
       }
       setRevokeRequest(null);
@@ -371,6 +437,53 @@ export default function LocalServerDeviceManager({
                 "Новые устройства можно подключить только пока турнир запущен.",
               )}
             </p>
+          )}
+
+
+          {pendingRequests.length > 0 && (
+            <section className="space-y-3 rounded-xl border border-[var(--ru-color-warning)]/30 bg-[var(--ru-color-surface)] p-4">
+              <div>
+                <h4 className="text-sm font-semibold text-[var(--ru-color-text)]">
+                  {t("Ожидают подтверждения")} ({pendingRequests.length})
+                </h4>
+                <p className="mt-1 text-xs leading-5 text-[var(--ru-color-text-muted)]">
+                  {t("Сверьте шестизначный код на экране устройства с кодом ниже. Разрешайте подключение только при полном совпадении. Если код не совпадает — отклоните запрос.")}
+                </p>
+              </div>
+              <div className="grid gap-3 lg:grid-cols-2">
+                {pendingRequests.map((request) => (
+                  <article
+                    key={request.requestId}
+                    className="rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] p-3"
+                  >
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ru-color-text-muted)]">
+                      {getRoleLabel(request.role, t)}
+                    </p>
+                    <p className="mt-2 text-3xl font-bold tracking-[0.18em] tabular-nums text-[var(--ru-color-text)]">
+                      {request.confirmationCode}
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
+                      {t("Запрос действует ещё")} {formatCountdown(request.expiresAt - now)}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <AppButton
+                        disabled={isMutating}
+                        onClick={() => void handlePairingRequestAction(request, "approve")}
+                      >
+                        {t("Разрешить")}
+                      </AppButton>
+                      <AppButton
+                        variant="secondary"
+                        disabled={isMutating}
+                        onClick={() => void handlePairingRequestAction(request, "reject")}
+                      >
+                        {t("Отклонить")}
+                      </AppButton>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
           )}
 
           {visiblePairings.length > 0 && (

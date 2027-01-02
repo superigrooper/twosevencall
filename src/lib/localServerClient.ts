@@ -20,6 +20,25 @@ export interface LocalServerDeviceSession {
   revokedAt: number | null;
 }
 
+
+export interface LocalServerDevicePairingRequest {
+  requestId: string;
+  deviceId: string;
+  sessionId: string;
+  role: LocalServerDeviceRole;
+  confirmationCode: string;
+  createdAt: number;
+  expiresAt: number;
+}
+
+export interface LocalServerDevicePairingApproval {
+  requestId: string;
+  requestToken: string;
+  role: LocalServerDeviceRole;
+  confirmationCode: string;
+  expiresAt: number;
+}
+
 export interface LocalServerDevicePairing {
   token: string;
   role: LocalServerDeviceRole;
@@ -506,6 +525,137 @@ export function revokeLocalServerPendingPairings(
       "/devices/pairings",
     { method: "DELETE" },
   );
+}
+
+
+export async function listLocalServerPendingDeviceRequests(
+  sessionId: string,
+): Promise<LocalServerDevicePairingRequest[]> {
+  const response = await requestJson<{
+    requests: LocalServerDevicePairingRequest[];
+  }>(
+    `/api/local/sessions/${encodeURIComponent(sessionId)}/devices/requests`,
+  );
+  return response.requests;
+}
+
+export function approveLocalServerDevicePairingRequest(
+  sessionId: string,
+  requestId: string,
+): Promise<{ status: "approved"; device: LocalServerDeviceSession }> {
+  return requestJson(
+    `/api/local/sessions/${encodeURIComponent(sessionId)}/devices/requests/${encodeURIComponent(requestId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ action: "approve" }),
+    },
+  );
+}
+
+export function rejectLocalServerDevicePairingRequest(
+  sessionId: string,
+  requestId: string,
+): Promise<{ status: "rejected" }> {
+  return requestJson(
+    `/api/local/sessions/${encodeURIComponent(sessionId)}/devices/requests/${encodeURIComponent(requestId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ action: "reject" }),
+    },
+  );
+}
+
+export async function createLocalServerDevicePairingRequest(
+  pairingToken: string,
+  expectedRole: LocalServerDeviceRole,
+): Promise<LocalServerDevicePairingApproval> {
+  const response = await requestJson<{
+    request: LocalServerDevicePairingApproval & { role: LocalServerDeviceRole };
+  }>("/api/local/devices/claim", {
+    method: "POST",
+    body: JSON.stringify({ token: pairingToken }),
+  });
+  const pairingRequest = response.request;
+
+  if (
+    pairingRequest.role !== expectedRole ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      pairingRequest.requestId,
+    ) ||
+    !/^[A-Za-z0-9_-]{43}$/.test(pairingRequest.requestToken) ||
+    !/^\d{6}$/.test(pairingRequest.confirmationCode) ||
+    !Number.isSafeInteger(pairingRequest.expiresAt) ||
+    pairingRequest.expiresAt <= Date.now()
+  ) {
+    throw new LocalServerApiError(
+      "invalid_pairing_response",
+      "Локальный сервер вернул некорректный запрос на подключение.",
+      502,
+    );
+  }
+
+  return pairingRequest;
+}
+
+export async function waitForLocalServerDevicePairingApproval(
+  pairingRequest: LocalServerDevicePairingApproval,
+  signal: AbortSignal,
+): Promise<LocalServerDeviceSession> {
+  const requestUrl = `/api/local/devices/pairing-requests/${encodeURIComponent(pairingRequest.requestId)}`;
+
+  while (!signal.aborted) {
+    if (Date.now() >= pairingRequest.expiresAt) {
+      throw new LocalServerApiError(
+        "pairing_expired",
+        "Срок действия запроса на подключение истёк.",
+        410,
+      );
+    }
+
+    const response = await requestJson<{
+      status: "pending" | "approved";
+      device?: LocalServerDeviceSession;
+    }>(
+      requestUrl,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${pairingRequest.requestToken}`,
+        },
+        signal,
+      },
+    );
+
+    if (response.status === "approved" && response.device) {
+      if (
+        response.device.role !== pairingRequest.role ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          response.device.deviceId,
+        )
+      ) {
+        throw new LocalServerApiError(
+          "invalid_pairing_response",
+          "Ответ о подтверждении устройства имеет неверный формат.",
+          502,
+        );
+      }
+      return response.device;
+    }
+
+    await new Promise<void>((resolve, reject) => {
+      const timeout = window.setTimeout(() => {
+        signal.removeEventListener("abort", abortWait);
+        resolve();
+      }, 1_250);
+      const abortWait = () => {
+        window.clearTimeout(timeout);
+        reject(new DOMException("Pairing approval was cancelled.", "AbortError"));
+      };
+      signal.addEventListener("abort", abortWait, { once: true });
+    });
+  }
+
+  throw new DOMException("Pairing approval was cancelled.", "AbortError");
 }
 
 export async function getLocalServerNetworkAddresses(): Promise<
