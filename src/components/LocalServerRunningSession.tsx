@@ -132,6 +132,12 @@ export default function LocalServerRunningSession({
     revision: number;
     attemptedAt: number;
   } | null>(null);
+  const recordRevisionRef = useRef(record.revision);
+  const pendingRemoteRevisionRef = useRef<number | null>(null);
+  const refreshSessionRef = useRef<(quiet?: boolean) => Promise<void>>(
+    async () => {},
+  );
+  const onAuthenticationRequiredRef = useRef(onAuthenticationRequired);
 
   const session = record.session;
   const rows = session.settings.blindStructure.rows;
@@ -384,6 +390,91 @@ export default function LocalServerRunningSession({
     },
     [onAuthenticationRequired, onUpdated, session.id, t],
   );
+
+  useEffect(() => {
+    refreshSessionRef.current = refreshSession;
+    onAuthenticationRequiredRef.current = onAuthenticationRequired;
+  }, [onAuthenticationRequired, refreshSession]);
+
+  useEffect(() => {
+    recordRevisionRef.current = record.revision;
+    const pendingRevision = pendingRemoteRevisionRef.current;
+    if (pendingRevision !== null && pendingRevision <= record.revision) {
+      pendingRemoteRevisionRef.current = null;
+    }
+  }, [record.revision]);
+
+  useEffect(() => {
+    if (typeof EventSource === "undefined") return;
+
+    let disposed = false;
+    const source = new EventSource(
+      `/api/local/sessions/${encodeURIComponent(session.id)}/stream`,
+    );
+
+    const handleRevision = (event: Event) => {
+      if (disposed) return;
+
+      let payload: unknown;
+      try {
+        payload = JSON.parse((event as MessageEvent<string>).data);
+      } catch {
+        return;
+      }
+
+      if (typeof payload !== "object" || payload === null) return;
+      const message = payload as Record<string, unknown>;
+      if (
+        message.sessionId !== session.id ||
+        typeof message.revision !== "number" ||
+        !Number.isSafeInteger(message.revision) ||
+        message.revision <= recordRevisionRef.current
+      ) {
+        return;
+      }
+
+      const previousRevision = pendingRemoteRevisionRef.current;
+      pendingRemoteRevisionRef.current =
+        previousRevision === null
+          ? message.revision
+          : Math.max(previousRevision, message.revision);
+
+      if (!busyRef.current) {
+        pendingRemoteRevisionRef.current = null;
+        void refreshSessionRef.current(true);
+      }
+    };
+
+    const handleAccessRevoked = () => {
+      source.close();
+      onAuthenticationRequiredRef.current();
+    };
+
+    source.addEventListener("revision", handleRevision);
+    source.addEventListener("access-revoked", handleAccessRevoked);
+
+    return () => {
+      disposed = true;
+      source.removeEventListener("revision", handleRevision);
+      source.removeEventListener("access-revoked", handleAccessRevoked);
+      source.close();
+    };
+  }, [session.id]);
+
+  useEffect(() => {
+    const pendingRevision = pendingRemoteRevisionRef.current;
+    if (pendingRevision === null) return;
+
+    if (pendingRevision <= record.revision) {
+      pendingRemoteRevisionRef.current = null;
+      return;
+    }
+
+    if (isBusy || busyRef.current) return;
+
+    pendingRemoteRevisionRef.current = null;
+    void refreshSession(true);
+  }, [isBusy, record.revision, refreshSession]);
 
   useEffect(() => {
     const refreshWhenActive = () => {

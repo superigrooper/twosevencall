@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -72,6 +73,23 @@ function createRunningRecord(
       },
     },
   };
+}
+
+class TestEventSource extends EventTarget {
+  static instances: TestEventSource[] = [];
+
+  readonly close = vi.fn();
+
+  constructor(readonly url: string) {
+    super();
+    TestEventSource.instances.push(this);
+  }
+
+  emit(type: string, payload: unknown) {
+    this.dispatchEvent(
+      new MessageEvent(type, { data: JSON.stringify(payload) }),
+    );
+  }
 }
 
 function setupRunningApi(initial: LocalServerSessionRecord) {
@@ -534,6 +552,73 @@ describe("LocalServerRunningSession", () => {
       ).toBeNull();
     });
     expect(screen.getByRole("button", { name: "Обновить" })).toBeTruthy();
+  });
+
+  it("refreshes Host state for each committed Remote revision", async () => {
+    const initial = createRunningRecord();
+    let current: LocalServerSessionRecord = initial;
+    const fetchMock = vi.fn(async () => jsonResponse(current));
+    const onRecord = vi.fn();
+    TestEventSource.instances = [];
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("EventSource", TestEventSource);
+
+    render(<RunningSessionHarness initial={initial} onRecord={onRecord} />);
+
+    await waitFor(() => expect(TestEventSource.instances).toHaveLength(1));
+    const source = TestEventSource.instances[0];
+    expect(source?.url).toBe(
+      `/api/local/sessions/${initial.session.id}/stream`,
+    );
+
+    current = {
+      revision: 1,
+      session: {
+        ...initial.session,
+        timer: {
+          ...initial.session.timer,
+          isPaused: true,
+          secondsRemaining: 420,
+          updatedAt: NOW + 1_000,
+        },
+        updatedAt: NOW + 1_000,
+      },
+    };
+    act(() => {
+      source?.emit("revision", {
+        sessionId: initial.session.id,
+        revision: 1,
+      });
+    });
+
+    await waitFor(() => {
+      expect(onRecord).toHaveBeenLastCalledWith(current);
+    });
+
+    current = {
+      revision: 2,
+      session: {
+        ...current.session,
+        timer: {
+          ...current.session.timer,
+          isPaused: false,
+          secondsRemaining: 300,
+          updatedAt: NOW + 2_000,
+        },
+        updatedAt: NOW + 2_000,
+      },
+    };
+    act(() => {
+      source?.emit("revision", {
+        sessionId: initial.session.id,
+        revision: 2,
+      });
+    });
+
+    await waitFor(() => {
+      expect(onRecord).toHaveBeenLastCalledWith(current);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("reloads persisted state when the tab becomes active again", async () => {
