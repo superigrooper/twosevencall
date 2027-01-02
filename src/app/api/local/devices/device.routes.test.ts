@@ -195,6 +195,12 @@ function deviceCookieHeader(value: string): string {
   return LOCAL_SERVER_DEVICE_SESSION_COOKIE + "=" + value;
 }
 
+function readDeviceCookie(response: Response): string | undefined {
+  const cookie = response.headers.get("set-cookie")?.split(";", 1)[0] ?? "";
+  const prefix = LOCAL_SERVER_DEVICE_SESSION_COOKIE + "=";
+  return cookie.startsWith(prefix) ? cookie.slice(prefix.length) : undefined;
+}
+
 afterEach(() => {
   closeLocalServerRuntime();
   vi.restoreAllMocks();
@@ -318,9 +324,7 @@ describe("local server LAN device claim API", () => {
       },
     });
 
-    const deviceToken = completed.cookies.get(
-      LOCAL_SERVER_DEVICE_SESSION_COOKIE,
-    )?.value;
+    const deviceToken = readDeviceCookie(completed);
     expect(deviceToken).toBe(claim.deviceToken);
     const setCookie = completed.headers.get("set-cookie") ?? "";
     expect(setCookie).toContain("HttpOnly");
@@ -444,9 +448,7 @@ describe("local server LAN device claim API", () => {
     const payload = (await completed.json()) as {
       device: { deviceId: string };
     };
-    const deviceToken = completed.cookies.get(
-      LOCAL_SERVER_DEVICE_SESSION_COOKIE,
-    )?.value;
+    const deviceToken = readDeviceCookie(completed);
     const context = {
       params: Promise.resolve({ deviceId: payload.device.deviceId }),
     };
@@ -518,9 +520,7 @@ describe("local server LAN device claim API", () => {
     const firstPayload = (await firstCompletion.json()) as {
       device: { deviceId: string };
     };
-    const firstToken = firstCompletion.cookies.get(
-      LOCAL_SERVER_DEVICE_SESSION_COOKIE,
-    )?.value;
+    const firstToken = readDeviceCookie(firstCompletion);
 
     const busy = await startClaim(secondInvitation.token);
     expect(busy.response.status).toBe(409);
