@@ -456,7 +456,8 @@ export class SqliteTournamentSessionRepository
         return { status: "invalid" };
       }
 
-      if (pairing.expires_at <= input.now || input.expiresAt > pairing.expires_at) {
+      const requestExpiresAt = Math.min(input.expiresAt, pairing.expires_at);
+      if (pairing.expires_at <= input.now || requestExpiresAt <= input.now) {
         return { status: "expired" };
       }
 
@@ -520,7 +521,7 @@ export class SqliteTournamentSessionRepository
           input.deviceTokenHash,
           input.confirmationCode,
           input.now,
-          input.expiresAt,
+          requestExpiresAt,
         );
 
       return {
@@ -532,7 +533,7 @@ export class SqliteTournamentSessionRepository
           role: pairing.role,
           confirmationCode: input.confirmationCode,
           createdAt: input.now,
-          expiresAt: input.expiresAt,
+          expiresAt: requestExpiresAt,
         },
       };
     });
