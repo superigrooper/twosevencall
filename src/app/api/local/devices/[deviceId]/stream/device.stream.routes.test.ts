@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -6,7 +7,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
 import { GET as streamDevice } from "@/app/api/local/devices/[deviceId]/stream/route";
 import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
+import { POST as pollPairingStatus } from "@/app/api/local/devices/claim/status/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
+import {
+  POST as decidePairingRequest,
+  GET as listPairingRequests,
+} from "@/app/api/local/sessions/[id]/devices/requests/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import { LOCAL_SERVER_DEVICE_SESSION_COOKIE } from "@/server/http/localServerHttp";
 import {
@@ -127,49 +133,84 @@ async function createConnectedViewer() {
 
   await runtime.repository.create(createSession());
   const invitation = await createInvitation(hostCookie);
-  const claimed = await claimDevice(
-    createRequest("/api/local/devices/claim", {
-      method: "POST",
-      body: JSON.stringify({ token: invitation }),
-    }),
-  );
-
-  expect(claimed.status).toBe(201);
-  const payload = (await claimed.json()) as {
-    device: { deviceId: string; sessionId: string; role: string };
-  };
-  const token = claimed.cookies.get(LOCAL_SERVER_DEVICE_SESSION_COOKIE)?.value;
-  expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  const connected = await approveViewerInvitation(invitation, hostCookie);
 
   return {
     runtime,
     hostCookie,
-    deviceId: payload.device.deviceId,
-    sessionId: payload.device.sessionId,
-    deviceToken: token as string,
+    ...connected,
+    sessionId: SESSION_ID,
   };
+}
+
+async function approveViewerInvitation(
+  invitation: string,
+  hostCookie: string,
+): Promise<{ deviceId: string; deviceToken: string }> {
+  const requestToken = randomBytes(32).toString("base64url");
+  const deviceToken = randomBytes(32).toString("base64url");
+  const claimed = await claimDevice(
+    createRequest("/api/local/devices/claim", {
+      method: "POST",
+      body: JSON.stringify({
+        token: invitation,
+        requestToken,
+        deviceToken,
+      }),
+    }),
+  );
+
+  expect(claimed.status).toBe(202);
+
+  const pendingResponse = await listPairingRequests(
+    createRequest(`/api/local/sessions/${SESSION_ID}/devices/requests`, {
+      cookieHeader: `${LOCAL_SERVER_HOST_SESSION_COOKIE}=${hostCookie}`,
+    }),
+    { params: Promise.resolve({ id: SESSION_ID }) },
+  );
+  expect(pendingResponse.status).toBe(200);
+  const pending = (await pendingResponse.json()) as {
+    requests: Array<{ requestId: string; role: string }>;
+  };
+  const request = pending.requests.find((item) => item.role === "viewer");
+  expect(request).toBeDefined();
+
+  const approval = await decidePairingRequest(
+    createRequest(`/api/local/sessions/${SESSION_ID}/devices/requests`, {
+      method: "POST",
+      cookieHeader: `${LOCAL_SERVER_HOST_SESSION_COOKIE}=${hostCookie}`,
+      body: JSON.stringify({
+        requestId: request?.requestId,
+        decision: "approve",
+      }),
+    }),
+    { params: Promise.resolve({ id: SESSION_ID }) },
+  );
+  expect(approval.status).toBe(200);
+
+  const completed = await pollPairingStatus(
+    createRequest("/api/local/devices/claim/status", {
+      method: "POST",
+      body: JSON.stringify({ requestToken, deviceToken }),
+    }),
+  );
+  expect(completed.status).toBe(200);
+  const payload = (await completed.json()) as {
+    device: { deviceId: string; sessionId: string; role: string };
+  };
+  const cookie = completed.cookies.get(
+    LOCAL_SERVER_DEVICE_SESSION_COOKIE,
+  )?.value;
+  expect(payload.device.role).toBe("viewer");
+  expect(payload.device.sessionId).toBe(SESSION_ID);
+  expect(cookie).toBe(deviceToken);
+
+  return { deviceId: payload.device.deviceId, deviceToken: cookie as string };
 }
 
 async function claimAdditionalViewer(hostCookie: string) {
   const invitation = await createInvitation(hostCookie);
-  const claimed = await claimDevice(
-    createRequest("/api/local/devices/claim", {
-      method: "POST",
-      body: JSON.stringify({ token: invitation }),
-    }),
-  );
-
-  expect(claimed.status).toBe(201);
-  const payload = (await claimed.json()) as {
-    device: { deviceId: string; sessionId: string; role: string };
-  };
-  const token = claimed.cookies.get(LOCAL_SERVER_DEVICE_SESSION_COOKIE)?.value;
-  expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-
-  return {
-    deviceId: payload.device.deviceId,
-    deviceToken: token as string,
-  };
+  return approveViewerInvitation(invitation, hostCookie);
 }
 
 function deviceCookieHeader(token: string): string {

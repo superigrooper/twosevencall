@@ -1,6 +1,9 @@
+// @vitest-environment jsdom
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   bootstrapLocalServerHost,
+  connectLocalServerDevicePairing,
   detectLocalServerProfile,
   LocalServerApiError,
   listLocalServerSessions,
@@ -8,6 +11,7 @@ import {
 } from "@/lib/localServerClient";
 
 afterEach(() => {
+  window.sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -79,6 +83,134 @@ describe("detectLocalServerProfile", () => {
       profile: "unavailable",
       code: "network_error",
     });
+  });
+});
+
+describe("local server device pairing approval", () => {
+  it("resumes a pending approval from sessionStorage after the QR fragment is gone", async () => {
+    window.sessionStorage.clear();
+    let randomSequence = 0;
+    vi.stubGlobal("crypto", {
+      getRandomValues: (bytes: Uint8Array) => {
+        randomSequence += 1;
+        bytes.forEach((_, index) => {
+          bytes[index] = (randomSequence * 31 + index) % 256;
+        });
+        return bytes;
+      },
+    });
+
+    const pairingToken = "P".repeat(43);
+    const expiresAt = Date.now() + 120_000;
+    const firstAttempt = new AbortController();
+    let beginBody: Record<string, string> | null = null;
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const body = JSON.parse(String(init?.body ?? "{}")) as Record<
+          string,
+          string
+        >;
+
+        if (url === "/api/local/devices/claim") {
+          beginBody = body;
+          firstAttempt.abort();
+          return new Response(
+            JSON.stringify({
+              request: {
+                role: "viewer",
+                confirmationCode: "482915",
+                expiresAt,
+                status: "pending",
+              },
+            }),
+            {
+              status: 202,
+              headers: { "Content-Type": "application/json" },
+            },
+          );
+        }
+
+        if (url === "/api/local/devices/claim/status") {
+          return new Response(
+            JSON.stringify({
+              status: "approved",
+              device: {
+                deviceId: "123e4567-e89b-42d3-a456-426614174000",
+                sessionId: "session-1",
+                role: "viewer",
+                expiresAt: Date.now() + 60 * 60_000,
+              },
+            }),
+            {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            },
+          );
+        }
+
+        throw new Error(`Unexpected request: ${url}`);
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      connectLocalServerDevicePairing(
+        "viewer",
+        pairingToken,
+        firstAttempt.signal,
+        vi.fn(),
+      ),
+    ).rejects.toMatchObject({ name: "AbortError" });
+
+    const stored = JSON.parse(
+      window.sessionStorage.getItem(
+        "twosevencall:local-device-pairing:viewer",
+      ) ?? "null",
+    ) as {
+      pairingToken: string;
+      requestToken: string;
+      deviceToken: string;
+      confirmationCode: string;
+    } | null;
+    expect(stored).toMatchObject({
+      pairingToken,
+      confirmationCode: "482915",
+    });
+    expect(stored?.requestToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(stored?.deviceToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(beginBody).toMatchObject({
+      token: pairingToken,
+      requestToken: stored?.requestToken,
+      deviceToken: stored?.deviceToken,
+    });
+
+    const onConfirmationCode = vi.fn();
+    await expect(
+      connectLocalServerDevicePairing(
+        "viewer",
+        null,
+        new AbortController().signal,
+        onConfirmationCode,
+      ),
+    ).resolves.toMatchObject({
+      deviceId: "123e4567-e89b-42d3-a456-426614174000",
+      sessionId: "session-1",
+      role: "viewer",
+    });
+
+    expect(onConfirmationCode).toHaveBeenCalledWith("482915");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const pollBody = JSON.parse(
+      String(fetchMock.mock.calls[1]?.[1]?.body),
+    ) as Record<string, string>;
+    expect(pollBody).toEqual({
+      requestToken: stored?.requestToken,
+      deviceToken: stored?.deviceToken,
+    });
+    expect(
+      window.sessionStorage.getItem("twosevencall:local-device-pairing:viewer"),
+    ).toBeNull();
   });
 });
 

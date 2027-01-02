@@ -27,6 +27,42 @@ export interface LocalServerDevicePairing {
   expiresAt: number;
 }
 
+export interface LocalServerPendingDeviceRequest {
+  requestId: string;
+  sessionId: string;
+  deviceId: string;
+  role: LocalServerDeviceRole;
+  confirmationCode: string;
+  createdAt: number;
+  expiresAt: number;
+}
+
+export interface LocalServerDevicePairingHandshake {
+  requestToken: string;
+  deviceToken: string;
+  role: LocalServerDeviceRole;
+  confirmationCode: string;
+  expiresAt: number;
+}
+
+export interface LocalServerDevicePairingSecrets {
+  requestToken: string;
+  deviceToken: string;
+}
+
+export type LocalServerDevicePairingStatus =
+  | { status: "pending"; expiresAt: number }
+  | {
+      status: "approved";
+      device: {
+        deviceId: string;
+        sessionId: string;
+        role: LocalServerDeviceRole;
+        expiresAt: number;
+      };
+    }
+  | { status: "rejected" | "expired" };
+
 export interface LocalServerNetworkAddress {
   interfaceName: string;
   address: string;
@@ -474,6 +510,391 @@ export function createLocalServerDevicePairing(
     {
       method: "POST",
       body: JSON.stringify({ role }),
+    },
+  );
+}
+
+function createLocalServerPairingSecret(): string {
+  const bytes = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(bytes);
+  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join(
+    "",
+  );
+  return globalThis
+    .btoa(binary)
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/g, "");
+}
+
+export function createLocalServerDevicePairingSecrets(): LocalServerDevicePairingSecrets {
+  return {
+    requestToken: createLocalServerPairingSecret(),
+    deviceToken: createLocalServerPairingSecret(),
+  };
+}
+
+export async function beginLocalServerDevicePairing(
+  token: string,
+  secrets: LocalServerDevicePairingSecrets = createLocalServerDevicePairingSecrets(),
+): Promise<LocalServerDevicePairingHandshake> {
+  const { requestToken, deviceToken } = secrets;
+  const response = await requestJson<{
+    request: {
+      role: LocalServerDeviceRole;
+      confirmationCode: string;
+      expiresAt: number;
+      status: "pending";
+    };
+  }>(
+    "/api/local/devices/claim",
+    {
+      method: "POST",
+      body: JSON.stringify({ token, requestToken, deviceToken }),
+    },
+    [202],
+  );
+
+  return {
+    requestToken,
+    deviceToken,
+    role: response.request.role,
+    confirmationCode: response.request.confirmationCode,
+    expiresAt: response.request.expiresAt,
+  };
+}
+
+export function pollLocalServerDevicePairing(
+  handshake: Pick<
+    LocalServerDevicePairingHandshake,
+    "requestToken" | "deviceToken"
+  >,
+): Promise<LocalServerDevicePairingStatus> {
+  return requestJson<LocalServerDevicePairingStatus>(
+    "/api/local/devices/claim/status",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        requestToken: handshake.requestToken,
+        deviceToken: handshake.deviceToken,
+      }),
+    },
+    [202],
+  );
+}
+
+export interface StoredLocalServerDevicePairing {
+  pairingToken: string;
+  requestToken: string;
+  deviceToken: string;
+  role: LocalServerDeviceRole;
+  confirmationCode: string | null;
+  expiresAt: number | null;
+}
+
+const localDevicePairingStorage = new Map<
+  LocalServerDeviceRole,
+  StoredLocalServerDevicePairing
+>();
+const LOCAL_DEVICE_PAIRING_STORAGE_PREFIX =
+  "twosevencall:local-device-pairing:";
+const LOCAL_PAIRING_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+export function readStoredLocalServerDevicePairing(
+  role: LocalServerDeviceRole,
+): StoredLocalServerDevicePairing | null {
+  const memoryValue = localDevicePairingStorage.get(role) ?? null;
+
+  try {
+    const raw = window.sessionStorage.getItem(
+      `${LOCAL_DEVICE_PAIRING_STORAGE_PREFIX}${role}`,
+    );
+    if (!raw) return memoryValue;
+
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return memoryValue;
+
+    if (
+      parsed.role !== role ||
+      typeof parsed.pairingToken !== "string" ||
+      !LOCAL_PAIRING_TOKEN_PATTERN.test(parsed.pairingToken) ||
+      typeof parsed.requestToken !== "string" ||
+      !LOCAL_PAIRING_TOKEN_PATTERN.test(parsed.requestToken) ||
+      typeof parsed.deviceToken !== "string" ||
+      !LOCAL_PAIRING_TOKEN_PATTERN.test(parsed.deviceToken) ||
+      (parsed.confirmationCode !== null &&
+        (typeof parsed.confirmationCode !== "string" ||
+          !/^\d{6}$/.test(parsed.confirmationCode))) ||
+      (parsed.expiresAt !== null &&
+        (typeof parsed.expiresAt !== "number" ||
+          !Number.isSafeInteger(parsed.expiresAt)))
+    ) {
+      window.sessionStorage.removeItem(
+        `${LOCAL_DEVICE_PAIRING_STORAGE_PREFIX}${role}`,
+      );
+      return memoryValue;
+    }
+
+    const value: StoredLocalServerDevicePairing = {
+      pairingToken: parsed.pairingToken,
+      requestToken: parsed.requestToken,
+      deviceToken: parsed.deviceToken,
+      role,
+      confirmationCode: parsed.confirmationCode,
+      expiresAt: parsed.expiresAt,
+    };
+    localDevicePairingStorage.set(role, value);
+    return value;
+  } catch {
+    return memoryValue;
+  }
+}
+
+export function storeLocalServerDevicePairing(
+  role: LocalServerDeviceRole,
+  value: StoredLocalServerDevicePairing,
+): void {
+  localDevicePairingStorage.set(role, value);
+
+  try {
+    window.sessionStorage.setItem(
+      `${LOCAL_DEVICE_PAIRING_STORAGE_PREFIX}${role}`,
+      JSON.stringify(value),
+    );
+  } catch {
+    // The in-memory copy still supports the current page when storage is blocked.
+  }
+}
+
+export function clearStoredLocalServerDevicePairing(
+  role: LocalServerDeviceRole,
+): void {
+  localDevicePairingStorage.delete(role);
+
+  try {
+    window.sessionStorage.removeItem(
+      `${LOCAL_DEVICE_PAIRING_STORAGE_PREFIX}${role}`,
+    );
+  } catch {
+    // Ignore storage access failures; the pending secrets are not reused in memory.
+  }
+}
+
+function waitForPairingPoll(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timeout = window.setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, 1_000);
+    const onAbort = () => {
+      window.clearTimeout(timeout);
+      reject(new DOMException("Device pairing was cancelled.", "AbortError"));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+export async function connectLocalServerDevicePairing(
+  role: LocalServerDeviceRole,
+  pairingToken: string | null,
+  signal: AbortSignal,
+  onConfirmationCode: (code: string) => void,
+): Promise<{
+  deviceId: string;
+  sessionId: string;
+  role: LocalServerDeviceRole;
+  expiresAt: number;
+}> {
+  if (signal.aborted) {
+    throw new DOMException("Device pairing was cancelled.", "AbortError");
+  }
+
+  const stored = readStoredLocalServerDevicePairing(role);
+  let context: StoredLocalServerDevicePairing;
+
+  if (pairingToken && LOCAL_PAIRING_TOKEN_PATTERN.test(pairingToken)) {
+    if (
+      stored?.pairingToken === pairingToken &&
+      (stored.expiresAt === null || stored.expiresAt > Date.now())
+    ) {
+      context = stored;
+    } else {
+      const secrets = createLocalServerDevicePairingSecrets();
+      context = {
+        pairingToken,
+        ...secrets,
+        role,
+        confirmationCode: null,
+        expiresAt: null,
+      };
+      storeLocalServerDevicePairing(role, context);
+    }
+  } else if (
+    !pairingToken &&
+    stored &&
+    (stored.expiresAt === null || stored.expiresAt > Date.now())
+  ) {
+    context = stored;
+  } else {
+    clearStoredLocalServerDevicePairing(role);
+    throw new LocalServerApiError(
+      stored ? "pairing_expired" : "invalid_pairing_token",
+      stored
+        ? "Срок действия QR-приглашения истёк. Попросите организатора показать новый код."
+        : "QR-приглашение недействительно. Попросите организатора показать новый код.",
+      stored ? 410 : 400,
+    );
+  }
+
+  if (
+    context.expiresAt === null ||
+    context.confirmationCode === null ||
+    context.expiresAt <= Date.now()
+  ) {
+    const handshake = await beginLocalServerDevicePairing(
+      context.pairingToken,
+      {
+        requestToken: context.requestToken,
+        deviceToken: context.deviceToken,
+      },
+    );
+    if (handshake.role !== role) {
+      clearStoredLocalServerDevicePairing(role);
+      throw new LocalServerApiError(
+        "pairing_role_mismatch",
+        "QR-приглашение предназначено для другого типа устройства.",
+        403,
+      );
+    }
+    context = {
+      ...context,
+      ...handshake,
+    };
+    storeLocalServerDevicePairing(role, context);
+    if (signal.aborted) {
+      throw new DOMException("Device pairing was cancelled.", "AbortError");
+    }
+  }
+
+  try {
+    const url = new URL(window.location.href);
+    if (url.hash) {
+      url.hash = "";
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${url.pathname}${url.search}`,
+      );
+    }
+  } catch {
+    // Removing the fragment is a privacy improvement; pairing still works without it.
+  }
+
+  const confirmationCode = context.confirmationCode;
+  const deadline = context.expiresAt;
+  if (confirmationCode === null || deadline === null) {
+    clearStoredLocalServerDevicePairing(role);
+    throw new LocalServerApiError(
+      "invalid_pairing_response",
+      "Локальный сервер вернул неполные данные запроса на подключение.",
+      502,
+    );
+  }
+
+  onConfirmationCode(confirmationCode);
+
+  while (!signal.aborted && Date.now() < deadline) {
+    try {
+      const result = await pollLocalServerDevicePairing(context);
+      if (result.status === "approved") {
+        if (
+          result.device.role !== role ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+            result.device.deviceId,
+          )
+        ) {
+          clearStoredLocalServerDevicePairing(role);
+          throw new LocalServerApiError(
+            "invalid_pairing_response",
+            "Локальный сервер вернул некорректное подтверждение устройства.",
+            502,
+          );
+        }
+        clearStoredLocalServerDevicePairing(role);
+        return result.device;
+      }
+      if (result.status === "rejected") {
+        clearStoredLocalServerDevicePairing(role);
+        throw new LocalServerApiError(
+          "pairing_rejected",
+          "Организатор отклонил запрос на подключение.",
+          410,
+        );
+      }
+      if (result.status === "expired") {
+        clearStoredLocalServerDevicePairing(role);
+        throw new LocalServerApiError(
+          "pairing_expired",
+          "Срок действия запроса на подключение истёк.",
+          410,
+        );
+      }
+    } catch (error) {
+      if (signal.aborted) {
+        throw new DOMException("Device pairing was cancelled.", "AbortError");
+      }
+      if (
+        error instanceof LocalServerApiError &&
+        error.code !== "network_error" &&
+        (error.status === null || error.status < 500)
+      ) {
+        throw error;
+      }
+      // A transient network/server error must not consume the pending request.
+    }
+
+    await waitForPairingPoll(signal);
+  }
+
+  if (signal.aborted) {
+    throw new DOMException("Device pairing was cancelled.", "AbortError");
+  }
+
+  clearStoredLocalServerDevicePairing(role);
+  throw new LocalServerApiError(
+    "pairing_expired",
+    "Срок действия QR-приглашения истёк.",
+    410,
+  );
+}
+
+export async function listLocalServerPendingDeviceRequests(
+  sessionId: string,
+): Promise<LocalServerPendingDeviceRequest[]> {
+  const response = await requestJson<{
+    requests: LocalServerPendingDeviceRequest[];
+  }>(`/api/local/sessions/${encodeURIComponent(sessionId)}/devices/requests`);
+  return response.requests;
+}
+
+export function decideLocalServerDeviceRequest(
+  sessionId: string,
+  requestId: string,
+  decision: "approve" | "reject",
+): Promise<{
+  status: "approved" | "rejected";
+  requestId: string;
+  device?: {
+    deviceId: string;
+    role: LocalServerDeviceRole;
+    expiresAt: number;
+  };
+}> {
+  return requestJson(
+    `/api/local/sessions/${encodeURIComponent(sessionId)}/devices/requests`,
+    {
+      method: "POST",
+      body: JSON.stringify({ requestId, decision }),
     },
   );
 }

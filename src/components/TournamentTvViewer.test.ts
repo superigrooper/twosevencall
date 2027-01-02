@@ -128,6 +128,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   window.history.replaceState(window.history.state, "", "/");
+  window.sessionStorage.clear();
   usePokerStore.getState().setTheme("light");
   MockEventSource.instances = [];
 });
@@ -355,27 +356,97 @@ describe("TournamentTvViewer initial connection", () => {
     expect(snapshotRequests).toBe(2);
   });
 
-  it("claims a local device once in Strict Mode and renders its SSE snapshots", async () => {
+  it("shows a confirmation code and waits for Host approval before opening the TV stream", async () => {
+    const pairingToken = "T".repeat(43);
+    const expiresAt = Date.now() + 60_000;
+    let statusPolls = 0;
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+
+        if (url === "/api/local/devices/claim" && method === "POST") {
+          const body = JSON.parse(String(init?.body)) as Record<string, string>;
+          expect(body.token).toBe(pairingToken);
+          expect(body.requestToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+          expect(body.deviceToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+          return jsonResponse(
+            {
+              request: {
+                role: "viewer",
+                confirmationCode: "482915",
+                expiresAt,
+                status: "pending",
+              },
+            },
+            202,
+          );
+        }
+
+        if (url === "/api/local/devices/claim/status" && method === "POST") {
+          statusPolls += 1;
+          if (statusPolls === 1) {
+            return jsonResponse({ status: "pending", expiresAt }, 202);
+          }
+          return jsonResponse({
+            status: "approved",
+            device: {
+              deviceId: LOCAL_DEVICE_ID,
+              sessionId: "session-local-tv",
+              role: "viewer",
+              expiresAt: Date.now() + 60 * 60_000,
+            },
+          });
+        }
+
+        throw new Error(`Unexpected request: ${method} ${url}`);
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("EventSource", MockEventSource);
     window.history.replaceState(
       window.history.state,
       "",
-      `/tournaments/tv?mode=local#${LOCAL_DEVICE_TOKEN}`,
+      `/tournaments/tv?mode=local#${pairingToken}`,
     );
 
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      if (String(input) !== "/api/local/devices/claim") {
-        throw new Error(`Unexpected request: ${String(input)}`);
-      }
-      return jsonResponse(
-        {
-          device: {
-            deviceId: LOCAL_DEVICE_ID,
-            sessionId: "session-local-tv",
-            role: "viewer",
-            expiresAt: Date.now() + 60_000,
-          },
-        },
-        201,
+    renderWithLanguage(
+      createElement(TournamentTvViewer, {
+        streamId: "",
+        localMode: true,
+      }),
+    );
+
+    expect(await screen.findByText("482915")).toBeTruthy();
+    expect(MockEventSource.instances).toHaveLength(0);
+    expect(window.location.hash).toBe("");
+
+    await waitFor(
+      () => {
+        expect(
+          MockEventSource.instances.filter((instance) => !instance.closed),
+        ).toHaveLength(1);
+      },
+      { timeout: 5_000 },
+    );
+
+    expect(statusPolls).toBeGreaterThanOrEqual(2);
+    expect(window.location.search).toContain(`deviceId=${LOCAL_DEVICE_ID}`);
+    expect(
+      window.sessionStorage.getItem("twosevencall:local-device-pairing:viewer"),
+    ).toBeNull();
+  });
+
+  it("renders SSE snapshots for a device session approved by the Host", async () => {
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `/tournaments/tv?mode=local&deviceId=${LOCAL_DEVICE_ID}`,
+    );
+
+    const fetchMock = vi.fn(async () => {
+      throw new Error(
+        "An approved Viewer should connect through its device session without another claim request.",
       );
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -385,22 +456,26 @@ describe("TournamentTvViewer initial connection", () => {
       createElement(TournamentTvViewer, {
         streamId: "",
         localMode: true,
+        deviceId: LOCAL_DEVICE_ID,
       }),
     );
 
     await waitFor(() => {
-      expect(MockEventSource.instances).toHaveLength(1);
+      expect(
+        MockEventSource.instances.filter((instance) => !instance.closed),
+      ).toHaveLength(1);
     });
 
-    expect(fetchMock).toHaveBeenCalledOnce();
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/local/devices/claim");
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(MockEventSource.instances[0]?.url).toBe(
       `/api/local/devices/${LOCAL_DEVICE_ID}/stream`,
     );
     expect(window.location.search).toContain(`deviceId=${LOCAL_DEVICE_ID}`);
     expect(window.location.hash).toBe("");
 
-    const source = MockEventSource.instances[0];
+    const source = MockEventSource.instances.find(
+      (instance) => !instance.closed,
+    );
     source?.dispatchSnapshot(createViewerResponse().snapshot, 0);
 
     const tournamentName = await screen.findByTestId("tournament-tv-name");
