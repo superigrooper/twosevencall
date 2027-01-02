@@ -70,11 +70,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await runtime.deviceAccessRepository.getPairingRequestStatus({
-      requestTokenHash: hashToken(parsed.data.requestToken),
-      deviceTokenHash: hashToken(parsed.data.deviceToken),
-      now: Date.now(),
-    });
+    const result = await runtime.deviceAccessRepository.getPairingRequestStatus(
+      {
+        requestTokenHash: hashToken(parsed.data.requestToken),
+        deviceTokenHash: hashToken(parsed.data.deviceToken),
+        now: Date.now(),
+      },
+    );
 
     switch (result.status) {
       case "invalid":
