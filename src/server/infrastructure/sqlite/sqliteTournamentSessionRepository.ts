@@ -305,12 +305,36 @@ export class SqliteTournamentSessionRepository
 
       this.database
         .prepare(
-          "DELETE FROM local_device_pairing_requests WHERE expires_at <= ?",
+          `DELETE FROM local_device_pairing_requests
+           WHERE (status <> 'approved' AND expires_at <= ?)
+              OR (
+                status = 'approved'
+                AND NOT EXISTS (
+                  SELECT 1
+                  FROM local_device_sessions AS device_session
+                  WHERE device_session.id = local_device_pairing_requests.device_id
+                    AND device_session.revoked_at IS NULL
+                    AND device_session.expires_at > ?
+                )
+              )`,
         )
-        .run(input.createdAt);
+        .run(input.createdAt, input.createdAt);
       this.database
-        .prepare("DELETE FROM local_device_pairings WHERE expires_at <= ?")
-        .run(input.createdAt);
+        .prepare(
+          `DELETE FROM local_device_pairings
+           WHERE expires_at <= ?
+             AND NOT EXISTS (
+               SELECT 1
+               FROM local_device_pairing_requests AS pairing_request
+               JOIN local_device_sessions AS device_session
+                 ON device_session.id = pairing_request.device_id
+               WHERE pairing_request.pairing_id = local_device_pairings.id
+                 AND pairing_request.status = 'approved'
+                 AND device_session.revoked_at IS NULL
+                 AND device_session.expires_at > ?
+             )`,
+        )
+        .run(input.createdAt, input.createdAt);
 
       this.database
         .prepare(
