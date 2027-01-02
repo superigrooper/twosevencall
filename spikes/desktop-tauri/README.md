@@ -81,7 +81,7 @@ This does not disable Gatekeeper globally and is not a substitute for Developer 
 
 ## Session behavior
 
-The app's explicit **Log out** action still clears the host cookie. Restarting the desktop app performs a fresh native bootstrap; the current host session has the existing 24-hour server TTL. The LAN server port is persisted independently of the SQLite database, so Remote and TV URLs remain valid after a normal restart. If the saved port is occupied, the app reports the conflict and does not silently rotate to a different address.
+The app's explicit **Log out** action still clears the host cookie. Restarting the desktop app performs a fresh native bootstrap; the current host session has the existing 24-hour server TTL. The LAN server port is persisted independently of the SQLite database, so Remote and TV URLs remain valid after a normal restart. Because earlier previews used an unpersisted random port, the first launch of a build with this fix establishes a new stable port; existing device pages from an older preview may need a one-time URL refresh or re-pair. Subsequent restarts keep the same URL. If the saved port is occupied, the app reports the conflict and does not silently rotate to a different address.
 
 ## Explicitly not proven
 
