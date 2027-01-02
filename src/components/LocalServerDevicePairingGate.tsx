@@ -266,7 +266,7 @@ export default function LocalServerDevicePairingGate({
           }
         };
 
-        schedulePoll(() => void poll());
+        void poll();
       } catch (error) {
         if (disposed) return;
         setStage("failed");
