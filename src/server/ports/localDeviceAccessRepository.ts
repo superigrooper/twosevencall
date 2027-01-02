@@ -10,6 +10,41 @@ export interface LocalDeviceSessionRecord {
   revokedAt: number | null;
 }
 
+
+export interface CreateLocalDevicePairingRequestInput {
+  pairingTokenHash: string;
+  requestId: string;
+  deviceId: string;
+  requestTokenHash: string;
+  confirmationCode: string;
+  now: number;
+}
+
+export interface LocalDevicePairingRequestRecord {
+  requestId: string;
+  deviceId: string;
+  sessionId: string;
+  role: LocalDeviceRole;
+  confirmationCode: string;
+  createdAt: number;
+  expiresAt: number;
+}
+
+export type CreateLocalDevicePairingRequestResult =
+  | { status: "pending"; request: LocalDevicePairingRequestRecord }
+  | { status: "invalid" | "expired" | "request-pending" | "remote-busy" };
+
+export type LocalDevicePairingRequestStatus =
+  | { status: "pending" }
+  | {
+      status: "approved";
+      deviceId: string;
+      sessionId: string;
+      role: LocalDeviceRole;
+      expiresAt: number;
+    }
+  | { status: "rejected" | "expired" | "invalid" };
+
 export interface CreateLocalDevicePairingInput {
   pairingId: string;
   sessionId: string;
@@ -51,6 +86,35 @@ export interface LocalDeviceAccessRepository {
   claimPairing(
     input: ClaimLocalDevicePairingInput,
   ): Promise<ClaimLocalDevicePairingResult>;
+
+
+  createPairingRequest(
+    input: CreateLocalDevicePairingRequestInput,
+  ): Promise<CreateLocalDevicePairingRequestResult>;
+
+  listPendingPairingRequests(
+    sessionId: string,
+    now: number,
+  ): Promise<LocalDevicePairingRequestRecord[]>;
+
+  approvePairingRequest(input: {
+    sessionId: string;
+    requestId: string;
+    now: number;
+    deviceExpiresAt: number;
+  }): Promise<LocalDevicePairingRequestStatus>;
+
+  rejectPairingRequest(input: {
+    sessionId: string;
+    requestId: string;
+    now: number;
+  }): Promise<boolean>;
+
+  getPairingRequestStatus(input: {
+    requestId: string;
+    requestTokenHash: string;
+    now: number;
+  }): Promise<LocalDevicePairingRequestStatus>;
 
   authenticateDeviceSession(input: {
     deviceId: string;
