@@ -45,6 +45,11 @@ export interface LocalServerDevicePairingHandshake {
   expiresAt: number;
 }
 
+export interface LocalServerDevicePairingSecrets {
+  requestToken: string;
+  deviceToken: string;
+}
+
 export type LocalServerDevicePairingStatus =
   | { status: "pending"; expiresAt: number }
   | {
@@ -520,11 +525,18 @@ function createLocalServerPairingSecret(): string {
     .replace(/=+$/g, "");
 }
 
+export function createLocalServerDevicePairingSecrets(): LocalServerDevicePairingSecrets {
+  return {
+    requestToken: createLocalServerPairingSecret(),
+    deviceToken: createLocalServerPairingSecret(),
+  };
+}
+
 export async function beginLocalServerDevicePairing(
   token: string,
+  secrets: LocalServerDevicePairingSecrets = createLocalServerDevicePairingSecrets(),
 ): Promise<LocalServerDevicePairingHandshake> {
-  const requestToken = createLocalServerPairingSecret();
-  const deviceToken = createLocalServerPairingSecret();
+  const { requestToken, deviceToken } = secrets;
   const response = await requestJson<{
     request: {
       role: LocalServerDeviceRole;
