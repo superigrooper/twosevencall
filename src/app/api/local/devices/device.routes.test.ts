@@ -9,7 +9,9 @@ import {
   GET as getDevice,
 } from "@/app/api/local/devices/[deviceId]/route";
 import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
+import { POST as pollPairingRequest } from "@/app/api/local/devices/pairing-requests/[requestId]/route";
 import { DELETE as revokeHostDevice } from "@/app/api/local/sessions/[id]/devices/[deviceId]/route";
+import { PATCH as handlePairingRequest } from "@/app/api/local/sessions/[id]/devices/requests/[requestId]/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import {
@@ -126,13 +128,59 @@ async function createInvitation(
   return payload.pairing;
 }
 
-async function claim(token: string, origin?: string) {
-  return claimDevice(
+async function claim(
+  token: string,
+  hostCookie: string,
+  origin?: string,
+) {
+  const pendingResponse = await claimDevice(
     createRequest("/api/local/devices/claim", {
       method: "POST",
       ...(origin ? { origin } : {}),
       body: JSON.stringify({ token }),
     }),
+  );
+
+  if (pendingResponse.status !== 201) return pendingResponse;
+
+  const pending = (await pendingResponse.json()) as {
+    request: {
+      requestId: string;
+      deviceId: string;
+      requestToken: string;
+    };
+  };
+  expect(
+    pendingResponse.cookies.get(LOCAL_SERVER_DEVICE_SESSION_COOKIE),
+  ).toBeUndefined();
+
+  const approvalResponse = await handlePairingRequest(
+    createRequest(
+      `/api/local/sessions/${SESSION_ID}/devices/requests/${pending.request.requestId}`,
+      {
+        method: "PATCH",
+        cookieHeader: `${LOCAL_SERVER_HOST_SESSION_COOKIE}=${hostCookie}`,
+        body: JSON.stringify({ action: "approve" }),
+      },
+    ),
+    {
+      params: Promise.resolve({
+        id: SESSION_ID,
+        requestId: pending.request.requestId,
+      }),
+    },
+  );
+  expect(approvalResponse.status).toBe(200);
+
+  return pollPairingRequest(
+    createRequest(
+      `/api/local/devices/pairing-requests/${pending.request.requestId}`,
+      {
+        method: "POST",
+        token: pending.request.requestToken,
+      },
+    ),
+    { params: Promise.resolve({ requestId: pending.request.requestId }) },
   );
 }
 
@@ -151,7 +199,7 @@ afterEach(() => {
 });
 
 describe("local server LAN device claim API", () => {
-  it("claims a one-time invitation and authenticates a device with a scoped HttpOnly cookie", async () => {
+  it("authenticates a device only after host approval and issues a scoped HttpOnly cookie", async () => {
     const dataDirectory = createTemporaryDirectory();
     vi.stubEnv("TWOSEVENCALL_MODE", "local");
     vi.stubEnv("TWOSEVENCALL_DATA_DIR", dataDirectory);
@@ -163,11 +211,12 @@ describe("local server LAN device claim API", () => {
 
     const crossOrigin = await claim(
       invitation.token,
+      hostCookie,
       "http://attacker.example",
     );
     expect(crossOrigin.status).toBe(403);
 
-    const response = await claim(invitation.token);
+    const response = await claim(invitation.token, hostCookie);
     expect(response.status).toBe(201);
     expect(response.headers.get("cache-control")).toContain("no-store");
     const payload = (await response.json()) as {
@@ -226,7 +275,7 @@ describe("local server LAN device claim API", () => {
       },
     });
 
-    const replay = await claim(invitation.token);
+    const replay = await claim(invitation.token, hostCookie);
     expect(replay.status).toBe(400);
 
     vi.spyOn(Date, "now").mockReturnValue(payload.device.expiresAt + 1);
@@ -248,7 +297,7 @@ describe("local server LAN device claim API", () => {
     const hostCookie = await bootstrapHost();
     await getLocalServerRuntime()?.repository.create(createSession());
     const invitation = await createInvitation(hostCookie, "viewer");
-    const claimed = await claim(invitation.token);
+    const claimed = await claim(invitation.token, hostCookie);
     expect(claimed.status).toBe(201);
 
     const payload = (await claimed.json()) as {
@@ -311,7 +360,7 @@ describe("local server LAN device claim API", () => {
     const firstInvitation = await createInvitation(hostCookie, "remote");
     const secondInvitation = await createInvitation(hostCookie, "remote");
 
-    const firstClaim = await claim(firstInvitation.token);
+    const firstClaim = await claim(firstInvitation.token, hostCookie);
     expect(firstClaim.status).toBe(201);
     const firstPayload = (await firstClaim.json()) as {
       device: { deviceId: string };
@@ -320,7 +369,7 @@ describe("local server LAN device claim API", () => {
       LOCAL_SERVER_DEVICE_SESSION_COOKIE,
     )?.value;
 
-    const busy = await claim(secondInvitation.token);
+    const busy = await claim(secondInvitation.token, hostCookie);
     expect(busy.status).toBe(409);
     await expect(busy.json()).resolves.toMatchObject({
       error: "remote_already_connected",
@@ -355,7 +404,7 @@ describe("local server LAN device claim API", () => {
     );
     expect(disconnected.status).toBe(401);
 
-    const secondClaim = await claim(secondInvitation.token);
+    const secondClaim = await claim(secondInvitation.token, hostCookie);
     expect(secondClaim.status).toBe(201);
     await expect(secondClaim.json()).resolves.toMatchObject({
       device: { role: "remote", sessionId: SESSION_ID },
@@ -371,7 +420,7 @@ describe("local server LAN device claim API", () => {
     const hostCookie = await bootstrapHost();
     await getLocalServerRuntime()?.repository.create(createSession());
 
-    const malformed = await claim("not-a-valid-token");
+    const malformed = await claim("not-a-valid-token", hostCookie);
     expect(malformed.status).toBe(400);
 
     const extraFields = await claimDevice(
@@ -387,7 +436,7 @@ describe("local server LAN device claim API", () => {
 
     const invitation = await createInvitation(hostCookie, "viewer");
     vi.spyOn(Date, "now").mockReturnValue(invitation.expiresAt + 1);
-    const expired = await claim(invitation.token);
+    const expired = await claim(invitation.token, hostCookie);
     expect(expired.status).toBe(410);
     await expect(expired.json()).resolves.toMatchObject({
       error: "pairing_expired",

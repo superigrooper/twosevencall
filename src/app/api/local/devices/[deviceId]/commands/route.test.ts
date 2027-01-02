@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
 import { POST as postRemoteCommand } from "@/app/api/local/devices/[deviceId]/commands/route";
 import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
+import { POST as pollPairingRequest } from "@/app/api/local/devices/pairing-requests/[requestId]/route";
+import { PATCH as handlePairingRequest } from "@/app/api/local/sessions/[id]/devices/requests/[requestId]/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import { LOCAL_SERVER_DEVICE_SESSION_COOKIE } from "@/server/http/localServerHttp";
@@ -136,14 +138,59 @@ async function claimDeviceInvitation(
   );
   expect(response.status).toBe(201);
   const payload = (await response.json()) as {
+    request: {
+      requestId: string;
+      deviceId: string;
+      requestToken: string;
+      role: LocalDeviceRole;
+    };
+  };
+  expect(payload.request.role).toBe(role);
+  expect(
+    response.cookies.get(LOCAL_SERVER_DEVICE_SESSION_COOKIE),
+  ).toBeUndefined();
+
+  const approval = await handlePairingRequest(
+    createRequest(
+      `/api/local/sessions/${SESSION_ID}/devices/requests/${payload.request.requestId}`,
+      {
+        method: "PATCH",
+        hostCookie,
+        body: JSON.stringify({ action: "approve" }),
+      },
+    ),
+    {
+      params: Promise.resolve({
+        id: SESSION_ID,
+        requestId: payload.request.requestId,
+      }),
+    },
+  );
+  expect(approval.status).toBe(200);
+
+  const approved = await pollPairingRequest(
+    createRequest(
+      `/api/local/devices/pairing-requests/${payload.request.requestId}`,
+      {
+        method: "POST",
+        token: payload.request.requestToken,
+      },
+    ),
+    { params: Promise.resolve({ requestId: payload.request.requestId }) },
+  );
+  expect(approved.status).toBe(200);
+  const approvedPayload = (await approved.json()) as {
     device: { deviceId: string; role: LocalDeviceRole };
   };
-  const cookie = response.cookies.get(
+  const cookie = approved.cookies.get(
     LOCAL_SERVER_DEVICE_SESSION_COOKIE,
   )?.value;
-  expect(payload.device.role).toBe(role);
+  expect(approvedPayload.device.role).toBe(role);
   expect(cookie).toBeTruthy();
-  return { deviceId: payload.device.deviceId, cookie: cookie as string };
+  return {
+    deviceId: approvedPayload.device.deviceId,
+    cookie: cookie as string,
+  };
 }
 
 async function setupRemote() {
