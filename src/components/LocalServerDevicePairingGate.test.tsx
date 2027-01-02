@@ -4,13 +4,18 @@ import { StrictMode } from "react";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { beginMock, pollMock } = vi.hoisted(() => ({
+const { beginMock, createSecretsMock, pollMock } = vi.hoisted(() => ({
   beginMock: vi.fn(),
+  createSecretsMock: vi.fn(() => ({
+    requestToken: "b".repeat(43),
+    deviceToken: "c".repeat(43),
+  })),
   pollMock: vi.fn(),
 }));
 
 vi.mock("@/lib/localServerClient", () => ({
   beginLocalServerDevicePairing: beginMock,
+  createLocalServerDevicePairingSecrets: createSecretsMock,
   pollLocalServerDevicePairing: pollMock,
   LocalServerApiError: class LocalServerApiError extends Error {
     constructor(message: string) {
@@ -25,6 +30,7 @@ import { LanguageProvider } from "@/i18n/LanguageProvider";
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  window.sessionStorage.clear();
   window.history.replaceState(null, "", "/");
 });
 
