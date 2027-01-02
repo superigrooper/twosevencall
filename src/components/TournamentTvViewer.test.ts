@@ -355,27 +355,16 @@ describe("TournamentTvViewer initial connection", () => {
     expect(snapshotRequests).toBe(2);
   });
 
-  it("claims a local device once in Strict Mode and renders its SSE snapshots", async () => {
+  it("renders SSE snapshots for a device session approved by the Host", async () => {
     window.history.replaceState(
       window.history.state,
       "",
-      `/tournaments/tv?mode=local#${LOCAL_DEVICE_TOKEN}`,
+      `/tournaments/tv?mode=local&deviceId=${LOCAL_DEVICE_ID}`,
     );
 
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      if (String(input) !== "/api/local/devices/claim") {
-        throw new Error(`Unexpected request: ${String(input)}`);
-      }
-      return jsonResponse(
-        {
-          device: {
-            deviceId: LOCAL_DEVICE_ID,
-            sessionId: "session-local-tv",
-            role: "viewer",
-            expiresAt: Date.now() + 60_000,
-          },
-        },
-        201,
+    const fetchMock = vi.fn(async () => {
+      throw new Error(
+        "An approved Viewer should connect through its device session without another claim request.",
       );
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -385,6 +374,7 @@ describe("TournamentTvViewer initial connection", () => {
       createElement(TournamentTvViewer, {
         streamId: "",
         localMode: true,
+        deviceId: LOCAL_DEVICE_ID,
       }),
     );
 
@@ -392,8 +382,7 @@ describe("TournamentTvViewer initial connection", () => {
       expect(MockEventSource.instances).toHaveLength(1);
     });
 
-    expect(fetchMock).toHaveBeenCalledOnce();
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/local/devices/claim");
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(MockEventSource.instances[0]?.url).toBe(
       `/api/local/devices/${LOCAL_DEVICE_ID}/stream`,
     );
