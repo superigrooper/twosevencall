@@ -2,12 +2,10 @@ import { createHash, randomInt, randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import {
-  LOCAL_SERVER_DEVICE_SESSION_TTL_SECONDS,
   localServerError,
   localServerJson,
   readLocalServerJsonBody,
   requestHasLocalServerSameOrigin,
-  setLocalServerDeviceSessionCookie,
 } from "@/server/http/localServerHttp";
 import { getLocalServerRuntime } from "@/server/runtime/localServerRuntime";
 
