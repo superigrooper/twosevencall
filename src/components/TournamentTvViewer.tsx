@@ -91,7 +91,9 @@ export default function TournamentTvViewer({
     formatNumberWithLocale(value, language);
   const formatRatio = (value: number) => formatRatioWithLocale(value, language);
   const [status, setStatus] = useState<ViewerStatus>("loading");
-  const [pairingConfirmationCode, setPairingConfirmationCode] = useState<string | null>(null);
+  const [pairingConfirmationCode, setPairingConfirmationCode] = useState<
+    string | null
+  >(null);
   const [snapshot, setSnapshot] = useState<TournamentTvServerSnapshot | null>(
     null,
   );
@@ -189,6 +191,7 @@ export default function TournamentTvViewer({
         setSnapshot(null);
         setServerReachable(true);
         setHeartbeatStatus("offline");
+        setPairingConfirmationCode(null);
       };
 
       const updateHeartbeat = () => {
@@ -344,10 +347,11 @@ export default function TournamentTvViewer({
             );
             setPairingConfirmationCode(pairingRequest.confirmationCode);
 
-            const approvedDevice = await waitForLocalServerDevicePairingApproval(
-              pairingRequest,
-              pairingAbortController.signal,
-            );
+            const approvedDevice =
+              await waitForLocalServerDevicePairingApproval(
+                pairingRequest,
+                pairingAbortController.signal,
+              );
             if (disposed || terminalRef.current) return;
 
             activeDeviceId = approvedDevice.deviceId;
@@ -371,9 +375,15 @@ export default function TournamentTvViewer({
           if (disposed) return;
           if (pairingAbortController.signal.aborted) return;
           if (error instanceof LocalServerApiError) {
-            if (error.status === 410) {
+            if (error.status === 410 && error.code === "pairing_rejected") {
+              markInvalid();
+            } else if (error.status === 410) {
               markUnavailable();
-            } else if (error.status === 400 || error.status === 401 || error.status === 403) {
+            } else if (
+              error.status === 400 ||
+              error.status === 401 ||
+              error.status === 403
+            ) {
               markInvalid();
             } else {
               setServerReachable(false);
@@ -667,17 +677,20 @@ export default function TournamentTvViewer({
             {t("TWOSEVENCALL · ТВ-ЭКРАН")}
           </p>
           <h1 className="mt-4 text-2xl font-semibold">
-            {t(pairingConfirmationCode ? "Подтвердите подключение" : "Подключаем трансляцию")}
+            {t(
+              pairingConfirmationCode
+                ? "Подтвердите подключение"
+                : "Подключаем трансляцию",
+            )}
           </h1>
           {pairingConfirmationCode ? (
             <>
               <p className="mt-2 text-sm leading-6 text-[var(--ru-color-text-muted)]">
-                {t("Сверьте этот код с кодом на компьютере организатора. Трансляция начнётся только после подтверждения.")}
+                {t(
+                  "Сверьте этот код с кодом на компьютере организатора. Трансляция начнётся только после подтверждения.",
+                )}
               </p>
-              <p
-                aria-label={t("Код подтверждения")}
-                className="mt-5 text-4xl font-bold tracking-[0.2em] tabular-nums text-[var(--ru-color-text)]"
-              >
+              <p className="mt-5 text-4xl font-bold tracking-[0.2em] tabular-nums text-[var(--ru-color-text)]">
                 {pairingConfirmationCode}
               </p>
               <p className="mt-3 text-xs text-[var(--ru-color-text-subtle)]">

@@ -17,8 +17,8 @@ import {
   type LocalServerNetworkAddress,
   listLocalServerDevices,
   listLocalServerPendingDeviceRequests,
-  revokeAllLocalServerDevices,
   rejectLocalServerDevicePairingRequest,
+  revokeAllLocalServerDevices,
   revokeLocalServerDevice,
   revokeLocalServerPendingPairings,
 } from "@/lib/localServerClient";
@@ -76,7 +76,9 @@ export default function LocalServerDeviceManager({
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [devices, setDevices] = useState<LocalServerDeviceSession[]>([]);
-  const [pendingRequests, setPendingRequests] = useState<LocalServerDevicePairingRequest[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<
+    LocalServerDevicePairingRequest[]
+  >([]);
   const [addresses, setAddresses] = useState<LocalServerNetworkAddress[]>([]);
   const [selectedAddress, setSelectedAddress] = useState("");
   const [origin, setOrigin] = useState("");
@@ -216,7 +218,6 @@ export default function LocalServerDeviceManager({
       setIsMutating(false);
     }
   };
-
 
   const handlePairingRequestAction = async (
     request: LocalServerDevicePairingRequest,
@@ -447,7 +448,9 @@ export default function LocalServerDeviceManager({
                   {t("Ожидают подтверждения")} ({pendingRequests.length})
                 </h4>
                 <p className="mt-1 text-xs leading-5 text-[var(--ru-color-text-muted)]">
-                  {t("Сверьте шестизначный код на экране устройства с кодом ниже. Разрешайте подключение только при полном совпадении. Если код не совпадает — отклоните запрос.")}
+                  {t(
+                    "Сверьте шестизначный код на экране устройства с кодом ниже. Разрешайте подключение только при полном совпадении. Если код не совпадает — отклоните запрос.",
+                  )}
                 </p>
               </div>
               <div className="grid gap-3 lg:grid-cols-2">
@@ -463,19 +466,24 @@ export default function LocalServerDeviceManager({
                       {request.confirmationCode}
                     </p>
                     <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
-                      {t("Запрос действует ещё")} {formatCountdown(request.expiresAt - now)}
+                      {t("Запрос действует ещё")}{" "}
+                        {formatCountdown(request.expiresAt - now)}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <AppButton
                         disabled={isMutating}
-                        onClick={() => void handlePairingRequestAction(request, "approve")}
+                        onClick={() =>
+                          void handlePairingRequestAction(request, "approve")
+                        }
                       >
                         {t("Разрешить")}
                       </AppButton>
                       <AppButton
                         variant="secondary"
                         disabled={isMutating}
-                        onClick={() => void handlePairingRequestAction(request, "reject")}
+                        onClick={() =>
+                          void handlePairingRequestAction(request, "reject")
+                        }
                       >
                         {t("Отклонить")}
                       </AppButton>

@@ -1,7 +1,10 @@
 import type { NextRequest } from "next/server";
 import { getLocalServerHostAccess } from "@/server/http/localServerApiAccess";
 import { isLocalServerSessionId } from "@/server/http/localServerContracts";
-import { localServerError, localServerJson } from "@/server/http/localServerHttp";
+import {
+  localServerError,
+  localServerJson,
+} from "@/server/http/localServerHttp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

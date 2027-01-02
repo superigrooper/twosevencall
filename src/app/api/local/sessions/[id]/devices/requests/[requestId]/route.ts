@@ -93,8 +93,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         sessionId: id,
         requestId,
         now,
-        deviceExpiresAt:
-          now + LOCAL_SERVER_DEVICE_SESSION_TTL_SECONDS * 1_000,
+        deviceExpiresAt: now + LOCAL_SERVER_DEVICE_SESSION_TTL_SECONDS * 1_000,
       });
 
     switch (result.status) {

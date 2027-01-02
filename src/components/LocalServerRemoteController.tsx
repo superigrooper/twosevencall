@@ -106,7 +106,9 @@ export default function LocalServerRemoteController({
   const { t, language } = useLanguage();
   const [deviceId, setDeviceId] = useState(initialDeviceId);
   const [status, setStatus] = useState<RemoteStatus>("connecting");
-  const [pairingConfirmationCode, setPairingConfirmationCode] = useState<string | null>(null);
+  const [pairingConfirmationCode, setPairingConfirmationCode] = useState<
+    string | null
+  >(null);
   const [snapshot, setSnapshot] = useState<TournamentTvServerSnapshot | null>(
     null,
   );
@@ -144,6 +146,7 @@ export default function LocalServerRemoteController({
       eventSource?.close();
       setStatus("invalid");
       setSnapshot(null);
+      setPairingConfirmationCode(null);
     };
 
     const finishSession = () => {
@@ -152,6 +155,7 @@ export default function LocalServerRemoteController({
       eventSource?.close();
       setStatus("unavailable");
       setSnapshot(null);
+      setPairingConfirmationCode(null);
     };
 
     const connectStream = (nextDeviceId: string) => {
@@ -307,6 +311,8 @@ export default function LocalServerRemoteController({
         if (pairingAbortController.signal.aborted) return;
         if (error instanceof LocalServerApiError) {
           if (error.status === 400 || error.status === 401 || error.status === 403) {
+            invalidate();
+          } else if (error.status === 410 && error.code === "pairing_rejected") {
             invalidate();
           } else if (error.status === 410) {
             finishSession();
@@ -586,7 +592,9 @@ export default function LocalServerRemoteController({
               {t("Подтвердите мобильный пульт")}
             </h2>
             <p className="mt-2 text-sm leading-6 text-[var(--ru-color-text-muted)]">
-              {t("Сверьте этот код с кодом на компьютере организатора. Пульт станет доступен только после подтверждения.")}
+              {t(
+                "Сверьте этот код с кодом на компьютере организатора. Пульт станет доступен только после подтверждения.",
+              )}
             </p>
             <p className="mt-5 text-4xl font-bold tracking-[0.2em] tabular-nums">
               {pairingConfirmationCode}
