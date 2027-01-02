@@ -549,6 +549,54 @@ export class SqliteTournamentSessionRepository
 
       if (Number(consumed.changes) !== 1) return { status: "invalid" };
 
+      const previousRequest = this.database
+        .prepare(
+          `SELECT id, session_id, device_id, role, confirmation_code,
+                  created_at, expires_at, status, request_token_hash,
+                  device_token_hash
+           FROM local_device_pairing_requests
+           WHERE pairing_id = ? AND request_token_hash = ?
+             AND device_token_hash = ?
+           ORDER BY created_at DESC
+           LIMIT 1`,
+        )
+        .get(pairing.id, input.requestTokenHash, input.deviceTokenHash) as
+        | (SqliteLocalDevicePairingRequestRow & {
+            request_token_hash: string;
+            device_token_hash: string;
+          })
+        | undefined;
+
+      if (previousRequest && previousRequest.status === "rejected") {
+        this.database
+          .prepare(
+            `UPDATE local_device_pairing_requests
+             SET device_id = ?, confirmation_code = ?, created_at = ?,
+                 expires_at = ?, status = 'pending', approved_at = NULL
+             WHERE id = ? AND status = 'rejected'`,
+          )
+          .run(
+            input.deviceId,
+            input.confirmationCode,
+            input.now,
+            requestExpiresAt,
+            previousRequest.id,
+          );
+
+        return {
+          status: "pending",
+          request: {
+            requestId: previousRequest.id,
+            sessionId: previousRequest.session_id,
+            deviceId: input.deviceId,
+            role: previousRequest.role,
+            confirmationCode: input.confirmationCode,
+            createdAt: input.now,
+            expiresAt: requestExpiresAt,
+          },
+        };
+      }
+
       this.database
         .prepare(
           `INSERT INTO local_device_pairing_requests (
