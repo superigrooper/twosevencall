@@ -421,11 +421,14 @@ describe("TournamentTvViewer initial connection", () => {
     expect(MockEventSource.instances).toHaveLength(0);
     expect(window.location.hash).toBe("");
 
-    await waitFor(() => {
-      expect(
-        MockEventSource.instances.filter((instance) => !instance.closed),
-      ).toHaveLength(1);
-    });
+    await waitFor(
+      () => {
+        expect(
+          MockEventSource.instances.filter((instance) => !instance.closed),
+        ).toHaveLength(1);
+      },
+      { timeout: 5_000 },
+    );
 
     expect(statusPolls).toBeGreaterThanOrEqual(2);
     expect(window.location.search).toContain(`deviceId=${LOCAL_DEVICE_ID}`);

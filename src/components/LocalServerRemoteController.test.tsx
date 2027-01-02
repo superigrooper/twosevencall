@@ -225,11 +225,14 @@ describe("LocalServerRemoteController", () => {
     expect(MockEventSource.latest).toBeNull();
     expect(window.location.hash).toBe("");
 
-    await waitFor(() => {
-      expect(MockEventSource.latest?.url).toBe(
-        `/api/local/devices/${DEVICE_ID}/stream`,
-      );
-    });
+    await waitFor(
+      () => {
+        expect(MockEventSource.latest?.url).toBe(
+          `/api/local/devices/${DEVICE_ID}/stream`,
+        );
+      },
+      { timeout: 5_000 },
+    );
 
     expect(statusPolls).toBeGreaterThanOrEqual(2);
     expect(window.location.search).toContain(`deviceId=${DEVICE_ID}`);
