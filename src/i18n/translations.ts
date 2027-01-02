@@ -1731,6 +1731,14 @@ const english: Record<string, string> = {
   "Подтвердите мобильный пульт": "Confirm mobile remote",
   "Сверьте этот код с кодом на компьютере организатора. Пульт станет доступен только после подтверждения.":
     "Compare this code with the one on the organiser's computer. The remote becomes available only after approval.",
+  "Ожидает подтверждения": "Waiting for approval",
+  "Подтвердите подключение": "Confirm pairing",
+  "Сверьте этот код с кодом на компьютере организатора. Трансляция начнётся только после подтверждения.":
+    "Compare this code with the one on the organiser's computer. The TV stream starts only after approval.",
+  "Не закрывайте эту страницу до подтверждения.": "Keep this page open until approval.",
+  "Подтвердите мобильный пульт": "Confirm mobile remote",
+  "Сверьте этот код с кодом на компьютере организатора. Пульт станет доступен только после подтверждения.":
+    "Compare this code with the one on the organiser's computer. The remote becomes available only after approval.",
   "Ожидают подтверждения": "Awaiting approval",
   "Сверьте шестизначный код на Mac с кодом на нужном устройстве. Разрешайте доступ только при полном совпадении.":
     "Compare the six-digit code on the Mac with the code shown on the intended device. Approve only when they match exactly.",

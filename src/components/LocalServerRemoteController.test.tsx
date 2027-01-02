@@ -160,9 +160,85 @@ afterEach(() => {
   vi.useRealTimers();
   MockEventSource.latest = null;
   window.history.replaceState({}, "", "/");
+  window.sessionStorage.clear();
 });
 
 describe("LocalServerRemoteController", () => {
+
+  it("shows a confirmation code and waits for Host approval before opening the mobile remote", async () => {
+    const { fetchMock } = setupApi();
+    const originalFetch = fetchMock.getMockImplementation();
+    if (!originalFetch) throw new Error("Mock fetch implementation is missing.");
+
+    const expiresAt = Date.now() + 60_000;
+    let statusPolls = 0;
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = init?.method ?? "GET";
+
+      if (url === "/api/local/devices/claim" && method === "POST") {
+        const body = JSON.parse(String(init?.body)) as Record<string, string>;
+        expect(body.token).toBe(PAIRING_TOKEN);
+        expect(body.requestToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+        expect(body.deviceToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+        return jsonResponse(
+          {
+            request: {
+              role: "remote",
+              confirmationCode: "736204",
+              expiresAt,
+              status: "pending",
+            },
+          },
+          202,
+        );
+      }
+
+      if (url === "/api/local/devices/claim/status" && method === "POST") {
+        statusPolls += 1;
+        if (statusPolls === 1) {
+          return jsonResponse({ status: "pending", expiresAt }, 202);
+        }
+        return jsonResponse({
+          status: "approved",
+          device: {
+            deviceId: DEVICE_ID,
+            sessionId: "session-1",
+            role: "remote",
+            expiresAt: Date.now() + 60 * 60_000,
+          },
+        });
+      }
+
+      return originalFetch(input, init);
+    });
+
+    window.history.replaceState(
+      {},
+      "",
+      `/tournaments/remote?mode=local#${PAIRING_TOKEN}`,
+    );
+    renderController();
+
+    expect(await screen.findByText("736204")).toBeTruthy();
+    expect(MockEventSource.latest).toBeNull();
+    expect(window.location.hash).toBe("");
+
+    await waitFor(() => {
+      expect(MockEventSource.latest?.url).toBe(
+        `/api/local/devices/${DEVICE_ID}/stream`,
+      );
+    });
+
+    expect(statusPolls).toBeGreaterThanOrEqual(2);
+    expect(window.location.search).toContain(`deviceId=${DEVICE_ID}`);
+    expect(
+      window.sessionStorage.getItem(
+        "twosevencall:local-device-pairing:remote",
+      ),
+    ).toBeNull();
+  });
+
   it("opens an approved Remote device and executes a revisioned command", async () => {
     const { fetchMock, snapshot } = setupApi();
     window.history.replaceState(

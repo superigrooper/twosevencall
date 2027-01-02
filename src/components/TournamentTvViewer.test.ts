@@ -128,6 +128,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   window.history.replaceState(window.history.state, "", "/");
+  window.sessionStorage.clear();
   usePokerStore.getState().setTheme("light");
   MockEventSource.instances = [];
 });
@@ -353,6 +354,89 @@ describe("TournamentTvViewer initial connection", () => {
     expect(window.location.hash).toBe("");
     expect(claimRequests).toBe(3);
     expect(snapshotRequests).toBe(2);
+  });
+
+
+  it("shows a confirmation code and waits for Host approval before opening the TV stream", async () => {
+    const pairingToken = "T".repeat(43);
+    const expiresAt = Date.now() + 60_000;
+    let statusPolls = 0;
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = init?.method ?? "GET";
+
+        if (url === "/api/local/devices/claim" && method === "POST") {
+          const body = JSON.parse(String(init?.body)) as Record<string, string>;
+          expect(body.token).toBe(pairingToken);
+          expect(body.requestToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+          expect(body.deviceToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+          return jsonResponse(
+            {
+              request: {
+                role: "viewer",
+                confirmationCode: "482915",
+                expiresAt,
+                status: "pending",
+              },
+            },
+            202,
+          );
+        }
+
+        if (url === "/api/local/devices/claim/status" && method === "POST") {
+          statusPolls += 1;
+          if (statusPolls === 1) {
+            return jsonResponse({ status: "pending", expiresAt }, 202);
+          }
+          return jsonResponse({
+            status: "approved",
+            device: {
+              deviceId: LOCAL_DEVICE_ID,
+              sessionId: "session-local-tv",
+              role: "viewer",
+              expiresAt: Date.now() + 60 * 60_000,
+            },
+          });
+        }
+
+        throw new Error(`Unexpected request: ${method} ${url}`);
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("EventSource", MockEventSource);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `/tournaments/tv?mode=local#${pairingToken}`,
+    );
+
+    renderWithLanguage(
+      createElement(TournamentTvViewer, {
+        streamId: "",
+        localMode: true,
+      }),
+    );
+
+    expect(await screen.findByText("482915")).toBeTruthy();
+    expect(MockEventSource.instances).toHaveLength(0);
+    expect(window.location.hash).toBe("");
+
+    await waitFor(() => {
+      expect(
+        MockEventSource.instances.filter((instance) => !instance.closed),
+      ).toHaveLength(1);
+    });
+
+    expect(statusPolls).toBeGreaterThanOrEqual(2);
+    expect(window.location.search).toContain(
+      `deviceId=${LOCAL_DEVICE_ID}`,
+    );
+    expect(
+      window.sessionStorage.getItem(
+        "twosevencall:local-device-pairing:viewer",
+      ),
+    ).toBeNull();
   });
 
   it("renders SSE snapshots for a device session approved by the Host", async () => {
