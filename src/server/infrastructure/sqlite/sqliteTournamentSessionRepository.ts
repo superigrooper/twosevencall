@@ -577,16 +577,6 @@ export class SqliteTournamentSessionRepository
         if (activeRemote || pendingRemote) return { status: "remote-busy" };
       }
 
-      const consumed = this.database
-        .prepare(
-          `UPDATE local_device_pairings
-           SET consumed_at = ?
-           WHERE id = ? AND consumed_at IS NULL AND expires_at > ?`,
-        )
-        .run(input.now, pairing.id, input.now);
-
-      if (Number(consumed.changes) !== 1) return { status: "invalid" };
-
       const previousRequest = this.database
         .prepare(
           `SELECT id, session_id, device_id, role, confirmation_code,
