@@ -16,12 +16,13 @@ This intentionally keeps the SQLite native addon on the regular Node ABI. It is 
 
 ## macOS Node JIT signing
 
-The macOS bundle uses the hardened runtime. The bundled Node sidecar needs V8's JIT memory permissions, otherwise Node can abort during startup with `Failed to reserve virtual memory for CodeRange`. `src-tauri/Entitlements.plist` grants the two Node runtime entitlements needed for JIT code pages:
+The macOS bundle uses the hardened runtime. The bundled Node sidecar needs V8's JIT memory permissions, otherwise Node can abort during startup with `Failed to reserve virtual memory for CodeRange`. It also loads the bundled native `better-sqlite3` addon, which must pass hardened-runtime library validation. `src-tauri/Entitlements.plist` grants the Node runtime entitlements needed for JIT code pages and its native SQLite addon:
 
 - `com.apple.security.cs.allow-jit`
 - `com.apple.security.cs.allow-unsigned-executable-memory`
+- `com.apple.security.cs.disable-library-validation`
 
-Tauri applies the configured macOS entitlements to the external Node sidecar as well as the app executable. The macOS packaging workflow verifies that both entitlements are present on the packaged sidecar, then starts the server from inside the mounted DMG and checks its SQLite health endpoint.
+Tauri applies the configured macOS entitlements to the external Node sidecar as well as the app executable. The macOS packaging workflow verifies that all three entitlements are present on the packaged sidecar, then starts the server from inside the mounted DMG and checks its SQLite health endpoint.
 
 ## Build locally
 
