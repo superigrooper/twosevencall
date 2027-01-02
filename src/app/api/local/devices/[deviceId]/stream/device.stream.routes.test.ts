@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
 import { GET as streamDevice } from "@/app/api/local/devices/[deviceId]/stream/route";
 import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
+import { POST as pollPairingRequest } from "@/app/api/local/devices/pairing-requests/[requestId]/route";
+import { PATCH as handlePairingRequest } from "@/app/api/local/sessions/[id]/devices/requests/[requestId]/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import { LOCAL_SERVER_DEVICE_SESSION_COOKIE } from "@/server/http/localServerHttp";
@@ -135,10 +137,50 @@ async function createConnectedViewer() {
   );
 
   expect(claimed.status).toBe(201);
-  const payload = (await claimed.json()) as {
+  const pending = (await claimed.json()) as {
+    request: {
+      requestId: string;
+      deviceId: string;
+      requestToken: string;
+    };
+  };
+  expect(
+    claimed.cookies.get(LOCAL_SERVER_DEVICE_SESSION_COOKIE),
+  ).toBeUndefined();
+
+  const approval = await handlePairingRequest(
+    createRequest(
+      `/api/local/sessions/${SESSION_ID}/devices/requests/${pending.request.requestId}`,
+      {
+        method: "PATCH",
+        cookieHeader: `${LOCAL_SERVER_HOST_SESSION_COOKIE}=${hostCookie}`,
+        body: JSON.stringify({ action: "approve" }),
+      },
+    ),
+    {
+      params: Promise.resolve({
+        id: SESSION_ID,
+        requestId: pending.request.requestId,
+      }),
+    },
+  );
+  expect(approval.status).toBe(200);
+
+  const approved = await pollPairingRequest(
+    createRequest(
+      `/api/local/devices/pairing-requests/${pending.request.requestId}`,
+      {
+        method: "POST",
+        token: pending.request.requestToken,
+      },
+    ),
+    { params: Promise.resolve({ requestId: pending.request.requestId }) },
+  );
+  expect(approved.status).toBe(200);
+  const payload = (await approved.json()) as {
     device: { deviceId: string; sessionId: string; role: string };
   };
-  const token = claimed.cookies.get(LOCAL_SERVER_DEVICE_SESSION_COOKIE)?.value;
+  const token = approved.cookies.get(LOCAL_SERVER_DEVICE_SESSION_COOKIE)?.value;
   expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
 
   return {
@@ -160,10 +202,47 @@ async function claimAdditionalViewer(hostCookie: string) {
   );
 
   expect(claimed.status).toBe(201);
-  const payload = (await claimed.json()) as {
+  const pending = (await claimed.json()) as {
+    request: {
+      requestId: string;
+      deviceId: string;
+      requestToken: string;
+    };
+  };
+
+  const approval = await handlePairingRequest(
+    createRequest(
+      `/api/local/sessions/${SESSION_ID}/devices/requests/${pending.request.requestId}`,
+      {
+        method: "PATCH",
+        cookieHeader: `${LOCAL_SERVER_HOST_SESSION_COOKIE}=${hostCookie}`,
+        body: JSON.stringify({ action: "approve" }),
+      },
+    ),
+    {
+      params: Promise.resolve({
+        id: SESSION_ID,
+        requestId: pending.request.requestId,
+      }),
+    },
+  );
+  expect(approval.status).toBe(200);
+
+  const approved = await pollPairingRequest(
+    createRequest(
+      `/api/local/devices/pairing-requests/${pending.request.requestId}`,
+      {
+        method: "POST",
+        token: pending.request.requestToken,
+      },
+    ),
+    { params: Promise.resolve({ requestId: pending.request.requestId }) },
+  );
+  expect(approved.status).toBe(200);
+  const payload = (await approved.json()) as {
     device: { deviceId: string; sessionId: string; role: string };
   };
-  const token = claimed.cookies.get(LOCAL_SERVER_DEVICE_SESSION_COOKIE)?.value;
+  const token = approved.cookies.get(LOCAL_SERVER_DEVICE_SESSION_COOKIE)?.value;
   expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
 
   return {
