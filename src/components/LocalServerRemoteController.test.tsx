@@ -149,7 +149,7 @@ function setupApi() {
 function renderController(deviceId = "") {
   return render(
     <LanguageProvider>
-      <LocalServerRemoteController localMode deviceId={deviceId} />
+      <LocalServerRemoteController deviceId={deviceId} />
     </LanguageProvider>,
   );
 }
