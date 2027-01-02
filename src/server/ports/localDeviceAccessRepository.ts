@@ -43,7 +43,8 @@ export type LocalDevicePairingRequestStatus =
       role: LocalDeviceRole;
       expiresAt: number;
     }
-  | { status: "rejected" | "expired" | "invalid" };
+  | { status: "rejected" | "expired" | "invalid" }
+  | { status: "remote-busy" };
 
 export interface CreateLocalDevicePairingInput {
   pairingId: string;
@@ -86,7 +87,6 @@ export interface LocalDeviceAccessRepository {
   claimPairing(
     input: ClaimLocalDevicePairingInput,
   ): Promise<ClaimLocalDevicePairingResult>;
-
 
   createPairingRequest(
     input: CreateLocalDevicePairingRequestInput,

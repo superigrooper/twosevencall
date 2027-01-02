@@ -71,11 +71,13 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 
   try {
-    const status = await runtime.deviceAccessRepository.getPairingRequestStatus({
-      requestId,
-      requestTokenHash: hashToken(requestToken),
-      now: Date.now(),
-    });
+    const status = await runtime.deviceAccessRepository.getPairingRequestStatus(
+      {
+        requestId,
+        requestTokenHash: hashToken(requestToken),
+        now: Date.now(),
+      },
+    );
 
     if (status.status === "invalid") {
       return localServerError(

@@ -20,7 +20,6 @@ export interface LocalServerDeviceSession {
   revokedAt: number | null;
 }
 
-
 export interface LocalServerDevicePairingRequest {
   requestId: string;
   deviceId: string;
@@ -527,22 +526,25 @@ export function revokeLocalServerPendingPairings(
   );
 }
 
-
 export async function listLocalServerPendingDeviceRequests(
   sessionId: string,
 ): Promise<LocalServerDevicePairingRequest[]> {
   const response = await requestJson<{
     requests: LocalServerDevicePairingRequest[];
-  }>(
-    `/api/local/sessions/${encodeURIComponent(sessionId)}/devices/requests`,
-  );
+  }>(`/api/local/sessions/${encodeURIComponent(sessionId)}/devices/requests`);
   return response.requests;
 }
 
 export function approveLocalServerDevicePairingRequest(
   sessionId: string,
   requestId: string,
-): Promise<{ status: "approved"; device: LocalServerDeviceSession }> {
+): Promise<{
+  status: "approved";
+  device: Pick<
+    LocalServerDeviceSession,
+    "deviceId" | "sessionId" | "role" | "expiresAt"
+  >;
+}> {
   return requestJson(
     `/api/local/sessions/${encodeURIComponent(sessionId)}/devices/requests/${encodeURIComponent(requestId)}`,
     {
@@ -565,7 +567,10 @@ export function rejectLocalServerDevicePairingRequest(
   );
 }
 
-const localDevicePairingRequestPromises = new Map<string, Promise<LocalServerDevicePairingApproval>>();
+const localDevicePairingRequestPromises = new Map<
+  string,
+  Promise<LocalServerDevicePairingApproval>
+>();
 
 export function createLocalServerDevicePairingRequest(
   pairingToken: string,
@@ -581,8 +586,15 @@ export function createLocalServerDevicePairingRequest(
     body: JSON.stringify({ token: pairingToken }),
   })
     .then(({ request: pairingRequest }) => {
+      if (pairingRequest.role !== expectedRole) {
+        throw new LocalServerApiError(
+          "pairing_role_mismatch",
+          "Приглашение предназначено для другого типа устройства.",
+          403,
+        );
+      }
+
       if (
-        pairingRequest.role !== expectedRole ||
         !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
           pairingRequest.requestId,
         ) ||
@@ -609,7 +621,12 @@ export function createLocalServerDevicePairingRequest(
 export async function waitForLocalServerDevicePairingApproval(
   pairingRequest: LocalServerDevicePairingApproval,
   signal: AbortSignal,
-): Promise<Pick<LocalServerDeviceSession, "deviceId" | "sessionId" | "role" | "expiresAt">> {
+): Promise<
+  Pick<
+    LocalServerDeviceSession,
+    "deviceId" | "sessionId" | "role" | "expiresAt"
+  >
+> {
   const requestUrl = `/api/local/devices/pairing-requests/${encodeURIComponent(pairingRequest.requestId)}`;
 
   while (!signal.aborted) {
@@ -623,10 +640,11 @@ export async function waitForLocalServerDevicePairingApproval(
 
     const response = await requestJson<{
       status: "pending" | "approved";
-      device?: Pick<LocalServerDeviceSession, "deviceId" | "sessionId" | "role" | "expiresAt">;
-    }>(
-      requestUrl,
-      {
+      device?: Pick<
+        LocalServerDeviceSession,
+        "deviceId" | "sessionId" | "role" | "expiresAt"
+      >;
+    }>(requestUrl, {
         method: "GET",
         headers: {
           Authorization: `Bearer ${pairingRequest.requestToken}`,
@@ -658,7 +676,9 @@ export async function waitForLocalServerDevicePairingApproval(
       }, 1_250);
       const abortWait = () => {
         window.clearTimeout(timeout);
-        reject(new DOMException("Pairing approval was cancelled.", "AbortError"));
+        reject(
+          new DOMException("Pairing approval was cancelled.", "AbortError"),
+        );
       };
       signal.addEventListener("abort", abortWait, { once: true });
     });

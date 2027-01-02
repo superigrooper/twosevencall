@@ -651,18 +651,21 @@ export class SqliteTournamentSessionRepository
       if (request.status === "rejected") return { status: "rejected" };
       if (request.status === "expired") return { status: "expired" };
 
-      if (request.expires_at <= input.now || request.pairing_expires_at <= input.now) {
-        if (request.status === "pending") {
+      if (request.status === "pending") {
+        if (
+          request.expires_at <= input.now ||
+          request.pairing_expires_at <= input.now
+        ) {
           this.database
             .prepare(
               "UPDATE local_device_pairing_requests SET status = 'expired' WHERE id = ? AND status = 'pending'",
             )
             .run(input.requestId);
+          return { status: "expired" };
         }
-        return { status: "expired" };
-      }
 
-      if (request.status === "pending") return { status: "pending" };
+        return { status: "pending" };
+      }
 
       const activeDevice = this.database
         .prepare(
