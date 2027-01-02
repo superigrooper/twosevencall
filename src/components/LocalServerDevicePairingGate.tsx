@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
   beginLocalServerDevicePairing,
+  createLocalServerDevicePairingSecrets,
   LocalServerApiError,
+  type LocalServerDevicePairingSecrets,
   pollLocalServerDevicePairing,
   type LocalServerDeviceRole,
 } from "@/lib/localServerClient";
@@ -13,14 +15,66 @@ const pairingStartPromises = new Map<
   string,
   ReturnType<typeof beginLocalServerDevicePairing>
 >();
+const pairingStoragePrefix = "twosevencall:device-pairing:";
+
+function pairingStorageKey(token: string): string {
+  return pairingStoragePrefix + token;
+}
+
+function readOrCreatePairingSecrets(
+  token: string,
+): LocalServerDevicePairingSecrets {
+  const key = pairingStorageKey(token);
+
+  try {
+    const stored = sessionStorage.getItem(key);
+    if (stored) {
+      const parsed: unknown = JSON.parse(stored);
+      if (
+        typeof parsed === "object" &&
+        parsed !== null &&
+        "requestToken" in parsed &&
+        "deviceToken" in parsed &&
+        typeof parsed.requestToken === "string" &&
+        typeof parsed.deviceToken === "string" &&
+        /^[A-Za-z0-9_-]{43}$/.test(parsed.requestToken) &&
+        /^[A-Za-z0-9_-]{43}$/.test(parsed.deviceToken)
+      ) {
+        return {
+          requestToken: parsed.requestToken,
+          deviceToken: parsed.deviceToken,
+        };
+      }
+    }
+  } catch {
+    // Fall back to new in-memory secrets when tab storage is unavailable.
+  }
+
+  const secrets = createLocalServerDevicePairingSecrets();
+  try {
+    sessionStorage.setItem(key, JSON.stringify(secrets));
+  } catch {
+    // Pairing can still continue when browser storage is disabled.
+  }
+  return secrets;
+}
+
+function clearPairingSecrets(token: string): void {
+  try {
+    sessionStorage.removeItem(pairingStorageKey(token));
+  } catch {
+    // The short-lived secrets are also discarded when this page closes.
+  }
+}
 
 function beginLocalServerDevicePairingOnce(
   token: string,
+  secrets: LocalServerDevicePairingSecrets,
 ): ReturnType<typeof beginLocalServerDevicePairing> {
   const existing = pairingStartPromises.get(token);
   if (existing) return existing;
 
-  const pending = beginLocalServerDevicePairing(token).finally(() => {
+  const pending = beginLocalServerDevicePairing(token, secrets).finally(() => {
     pairingStartPromises.delete(token);
   });
   pairingStartPromises.set(token, pending);
@@ -59,6 +113,8 @@ export default function LocalServerDevicePairingGate({
   children,
 }: LocalServerDevicePairingGateProps) {
   const { t } = useLanguage();
+  const translateRef = useRef(t);
+  translateRef.current = t;
   const [approvedDeviceId, setApprovedDeviceId] = useState(deviceId);
   const [stage, setStage] = useState<PairingStage>(
     deviceId ? "approved" : "starting",
@@ -99,6 +155,8 @@ export default function LocalServerDevicePairingGate({
     const approveAndOpen = (nextDeviceId: string) => {
       if (disposed) return;
       clearPollTimer();
+      const currentToken = decodeURIComponent(window.location.hash.slice(1));
+      clearPairingSecrets(currentToken);
       const url = new URL(window.location.href);
       url.searchParams.set("mode", "local");
       url.searchParams.set("deviceId", nextDeviceId);
@@ -118,31 +176,28 @@ export default function LocalServerDevicePairingGate({
         token = decodeURIComponent(window.location.hash.slice(1));
       } catch {
         setStage("invalid");
-        setMessage(t("QR-приглашение повреждено. Создайте новый код на компьютере."));
+        setMessage(translateRef.current("QR-приглашение повреждено. Создайте новый код на компьютере."));
         return;
       }
 
       if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
         setStage("invalid");
-        setMessage(t("QR-приглашение отсутствует или имеет неверный формат."));
+        setMessage(translateRef.current("QR-приглашение отсутствует или имеет неверный формат."));
         return;
       }
 
-      const url = new URL(window.location.href);
-      url.hash = "";
-      window.history.replaceState(
-        window.history.state,
-        "",
-        url.pathname + url.search,
-      );
+      const secrets = readOrCreatePairingSecrets(token);
 
       try {
-        const handshake = await beginLocalServerDevicePairingOnce(token);
+        const handshake = await beginLocalServerDevicePairingOnce(
+          token,
+          secrets,
+        );
         if (disposed) return;
 
         if (handshake.role !== role) {
           setStage("invalid");
-          setMessage(t("Тип QR-приглашения не соответствует этой странице."));
+          setMessage(translateRef.current("Тип QR-приглашения не соответствует этой странице."));
           return;
         }
 
@@ -161,15 +216,17 @@ export default function LocalServerDevicePairingGate({
               case "approved":
                 if (result.device.role !== role) {
                   setStage("invalid");
-                  setMessage(t("Организатор подтвердил другой тип устройства."));
+                  setMessage(translateRef.current("Организатор подтвердил другой тип устройства."));
                   return;
                 }
                 approveAndOpen(result.device.deviceId);
                 return;
               case "rejected":
+                clearPairingSecrets(token);
                 setStage("rejected");
                 return;
               case "expired":
+                clearPairingSecrets(token);
                 setStage("expired");
                 return;
               case "pending":
@@ -184,7 +241,7 @@ export default function LocalServerDevicePairingGate({
             setMessage(
               error instanceof LocalServerApiError
                 ? error.message
-                : t("Нет связи с компьютером. Повторяем проверку подключения."),
+                : translateRef.current("Нет связи с компьютером. Повторяем проверку подключения."),
             );
             schedulePoll(() => void poll());
           }
@@ -197,7 +254,7 @@ export default function LocalServerDevicePairingGate({
         setMessage(
           error instanceof LocalServerApiError
             ? error.message
-            : t("Не удалось создать запрос на подключение. Отсканируйте QR-код ещё раз."),
+            : translateRef.current("Не удалось создать запрос на подключение. Отсканируйте QR-код ещё раз."),
         );
       }
     };
@@ -208,7 +265,7 @@ export default function LocalServerDevicePairingGate({
       disposed = true;
       clearPollTimer();
     };
-  }, [deviceId, role, t]);
+  }, [deviceId, role]);
 
   if (approvedDeviceId) {
     return children(approvedDeviceId);
