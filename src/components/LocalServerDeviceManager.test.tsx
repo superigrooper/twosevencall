@@ -21,15 +21,17 @@ function jsonResponse(payload: unknown, status = 200) {
   });
 }
 
-function setupApi(initialRequests: Array<{
-  requestId: string;
-  sessionId: string;
-  deviceId: string;
-  role: "viewer" | "remote";
-  confirmationCode: string;
-  createdAt: number;
-  expiresAt: number;
-}> = []) {
+function setupApi(
+  initialRequests: Array<{
+    requestId: string;
+    sessionId: string;
+    deviceId: string;
+    role: "viewer" | "remote";
+    confirmationCode: string;
+    createdAt: number;
+    expiresAt: number;
+  }> = [],
+) {
   let pendingRequests = [...initialRequests];
   let devices = [
     {
@@ -289,9 +291,7 @@ describe("LocalServerDeviceManager", () => {
       ),
     ).toBeTruthy();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Разрешить доступ" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Разрешить доступ" }));
     expect(await screen.findByRole("alertdialog")).toBeTruthy();
     expect(
       screen.getByText(
