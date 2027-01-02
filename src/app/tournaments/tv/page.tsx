@@ -2,8 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import TournamentTvViewer from "@/components/TournamentTvViewer";
 import LocalServerDevicePairingGate from "@/components/LocalServerDevicePairingGate";
+import TournamentTvViewer from "@/components/TournamentTvViewer";
 import { useLanguage } from "@/i18n/LanguageProvider";
 
 function TournamentTvRouteContent() {
@@ -14,7 +14,7 @@ function TournamentTvRouteContent() {
 
   if (localMode) {
     return (
-      <LocalServerDevicePairingGate role="viewer" deviceId={deviceId}>
+      <LocalServerDevicePairingGate deviceRole="viewer" deviceId={deviceId}>
         {(approvedDeviceId) => (
           <TournamentTvViewer
             streamId={streamId}
