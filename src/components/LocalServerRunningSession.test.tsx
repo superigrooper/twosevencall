@@ -563,13 +563,9 @@ describe("LocalServerRunningSession", () => {
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("EventSource", TestEventSource);
 
-    render(
-      <RunningSessionHarness initial={initial} onRecord={onRecord} />,
-    );
+    render(<RunningSessionHarness initial={initial} onRecord={onRecord} />);
 
-    await waitFor(() =>
-      expect(TestEventSource.instances).toHaveLength(1),
-    );
+    await waitFor(() => expect(TestEventSource.instances).toHaveLength(1));
     const source = TestEventSource.instances[0];
     expect(source?.url).toBe(
       `/api/local/sessions/${initial.session.id}/stream`,
