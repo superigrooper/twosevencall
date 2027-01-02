@@ -21,7 +21,18 @@ function jsonResponse(payload: unknown, status = 200) {
   });
 }
 
-function setupApi() {
+function setupApi(
+  initialRequests: Array<{
+    requestId: string;
+    sessionId: string;
+    deviceId: string;
+    role: "viewer" | "remote";
+    confirmationCode: string;
+    createdAt: number;
+    expiresAt: number;
+  }> = [],
+) {
+  let pendingRequests = [...initialRequests];
   let devices = [
     {
       deviceId: "device-viewer-123",
@@ -70,6 +81,53 @@ function setupApi() {
         method === "DELETE"
       ) {
         return jsonResponse({ revokedPairings: 1 });
+      }
+
+      if (
+        path === "/api/local/sessions/session-1/devices/requests" &&
+        method === "GET"
+      ) {
+        return jsonResponse({ requests: pendingRequests });
+      }
+
+      if (
+        path === "/api/local/sessions/session-1/devices/requests" &&
+        method === "POST"
+      ) {
+        const payload = JSON.parse(String(init?.body)) as {
+          requestId: string;
+          decision: "approve" | "reject";
+        };
+        pendingRequests = pendingRequests.filter(
+          (request) => request.requestId !== payload.requestId,
+        );
+        if (payload.decision === "approve") {
+          devices = [
+            ...devices,
+            {
+              deviceId: "approved-device-456",
+              sessionId: "session-1",
+              role: "viewer",
+              createdAt: NOW,
+              expiresAt: NOW + 60 * 60_000,
+              lastSeenAt: NOW,
+              revokedAt: null,
+            },
+          ];
+          return jsonResponse({
+            status: "approved",
+            requestId: payload.requestId,
+            device: {
+              deviceId: "approved-device-456",
+              role: "viewer",
+              expiresAt: NOW + 60 * 60_000,
+            },
+          });
+        }
+        return jsonResponse({
+          status: "rejected",
+          requestId: payload.requestId,
+        });
       }
 
       if (
@@ -206,6 +264,60 @@ describe("LocalServerDeviceManager", () => {
     const postInit = postCall[1];
     if (!postInit) throw new Error("Remote pairing request has no options.");
     expect(JSON.parse(String(postInit.body))).toEqual({ role: "remote" });
+  });
+
+  it("requires the Host to compare and approve a pending device code", async () => {
+    const fetchMock = setupApi([
+      {
+        requestId: "pairing-request-1",
+        sessionId: "session-1",
+        deviceId: "pending-device-123",
+        role: "viewer",
+        confirmationCode: "482913",
+        createdAt: NOW,
+        expiresAt: NOW + 90_000,
+      },
+    ]);
+    renderManager();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Устройства и QR-подключение" }),
+    );
+
+    expect(await screen.findByText("482 913")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Сверьте шестизначный код на Mac с кодом на нужном устройстве. Разрешайте доступ только при полном совпадении.",
+      ),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Разрешить доступ" }));
+    expect(await screen.findByRole("alertdialog")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Разрешайте доступ только если код 482 913 совпадает с кодом на нужном устройстве. После подтверждения устройство получит доступ к этому турниру.",
+      ),
+    ).toBeTruthy();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Разрешить устройство" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText("482 913")).toBeNull();
+      expect(screen.getByText("ID: approved-device-456")).toBeTruthy();
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/local/sessions/session-1/devices/requests",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          requestId: "pairing-request-1",
+          decision: "approve",
+        }),
+      }),
+    );
   });
 
   it("revokes one device only after the Host confirms the action", async () => {

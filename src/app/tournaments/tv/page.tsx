@@ -2,19 +2,31 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import LocalServerDevicePairingGate from "@/components/LocalServerDevicePairingGate";
 import TournamentTvViewer from "@/components/TournamentTvViewer";
 import { useLanguage } from "@/i18n/LanguageProvider";
 
 function TournamentTvRouteContent() {
   const searchParams = useSearchParams();
   const localMode = searchParams.get("mode") === "local";
-  return (
-    <TournamentTvViewer
-      streamId={searchParams.get("id") ?? ""}
-      localMode={localMode}
-      deviceId={searchParams.get("deviceId") ?? ""}
-    />
-  );
+  const streamId = searchParams.get("id") ?? "";
+  const deviceId = searchParams.get("deviceId") ?? "";
+
+  if (localMode) {
+    return (
+      <LocalServerDevicePairingGate deviceRole="viewer" deviceId={deviceId}>
+        {(approvedDeviceId) => (
+          <TournamentTvViewer
+            streamId={streamId}
+            localMode
+            deviceId={approvedDeviceId}
+          />
+        )}
+      </LocalServerDevicePairingGate>
+    );
+  }
+
+  return <TournamentTvViewer streamId={streamId} />;
 }
 
 export default function TournamentTvPage() {

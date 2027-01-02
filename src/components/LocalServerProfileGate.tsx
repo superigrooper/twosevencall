@@ -1,9 +1,15 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import AppButton from "@/components/AppButton";
 import LocalServerHostScreen from "@/components/LocalServerHostScreen";
 import { useLocalServerProfile } from "@/components/LocalServerProfileProvider";
 import { useLanguage } from "@/i18n/LanguageProvider";
+
+const localServerDeviceRoutes = new Set([
+  "/tournaments/tv",
+  "/tournaments/remote",
+]);
 
 export default function LocalServerProfileGate({
   children,
@@ -12,6 +18,7 @@ export default function LocalServerProfileGate({
 }) {
   const { state, retry } = useLocalServerProfile();
   const { t } = useLanguage();
+  const pathname = usePathname();
 
   if (state.status === "checking") {
     return (
@@ -47,6 +54,10 @@ export default function LocalServerProfileGate({
   }
 
   if (state.profile === "local") {
+    if (pathname && localServerDeviceRoutes.has(pathname)) {
+      return children;
+    }
+
     return <LocalServerHostScreen />;
   }
 

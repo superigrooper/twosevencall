@@ -2,19 +2,31 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import LocalServerDevicePairingGate from "@/components/LocalServerDevicePairingGate";
 import TournamentRemoteController from "@/components/TournamentRemoteController";
 import { useLanguage } from "@/i18n/LanguageProvider";
 
 function TournamentRemoteRouteContent() {
   const searchParams = useSearchParams();
   const localMode = searchParams.get("mode") === "local";
-  return (
-    <TournamentRemoteController
-      streamId={searchParams.get("id") ?? ""}
-      localMode={localMode}
-      deviceId={searchParams.get("deviceId") ?? ""}
-    />
-  );
+  const streamId = searchParams.get("id") ?? "";
+  const deviceId = searchParams.get("deviceId") ?? "";
+
+  if (localMode) {
+    return (
+      <LocalServerDevicePairingGate deviceRole="remote" deviceId={deviceId}>
+        {(approvedDeviceId) => (
+          <TournamentRemoteController
+            streamId={streamId}
+            localMode
+            deviceId={approvedDeviceId}
+          />
+        )}
+      </LocalServerDevicePairingGate>
+    );
+  }
+
+  return <TournamentRemoteController streamId={streamId} />;
 }
 
 export default function TournamentRemotePage() {

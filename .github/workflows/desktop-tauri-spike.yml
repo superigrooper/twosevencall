@@ -8,6 +8,7 @@ on:
       - "foundation/**"
     paths:
       - "spikes/desktop-tauri/**"
+      - "src/**"
       - "spikes/desktop-shell/**"
       - ".github/workflows/desktop-tauri-spike.yml"
       - "next.config.ts"
@@ -16,6 +17,7 @@ on:
       - "foundation/**"
     paths:
       - "spikes/desktop-tauri/**"
+      - "src/**"
       - "spikes/desktop-shell/**"
       - ".github/workflows/desktop-tauri-spike.yml"
       - "next.config.ts"

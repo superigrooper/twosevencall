@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -6,7 +7,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
 import { POST as postRemoteCommand } from "@/app/api/local/devices/[deviceId]/commands/route";
 import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
+import { POST as pollPairingStatus } from "@/app/api/local/devices/claim/status/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
+import {
+  POST as decidePairingRequest,
+  GET as listPairingRequests,
+} from "@/app/api/local/sessions/[id]/devices/requests/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import { LOCAL_SERVER_DEVICE_SESSION_COOKIE } from "@/server/http/localServerHttp";
 import type { LocalDeviceRole } from "@/server/ports/localDeviceAccessRepository";
@@ -128,21 +134,57 @@ async function claimDeviceInvitation(
   role: LocalDeviceRole,
 ): Promise<{ deviceId: string; cookie: string }> {
   const token = await createInvitation(hostCookie, role);
+  const requestToken = randomBytes(32).toString("base64url");
+  const deviceToken = randomBytes(32).toString("base64url");
   const response = await claimDevice(
     createRequest("/api/local/devices/claim", {
       method: "POST",
-      body: JSON.stringify({ token }),
+      body: JSON.stringify({ token, requestToken, deviceToken }),
     }),
   );
-  expect(response.status).toBe(201);
-  const payload = (await response.json()) as {
+  expect(response.status).toBe(202);
+
+  const pendingResponse = await listPairingRequests(
+    createRequest(`/api/local/sessions/${SESSION_ID}/devices/requests`, {
+      hostCookie,
+    }),
+    { params: Promise.resolve({ id: SESSION_ID }) },
+  );
+  expect(pendingResponse.status).toBe(200);
+  const pending = (await pendingResponse.json()) as {
+    requests: Array<{ requestId: string; role: LocalDeviceRole }>;
+  };
+  const request = pending.requests.find((item) => item.role === role);
+  expect(request).toBeDefined();
+
+  const approval = await decidePairingRequest(
+    createRequest(`/api/local/sessions/${SESSION_ID}/devices/requests`, {
+      method: "POST",
+      hostCookie,
+      body: JSON.stringify({
+        requestId: request?.requestId,
+        decision: "approve",
+      }),
+    }),
+    { params: Promise.resolve({ id: SESSION_ID }) },
+  );
+  expect(approval.status).toBe(200);
+
+  const completed = await pollPairingStatus(
+    createRequest("/api/local/devices/claim/status", {
+      method: "POST",
+      body: JSON.stringify({ requestToken, deviceToken }),
+    }),
+  );
+  expect(completed.status).toBe(200);
+  const payload = (await completed.json()) as {
     device: { deviceId: string; role: LocalDeviceRole };
   };
-  const cookie = response.cookies.get(
+  const cookie = completed.cookies.get(
     LOCAL_SERVER_DEVICE_SESSION_COOKIE,
   )?.value;
   expect(payload.device.role).toBe(role);
-  expect(cookie).toBeTruthy();
+  expect(cookie).toBe(deviceToken);
   return { deviceId: payload.device.deviceId, cookie: cookie as string };
 }
 

@@ -156,7 +156,7 @@ async function createPreImportBackup(
       const version = Number(
         inspection.pragma("user_version", { simple: true }) ?? 0,
       );
-      if (journalMode !== "delete" || integrity !== "ok" || version !== 4) {
+      if (journalMode !== "delete" || integrity !== "ok" || version !== 5) {
         throw new Error("Pre-import database backup failed validation.");
       }
     } finally {

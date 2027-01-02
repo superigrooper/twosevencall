@@ -261,6 +261,170 @@ describe("SqliteTournamentSessionRepository", () => {
     }
   });
 
+  it("keeps a device request pending until host approval and issues a device session atomically", async () => {
+    const databasePath = createDatabasePath();
+    const repository = openSqliteTournamentSessionRepository(databasePath);
+    const session = {
+      ...createSession("approved-device-session"),
+      status: "running" as const,
+      startedAt: NOW,
+    };
+
+    try {
+      await repository.create(session);
+      await expect(
+        repository.createPairing({
+          pairingId: "approval-pairing-1",
+          sessionId: session.id,
+          role: "viewer",
+          tokenHash: "a".repeat(64),
+          createdAt: NOW,
+          expiresAt: NOW + 5 * 60_000,
+        }),
+      ).resolves.toBe(true);
+
+      const created = await repository.createPairingRequest({
+        pairingTokenHash: "a".repeat(64),
+        requestId: "approval-request-1",
+        deviceId: "approved-viewer-device",
+        requestTokenHash: "b".repeat(64),
+        deviceTokenHash: "c".repeat(64),
+        confirmationCode: "482913",
+        now: NOW + 1_000,
+        expiresAt: NOW + 2 * 60_000,
+      });
+      expect(created).toMatchObject({
+        status: "pending",
+        request: {
+          requestId: "approval-request-1",
+          sessionId: session.id,
+          deviceId: "approved-viewer-device",
+          role: "viewer",
+          confirmationCode: "482913",
+          expiresAt: NOW + 2 * 60_000,
+        },
+      });
+
+      const pending = await repository.listPendingPairingRequests(
+        session.id,
+        NOW + 2_000,
+      );
+      expect(pending).toHaveLength(1);
+      expect(pending[0]).toMatchObject({
+        requestId: "approval-request-1",
+        confirmationCode: "482913",
+      });
+      expect(JSON.stringify(pending)).not.toContain("requestTokenHash");
+      expect(JSON.stringify(pending)).not.toContain("deviceTokenHash");
+
+      await expect(
+        repository.getPairingRequestStatus({
+          requestTokenHash: "b".repeat(64),
+          deviceTokenHash: "c".repeat(64),
+          now: NOW + 3_000,
+        }),
+      ).resolves.toMatchObject({
+        status: "pending",
+        expiresAt: NOW + 2 * 60_000,
+      });
+      expect(
+        await repository.authenticateDeviceSession({
+          deviceId: "approved-viewer-device",
+          tokenHash: "c".repeat(64),
+          now: NOW + 3_000,
+        }),
+      ).toBeNull();
+
+      const approved = await repository.decidePairingRequest({
+        sessionId: session.id,
+        requestId: "approval-request-1",
+        decision: "approve",
+        now: NOW + 4_000,
+        deviceExpiresAt: NOW + 12 * 60 * 60_000,
+      });
+      expect(approved).toMatchObject({
+        status: "approved",
+        device: {
+          deviceId: "approved-viewer-device",
+          sessionId: session.id,
+          role: "viewer",
+          createdAt: NOW + 4_000,
+        },
+      });
+
+      await expect(
+        repository.getPairingRequestStatus({
+          requestTokenHash: "b".repeat(64),
+          deviceTokenHash: "c".repeat(64),
+          now: NOW + 5_000,
+        }),
+      ).resolves.toMatchObject({
+        status: "approved",
+        device: {
+          deviceId: "approved-viewer-device",
+          role: "viewer",
+        },
+      });
+
+      await expect(
+        repository.createPairing({
+          pairingId: "later-pairing",
+          sessionId: session.id,
+          role: "viewer",
+          tokenHash: "d".repeat(64),
+          createdAt: NOW + 6 * 60_000,
+          expiresAt: NOW + 11 * 60_000,
+        }),
+      ).resolves.toBe(true);
+
+      await expect(
+        repository.getPairingRequestStatus({
+          requestTokenHash: "b".repeat(64),
+          deviceTokenHash: "c".repeat(64),
+          now: NOW + 6 * 60_000,
+        }),
+      ).resolves.toMatchObject({
+        status: "approved",
+        device: { deviceId: "approved-viewer-device" },
+      });
+
+      await expect(
+        repository.createPairingRequest({
+          pairingTokenHash: "a".repeat(64),
+          requestId: "approval-request-reload",
+          deviceId: "replacement-device-id",
+          requestTokenHash: "b".repeat(64),
+          deviceTokenHash: "c".repeat(64),
+          confirmationCode: "999999",
+          now: NOW + 6_000,
+          expiresAt: NOW + 2 * 60_000,
+        }),
+      ).resolves.toMatchObject({
+        status: "pending",
+        request: {
+          requestId: "approval-request-1",
+          deviceId: "approved-viewer-device",
+          confirmationCode: "482913",
+        },
+      });
+      await expect(
+        repository.authenticateDeviceSession({
+          deviceId: "approved-viewer-device",
+          tokenHash: "c".repeat(64),
+          now: NOW + 6_000,
+        }),
+      ).resolves.toMatchObject({
+        deviceId: "approved-viewer-device",
+        role: "viewer",
+      });
+      await expect(
+        repository.listPendingPairingRequests(session.id, NOW + 6_000),
+      ).resolves.toEqual([]);
+    } finally {
+      repository.close();
+    }
+  });
+
   it("imports legacy remote receipts and prevents an old command from running again", async () => {
     const databasePath = createDatabasePath();
     const session = createSession("session-legacy", {
@@ -688,7 +852,7 @@ describe("SqliteTournamentSessionRepository", () => {
     }
   });
 
-  it("upgrades an existing schema-v1 database to schema v3 without changing saved sessions", async () => {
+  it("upgrades an existing schema-v1 database to schema v5 without changing saved sessions", async () => {
     const databasePath = createDatabasePath();
     const session = createSession("legacy-session");
     const initialRepository =
@@ -700,6 +864,7 @@ describe("SqliteTournamentSessionRepository", () => {
     try {
       legacyDatabase.exec(
         `DROP TABLE tournament_templates;
+         DROP TABLE local_device_pairing_requests;
          DROP TABLE local_device_sessions;
          DROP TABLE local_device_pairings;
          DELETE FROM schema_migrations WHERE version >= 2;
@@ -719,7 +884,7 @@ describe("SqliteTournamentSessionRepository", () => {
       expect(await upgradedRepository.listTemplates()).toEqual([]);
       const inspection = new Database(databasePath);
       try {
-        expect(inspection.pragma("user_version", { simple: true })).toBe(4);
+        expect(inspection.pragma("user_version", { simple: true })).toBe(5);
         expect(
           inspection
             .prepare(
@@ -729,10 +894,11 @@ describe("SqliteTournamentSessionRepository", () => {
         ).toBeTruthy();
         const deviceTables = inspection
           .prepare(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('local_device_pairings', 'local_device_sessions') ORDER BY name",
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('local_device_pairing_requests', 'local_device_pairings', 'local_device_sessions') ORDER BY name",
           )
           .all() as Array<{ name: string }>;
         expect(deviceTables.map((table) => table.name)).toEqual([
+          "local_device_pairing_requests",
           "local_device_pairings",
           "local_device_sessions",
         ]);

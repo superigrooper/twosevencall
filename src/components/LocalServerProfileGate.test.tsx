@@ -6,6 +6,14 @@ import LocalServerProfileGate from "@/components/LocalServerProfileGate";
 import { LocalServerProfileProvider } from "@/components/LocalServerProfileProvider";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 
+const { usePathnameMock } = vi.hoisted(() => ({
+  usePathnameMock: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: usePathnameMock,
+}));
+
 function jsonResponse(payload: unknown, status = 200) {
   return new Response(JSON.stringify(payload), {
     status,
@@ -13,7 +21,9 @@ function jsonResponse(payload: unknown, status = 200) {
   });
 }
 
-function renderGate(initialProfile: "web" | "local") {
+function renderGate(initialProfile: "web" | "local", pathname = "/") {
+  usePathnameMock.mockReturnValue(pathname);
+
   return render(
     <LanguageProvider>
       <LocalServerProfileProvider initialProfile={initialProfile}>
@@ -28,6 +38,7 @@ function renderGate(initialProfile: "web" | "local") {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  usePathnameMock.mockReset();
 });
 
 describe("LocalServerProfileGate", () => {
@@ -42,6 +53,25 @@ describe("LocalServerProfileGate", () => {
     expect(screen.getByText("WEB PROFILE CONTENT")).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it.each(["/tournaments/tv", "/tournaments/remote"])(
+    "allows the local device route %s to render without host bootstrap",
+    async (pathname) => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue(
+          jsonResponse({ status: "ok", profile: "local", storage: "sqlite" }),
+        );
+      vi.stubGlobal("fetch", fetchMock);
+
+      renderGate("local", pathname);
+
+      expect(await screen.findByText("WEB PROFILE CONTENT")).toBeTruthy();
+      expect(screen.queryByText("Подключение организатора")).toBeNull();
+      expect(screen.queryByLabelText("Bootstrap-секрет")).toBeNull();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("fails closed when the server says local mode but the local API is disabled", async () => {
     const fetchMock = vi
