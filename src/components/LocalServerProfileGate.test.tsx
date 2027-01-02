@@ -2,6 +2,9 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import LocalServerProfileGate from "@/components/LocalServerProfileGate";
+import { LocalServerProfileProvider } from "@/components/LocalServerProfileProvider";
+import { LanguageProvider } from "@/i18n/LanguageProvider";
 
 const { usePathnameMock } = vi.hoisted(() => ({
   usePathnameMock: vi.fn(),
@@ -10,9 +13,6 @@ const { usePathnameMock } = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   usePathname: usePathnameMock,
 }));
-import LocalServerProfileGate from "@/components/LocalServerProfileGate";
-import { LocalServerProfileProvider } from "@/components/LocalServerProfileProvider";
-import { LanguageProvider } from "@/i18n/LanguageProvider";
 
 function jsonResponse(payload: unknown, status = 200) {
   return new Response(JSON.stringify(payload), {
