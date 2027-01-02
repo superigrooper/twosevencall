@@ -2,8 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import TournamentRemoteController from "@/components/TournamentRemoteController";
 import LocalServerDevicePairingGate from "@/components/LocalServerDevicePairingGate";
+import TournamentRemoteController from "@/components/TournamentRemoteController";
 import { useLanguage } from "@/i18n/LanguageProvider";
 
 function TournamentRemoteRouteContent() {
@@ -14,7 +14,7 @@ function TournamentRemoteRouteContent() {
 
   if (localMode) {
     return (
-      <LocalServerDevicePairingGate role="remote" deviceId={deviceId}>
+      <LocalServerDevicePairingGate deviceRole="remote" deviceId={deviceId}>
         {(approvedDeviceId) => (
           <TournamentRemoteController
             streamId={streamId}
