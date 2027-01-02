@@ -453,7 +453,7 @@ mod tests {
 
         std::fs::write(
             data_directory.join(super::SERVER_PORT_FILE_NAME),
-            format!("{port}\\n"),
+            format!("{port}\n"),
         )
         .expect("persisted port should be written");
 
@@ -477,7 +477,7 @@ mod tests {
     fn rejects_an_invalid_persisted_port_without_replacing_it() {
         let data_directory = temporary_data_directory();
         let port_path = data_directory.join(super::SERVER_PORT_FILE_NAME);
-        std::fs::write(&port_path, "0\\n").expect("invalid port file should be written");
+        std::fs::write(&port_path, "0\n").expect("invalid port file should be written");
 
         assert!(super::load_or_create_server_port(&data_directory).is_err());
         assert_eq!(
