@@ -27,6 +27,37 @@ export interface LocalServerDevicePairing {
   expiresAt: number;
 }
 
+export interface LocalServerPendingDeviceRequest {
+  requestId: string;
+  sessionId: string;
+  deviceId: string;
+  role: LocalServerDeviceRole;
+  confirmationCode: string;
+  createdAt: number;
+  expiresAt: number;
+}
+
+export interface LocalServerDevicePairingHandshake {
+  requestToken: string;
+  deviceToken: string;
+  role: LocalServerDeviceRole;
+  confirmationCode: string;
+  expiresAt: number;
+}
+
+export type LocalServerDevicePairingStatus =
+  | { status: "pending"; expiresAt: number }
+  | {
+      status: "approved";
+      device: {
+        deviceId: string;
+        sessionId: string;
+        role: LocalServerDeviceRole;
+        expiresAt: number;
+      };
+    }
+  | { status: "rejected" | "expired" };
+
 export interface LocalServerNetworkAddress {
   interfaceName: string;
   address: string;
@@ -475,6 +506,97 @@ export function createLocalServerDevicePairing(
       method: "POST",
       body: JSON.stringify({ role }),
     },
+  );
+}
+
+function createLocalServerPairingSecret(): string {
+  const bytes = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(bytes);
+  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
+  return globalThis
+    .btoa(binary)
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/g, "");
+}
+
+export async function beginLocalServerDevicePairing(
+  token: string,
+): Promise<LocalServerDevicePairingHandshake> {
+  const requestToken = createLocalServerPairingSecret();
+  const deviceToken = createLocalServerPairingSecret();
+  const response = await requestJson<{
+    request: {
+      role: LocalServerDeviceRole;
+      confirmationCode: string;
+      expiresAt: number;
+      status: "pending";
+    };
+  }>(
+    "/api/local/devices/claim",
+    {
+      method: "POST",
+      body: JSON.stringify({ token, requestToken, deviceToken }),
+    },
+    [202],
+  );
+
+  return {
+    requestToken,
+    deviceToken,
+    role: response.request.role,
+    confirmationCode: response.request.confirmationCode,
+    expiresAt: response.request.expiresAt,
+  };
+}
+
+export function pollLocalServerDevicePairing(
+  handshake: Pick<
+    LocalServerDevicePairingHandshake,
+    "requestToken" | "deviceToken"
+  >,
+): Promise<LocalServerDevicePairingStatus> {
+  return requestJson<LocalServerDevicePairingStatus>(
+    "/api/local/devices/claim/status",
+    {
+      method: "POST",
+      body: JSON.stringify(handshake),
+    },
+    [202],
+  );
+}
+
+export async function listLocalServerPendingDeviceRequests(
+  sessionId: string,
+): Promise<LocalServerPendingDeviceRequest[]> {
+  const response = await requestJson<{
+    requests: LocalServerPendingDeviceRequest[];
+  }>(
+    `/api/local/sessions/${encodeURIComponent(sessionId)}/devices/requests`,
+  );
+  return response.requests;
+}
+
+export function decideLocalServerDeviceRequest(
+  sessionId: string,
+  requestId: string,
+  decision: "approve" | "reject",
+): Promise<{
+  status: "approved" | "rejected";
+  requestId: string;
+  device?: {
+    deviceId: string;
+    role: LocalServerDeviceRole;
+    expiresAt: number;
+  };
+}> {
+  return requestJson(
+    `/api/local/sessions/${encodeURIComponent(sessionId)}/devices/requests`,
+    {
+      method: "POST",
+      body: JSON.stringify({ requestId, decision }),
+    },
+    [409, 410],
   );
 }
 
