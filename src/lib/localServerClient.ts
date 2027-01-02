@@ -790,9 +790,19 @@ export async function connectLocalServerDevicePairing(
     // Removing the fragment is a privacy improvement; pairing still works without it.
   }
 
-  onConfirmationCode(context.confirmationCode);
-
+  const confirmationCode = context.confirmationCode;
   const deadline = context.expiresAt;
+  if (confirmationCode === null || deadline === null) {
+    clearStoredLocalServerDevicePairing(role);
+    throw new LocalServerApiError(
+      "invalid_pairing_response",
+      "Локальный сервер вернул неполные данные запроса на подключение.",
+      502,
+    );
+  }
+
+  onConfirmationCode(confirmationCode);
+
   while (!signal.aborted && Date.now() < deadline) {
     try {
       const result = await pollLocalServerDevicePairing(context);
