@@ -1721,15 +1721,20 @@ const english: Record<string, string> = {
   "Перед выбытием укажите текущие стеки всех активных игроков.":
     "Enter the current stacks for all active players before eliminating anyone.",
   "Устройства локального турнира": "Local tournament devices",
-  "Запрос отклонён. QR-приглашение можно использовать повторно.": "Request rejected. The QR invitation can be used again.",
+  "Запрос отклонён. QR-приглашение можно использовать повторно.":
+    "Request rejected. The QR invitation can be used again.",
   "Ожидают подтверждения": "Awaiting approval",
-  "Сверьте шестизначный код на экране устройства с кодом ниже. Разрешайте подключение только при полном совпадении. Если код не совпадает — отклоните запрос.": "Compare the six-digit code on the device with the code below. Approve only when they match exactly. If they do not match, reject the request.",
+  "Сверьте шестизначный код на экране устройства с кодом ниже. Разрешайте подключение только при полном совпадении. Если код не совпадает — отклоните запрос.":
+    "Compare the six-digit code on the device with the code below. Approve only when they match exactly. If they do not match, reject the request.",
   "Запрос действует ещё": "Request expires in",
-  "Отклонить": "Reject",
+  Отклонить: "Reject",
   "Подтвердите мобильный пульт": "Confirm mobile remote",
-  "Сверьте этот код с кодом на компьютере организатора. Пульт станет доступен только после подтверждения.": "Compare this code with the one on the organizer's computer. The remote becomes available only after approval.",
-  "Не закрывайте эту страницу до подтверждения.": "Keep this page open until approval.",
-  "Сверьте этот код с кодом на компьютере организатора. Трансляция начнётся только после подтверждения.": "Compare this code with the one on the organizer's computer. The TV stream starts only after approval.",
+  "Сверьте этот код с кодом на компьютере организатора. Пульт станет доступен только после подтверждения.":
+    "Compare this code with the one on the organizer's computer. The remote becomes available only after approval.",
+  "Не закрывайте эту страницу до подтверждения.":
+    "Keep this page open until approval.",
+  "Сверьте этот код с кодом на компьютере организатора. Трансляция начнётся только после подтверждения.":
+    "Compare this code with the one on the organizer's computer. The TV stream starts only after approval.",
   "Устройства и QR-подключение": "Devices and QR pairing",
   "Подключайте телевизор для просмотра и телефон для управления.":
     "Connect a TV for viewing and a phone for control.",

@@ -7,8 +7,8 @@ import { POST as bootstrap } from "@/app/api/local/auth/bootstrap/route";
 import { GET as streamDevice } from "@/app/api/local/devices/[deviceId]/stream/route";
 import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
 import { POST as pollPairingRequest } from "@/app/api/local/devices/pairing-requests/[requestId]/route";
-import { PATCH as handlePairingRequest } from "@/app/api/local/sessions/[id]/devices/requests/[requestId]/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
+import { PATCH as handlePairingRequest } from "@/app/api/local/sessions/[id]/devices/requests/[requestId]/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import { LOCAL_SERVER_DEVICE_SESSION_COOKIE } from "@/server/http/localServerHttp";
 import {

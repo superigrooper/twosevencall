@@ -384,7 +384,7 @@ describe("TournamentTvViewer initial connection", () => {
       }
       if (
         url ===
-        `/api/local/devices/pairing-requests/${LOCAL_PAIRING_REQUEST_ID}` &&
+          `/api/local/devices/pairing-requests/${LOCAL_PAIRING_REQUEST_ID}` &&
         (init as RequestInit | undefined)?.method === "POST"
       ) {
         approvalPolls += 1;

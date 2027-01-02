@@ -11,8 +11,8 @@ import {
 import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
 import { POST as pollPairingRequest } from "@/app/api/local/devices/pairing-requests/[requestId]/route";
 import { DELETE as revokeHostDevice } from "@/app/api/local/sessions/[id]/devices/[deviceId]/route";
-import { PATCH as handlePairingRequest } from "@/app/api/local/sessions/[id]/devices/requests/[requestId]/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
+import { PATCH as handlePairingRequest } from "@/app/api/local/sessions/[id]/devices/requests/[requestId]/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import {
   LOCAL_SERVER_DEVICE_SESSION_COOKIE,
@@ -128,11 +128,7 @@ async function createInvitation(
   return payload.pairing;
 }
 
-async function claim(
-  token: string,
-  hostCookie: string,
-  origin?: string,
-) {
+async function claim(token: string, hostCookie: string, origin?: string) {
   const pendingResponse = await claimDevice(
     createRequest("/api/local/devices/claim", {
       method: "POST",
