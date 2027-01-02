@@ -239,6 +239,12 @@ describe("local server LAN device claim API", () => {
       expiresAt: expect.any(Number),
     });
 
+    const parallelScan = await startClaim(invitation.token);
+    expect(parallelScan.response.status).toBe(409);
+    await expect(parallelScan.response.json()).resolves.toMatchObject({
+      error: "pairing_request_pending",
+    });
+
     const noAccessYet = await readPairingStatus(claim);
     expect(noAccessYet.status).toBe(202);
     await expect(noAccessYet.json()).resolves.toMatchObject({
