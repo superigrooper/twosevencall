@@ -168,7 +168,9 @@ describe("LocalServerRemoteController", () => {
   it("shows a confirmation code and waits for Host approval before opening the mobile remote", async () => {
     const { fetchMock } = setupApi();
     const originalFetch = fetchMock.getMockImplementation();
-    if (!originalFetch) throw new Error("Mock fetch implementation is missing.");
+    if (!originalFetch) {
+      throw new Error("Mock fetch implementation is missing.");
+    }
 
     const expiresAt = Date.now() + 60_000;
     let statusPolls = 0;
@@ -233,9 +235,7 @@ describe("LocalServerRemoteController", () => {
     expect(statusPolls).toBeGreaterThanOrEqual(2);
     expect(window.location.search).toContain(`deviceId=${DEVICE_ID}`);
     expect(
-      window.sessionStorage.getItem(
-        "twosevencall:local-device-pairing:remote",
-      ),
+      window.sessionStorage.getItem("twosevencall:local-device-pairing:remote"),
     ).toBeNull();
   });
 

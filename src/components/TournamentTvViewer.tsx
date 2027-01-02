@@ -90,8 +90,9 @@ export default function TournamentTvViewer({
     formatNumberWithLocale(value, language);
   const formatRatio = (value: number) => formatRatioWithLocale(value, language);
   const [status, setStatus] = useState<ViewerStatus>("loading");
-  const [pairingConfirmationCode, setPairingConfirmationCode] =
-    useState<string | null>(null);
+  const [pairingConfirmationCode, setPairingConfirmationCode] = useState<
+    string | null
+  >(null);
   const [snapshot, setSnapshot] = useState<TournamentTvServerSnapshot | null>(
     null,
   );
@@ -669,14 +670,13 @@ export default function TournamentTvViewer({
           {pairingConfirmationCode ? (
             <>
               <p className="mt-2 text-sm leading-6 text-[var(--ru-color-text-muted)]">
-                {t("Сверьте этот код с кодом на компьютере организатора. Трансляция начнётся только после подтверждения.")}
+                {t(
+                  "Сверьте этот код с кодом на компьютере организатора. Трансляция начнётся только после подтверждения.",
+                )}
               </p>
-              <p
-                aria-label={t("Код подтверждения")}
-                className="mt-5 font-mono text-4xl font-semibold tracking-[0.18em] tabular-nums"
-              >
+              <output className="mt-5 block font-mono text-4xl font-semibold tracking-[0.18em] tabular-nums">
                 {pairingConfirmationCode}
-              </p>
+              </output>
               <p className="mt-3 text-xs text-[var(--ru-color-text-subtle)]">
                 {t("Не закрывайте эту страницу до подтверждения.")}
               </p>

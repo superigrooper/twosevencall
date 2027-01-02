@@ -356,7 +356,6 @@ describe("TournamentTvViewer initial connection", () => {
     expect(snapshotRequests).toBe(2);
   });
 
-
   it("shows a confirmation code and waits for Host approval before opening the TV stream", async () => {
     const pairingToken = "T".repeat(43);
     const expiresAt = Date.now() + 60_000;
@@ -429,13 +428,9 @@ describe("TournamentTvViewer initial connection", () => {
     });
 
     expect(statusPolls).toBeGreaterThanOrEqual(2);
-    expect(window.location.search).toContain(
-      `deviceId=${LOCAL_DEVICE_ID}`,
-    );
+    expect(window.location.search).toContain(`deviceId=${LOCAL_DEVICE_ID}`);
     expect(
-      window.sessionStorage.getItem(
-        "twosevencall:local-device-pairing:viewer",
-      ),
+      window.sessionStorage.getItem("twosevencall:local-device-pairing:viewer"),
     ).toBeNull();
   });
 

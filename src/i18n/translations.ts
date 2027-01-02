@@ -1723,19 +1723,11 @@ const english: Record<string, string> = {
   "Устройство подключено. Доступ разрешён.":
     "Device connected. Access granted.",
   "Запрос подключения отклонён.": "Device pairing request rejected.",
-  "Ожидает подтверждения": "Waiting for approval",
   "Подтвердите подключение": "Confirm pairing",
   "Сверьте этот код с кодом на компьютере организатора. Трансляция начнётся только после подтверждения.":
     "Compare this code with the one on the organiser's computer. The TV stream starts only after approval.",
-  "Не закрывайте эту страницу до подтверждения.": "Keep this page open until approval.",
-  "Подтвердите мобильный пульт": "Confirm mobile remote",
-  "Сверьте этот код с кодом на компьютере организатора. Пульт станет доступен только после подтверждения.":
-    "Compare this code with the one on the organiser's computer. The remote becomes available only after approval.",
-  "Ожидает подтверждения": "Waiting for approval",
-  "Подтвердите подключение": "Confirm pairing",
-  "Сверьте этот код с кодом на компьютере организатора. Трансляция начнётся только после подтверждения.":
-    "Compare this code with the one on the organiser's computer. The TV stream starts only after approval.",
-  "Не закрывайте эту страницу до подтверждения.": "Keep this page open until approval.",
+  "Не закрывайте эту страницу до подтверждения.":
+    "Keep this page open until approval.",
   "Подтвердите мобильный пульт": "Confirm mobile remote",
   "Сверьте этот код с кодом на компьютере организатора. Пульт станет доступен только после подтверждения.":
     "Compare this code with the one on the organiser's computer. The remote becomes available only after approval.",

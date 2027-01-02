@@ -593,7 +593,8 @@ const localDevicePairingStorage = new Map<
   LocalServerDeviceRole,
   StoredLocalServerDevicePairing
 >();
-const LOCAL_DEVICE_PAIRING_STORAGE_PREFIX = "twosevencall:local-device-pairing:";
+const LOCAL_DEVICE_PAIRING_STORAGE_PREFIX =
+  "twosevencall:local-device-pairing:";
 const LOCAL_PAIRING_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 export function readStoredLocalServerDevicePairing(

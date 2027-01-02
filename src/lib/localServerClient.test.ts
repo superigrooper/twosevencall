@@ -6,8 +6,8 @@ import {
   detectLocalServerProfile,
   LocalServerApiError,
   listLocalServerSessions,
-  submitLocalServerCommand,
   connectLocalServerDevicePairing,
+  submitLocalServerCommand,
 } from "@/lib/localServerClient";
 
 afterEach(() => {
@@ -86,7 +86,6 @@ describe("detectLocalServerProfile", () => {
   });
 });
 
-
 describe("local server device pairing approval", () => {
   it("resumes a pending approval from sessionStorage after the QR fragment is gone", async () => {
     window.sessionStorage.clear();
@@ -105,9 +104,13 @@ describe("local server device pairing approval", () => {
     const expiresAt = Date.now() + 120_000;
     const firstAttempt = new AbortController();
     let beginBody: Record<string, string> | null = null;
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      const body = JSON.parse(String(init?.body ?? "{}")) as Record<string, string>;
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const body = JSON.parse(String(init?.body ?? "{}")) as Record<
+          string,
+          string
+        >;
 
       if (url === "/api/local/devices/claim") {
         beginBody = body;
@@ -146,8 +149,9 @@ describe("local server device pairing approval", () => {
         );
       }
 
-      throw new Error(`Unexpected request: ${url}`);
-    });
+        throw new Error(`Unexpected request: ${url}`);
+      },
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(
