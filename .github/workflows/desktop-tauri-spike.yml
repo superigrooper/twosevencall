@@ -127,6 +127,7 @@ jobs:
           cat "$node_entitlements"
           grep -q "com.apple.security.cs.allow-jit" "$node_entitlements"
           grep -q "com.apple.security.cs.allow-unsigned-executable-memory" "$node_entitlements"
+          grep -q "com.apple.security.cs.disable-library-validation" "$node_entitlements"
 
           DESKTOP_SIDECAR_NODE_BINARY="$node_binary" DESKTOP_SIDECAR_STANDALONE_ROOT="$standalone_root" node spikes/desktop-shell/sidecar-smoke.mjs
 
