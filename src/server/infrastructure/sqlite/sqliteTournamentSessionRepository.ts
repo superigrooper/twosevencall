@@ -6,9 +6,9 @@ import type {
   CreateLocalDevicePairingRequestInput,
   CreateLocalDevicePairingRequestResult,
   DecideLocalDevicePairingRequestResult,
+  LocalDeviceAccessRepository,
   LocalDevicePairingRequestRecord,
   LocalDevicePairingRequestStatus,
-  LocalDeviceAccessRepository,
   LocalDeviceRole,
   LocalDeviceSessionRecord,
 } from "@/server/ports/localDeviceAccessRepository";
@@ -304,7 +304,9 @@ export class SqliteTournamentSessionRepository
       if (!session || session.session.status !== "running") return false;
 
       this.database
-        .prepare("DELETE FROM local_device_pairing_requests WHERE expires_at <= ?")
+        .prepare(
+          "DELETE FROM local_device_pairing_requests WHERE expires_at <= ?",
+        )
         .run(input.createdAt);
       this.database
         .prepare("DELETE FROM local_device_pairings WHERE expires_at <= ?")
@@ -465,11 +467,7 @@ export class SqliteTournamentSessionRepository
                AND device_token_hash = ? AND status = 'approved'
              LIMIT 1`,
           )
-          .get(
-            pairing.id,
-            input.requestTokenHash,
-            input.deviceTokenHash,
-          ) as
+          .get(pairing.id, input.requestTokenHash, input.deviceTokenHash) as
           | {
               id: string;
               session_id: string;
