@@ -24,7 +24,7 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token, "utf8").digest("hex");
 }
 
-export async function GET(request: NextRequest, context: RouteContext) {
+export async function POST(request: NextRequest, context: RouteContext) {
   if (!requestHasLocalServerSameOrigin(request)) {
     return localServerError(
       "invalid_origin",

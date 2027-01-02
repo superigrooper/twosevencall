@@ -8,7 +8,7 @@ import { POST as remoteCommand } from "@/app/api/local/devices/[deviceId]/comman
 import { GET as getDevice } from "@/app/api/local/devices/[deviceId]/route";
 import { GET as getDeviceStream } from "@/app/api/local/devices/[deviceId]/stream/route";
 import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
-import { GET as getPairingRequestStatus } from "@/app/api/local/devices/pairing-requests/[requestId]/route";
+import { POST as getPairingRequestStatus } from "@/app/api/local/devices/pairing-requests/[requestId]/route";
 import { POST as hostCommand } from "@/app/api/local/sessions/[id]/commands/route";
 import { DELETE as revokeHostDevice } from "@/app/api/local/sessions/[id]/devices/[deviceId]/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
@@ -173,7 +173,7 @@ async function connectDevice(
   const statusResponse = await getPairingRequestStatus(
     createRequest(
       `/api/local/devices/pairing-requests/${requested.request.requestId}`,
-      { token: requested.request.requestToken },
+      { method: "POST", token: requested.request.requestToken },
     ),
     { params: Promise.resolve({ requestId: requested.request.requestId }) },
   );
