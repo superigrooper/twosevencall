@@ -398,14 +398,26 @@ describe("local server LAN device claim API", () => {
     expect(status.status).toBe(200);
     await expect(status.json()).resolves.toEqual({ status: "rejected" });
     expect(status.headers.get("set-cookie")).toBeNull();
-    const retryAfterRejection = await startClaim(invitation.token);
-    expect(retryAfterRejection.response.status).toBe(202);
-    const retryStatus = await readPairingStatus(retryAfterRejection);
+    const retryAfterRejection = await claimDevice(
+      createRequest("/api/local/devices/claim", {
+        method: "POST",
+        body: JSON.stringify({
+          token: invitation.token,
+          requestToken: claim.requestToken,
+          deviceToken: claim.deviceToken,
+        }),
+      }),
+    );
+    expect(retryAfterRejection.status).toBe(202);
+    const retryStatus = await readPairingStatus(claim);
     expect(retryStatus.status).toBe(202);
     await expect(retryStatus.json()).resolves.toMatchObject({
       status: "pending",
     });
     expect(retryStatus.headers.get("set-cookie")).toBeNull();
+
+    const parallelScan = await startClaim(invitation.token);
+    expect(parallelScan.response.status).toBe(409);
   });
 
   it("supports self-disconnect and clears only this device cookie path", async () => {
