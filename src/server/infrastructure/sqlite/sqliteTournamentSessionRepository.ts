@@ -453,8 +453,48 @@ export class SqliteTournamentSessionRepository
         )
         .get(input.pairingTokenHash) as SqliteLocalDevicePairingRow | undefined;
 
-      if (!pairing || pairing.consumed_at !== null) {
-        return { status: "invalid" };
+      if (!pairing) return { status: "invalid" };
+
+      if (pairing.consumed_at !== null) {
+        const approvedRequest = this.database
+          .prepare(
+            `SELECT id, session_id, device_id, role, confirmation_code,
+                    created_at, expires_at
+             FROM local_device_pairing_requests
+             WHERE pairing_id = ? AND request_token_hash = ?
+               AND device_token_hash = ? AND status = 'approved'
+             LIMIT 1`,
+          )
+          .get(
+            pairing.id,
+            input.requestTokenHash,
+            input.deviceTokenHash,
+          ) as
+          | {
+              id: string;
+              session_id: string;
+              device_id: string;
+              role: LocalDeviceRole;
+              confirmation_code: string;
+              created_at: number;
+              expires_at: number;
+            }
+          | undefined;
+
+        if (!approvedRequest) return { status: "invalid" };
+
+        return {
+          status: "pending",
+          request: {
+            requestId: approvedRequest.id,
+            sessionId: approvedRequest.session_id,
+            deviceId: approvedRequest.device_id,
+            role: approvedRequest.role,
+            confirmationCode: approvedRequest.confirmation_code,
+            createdAt: approvedRequest.created_at,
+            expiresAt: approvedRequest.expires_at,
+          },
+        };
       }
 
       const requestExpiresAt = Math.min(input.expiresAt, pairing.expires_at);
