@@ -810,7 +810,7 @@ describe("SqliteTournamentSessionRepository", () => {
     }
   });
 
-  it("upgrades an existing schema-v1 database to schema v3 without changing saved sessions", async () => {
+  it("upgrades an existing schema-v1 database to schema v5 without changing saved sessions", async () => {
     const databasePath = createDatabasePath();
     const session = createSession("legacy-session");
     const initialRepository =
@@ -822,6 +822,7 @@ describe("SqliteTournamentSessionRepository", () => {
     try {
       legacyDatabase.exec(
         `DROP TABLE tournament_templates;
+         DROP TABLE local_device_pairing_requests;
          DROP TABLE local_device_sessions;
          DROP TABLE local_device_pairings;
          DELETE FROM schema_migrations WHERE version >= 2;
@@ -851,7 +852,7 @@ describe("SqliteTournamentSessionRepository", () => {
         ).toBeTruthy();
         const deviceTables = inspection
           .prepare(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('local_device_pairings', 'local_device_sessions') ORDER BY name",
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('local_device_pairing_requests', 'local_device_pairings', 'local_device_sessions') ORDER BY name",
           )
           .all() as Array<{ name: string }>;
         expect(deviceTables.map((table) => table.name)).toEqual([
