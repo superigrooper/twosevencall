@@ -13,8 +13,8 @@ import { POST as pollPairingStatus } from "@/app/api/local/devices/claim/status/
 import { DELETE as revokeHostDevice } from "@/app/api/local/sessions/[id]/devices/[deviceId]/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
 import {
-  GET as listPairingRequests,
   POST as decidePairingRequest,
+  GET as listPairingRequests,
 } from "@/app/api/local/sessions/[id]/devices/requests/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
 import {
@@ -138,7 +138,10 @@ async function createInvitation(
   return payload.pairing;
 }
 
-async function startClaim(token: string, origin?: string): Promise<DeviceClaim> {
+async function startClaim(
+  token: string,
+  origin?: string,
+): Promise<DeviceClaim> {
   const sequence = claimSequence++;
   const requestToken = String.fromCharCode(98 + sequence).repeat(43);
   const deviceToken = String.fromCharCode(120 - sequence).repeat(43);
@@ -379,9 +382,7 @@ describe("local server LAN device claim API", () => {
     const claim = await startClaim(invitation.token);
     expect(claim.response.status).toBe(202);
 
-    const pending = (await getPendingRequests(hostCookie).then((response) =>
-      response.json(),
-    )) as { requests: Array<{ requestId: string }> };
+    const pending = (await getPendingRequests(hostCookie).then((response) => response.json())) as { requests: Array<{ requestId: string }> };
     expect(pending.requests).toHaveLength(1);
 
     const rejected = await decideRequest(
@@ -432,9 +433,7 @@ describe("local server LAN device claim API", () => {
     const claim = await startClaim(invitation.token);
     expect(claim.response.status).toBe(202);
 
-    const pending = (await getPendingRequests(hostCookie).then((response) =>
-      response.json(),
-    )) as { requests: Array<{ requestId: string }> };
+    const pending = (await getPendingRequests(hostCookie).then((response) => response.json())) as { requests: Array<{ requestId: string }> };
     await decideRequest(hostCookie, pending.requests[0]!.requestId, "approve");
     const completed = await readPairingStatus(claim);
     expect(completed.status).toBe(200);
@@ -500,9 +499,7 @@ describe("local server LAN device claim API", () => {
 
     const firstClaim = await startClaim(firstInvitation.token);
     expect(firstClaim.response.status).toBe(202);
-    const firstPending = (await getPendingRequests(hostCookie).then((response) =>
-      response.json(),
-    )) as { requests: Array<{ requestId: string }> };
+    const firstPending = (await getPendingRequests(hostCookie).then((response) => response.json())) as { requests: Array<{ requestId: string }> };
     expect(firstPending.requests).toHaveLength(1);
     const firstApproval = await decideRequest(
       hostCookie,
@@ -527,7 +524,10 @@ describe("local server LAN device claim API", () => {
 
     const hostRevocation = await revokeHostDevice(
       createRequest(
-        "/api/local/sessions/" + SESSION_ID + "/devices/" + firstPayload.device.deviceId,
+        "/api/local/sessions/" +
+          SESSION_ID +
+          "/devices/" +
+          firstPayload.device.deviceId,
         {
           method: "DELETE",
           cookieHeader: LOCAL_SERVER_HOST_SESSION_COOKIE + "=" + hostCookie,
@@ -556,9 +556,7 @@ describe("local server LAN device claim API", () => {
 
     const secondClaim = await startClaim(secondInvitation.token);
     expect(secondClaim.response.status).toBe(202);
-    const secondPending = (await getPendingRequests(hostCookie).then((response) =>
-      response.json(),
-    )) as { requests: Array<{ requestId: string }> };
+    const secondPending = (await getPendingRequests(hostCookie).then((response) => response.json())) as { requests: Array<{ requestId: string }> };
     expect(secondPending.requests).toHaveLength(1);
     const secondApproval = await decideRequest(
       hostCookie,
