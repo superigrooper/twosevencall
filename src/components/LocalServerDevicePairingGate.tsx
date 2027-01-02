@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import AppButton from "@/components/AppButton";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
@@ -8,8 +8,8 @@ import {
   createLocalServerDevicePairingSecrets,
   LocalServerApiError,
   type LocalServerDevicePairingSecrets,
-  pollLocalServerDevicePairing,
   type LocalServerDeviceRole,
+  pollLocalServerDevicePairing,
 } from "@/lib/localServerClient";
 
 const pairingStartPromises = new Map<
@@ -92,7 +92,7 @@ type PairingStage =
   | "failed";
 
 interface LocalServerDevicePairingGateProps {
-  role: LocalServerDeviceRole;
+  deviceRole: LocalServerDeviceRole;
   deviceId?: string;
   children: (deviceId: string) => ReactNode;
 }
@@ -109,7 +109,7 @@ function formatConfirmationCode(code: string): string {
 }
 
 export default function LocalServerDevicePairingGate({
-  role,
+  deviceRole,
   deviceId = "",
   children,
 }: LocalServerDevicePairingGateProps) {
@@ -125,7 +125,6 @@ export default function LocalServerDevicePairingGate({
   const [now, setNow] = useState(() => Date.now());
   const [message, setMessage] = useState("");
   const [isRetrying, setIsRetrying] = useState(false);
-  const [retryNonce, setRetryNonce] = useState(0);
 
   useEffect(() => {
     const clock = window.setInterval(() => setNow(Date.now()), 1_000);
@@ -178,13 +177,21 @@ export default function LocalServerDevicePairingGate({
         token = decodeURIComponent(window.location.hash.slice(1));
       } catch {
         setStage("invalid");
-        setMessage(translateRef.current("QR-приглашение повреждено. Создайте новый код на компьютере."));
+        setMessage(
+          translateRef.current(
+            "QR-приглашение повреждено. Создайте новый код на компьютере.",
+          ),
+        );
         return;
       }
 
       if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
         setStage("invalid");
-        setMessage(translateRef.current("QR-приглашение отсутствует или имеет неверный формат."));
+        setMessage(
+          translateRef.current(
+            "QR-приглашение отсутствует или имеет неверный формат.",
+          ),
+        );
         return;
       }
 
@@ -197,9 +204,13 @@ export default function LocalServerDevicePairingGate({
         );
         if (disposed) return;
 
-        if (handshake.role !== role) {
+        if (handshake.role !== deviceRole) {
           setStage("invalid");
-          setMessage(translateRef.current("Тип QR-приглашения не соответствует этой странице."));
+          setMessage(
+            translateRef.current(
+              "Тип QR-приглашения не соответствует этой странице.",
+            ),
+          );
           return;
         }
 
@@ -216,9 +227,13 @@ export default function LocalServerDevicePairingGate({
 
             switch (result.status) {
               case "approved":
-                if (result.device.role !== role) {
+                if (result.device.role !== deviceRole) {
                   setStage("invalid");
-                  setMessage(translateRef.current("Организатор подтвердил другой тип устройства."));
+                  setMessage(
+                    translateRef.current(
+                      "Организатор подтвердил другой тип устройства.",
+                    ),
+                  );
                   return;
                 }
                 approveAndOpen(result.device.deviceId);
@@ -243,7 +258,9 @@ export default function LocalServerDevicePairingGate({
             setMessage(
               error instanceof LocalServerApiError
                 ? error.message
-                : translateRef.current("Нет связи с компьютером. Повторяем проверку подключения."),
+                : translateRef.current(
+                    "Нет связи с компьютером. Повторяем проверку подключения.",
+                  ),
             );
             schedulePoll(() => void poll());
           }
@@ -256,7 +273,9 @@ export default function LocalServerDevicePairingGate({
         setMessage(
           error instanceof LocalServerApiError
             ? error.message
-            : translateRef.current("Не удалось создать запрос на подключение. Отсканируйте QR-код ещё раз."),
+            : translateRef.current(
+                "Не удалось создать запрос на подключение. Отсканируйте QR-код ещё раз.",
+              ),
         );
       }
     };
@@ -267,7 +286,7 @@ export default function LocalServerDevicePairingGate({
       disposed = true;
       clearPollTimer();
     };
-  }, [deviceId, retryNonce, role]);
+  }, [deviceId, deviceRole]);
 
   if (approvedDeviceId) {
     return children(approvedDeviceId);
@@ -275,7 +294,7 @@ export default function LocalServerDevicePairingGate({
 
   const remainingMs = Math.max(0, expiresAt - now);
   const roleLabel =
-    role === "viewer" ? t("ТВ-экран") : t("Мобильный пульт");
+    deviceRole === "viewer" ? t("ТВ-экран") : t("Мобильный пульт");
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-[var(--ru-color-app-bg)] px-4 py-8 text-[var(--ru-color-text)]">
@@ -288,7 +307,10 @@ export default function LocalServerDevicePairingGate({
         </h1>
 
         {stage === "starting" && (
-          <p role="status" className="mt-4 text-sm text-[var(--ru-color-text-muted)]">
+          <p
+            role="status"
+            className="mt-4 text-sm text-[var(--ru-color-text-muted)]"
+          >
             {t("Создаём защищённый запрос на подключение…")}
           </p>
         )}
@@ -296,7 +318,9 @@ export default function LocalServerDevicePairingGate({
         {stage === "waiting" && (
           <>
             <p className="mt-4 text-sm leading-6 text-[var(--ru-color-text-muted)]">
-              {t("Сверьте этот код с кодом на компьютере организатора. Доступ появится только после подтверждения.")}
+              {t(
+                "Сверьте этот код с кодом на компьютере организатора. Доступ появится только после подтверждения.",
+              )}
             </p>
             <div className="mt-5 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-4 py-5 text-center">
               <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ru-color-text-muted)]">
@@ -323,31 +347,43 @@ export default function LocalServerDevicePairingGate({
         )}
 
         {stage === "rejected" && (
-          <p role="alert" className="mt-4 text-sm text-[var(--ru-color-danger)]">
-            {t("Организатор отклонил запрос. Можно повторно отсканировать тот же QR, пока приглашение не истекло.")}
+          <p
+            role="alert"
+            className="mt-4 text-sm text-[var(--ru-color-danger)]"
+          >
+            {t(
+              "Организатор отклонил запрос. Можно повторно отсканировать тот же QR, пока приглашение не истекло.",
+            )}
           </p>
         )}
 
         {stage === "expired" && (
-          <p role="alert" className="mt-4 text-sm text-[var(--ru-color-danger)]">
-            {t("Время подтверждения истекло. Отсканируйте тот же QR ещё раз; если истёк срок приглашения, попросите новый.")}
+          <p
+            role="alert"
+            className="mt-4 text-sm text-[var(--ru-color-danger)]"
+          >
+            {t(
+              "Время подтверждения истекло. Отсканируйте тот же QR ещё раз; если истёк срок приглашения, попросите новый.",
+            )}
           </p>
         )}
 
         {(stage === "invalid" || stage === "failed") && (
-          <p role="alert" className="mt-4 text-sm text-[var(--ru-color-danger)]">
+          <p
+            role="alert"
+            className="mt-4 text-sm text-[var(--ru-color-danger)]"
+          >
             {message}
           </p>
         )}
 
-        {(stage === "rejected" || stage === "expired" || stage === "failed") && (
+        {(stage === "rejected" ||
+          stage === "expired" ||
+          stage === "failed") && (
           <AppButton
             className="mt-5 w-full"
             onClick={() => {
-              setMessage("");
-              setIsRetrying(false);
-              setStage("starting");
-              setRetryNonce((current) => current + 1);
+              window.location.reload();
             }}
           >
             {t("Повторить подключение")}
