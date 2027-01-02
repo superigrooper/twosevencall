@@ -28,7 +28,8 @@
     "targets": "all",
     "category": "Business",
     "macOS": {
-      "signingIdentity": "-"
+      "signingIdentity": "-",
+      "entitlements": "Entitlements.plist"
     },
     "icon": ["icons/icon.png", "icons/icon.ico"],
     "externalBin": ["binaries/node"],
