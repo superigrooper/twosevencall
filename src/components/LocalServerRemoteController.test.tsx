@@ -120,7 +120,7 @@ function setupApi() {
 
       if (
         url === `/api/local/devices/pairing-requests/${PAIRING_REQUEST_ID}` &&
-        method === "GET"
+        method === "POST"
       ) {
         approvalPolls += 1;
         return approvalPolls === 1

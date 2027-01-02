@@ -89,6 +89,13 @@ function setupApi() {
       }
 
       if (
+        path === "/api/local/sessions/session-1/devices/requests" &&
+        method === "GET"
+      ) {
+        return jsonResponse({ requests: [] });
+      }
+
+      if (
         path === "/api/local/sessions/session-1/devices" &&
         method === "GET"
       ) {
