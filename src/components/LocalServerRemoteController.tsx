@@ -43,6 +43,22 @@ type Confirmation = {
 const DEVICE_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PAIRING_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+async function parseResponse(
+  response: Response,
+): Promise<Record<string, unknown>> {
+  try {
+    const body: unknown = await response.json();
+    return isRecord(body) ? body : {};
+  } catch {
+    return {};
+  }
+}
+
 function adaptSnapshot(
   payload: TournamentTvSnapshotPayload,
   revision: number,
@@ -310,7 +326,6 @@ export default function LocalServerRemoteController({
             setStatus("offline");
           }
         } else {
-          console.error("Local mobile remote connection failed.", error);
           setStatus("offline");
         }
       }
