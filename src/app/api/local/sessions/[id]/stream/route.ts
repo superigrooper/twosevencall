@@ -125,8 +125,16 @@ export async function GET(request: NextRequest, context: RouteContext) {
         try {
           const refreshed = getLocalServerHostAccess(request);
           if (!refreshed.ok) {
-            send("access-revoked", { status: refreshed.response.status });
-            close();
+            if (
+              refreshed.response.status === 401 ||
+              refreshed.response.status === 404
+            ) {
+              send("access-revoked", { status: refreshed.response.status });
+              close();
+              return;
+            }
+
+            send("stream-error", { status: refreshed.response.status });
             return;
           }
 
