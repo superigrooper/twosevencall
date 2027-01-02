@@ -1720,23 +1720,29 @@ const english: Record<string, string> = {
 
   "Перед выбытием укажите текущие стеки всех активных игроков.":
     "Enter the current stacks for all active players before eliminating anyone.",
-  "Устройство подключено. Доступ разрешён.": "Device connected. Access granted.",
+  "Устройство подключено. Доступ разрешён.":
+    "Device connected. Access granted.",
   "Запрос подключения отклонён.": "Device pairing request rejected.",
   "Ожидают подтверждения": "Awaiting approval",
-  "Сверьте шестизначный код на Mac с кодом на нужном устройстве. Разрешайте доступ только при полном совпадении.": "Compare the six-digit code on the Mac with the code shown on the intended device. Approve only when they match exactly.",
+  "Сверьте шестизначный код на Mac с кодом на нужном устройстве. Разрешайте доступ только при полном совпадении.":
+    "Compare the six-digit code on the Mac with the code shown on the intended device. Approve only when they match exactly.",
   "Запрос действует ещё": "Request expires in",
-  "Отклонить": "Reject",
+  Отклонить: "Reject",
   "Разрешить доступ": "Allow access",
   "ТВ-экран": "TV display",
   "Подключение устройства": "Device pairing",
-  "Подключение": "Connecting",
-  "Создаём защищённый запрос на подключение…": "Creating a secure pairing request…",
-  "Сверьте этот код с кодом на компьютере организатора. Доступ появится только после подтверждения.": "Compare this code with the code shown on the organiser's computer. Access is granted only after approval.",
+  Подключение: "Connecting",
+  "Создаём защищённый запрос на подключение…":
+    "Creating a secure pairing request…",
+  "Сверьте этот код с кодом на компьютере организатора. Доступ появится только после подтверждения.":
+    "Compare this code with the code shown on the organiser's computer. Access is granted only after approval.",
   "Код подтверждения": "Confirmation code",
   "Восстанавливаем связь с компьютером…": "Reconnecting to the computer…",
   "Ожидаем подтверждения организатора…": "Waiting for organiser approval…",
-  "Организатор отклонил запрос. Можно повторно отсканировать тот же QR, пока приглашение не истекло.": "The organiser rejected the request. You can scan the same QR code again while the invitation remains valid.",
-  "Время подтверждения истекло. Отсканируйте тот же QR ещё раз; если истёк срок приглашения, попросите новый.": "The approval request expired. Scan the same QR code again; ask the organiser for a new one if the invitation itself has expired.",
+  "Организатор отклонил запрос. Можно повторно отсканировать тот же QR, пока приглашение не истекло.":
+    "The organiser rejected the request. You can scan the same QR code again while the invitation remains valid.",
+  "Время подтверждения истекло. Отсканируйте тот же QR ещё раз; если истёк срок приглашения, попросите новый.":
+    "The approval request expired. Scan the same QR code again; ask the organiser for a new one if the invitation itself has expired.",
   "Устройства локального турнира": "Local tournament devices",
   "Устройства и QR-подключение": "Devices and QR pairing",
   "Подключайте телевизор для просмотра и телефон для управления.":
