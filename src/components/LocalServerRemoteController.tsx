@@ -228,13 +228,14 @@ export default function LocalServerRemoteController({
         } else {
           let token: string;
           try {
-            token = decodeURIComponent(window.location.hash.slice(1));
+            const fragment = window.location.hash.slice(1);
+            token = fragment ? decodeURIComponent(fragment) : "";
           } catch {
             invalidate();
             return;
           }
 
-          if (!PAIRING_TOKEN_PATTERN.test(token)) {
+          if (token && !PAIRING_TOKEN_PATTERN.test(token)) {
             invalidate();
             return;
           }

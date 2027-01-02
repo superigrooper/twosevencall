@@ -319,13 +319,14 @@ export default function TournamentTvViewer({
           } else {
             let token: string;
             try {
-              token = decodeURIComponent(window.location.hash.slice(1));
+              const fragment = window.location.hash.slice(1);
+              token = fragment ? decodeURIComponent(fragment) : "";
             } catch {
               markInvalid();
               return;
             }
 
-            if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+            if (token && !/^[A-Za-z0-9_-]{43}$/.test(token)) {
               markInvalid();
               return;
             }

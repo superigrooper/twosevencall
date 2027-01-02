@@ -767,6 +767,9 @@ export async function connectLocalServerDevicePairing(
       ...handshake,
     };
     storeLocalServerDevicePairing(role, context);
+    if (signal.aborted) {
+      throw new DOMException("Device pairing was cancelled.", "AbortError");
+    }
   }
 
   try {
