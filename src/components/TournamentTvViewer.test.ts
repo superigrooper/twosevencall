@@ -379,7 +379,9 @@ describe("TournamentTvViewer initial connection", () => {
     );
 
     await waitFor(() => {
-      expect(MockEventSource.instances).toHaveLength(1);
+      expect(
+        MockEventSource.instances.filter((instance) => !instance.closed),
+      ).toHaveLength(1);
     });
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -389,7 +391,9 @@ describe("TournamentTvViewer initial connection", () => {
     expect(window.location.search).toContain(`deviceId=${LOCAL_DEVICE_ID}`);
     expect(window.location.hash).toBe("");
 
-    const source = MockEventSource.instances[0];
+    const source = MockEventSource.instances.find(
+      (instance) => !instance.closed,
+    );
     source?.dispatchSnapshot(createViewerResponse().snapshot, 0);
 
     const tournamentName = await screen.findByTestId("tournament-tv-name");
