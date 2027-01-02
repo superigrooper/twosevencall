@@ -517,7 +517,9 @@ export function createLocalServerDevicePairing(
 function createLocalServerPairingSecret(): string {
   const bytes = new Uint8Array(32);
   globalThis.crypto.getRandomValues(bytes);
-  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
+  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join(
+    "",
+  );
   return globalThis
     .btoa(binary)
     .replaceAll("+", "-")
@@ -583,9 +585,7 @@ export async function listLocalServerPendingDeviceRequests(
 ): Promise<LocalServerPendingDeviceRequest[]> {
   const response = await requestJson<{
     requests: LocalServerPendingDeviceRequest[];
-  }>(
-    `/api/local/sessions/${encodeURIComponent(sessionId)}/devices/requests`,
-  );
+  }>(`/api/local/sessions/${encodeURIComponent(sessionId)}/devices/requests`);
   return response.requests;
 }
 
