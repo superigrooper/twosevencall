@@ -6,9 +6,11 @@ import AppDialog from "@/components/AppDialog";
 import LanguageSelector from "@/components/LanguageSelector";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import {
+  createLocalServerDevicePairingRequest,
   LocalServerApiError,
   type LocalServerRemoteCommandInput,
   submitLocalServerRemoteCommand,
+  waitForLocalServerDevicePairingApproval,
 } from "@/lib/localServerClient";
 import type { TournamentTvRemoteCommand } from "@/lib/tournamentTvRemote";
 import type { TournamentTvServerSnapshot } from "@/lib/tournamentTvRepository";
@@ -41,61 +43,6 @@ type Confirmation = {
 
 const DEVICE_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const PAIRING_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
-const localRemoteClaimPromises = new Map<string, Promise<string>>();
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-async function parseResponse(
-  response: Response,
-): Promise<Record<string, unknown>> {
-  try {
-    const body: unknown = await response.json();
-    return isRecord(body) ? body : {};
-  } catch {
-    return {};
-  }
-}
-
-class LocalRemoteClaimError extends Error {
-  constructor(readonly status: number) {
-    super(`Local Remote claim failed with HTTP ${status}.`);
-  }
-}
-
-function claimLocalRemoteDevice(token: string): Promise<string> {
-  const existing = localRemoteClaimPromises.get(token);
-  if (existing) return existing;
-
-  const pending = fetch("/api/local/devices/claim", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token }),
-    cache: "no-store",
-    credentials: "same-origin",
-  })
-    .then(async (response) => {
-      if (!response.ok) throw new LocalRemoteClaimError(response.status);
-      const payload = await parseResponse(response);
-      const device = isRecord(payload.device) ? payload.device : null;
-      const deviceId = device?.deviceId;
-      if (
-        typeof deviceId !== "string" ||
-        !DEVICE_ID_PATTERN.test(deviceId) ||
-        device?.role !== "remote"
-      ) {
-        throw new LocalRemoteClaimError(403);
-      }
-      return deviceId;
-    })
-    .finally(() => localRemoteClaimPromises.delete(token));
-
-  localRemoteClaimPromises.set(token, pending);
-  return pending;
-}
-
 function adaptSnapshot(
   payload: TournamentTvSnapshotPayload,
   revision: number,
@@ -159,6 +106,7 @@ export default function LocalServerRemoteController({
   const { t, language } = useLanguage();
   const [deviceId, setDeviceId] = useState(initialDeviceId);
   const [status, setStatus] = useState<RemoteStatus>("connecting");
+  const [pairingConfirmationCode, setPairingConfirmationCode] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<TournamentTvServerSnapshot | null>(
     null,
   );
@@ -183,10 +131,12 @@ export default function LocalServerRemoteController({
     let disposed = false;
     let terminal = false;
     let eventSource: EventSource | null = null;
+    const pairingAbortController = new AbortController();
     let activeDeviceId = initialDeviceId;
     setStatus("connecting");
     setSnapshot(null);
     setNotice(null);
+    setPairingConfirmationCode(null);
 
     const invalidate = () => {
       if (disposed) return;
@@ -286,8 +236,29 @@ export default function LocalServerRemoteController({
             return;
           }
 
-          activeDeviceId = await claimLocalRemoteDevice(token);
+          const pairingRequest = await createLocalServerDevicePairingRequest(
+            token,
+            "remote",
+          );
           if (disposed || terminal) return;
+
+          const pairingUrl = new URL(window.location.href);
+          pairingUrl.hash = "";
+          window.history.replaceState(
+            window.history.state,
+            "",
+            pairingUrl.pathname + pairingUrl.search,
+          );
+          setPairingConfirmationCode(pairingRequest.confirmationCode);
+
+          const approvedDevice = await waitForLocalServerDevicePairingApproval(
+            pairingRequest,
+            pairingAbortController.signal,
+          );
+          if (disposed || terminal) return;
+
+          activeDeviceId = approvedDevice.deviceId;
+          setPairingConfirmationCode(null);
 
           const url = new URL(window.location.href);
           url.pathname = "/tournaments/remote";
@@ -333,16 +304,15 @@ export default function LocalServerRemoteController({
         connectStream(activeDeviceId);
       } catch (error) {
         if (disposed || terminal) return;
-        if (
-          error instanceof LocalRemoteClaimError &&
-          (error.status === 400 || error.status === 403 || error.status === 401)
-        ) {
-          invalidate();
-        } else if (
-          error instanceof LocalRemoteClaimError &&
-          error.status === 410
-        ) {
-          finishSession();
+        if (pairingAbortController.signal.aborted) return;
+        if (error instanceof LocalServerApiError) {
+          if (error.status === 400 || error.status === 401 || error.status === 403) {
+            invalidate();
+          } else if (error.status === 410) {
+            finishSession();
+          } else {
+            setStatus("offline");
+          }
         } else {
           setStatus("offline");
         }
@@ -353,6 +323,7 @@ export default function LocalServerRemoteController({
 
     return () => {
       disposed = true;
+      pairingAbortController.abort();
       eventSource?.close();
     };
   }, [initialDeviceId, t]);
@@ -570,8 +541,9 @@ export default function LocalServerRemoteController({
     }
   };
 
-  const statusLabel =
-    status === "active"
+  const statusLabel = pairingConfirmationCode
+    ? "Ожидаем подтверждения"
+    : status === "active"
       ? "Пульт подключён"
       : status === "connecting"
         ? "Подключаем пульт"
@@ -603,6 +575,27 @@ export default function LocalServerRemoteController({
             </span>
           </div>
         </header>
+
+        {pairingConfirmationCode && (
+          <section
+            role="status"
+            aria-live="polite"
+            className="rounded-xl border border-[var(--ru-color-warning)]/30 bg-[var(--ru-color-surface)] p-5 text-center"
+          >
+            <h2 className="text-base font-semibold">
+              {t("Подтвердите мобильный пульт")}
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-[var(--ru-color-text-muted)]">
+              {t("Сверьте этот код с кодом на компьютере организатора. Пульт станет доступен только после подтверждения.")}
+            </p>
+            <p className="mt-5 text-4xl font-bold tracking-[0.2em] tabular-nums">
+              {pairingConfirmationCode}
+            </p>
+            <p className="mt-3 text-xs text-[var(--ru-color-text-subtle)]">
+              {t("Не закрывайте эту страницу до подтверждения.")}
+            </p>
+          </section>
+        )}
 
         {notice && (
           <section

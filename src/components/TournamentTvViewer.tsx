@@ -5,6 +5,11 @@ import LanguageSelector from "@/components/LanguageSelector";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import { useLanguage } from "@/i18n/LanguageProvider";
 import type { AppLanguage } from "@/i18n/translations";
+import {
+  createLocalServerDevicePairingRequest,
+  LocalServerApiError,
+  waitForLocalServerDevicePairingApproval,
+} from "@/lib/localServerClient";
 import type { TournamentTvServerSnapshot } from "@/lib/tournamentTvRepository";
 import { tournamentTvSnapshotPayloadSchema } from "@/lib/tournamentTvSnapshot";
 import {
@@ -72,52 +77,6 @@ async function parseResponse(
 const localDeviceIdPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const localDeviceClaimPromises = new Map<string, Promise<string>>();
-
-class LocalDeviceClaimError extends Error {
-  constructor(readonly status: number) {
-    super(`Local device claim failed with HTTP ${status}.`);
-  }
-}
-
-function claimLocalDevice(token: string): Promise<string> {
-  const existing = localDeviceClaimPromises.get(token);
-  if (existing) return existing;
-
-  const pending = fetch("/api/local/devices/claim", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token }),
-    cache: "no-store",
-    credentials: "same-origin",
-  })
-    .then(async (response) => {
-      if (!response.ok) throw new LocalDeviceClaimError(response.status);
-
-      const payload = await parseResponse(response);
-      const device =
-        typeof payload.device === "object" && payload.device !== null
-          ? (payload.device as Record<string, unknown>)
-          : null;
-      const deviceId = device?.deviceId;
-
-      if (
-        typeof deviceId !== "string" ||
-        !localDeviceIdPattern.test(deviceId)
-      ) {
-        throw new Error("The local device claim response is invalid.");
-      }
-
-      return deviceId;
-    })
-    .finally(() => {
-      localDeviceClaimPromises.delete(token);
-    });
-
-  localDeviceClaimPromises.set(token, pending);
-  return pending;
-}
-
 export default function TournamentTvViewer({
   streamId,
   localMode = false,
@@ -132,6 +91,7 @@ export default function TournamentTvViewer({
     formatNumberWithLocale(value, language);
   const formatRatio = (value: number) => formatRatioWithLocale(value, language);
   const [status, setStatus] = useState<ViewerStatus>("loading");
+  const [pairingConfirmationCode, setPairingConfirmationCode] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<TournamentTvServerSnapshot | null>(
     null,
   );
@@ -198,6 +158,7 @@ export default function TournamentTvViewer({
     if (localMode) {
       let disposed = false;
       let eventSource: EventSource | null = null;
+      const pairingAbortController = new AbortController();
       let activeDeviceId = deviceId;
       let accessCheckPending = false;
       terminalRef.current = false;
@@ -207,6 +168,7 @@ export default function TournamentTvViewer({
       setServerReachable(true);
       setHeartbeatStatus(null);
       setIsCachedSnapshot(false);
+      setPairingConfirmationCode(null);
 
       const markInvalid = () => {
         if (disposed) return;
@@ -216,6 +178,7 @@ export default function TournamentTvViewer({
         setSnapshot(null);
         setServerReachable(true);
         setHeartbeatStatus("offline");
+        setPairingConfirmationCode(null);
       };
 
       const markUnavailable = () => {
@@ -366,8 +329,29 @@ export default function TournamentTvViewer({
               return;
             }
 
-            activeDeviceId = await claimLocalDevice(token);
+            const pairingRequest = await createLocalServerDevicePairingRequest(
+              token,
+              "viewer",
+            );
             if (disposed || terminalRef.current) return;
+
+            const pairingUrl = new URL(window.location.href);
+            pairingUrl.hash = "";
+            window.history.replaceState(
+              window.history.state,
+              "",
+              `${pairingUrl.pathname}${pairingUrl.search}`,
+            );
+            setPairingConfirmationCode(pairingRequest.confirmationCode);
+
+            const approvedDevice = await waitForLocalServerDevicePairingApproval(
+              pairingRequest,
+              pairingAbortController.signal,
+            );
+            if (disposed || terminalRef.current) return;
+
+            activeDeviceId = approvedDevice.deviceId;
+            setPairingConfirmationCode(null);
 
             const nextUrl = new URL(window.location.href);
             nextUrl.searchParams.set("mode", "local");
@@ -385,10 +369,11 @@ export default function TournamentTvViewer({
           }
         } catch (error) {
           if (disposed) return;
-          if (error instanceof LocalDeviceClaimError) {
+          if (pairingAbortController.signal.aborted) return;
+          if (error instanceof LocalServerApiError) {
             if (error.status === 410) {
               markUnavailable();
-            } else if (error.status === 400 || error.status === 401) {
+            } else if (error.status === 400 || error.status === 401 || error.status === 403) {
               markInvalid();
             } else {
               setServerReachable(false);
@@ -406,6 +391,7 @@ export default function TournamentTvViewer({
 
       return () => {
         disposed = true;
+        pairingAbortController.abort();
         eventSource?.close();
       };
     }
@@ -681,11 +667,28 @@ export default function TournamentTvViewer({
             {t("TWOSEVENCALL · ТВ-ЭКРАН")}
           </p>
           <h1 className="mt-4 text-2xl font-semibold">
-            {t("Подключаем трансляцию")}
+            {t(pairingConfirmationCode ? "Подтвердите подключение" : "Подключаем трансляцию")}
           </h1>
-          <p className="mt-2 text-sm text-[var(--ru-color-text-muted)]">
-            {t("Проверяем доступ и получаем актуальное состояние турнира.")}
-          </p>
+          {pairingConfirmationCode ? (
+            <>
+              <p className="mt-2 text-sm leading-6 text-[var(--ru-color-text-muted)]">
+                {t("Сверьте этот код с кодом на компьютере организатора. Трансляция начнётся только после подтверждения.")}
+              </p>
+              <p
+                aria-label={t("Код подтверждения")}
+                className="mt-5 text-4xl font-bold tracking-[0.2em] tabular-nums text-[var(--ru-color-text)]"
+              >
+                {pairingConfirmationCode}
+              </p>
+              <p className="mt-3 text-xs text-[var(--ru-color-text-subtle)]">
+                {t("Не закрывайте эту страницу до подтверждения.")}
+              </p>
+            </>
+          ) : (
+            <p className="mt-2 text-sm text-[var(--ru-color-text-muted)]">
+              {t("Проверяем доступ и получаем актуальное состояние турнира.")}
+            </p>
+          )}
           {!serverReachable && (
             <p className="mt-4 text-sm text-[var(--ru-color-warning)]">
               {t("Нет соединения с сервером трансляции.")}

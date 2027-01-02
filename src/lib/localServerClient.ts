@@ -565,42 +565,51 @@ export function rejectLocalServerDevicePairingRequest(
   );
 }
 
-export async function createLocalServerDevicePairingRequest(
+const localDevicePairingRequestPromises = new Map<string, Promise<LocalServerDevicePairingApproval>>();
+
+export function createLocalServerDevicePairingRequest(
   pairingToken: string,
   expectedRole: LocalServerDeviceRole,
 ): Promise<LocalServerDevicePairingApproval> {
-  const response = await requestJson<{
+  const existing = localDevicePairingRequestPromises.get(pairingToken);
+  if (existing) return existing;
+
+  const pending = requestJson<{
     request: LocalServerDevicePairingApproval & { role: LocalServerDeviceRole };
   }>("/api/local/devices/claim", {
     method: "POST",
     body: JSON.stringify({ token: pairingToken }),
-  });
-  const pairingRequest = response.request;
+  })
+    .then(({ request: pairingRequest }) => {
+      if (
+        pairingRequest.role !== expectedRole ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          pairingRequest.requestId,
+        ) ||
+        !/^[A-Za-z0-9_-]{43}$/.test(pairingRequest.requestToken) ||
+        !/^\d{6}$/.test(pairingRequest.confirmationCode) ||
+        !Number.isSafeInteger(pairingRequest.expiresAt) ||
+        pairingRequest.expiresAt <= Date.now()
+      ) {
+        throw new LocalServerApiError(
+          "invalid_pairing_response",
+          "Локальный сервер вернул некорректный запрос на подключение.",
+          502,
+        );
+      }
 
-  if (
-    pairingRequest.role !== expectedRole ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      pairingRequest.requestId,
-    ) ||
-    !/^[A-Za-z0-9_-]{43}$/.test(pairingRequest.requestToken) ||
-    !/^\d{6}$/.test(pairingRequest.confirmationCode) ||
-    !Number.isSafeInteger(pairingRequest.expiresAt) ||
-    pairingRequest.expiresAt <= Date.now()
-  ) {
-    throw new LocalServerApiError(
-      "invalid_pairing_response",
-      "Локальный сервер вернул некорректный запрос на подключение.",
-      502,
-    );
-  }
+      return pairingRequest;
+    })
+    .finally(() => localDevicePairingRequestPromises.delete(pairingToken));
 
-  return pairingRequest;
+  localDevicePairingRequestPromises.set(pairingToken, pending);
+  return pending;
 }
 
 export async function waitForLocalServerDevicePairingApproval(
   pairingRequest: LocalServerDevicePairingApproval,
   signal: AbortSignal,
-): Promise<LocalServerDeviceSession> {
+): Promise<Pick<LocalServerDeviceSession, "deviceId" | "sessionId" | "role" | "expiresAt">> {
   const requestUrl = `/api/local/devices/pairing-requests/${encodeURIComponent(pairingRequest.requestId)}`;
 
   while (!signal.aborted) {
@@ -614,7 +623,7 @@ export async function waitForLocalServerDevicePairingApproval(
 
     const response = await requestJson<{
       status: "pending" | "approved";
-      device?: LocalServerDeviceSession;
+      device?: Pick<LocalServerDeviceSession, "deviceId" | "sessionId" | "role" | "expiresAt">;
     }>(
       requestUrl,
       {
