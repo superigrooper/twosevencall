@@ -382,7 +382,9 @@ describe("local server LAN device claim API", () => {
     const claim = await startClaim(invitation.token);
     expect(claim.response.status).toBe(202);
 
-    const pending = (await getPendingRequests(hostCookie).then((response) => response.json())) as { requests: Array<{ requestId: string }> };
+    const pending = (await getPendingRequests(hostCookie).then((response) =>
+      response.json(),
+    )) as { requests: Array<{ requestId: string }> };
     expect(pending.requests).toHaveLength(1);
 
     const rejected = await decideRequest(
@@ -433,7 +435,9 @@ describe("local server LAN device claim API", () => {
     const claim = await startClaim(invitation.token);
     expect(claim.response.status).toBe(202);
 
-    const pending = (await getPendingRequests(hostCookie).then((response) => response.json())) as { requests: Array<{ requestId: string }> };
+    const pending = (await getPendingRequests(hostCookie).then((response) =>
+      response.json(),
+    )) as { requests: Array<{ requestId: string }> };
     await decideRequest(hostCookie, pending.requests[0]!.requestId, "approve");
     const completed = await readPairingStatus(claim);
     expect(completed.status).toBe(200);
@@ -499,7 +503,9 @@ describe("local server LAN device claim API", () => {
 
     const firstClaim = await startClaim(firstInvitation.token);
     expect(firstClaim.response.status).toBe(202);
-    const firstPending = (await getPendingRequests(hostCookie).then((response) => response.json())) as { requests: Array<{ requestId: string }> };
+    const firstPending = (await getPendingRequests(hostCookie).then(
+      (response) => response.json(),
+    )) as { requests: Array<{ requestId: string }> };
     expect(firstPending.requests).toHaveLength(1);
     const firstApproval = await decideRequest(
       hostCookie,
@@ -556,7 +562,9 @@ describe("local server LAN device claim API", () => {
 
     const secondClaim = await startClaim(secondInvitation.token);
     expect(secondClaim.response.status).toBe(202);
-    const secondPending = (await getPendingRequests(hostCookie).then((response) => response.json())) as { requests: Array<{ requestId: string }> };
+    const secondPending = (await getPendingRequests(hostCookie).then(
+      (response) => response.json(),
+    )) as { requests: Array<{ requestId: string }> };
     expect(secondPending.requests).toHaveLength(1);
     const secondApproval = await decideRequest(
       hostCookie,
