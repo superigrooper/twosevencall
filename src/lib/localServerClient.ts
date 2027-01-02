@@ -645,13 +645,12 @@ export async function waitForLocalServerDevicePairingApproval(
         "deviceId" | "sessionId" | "role" | "expiresAt"
       >;
     }>(requestUrl, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${pairingRequest.requestToken}`,
-        },
-        signal,
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${pairingRequest.requestToken}`,
       },
-    );
+      signal,
+    });
 
     if (response.status === "approved" && response.device) {
       if (

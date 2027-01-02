@@ -466,7 +466,7 @@ export default function LocalServerDeviceManager({
                     </p>
                     <p className="mt-1 text-xs text-[var(--ru-color-text-muted)]">
                       {t("Запрос действует ещё")}{" "}
-                        {formatCountdown(request.expiresAt - now)}
+                      {formatCountdown(request.expiresAt - now)}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <AppButton
