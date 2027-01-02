@@ -178,10 +178,7 @@ describe("LocalServerRemoteController", () => {
       const method = init?.method ?? "GET";
 
       if (url === "/api/local/devices/claim" && method === "POST") {
-        const body = JSON.parse(String(init?.body)) as Record<
-          string,
-          string
-        >;
+        const body = JSON.parse(String(init?.body)) as Record<string, string>;
         expect(body.token).toBe(PAIRING_TOKEN);
         expect(body.requestToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
         expect(body.deviceToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
@@ -198,10 +195,7 @@ describe("LocalServerRemoteController", () => {
         );
       }
 
-      if (
-        url === "/api/local/devices/claim/status" &&
-        method === "POST"
-      ) {
+      if (url === "/api/local/devices/claim/status" && method === "POST") {
         statusPolls += 1;
         if (statusPolls === 1) {
           return jsonResponse({ status: "pending", expiresAt }, 202);

@@ -209,9 +209,7 @@ describe("local server device pairing approval", () => {
       deviceToken: stored?.deviceToken,
     });
     expect(
-      window.sessionStorage.getItem(
-        "twosevencall:local-device-pairing:viewer",
-      ),
+      window.sessionStorage.getItem("twosevencall:local-device-pairing:viewer"),
     ).toBeNull();
   });
 });
