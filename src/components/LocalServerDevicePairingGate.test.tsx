@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { StrictMode } from "react";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -57,11 +58,13 @@ describe("LocalServerDevicePairingGate", () => {
       });
 
     render(
-      <LanguageProvider>
-        <LocalServerDevicePairingGate role="viewer">
-          {(deviceId) => <p>TV VIEWER {deviceId}</p>}
-        </LocalServerDevicePairingGate>
-      </LanguageProvider>,
+      <StrictMode>
+        <LanguageProvider>
+          <LocalServerDevicePairingGate role="viewer">
+            {(deviceId) => <p>TV VIEWER {deviceId}</p>}
+          </LocalServerDevicePairingGate>
+        </LanguageProvider>
+      </StrictMode>,
     );
 
     expect(await screen.findByText("321 654")).toBeTruthy();
@@ -81,6 +84,7 @@ describe("LocalServerDevicePairingGate", () => {
       { timeout: 5_000, interval: 100 },
     );
 
+    expect(beginMock).toHaveBeenCalledOnce();
     expect(beginMock).toHaveBeenCalledWith("a".repeat(43));
     expect(pollMock).toHaveBeenCalledTimes(2);
     expect(window.location.hash).toBe("");
