@@ -596,7 +596,6 @@ export function decideLocalServerDeviceRequest(
       method: "POST",
       body: JSON.stringify({ requestId, decision }),
     },
-    [409, 410],
   );
 }
 
