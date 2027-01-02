@@ -12,6 +12,7 @@ import LocalServerRemoteController from "@/components/LocalServerRemoteControlle
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 
 const DEVICE_ID = "11111111-2222-4333-8444-555555555555";
+const PAIRING_TOKEN = "a".repeat(43);
 
 function jsonResponse(payload: unknown, status = 200) {
   return new Response(JSON.stringify(payload), {
