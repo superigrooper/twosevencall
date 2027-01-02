@@ -383,7 +383,8 @@ describe("TournamentTvViewer initial connection", () => {
         );
       }
       if (
-        url === `/api/local/devices/pairing-requests/${LOCAL_PAIRING_REQUEST_ID}`
+        url ===
+        `/api/local/devices/pairing-requests/${LOCAL_PAIRING_REQUEST_ID}`
       ) {
         approvalPolls += 1;
         return approvalPolls === 1
@@ -415,7 +416,11 @@ describe("TournamentTvViewer initial connection", () => {
       expect(MockEventSource.instances).toHaveLength(1);
     });
 
-    expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/api/local/devices/claim")).toHaveLength(1);
+    expect(
+      fetchMock.mock.calls.filter(
+        ([url]) => String(url) === "/api/local/devices/claim",
+      ),
+    ).toHaveLength(1);
     expect(approvalPolls).toBeGreaterThanOrEqual(2);
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/local/devices/claim");
     expect(MockEventSource.instances[0]?.url).toBe(

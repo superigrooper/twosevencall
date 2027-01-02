@@ -12,8 +12,8 @@ import { GET as getPairingRequestStatus } from "@/app/api/local/devices/pairing-
 import { POST as hostCommand } from "@/app/api/local/sessions/[id]/commands/route";
 import { DELETE as revokeHostDevice } from "@/app/api/local/sessions/[id]/devices/[deviceId]/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
-import { GET as getPendingDeviceRequests } from "@/app/api/local/sessions/[id]/devices/requests/route";
 import { PATCH as handleDeviceRequest } from "@/app/api/local/sessions/[id]/devices/requests/[requestId]/route";
+import { GET as getPendingDeviceRequests } from "@/app/api/local/sessions/[id]/devices/requests/route";
 import { GET as getHostSession } from "@/app/api/local/sessions/[id]/route";
 import { POST as createDraftSession } from "@/app/api/local/sessions/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
@@ -131,15 +131,18 @@ async function connectDevice(
   expect(beforeApproval.status).toBe(401);
 
   const pendingResponse = await getPendingDeviceRequests(
-    createRequest(
-      `/api/local/sessions/${sessionId}/devices/requests`,
-      { hostCookie },
-    ),
+    createRequest(`/api/local/sessions/${sessionId}/devices/requests`, {
+      hostCookie,
+    }),
     { params: Promise.resolve({ id: sessionId }) },
   );
   expect(pendingResponse.status).toBe(200);
   const pendingBody = (await pendingResponse.json()) as {
-    requests: Array<{ requestId: string; confirmationCode: string; role: string }>;
+    requests: Array<{
+      requestId: string;
+      confirmationCode: string;
+      role: string;
+    }>;
   };
   expect(pendingBody.requests).toContainEqual(
     expect.objectContaining({

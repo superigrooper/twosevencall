@@ -96,6 +96,7 @@ class MockEventSource {
 function setupApi() {
   const snapshot = createSnapshot(false);
   const updatedSnapshot = createSnapshot(true);
+  let approvalPolls = 0;
   const fetchMock = vi.fn(
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -121,15 +122,18 @@ function setupApi() {
         url === `/api/local/devices/pairing-requests/${PAIRING_REQUEST_ID}` &&
         method === "GET"
       ) {
-        return jsonResponse({
-          status: "approved",
-          device: {
-            deviceId: DEVICE_ID,
-            sessionId: "session-1",
-            role: "remote",
-            expiresAt: Date.now() + 60 * 60_000,
-          },
-        });
+        approvalPolls += 1;
+        return approvalPolls === 1
+          ? jsonResponse({ status: "pending" })
+          : jsonResponse({
+              status: "approved",
+              device: {
+                deviceId: DEVICE_ID,
+                sessionId: "session-1",
+                role: "remote",
+                expiresAt: Date.now() + 60 * 60_000,
+              },
+            });
       }
 
       if (url === `/api/local/devices/${DEVICE_ID}` && method === "GET") {
@@ -205,6 +209,7 @@ describe("LocalServerRemoteController", () => {
     );
     renderController();
 
+    expect(await screen.findByText("654321")).toBeTruthy();
     await waitFor(() => {
       expect(MockEventSource.latest?.url).toBe(
         `/api/local/devices/${DEVICE_ID}/stream`,
