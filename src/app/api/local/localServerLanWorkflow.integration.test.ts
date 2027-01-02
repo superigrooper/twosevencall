@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,9 +9,14 @@ import { POST as remoteCommand } from "@/app/api/local/devices/[deviceId]/comman
 import { GET as getDevice } from "@/app/api/local/devices/[deviceId]/route";
 import { GET as getDeviceStream } from "@/app/api/local/devices/[deviceId]/stream/route";
 import { POST as claimDevice } from "@/app/api/local/devices/claim/route";
+import { POST as pollDevicePairingStatus } from "@/app/api/local/devices/claim/status/route";
 import { POST as hostCommand } from "@/app/api/local/sessions/[id]/commands/route";
 import { DELETE as revokeHostDevice } from "@/app/api/local/sessions/[id]/devices/[deviceId]/route";
 import { POST as createPairing } from "@/app/api/local/sessions/[id]/devices/pairings/route";
+import {
+  GET as listPairingRequests,
+  POST as decidePairingRequest,
+} from "@/app/api/local/sessions/[id]/devices/requests/route";
 import { GET as getHostSession } from "@/app/api/local/sessions/[id]/route";
 import { POST as createDraftSession } from "@/app/api/local/sessions/route";
 import { createDefaultTournamentSettings } from "@/lib/tournamentDefaults";
@@ -99,29 +105,82 @@ async function connectDevice(
   };
   expect(invitation.pairing.role).toBe(role);
 
+  const requestToken = randomBytes(32).toString("base64url");
+  const deviceToken = randomBytes(32).toString("base64url");
   const claimResponse = await claimDevice(
     createRequest("/api/local/devices/claim", {
       method: "POST",
-      body: JSON.stringify({ token: invitation.pairing.token }),
+      body: JSON.stringify({
+        token: invitation.pairing.token,
+        requestToken,
+        deviceToken,
+      }),
     }),
   );
-  expect(claimResponse.status).toBe(201);
-  const claimed = (await claimResponse.json()) as {
+  expect(claimResponse.status).toBe(202);
+  expect(claimResponse.headers.get("set-cookie")).toBeNull();
+
+  const pendingResponse = await listPairingRequests(
+    createRequest(`/api/local/sessions/${sessionId}/devices/requests`, {
+      hostCookie,
+    }),
+    { params: Promise.resolve({ id: sessionId }) },
+  );
+  expect(pendingResponse.status).toBe(200);
+  const pendingBody = (await pendingResponse.json()) as {
+    requests: Array<{
+      requestId: string;
+      role: string;
+      confirmationCode: string;
+    }>;
+  };
+  const pendingRequest = pendingBody.requests.find(
+    (request) => request.role === role,
+  );
+  expect(pendingRequest).toBeDefined();
+  expect(pendingRequest?.confirmationCode).toMatch(/^\\d{6}$/);
+
+  const approvalResponse = await decidePairingRequest(
+    createRequest(`/api/local/sessions/${sessionId}/devices/requests`, {
+      method: "POST",
+      hostCookie,
+      body: JSON.stringify({
+        requestId: pendingRequest?.requestId,
+        decision: "approve",
+      }),
+    }),
+    { params: Promise.resolve({ id: sessionId }) },
+  );
+  expect(approvalResponse.status).toBe(200);
+  await expect(approvalResponse.json()).resolves.toMatchObject({
+    status: "approved",
+  });
+
+  const completedResponse = await pollDevicePairingStatus(
+    createRequest("/api/local/devices/claim/status", {
+      method: "POST",
+      body: JSON.stringify({ requestToken, deviceToken }),
+    }),
+  );
+  expect(completedResponse.status).toBe(200);
+  const completed = (await completedResponse.json()) as {
+    status: string;
     device: { deviceId: string; sessionId: string; role: string };
   };
-  const cookie = claimResponse.cookies.get(
+  const cookie = completedResponse.cookies.get(
     LOCAL_SERVER_DEVICE_SESSION_COOKIE,
   )?.value;
 
-  expect(claimed.device.sessionId).toBe(sessionId);
-  expect(claimed.device.role).toBe(role);
-  expect(cookie).toMatch(/^[A-Za-z0-9_-]{43}$/);
-  expect(claimResponse.headers.get("set-cookie")).toContain("HttpOnly");
+  expect(completed.status).toBe("approved");
+  expect(completed.device.sessionId).toBe(sessionId);
+  expect(completed.device.role).toBe(role);
+  expect(cookie).toBe(deviceToken);
+  expect(completedResponse.headers.get("set-cookie")).toContain("HttpOnly");
 
   return {
-    deviceId: claimed.device.deviceId,
+    deviceId: completed.device.deviceId,
     cookie: cookie as string,
-    role: claimed.device.role,
+    role: completed.device.role,
   };
 }
 
