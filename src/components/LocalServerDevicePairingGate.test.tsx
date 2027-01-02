@@ -99,6 +99,54 @@ describe("LocalServerDevicePairingGate", () => {
     );
   });
 
+  it("reuses the same short-lived device secrets after a page reload", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      `/tournaments/tv?mode=local#${"g".repeat(43)}`,
+    );
+    beginMock.mockResolvedValue({
+      requestToken: "h".repeat(43),
+      deviceToken: "i".repeat(43),
+      role: "viewer",
+      confirmationCode: "111222",
+      expiresAt: Date.now() + 120_000,
+    });
+    pollMock.mockResolvedValue({
+      status: "pending",
+      expiresAt: Date.now() + 120_000,
+    });
+
+    const firstRender = render(
+      <LanguageProvider>
+        <LocalServerDevicePairingGate role="viewer">
+          {(deviceId) => <p>TV VIEWER {deviceId}</p>}
+        </LocalServerDevicePairingGate>
+      </LanguageProvider>,
+    );
+
+    expect(await screen.findByText("111 222")).toBeTruthy();
+    const firstSecrets = beginMock.mock.calls[0]?.[1];
+    expect(firstSecrets).toMatchObject({
+      requestToken: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+      deviceToken: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+    });
+    firstRender.unmount();
+
+    render(
+      <LanguageProvider>
+        <LocalServerDevicePairingGate role="viewer">
+          {(deviceId) => <p>TV VIEWER {deviceId}</p>}
+        </LocalServerDevicePairingGate>
+      </LanguageProvider>,
+    );
+
+    expect(await screen.findByText("111 222")).toBeTruthy();
+    expect(beginMock).toHaveBeenCalledTimes(2);
+    expect(beginMock.mock.calls[1]?.[1]).toEqual(firstSecrets);
+    expect(createSecretsMock).toHaveBeenCalledOnce();
+  });
+
   it("does not render a device page when the Host rejects the request", async () => {
     window.history.replaceState(
       null,
@@ -125,7 +173,7 @@ describe("LocalServerDevicePairingGate", () => {
     expect(await screen.findByText("654 321")).toBeTruthy();
     expect(
       await screen.findByText(
-        "Организатор отклонил запрос. Попросите создать новое QR-приглашение.",
+        "Организатор отклонил запрос. Можно повторно отсканировать тот же QR, пока приглашение не истекло.",
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/REMOTE CONTROL/)).toBeNull();
