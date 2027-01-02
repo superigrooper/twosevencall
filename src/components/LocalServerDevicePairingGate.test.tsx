@@ -164,7 +164,12 @@ describe("LocalServerDevicePairingGate", () => {
       confirmationCode: "654321",
       expiresAt: Date.now() + 120_000,
     });
-    pollMock.mockResolvedValue({ status: "rejected" });
+    pollMock
+      .mockResolvedValueOnce({
+        status: "pending",
+        expiresAt: Date.now() + 120_000,
+      })
+      .mockResolvedValueOnce({ status: "rejected" });
 
     render(
       <LanguageProvider>
