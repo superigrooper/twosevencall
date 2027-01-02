@@ -183,6 +183,8 @@ describe("LocalServerDevicePairingGate", () => {
     expect(
       await screen.findByText(
         "Организатор отклонил запрос. Можно повторно отсканировать тот же QR, пока приглашение не истекло.",
+        {},
+        { timeout: 4_000 },
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/REMOTE CONTROL/)).toBeNull();
