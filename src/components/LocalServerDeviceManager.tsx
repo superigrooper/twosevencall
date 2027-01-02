@@ -654,7 +654,7 @@ export default function LocalServerDeviceManager({
           description={t(
             pairingDecisionRequest.decision === "approve"
               ? `Разрешайте доступ только если код ${formatConfirmationCode(pairingDecisionRequest.request.confirmationCode)} совпадает с кодом на нужном устройстве. После подтверждения устройство получит доступ к этому турниру.`
-              : "Запрос будет отклонён. Устройство не получит доступ, а QR-приглашение нельзя будет использовать повторно.",
+              : "Запрос будет отклонён, и это устройство не получит доступ. Само QR-приглашение останется активным до истечения срока и его можно будет отсканировать повторно.",
           )}
           confirmLabel={t(
             pairingDecisionRequest.decision === "approve"
