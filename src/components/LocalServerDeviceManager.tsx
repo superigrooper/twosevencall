@@ -183,7 +183,12 @@ export default function LocalServerDeviceManager({
   );
 
   useEffect(() => {
-    if (!isOpen || visiblePairings.length === 0) return;
+    if (
+      !isOpen ||
+      (visiblePairings.length === 0 && pendingRequests.length === 0)
+    ) {
+      return;
+    }
 
     const clockInterval = window.setInterval(() => {
       const currentTime = Date.now();
@@ -194,7 +199,7 @@ export default function LocalServerDeviceManager({
     }, 1_000);
 
     return () => window.clearInterval(clockInterval);
-  }, [isOpen, visiblePairings.length]);
+  }, [isOpen, pendingRequests.length, visiblePairings.length]);
 
   const handleCreatePairing = async (role: LocalServerDeviceRole) => {
     if (isMutating || !selectedAddress) return;
