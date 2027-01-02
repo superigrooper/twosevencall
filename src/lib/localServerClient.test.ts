@@ -130,7 +130,7 @@ describe("local server device pairing approval", () => {
             },
           );
         }
-  
+
         if (url === "/api/local/devices/claim/status") {
           return new Response(
             JSON.stringify({
@@ -148,7 +148,7 @@ describe("local server device pairing approval", () => {
             },
           );
         }
-  
+
         throw new Error(`Unexpected request: ${url}`);
       },
     );
