@@ -310,6 +310,7 @@ export default function LocalServerRemoteController({
             setStatus("offline");
           }
         } else {
+          console.error("Local mobile remote connection failed.", error);
           setStatus("offline");
         }
       }

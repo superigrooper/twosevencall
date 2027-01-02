@@ -574,7 +574,10 @@ export function pollLocalServerDevicePairing(
     "/api/local/devices/claim/status",
     {
       method: "POST",
-      body: JSON.stringify(handshake),
+      body: JSON.stringify({
+        requestToken: handshake.requestToken,
+        deviceToken: handshake.deviceToken,
+      }),
     },
     [202],
   );
