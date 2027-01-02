@@ -91,6 +91,7 @@ type SqliteLocalDevicePairingRow = {
 
 type SqliteLocalDevicePairingRequestRow = {
   id: string;
+  pairing_id: string;
   session_id: string;
   device_id: string;
   role: LocalDeviceRole;
