@@ -3,10 +3,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   bootstrapLocalServerHost,
+  connectLocalServerDevicePairing,
   detectLocalServerProfile,
   LocalServerApiError,
   listLocalServerSessions,
-  connectLocalServerDevicePairing,
   submitLocalServerCommand,
 } from "@/lib/localServerClient";
 
@@ -112,42 +112,42 @@ describe("local server device pairing approval", () => {
           string
         >;
 
-      if (url === "/api/local/devices/claim") {
-        beginBody = body;
-        firstAttempt.abort();
-        return new Response(
-          JSON.stringify({
-            request: {
-              role: "viewer",
-              confirmationCode: "482915",
-              expiresAt,
-              status: "pending",
+        if (url === "/api/local/devices/claim") {
+          beginBody = body;
+          firstAttempt.abort();
+          return new Response(
+            JSON.stringify({
+              request: {
+                role: "viewer",
+                confirmationCode: "482915",
+                expiresAt,
+                status: "pending",
+              },
+            }),
+            {
+              status: 202,
+              headers: { "Content-Type": "application/json" },
             },
-          }),
-          {
-            status: 202,
-            headers: { "Content-Type": "application/json" },
-          },
-        );
-      }
+          );
+        }
 
-      if (url === "/api/local/devices/claim/status") {
-        return new Response(
-          JSON.stringify({
-            status: "approved",
-            device: {
-              deviceId: "123e4567-e89b-42d3-a456-426614174000",
-              sessionId: "session-1",
-              role: "viewer",
-              expiresAt: Date.now() + 60 * 60_000,
+        if (url === "/api/local/devices/claim/status") {
+          return new Response(
+            JSON.stringify({
+              status: "approved",
+              device: {
+                deviceId: "123e4567-e89b-42d3-a456-426614174000",
+                sessionId: "session-1",
+                role: "viewer",
+                expiresAt: Date.now() + 60 * 60_000,
+              },
+            }),
+            {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
             },
-          }),
-          {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          },
-        );
-      }
+          );
+        }
 
         throw new Error(`Unexpected request: ${url}`);
       },
