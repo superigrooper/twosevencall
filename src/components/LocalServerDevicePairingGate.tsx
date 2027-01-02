@@ -9,6 +9,24 @@ import {
   type LocalServerDeviceRole,
 } from "@/lib/localServerClient";
 
+const pairingStartPromises = new Map<
+  string,
+  ReturnType<typeof beginLocalServerDevicePairing>
+>();
+
+function beginLocalServerDevicePairingOnce(
+  token: string,
+): ReturnType<typeof beginLocalServerDevicePairing> {
+  const existing = pairingStartPromises.get(token);
+  if (existing) return existing;
+
+  const pending = beginLocalServerDevicePairing(token).finally(() => {
+    pairingStartPromises.delete(token);
+  });
+  pairingStartPromises.set(token, pending);
+  return pending;
+}
+
 type PairingStage =
   | "starting"
   | "waiting"
@@ -119,7 +137,7 @@ export default function LocalServerDevicePairingGate({
       );
 
       try {
-        const handshake = await beginLocalServerDevicePairing(token);
+        const handshake = await beginLocalServerDevicePairingOnce(token);
         if (disposed) return;
 
         if (handshake.role !== role) {
