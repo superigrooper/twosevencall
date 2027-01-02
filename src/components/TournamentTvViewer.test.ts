@@ -367,41 +367,41 @@ describe("TournamentTvViewer initial connection", () => {
     let approvalPolls = 0;
     const fetchMock = vi.fn(
       async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = String(input);
-      if (url === "/api/local/devices/claim") {
-        return jsonResponse(
-          {
-            request: {
-              requestId: LOCAL_PAIRING_REQUEST_ID,
-              deviceId: LOCAL_DEVICE_ID,
-              role: "viewer",
-              confirmationCode: "123456",
-              expiresAt: Date.now() + 60_000,
-              requestToken: LOCAL_REQUEST_TOKEN,
-            },
-          },
-          201,
-        );
-      }
-      if (
-        url ===
-          `/api/local/devices/pairing-requests/${LOCAL_PAIRING_REQUEST_ID}` &&
-        (init as RequestInit | undefined)?.method === "POST"
-      ) {
-        approvalPolls += 1;
-        return approvalPolls === 1
-          ? jsonResponse({ status: "pending" })
-          : jsonResponse({
-              status: "approved",
-              device: {
+        const url = String(input);
+        if (url === "/api/local/devices/claim") {
+          return jsonResponse(
+            {
+              request: {
+                requestId: LOCAL_PAIRING_REQUEST_ID,
                 deviceId: LOCAL_DEVICE_ID,
-                sessionId: "session-local-tv",
                 role: "viewer",
+                confirmationCode: "123456",
                 expiresAt: Date.now() + 60_000,
+                requestToken: LOCAL_REQUEST_TOKEN,
               },
-            });
-      }
-        throw new Error(`Unexpected request: ${url}`);
+            },
+            201,
+          );
+        }
+        if (
+          url ===
+            `/api/local/devices/pairing-requests/${LOCAL_PAIRING_REQUEST_ID}` &&
+          (init as RequestInit | undefined)?.method === "POST"
+        ) {
+          approvalPolls += 1;
+          return approvalPolls === 1
+            ? jsonResponse({ status: "pending" })
+            : jsonResponse({
+                status: "approved",
+                device: {
+                  deviceId: LOCAL_DEVICE_ID,
+                  sessionId: "session-local-tv",
+                  role: "viewer",
+                  expiresAt: Date.now() + 60_000,
+                },
+              });
+        }
+          throw new Error(`Unexpected request: ${url}`);
       },
     );
     vi.stubGlobal("fetch", fetchMock);
