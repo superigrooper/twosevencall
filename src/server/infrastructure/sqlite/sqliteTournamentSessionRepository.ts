@@ -363,6 +363,16 @@ export class SqliteTournamentSessionRepository
         return { status: "expired" };
       }
 
+      const pendingRequest = this.database
+        .prepare(
+          `SELECT id
+           FROM local_device_pairing_requests
+           WHERE pairing_id = ? AND status = 'pending' AND expires_at > ?
+           LIMIT 1`,
+        )
+        .get(pairing.id, input.now);
+      if (pendingRequest) return { status: "invalid" };
+
       const session = this.getSync(pairing.session_id);
       if (!session || session.session.status !== "running") {
         this.database
@@ -386,16 +396,6 @@ export class SqliteTournamentSessionRepository
 
         if (activeRemote) return { status: "remote-busy" };
       }
-
-      const consumed = this.database
-        .prepare(
-          `UPDATE local_device_pairings
-           SET consumed_at = ?
-           WHERE id = ? AND consumed_at IS NULL AND expires_at > ?`,
-        )
-        .run(input.now, pairing.id, input.now);
-
-      if (Number(consumed.changes) !== 1) return { status: "invalid" };
 
       this.database
         .prepare(
@@ -459,6 +459,51 @@ export class SqliteTournamentSessionRepository
       const requestExpiresAt = Math.min(input.expiresAt, pairing.expires_at);
       if (pairing.expires_at <= input.now || requestExpiresAt <= input.now) {
         return { status: "expired" };
+      }
+
+      this.database
+        .prepare(
+          `UPDATE local_device_pairing_requests
+           SET status = 'rejected'
+           WHERE pairing_id = ? AND status = 'pending' AND expires_at <= ?`,
+        )
+        .run(pairing.id, input.now);
+
+      const existingRequest = this.database
+        .prepare(
+          `SELECT id, session_id, device_id, role, confirmation_code,
+                  created_at, expires_at, request_token_hash, device_token_hash
+           FROM local_device_pairing_requests
+           WHERE pairing_id = ? AND status = 'pending' AND expires_at > ?
+           LIMIT 1`,
+        )
+        .get(pairing.id, input.now) as
+        | (SqliteLocalDevicePairingRequestRow & {
+            request_token_hash: string;
+            device_token_hash: string;
+          })
+        | undefined;
+
+      if (existingRequest) {
+        if (
+          existingRequest.request_token_hash !== input.requestTokenHash ||
+          existingRequest.device_token_hash !== input.deviceTokenHash
+        ) {
+          return { status: "request-pending" };
+        }
+
+        return {
+          status: "pending",
+          request: {
+            requestId: existingRequest.id,
+            sessionId: existingRequest.session_id,
+            deviceId: existingRequest.device_id,
+            role: existingRequest.role,
+            confirmationCode: existingRequest.confirmation_code,
+            createdAt: existingRequest.created_at,
+            expiresAt: existingRequest.expires_at,
+          },
+        };
       }
 
       const session = this.getSync(pairing.session_id);
@@ -598,8 +643,8 @@ export class SqliteTournamentSessionRepository
     return this.withTransaction(() => {
       const request = this.database
         .prepare(
-          `SELECT id, session_id, device_id, role, device_token_hash,
-                  expires_at, status
+          `SELECT id, pairing_id, session_id, device_id, role,
+                  device_token_hash, expires_at, status
            FROM local_device_pairing_requests
            WHERE id = ? AND session_id = ?`,
         )
@@ -679,6 +724,18 @@ export class SqliteTournamentSessionRepository
         if (activeRemote) return { status: "remote-busy" };
       }
 
+      const consumedPairing = this.database
+        .prepare(
+          `UPDATE local_device_pairings
+           SET consumed_at = ?
+           WHERE id = ? AND consumed_at IS NULL AND expires_at > ?`,
+        )
+        .run(input.now, request.pairing_id, input.now);
+
+      if (Number(consumedPairing.changes) !== 1) {
+        return { status: "expired" };
+      }
+
       const approved = this.database
         .prepare(
           `UPDATE local_device_pairing_requests
@@ -688,6 +745,14 @@ export class SqliteTournamentSessionRepository
         .run(input.now, input.requestId, input.now);
 
       if (Number(approved.changes) !== 1) return { status: "invalid" };
+
+      this.database
+        .prepare(
+          `UPDATE local_device_pairing_requests
+           SET status = 'rejected'
+           WHERE pairing_id = ? AND id <> ? AND status = 'pending'`,
+        )
+        .run(request.pairing_id, input.requestId);
 
       this.database
         .prepare(
@@ -1429,7 +1494,7 @@ export class SqliteTournamentSessionRepository
 
         CREATE TABLE IF NOT EXISTS local_device_pairing_requests (
           id TEXT PRIMARY KEY NOT NULL,
-          pairing_id TEXT NOT NULL UNIQUE
+          pairing_id TEXT NOT NULL
             REFERENCES local_device_pairings(id) ON DELETE CASCADE,
           session_id TEXT NOT NULL
             REFERENCES tournament_sessions(id) ON DELETE CASCADE,
@@ -1446,6 +1511,9 @@ export class SqliteTournamentSessionRepository
 
         CREATE INDEX IF NOT EXISTS local_device_pairing_requests_session_status
           ON local_device_pairing_requests(session_id, status, expires_at);
+
+        CREATE INDEX IF NOT EXISTS local_device_pairing_requests_pairing_status
+          ON local_device_pairing_requests(pairing_id, status, expires_at);
 
         CREATE TABLE IF NOT EXISTS local_device_sessions (
           id TEXT PRIMARY KEY NOT NULL,
