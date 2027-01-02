@@ -290,9 +290,9 @@ describe("LocalServerRemoteController", () => {
     window.history.replaceState(
       {},
       "",
-      `/tournaments/remote?mode=local#${PAIRING_TOKEN}`,
+      `/tournaments/remote?mode=local&deviceId=${DEVICE_ID}`,
     );
-    renderController();
+    renderController(DEVICE_ID);
 
     await waitFor(() => {
       expect(MockEventSource.latest?.url).toBe(
