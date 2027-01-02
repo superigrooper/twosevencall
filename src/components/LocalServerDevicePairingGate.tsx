@@ -1,0 +1,268 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { useLanguage } from "@/i18n/LanguageProvider";
+import {
+  beginLocalServerDevicePairing,
+  LocalServerApiError,
+  pollLocalServerDevicePairing,
+  type LocalServerDeviceRole,
+} from "@/lib/localServerClient";
+
+type PairingStage =
+  | "starting"
+  | "waiting"
+  | "approved"
+  | "rejected"
+  | "expired"
+  | "invalid"
+  | "failed";
+
+interface LocalServerDevicePairingGateProps {
+  role: LocalServerDeviceRole;
+  deviceId?: string;
+  children: (deviceId: string) => ReactNode;
+}
+
+function formatCountdown(remainingMs: number): string {
+  const remainingSeconds = Math.max(0, Math.ceil(remainingMs / 1_000));
+  const minutes = Math.floor(remainingSeconds / 60);
+  const seconds = remainingSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+function formatConfirmationCode(code: string): string {
+  return code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code;
+}
+
+export default function LocalServerDevicePairingGate({
+  role,
+  deviceId = "",
+  children,
+}: LocalServerDevicePairingGateProps) {
+  const { t } = useLanguage();
+  const [approvedDeviceId, setApprovedDeviceId] = useState(deviceId);
+  const [stage, setStage] = useState<PairingStage>(
+    deviceId ? "approved" : "starting",
+  );
+  const [confirmationCode, setConfirmationCode] = useState("");
+  const [expiresAt, setExpiresAt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const [message, setMessage] = useState("");
+  const [isRetrying, setIsRetrying] = useState(false);
+
+  useEffect(() => {
+    const clock = window.setInterval(() => setNow(Date.now()), 1_000);
+    return () => window.clearInterval(clock);
+  }, []);
+
+  useEffect(() => {
+    if (deviceId) {
+      setApprovedDeviceId(deviceId);
+      setStage("approved");
+      return;
+    }
+
+    let disposed = false;
+    let pollTimer: number | null = null;
+
+    const clearPollTimer = () => {
+      if (pollTimer !== null) {
+        window.clearTimeout(pollTimer);
+        pollTimer = null;
+      }
+    };
+
+    const schedulePoll = (callback: () => void) => {
+      clearPollTimer();
+      pollTimer = window.setTimeout(callback, 1_500);
+    };
+
+    const approveAndOpen = (nextDeviceId: string) => {
+      if (disposed) return;
+      clearPollTimer();
+      const url = new URL(window.location.href);
+      url.searchParams.set("mode", "local");
+      url.searchParams.set("deviceId", nextDeviceId);
+      url.hash = "";
+      window.history.replaceState(
+        window.history.state,
+        "",
+        url.pathname + url.search,
+      );
+      setApprovedDeviceId(nextDeviceId);
+      setStage("approved");
+    };
+
+    const start = async () => {
+      let token: string;
+      try {
+        token = decodeURIComponent(window.location.hash.slice(1));
+      } catch {
+        setStage("invalid");
+        setMessage(t("QR-приглашение повреждено. Создайте новый код на компьютере."));
+        return;
+      }
+
+      if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+        setStage("invalid");
+        setMessage(t("QR-приглашение отсутствует или имеет неверный формат."));
+        return;
+      }
+
+      const url = new URL(window.location.href);
+      url.hash = "";
+      window.history.replaceState(
+        window.history.state,
+        "",
+        url.pathname + url.search,
+      );
+
+      try {
+        const handshake = await beginLocalServerDevicePairing(token);
+        if (disposed) return;
+
+        if (handshake.role !== role) {
+          setStage("invalid");
+          setMessage(t("Тип QR-приглашения не соответствует этой странице."));
+          return;
+        }
+
+        setConfirmationCode(handshake.confirmationCode);
+        setExpiresAt(handshake.expiresAt);
+        setStage("waiting");
+
+        const poll = async () => {
+          if (disposed) return;
+
+          try {
+            const result = await pollLocalServerDevicePairing(handshake);
+            if (disposed) return;
+
+            switch (result.status) {
+              case "approved":
+                if (result.device.role !== role) {
+                  setStage("invalid");
+                  setMessage(t("Организатор подтвердил другой тип устройства."));
+                  return;
+                }
+                approveAndOpen(result.device.deviceId);
+                return;
+              case "rejected":
+                setStage("rejected");
+                return;
+              case "expired":
+                setStage("expired");
+                return;
+              case "pending":
+                setExpiresAt(result.expiresAt);
+                setIsRetrying(false);
+                schedulePoll(() => void poll());
+                return;
+            }
+          } catch (error) {
+            if (disposed) return;
+            setIsRetrying(true);
+            setMessage(
+              error instanceof LocalServerApiError
+                ? error.message
+                : t("Нет связи с компьютером. Повторяем проверку подключения."),
+            );
+            schedulePoll(() => void poll());
+          }
+        };
+
+        schedulePoll(() => void poll());
+      } catch (error) {
+        if (disposed) return;
+        setStage("failed");
+        setMessage(
+          error instanceof LocalServerApiError
+            ? error.message
+            : t("Не удалось создать запрос на подключение. Отсканируйте QR-код ещё раз."),
+        );
+      }
+    };
+
+    void start();
+
+    return () => {
+      disposed = true;
+      clearPollTimer();
+    };
+  }, [deviceId, role, t]);
+
+  if (approvedDeviceId) {
+    return children(approvedDeviceId);
+  }
+
+  const remainingMs = Math.max(0, expiresAt - now);
+  const roleLabel =
+    role === "viewer" ? t("ТВ-экран") : t("Мобильный пульт");
+
+  return (
+    <main className="flex min-h-dvh items-center justify-center bg-[var(--ru-color-app-bg)] px-4 py-8 text-[var(--ru-color-text)]">
+      <section className="w-full max-w-md rounded-xl border border-[var(--ru-color-border)] bg-[var(--ru-color-surface)] p-6 sm:p-8">
+        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--ru-color-text-subtle)]">
+          TWOSEVENCALL / {t("Подключение устройства")}
+        </p>
+        <h1 className="mt-2 text-xl font-semibold tracking-tight">
+          {t("Подключение")} · {roleLabel}
+        </h1>
+
+        {stage === "starting" && (
+          <p role="status" className="mt-4 text-sm text-[var(--ru-color-text-muted)]">
+            {t("Создаём защищённый запрос на подключение…")}
+          </p>
+        )}
+
+        {stage === "waiting" && (
+          <>
+            <p className="mt-4 text-sm leading-6 text-[var(--ru-color-text-muted)]">
+              {t("Сверьте этот код с кодом на компьютере организатора. Доступ появится только после подтверждения.")}
+            </p>
+            <div className="mt-5 rounded-lg border border-[var(--ru-color-border)] bg-[var(--ru-color-surface-muted)] px-4 py-5 text-center">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--ru-color-text-muted)]">
+                {t("Код подтверждения")}
+              </p>
+              <p className="mt-2 font-mono text-4xl font-semibold tracking-[0.18em] tabular-nums">
+                {formatConfirmationCode(confirmationCode)}
+              </p>
+            </div>
+            <p role="status" className="mt-4 text-sm font-medium">
+              {isRetrying
+                ? t("Восстанавливаем связь с компьютером…")
+                : t("Ожидаем подтверждения организатора…")}
+            </p>
+            {message && (
+              <p className="mt-2 text-xs text-[var(--ru-color-text-muted)]">
+                {message}
+              </p>
+            )}
+            <p className="mt-3 text-xs text-[var(--ru-color-text-subtle)]">
+              {t("Запрос действует ещё")} {formatCountdown(remainingMs)}
+            </p>
+          </>
+        )}
+
+        {stage === "rejected" && (
+          <p role="alert" className="mt-4 text-sm text-[var(--ru-color-danger)]">
+            {t("Организатор отклонил запрос. Попросите создать новое QR-приглашение.")}
+          </p>
+        )}
+
+        {stage === "expired" && (
+          <p role="alert" className="mt-4 text-sm text-[var(--ru-color-danger)]">
+            {t("Время подтверждения истекло. Попросите организатора создать новый QR-код.")}
+          </p>
+        )}
+
+        {(stage === "invalid" || stage === "failed") && (
+          <p role="alert" className="mt-4 text-sm text-[var(--ru-color-danger)]">
+            {message}
+          </p>
+        )}
+      </section>
+    </main>
+  );
+}
