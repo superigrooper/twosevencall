@@ -180,9 +180,7 @@ describe("local server Host session revision stream", () => {
 
       const updateEvent = await readChunk(reader);
       expect(updateEvent).toContain("id: 1\nevent: revision\n");
-      expect(updateEvent).toContain(
-        `"sessionId":"${SESSION_ID}","revision":1`,
-      );
+      expect(updateEvent).toContain(`"sessionId":"${SESSION_ID}","revision":1`);
     } finally {
       await reader.cancel();
     }
