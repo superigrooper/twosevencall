@@ -66,7 +66,7 @@ describe("LocalServerDevicePairingGate", () => {
     render(
       <StrictMode>
         <LanguageProvider>
-          <LocalServerDevicePairingGate role="viewer">
+          <LocalServerDevicePairingGate deviceRole="viewer">
             {(deviceId) => <p>TV VIEWER {deviceId}</p>}
           </LocalServerDevicePairingGate>
         </LanguageProvider>
@@ -91,7 +91,13 @@ describe("LocalServerDevicePairingGate", () => {
     );
 
     expect(beginMock).toHaveBeenCalledOnce();
-    expect(beginMock).toHaveBeenCalledWith("a".repeat(43));
+    expect(beginMock).toHaveBeenCalledWith(
+      "a".repeat(43),
+      expect.objectContaining({
+        requestToken: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+        deviceToken: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+      }),
+    );
     expect(pollMock).toHaveBeenCalledTimes(2);
     expect(window.location.hash).toBe("");
     expect(window.location.search).toContain(
@@ -164,7 +170,7 @@ describe("LocalServerDevicePairingGate", () => {
 
     render(
       <LanguageProvider>
-        <LocalServerDevicePairingGate role="remote">
+        <LocalServerDevicePairingGate deviceRole="remote">
           {(deviceId) => <p>REMOTE CONTROL {deviceId}</p>}
         </LocalServerDevicePairingGate>
       </LanguageProvider>,
