@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomInt, randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import {
@@ -19,6 +19,8 @@ const PAIRING_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const claimRequestSchema = z
   .object({
     token: z.string().regex(PAIRING_TOKEN_PATTERN),
+    requestToken: z.string().regex(PAIRING_TOKEN_PATTERN),
+    deviceToken: z.string().regex(PAIRING_TOKEN_PATTERN),
   })
   .strict();
 
@@ -67,17 +69,21 @@ export async function POST(request: NextRequest) {
   }
 
   const now = Date.now();
+  const requestId = randomUUID();
   const deviceId = randomUUID();
-  const deviceToken = randomBytes(32).toString("base64url");
-  const deviceExpiresAt = now + LOCAL_SERVER_DEVICE_SESSION_TTL_SECONDS * 1_000;
+  const confirmationCode = String(randomInt(100_000, 1_000_000));
+  const expiresAt = now + 2 * 60 * 1_000;
 
   try {
-    const result = await runtime.deviceAccessRepository.claimPairing({
-      tokenHash: hashToken(parsed.data.token),
+    const result = await runtime.deviceAccessRepository.createPairingRequest({
+      pairingTokenHash: hashToken(parsed.data.token),
+      requestId,
       deviceId,
-      deviceTokenHash: hashToken(deviceToken),
+      requestTokenHash: hashToken(parsed.data.requestToken),
+      deviceTokenHash: hashToken(parsed.data.deviceToken),
+      confirmationCode,
       now,
-      deviceExpiresAt,
+      expiresAt,
     });
 
     switch (result.status) {
@@ -90,36 +96,30 @@ export async function POST(request: NextRequest) {
       case "expired":
         return localServerError(
           "pairing_expired",
-          "Срок действия кода подключения истёк.",
+          "Срок действия QR-приглашения истёк.",
           410,
         );
       case "remote-busy":
         return localServerError(
           "remote_already_connected",
-          "К турниру уже подключён мобильный пульт.",
+          "Мобильный пульт уже подключён или ожидает подтверждения.",
           409,
         );
-      case "claimed": {
-        const response = localServerJson(
+      case "pending":
+        return localServerJson(
           {
-            device: {
-              deviceId: result.deviceId,
-              sessionId: result.sessionId,
-              role: result.role,
-              expiresAt: result.expiresAt,
+            request: {
+              role: result.request.role,
+              confirmationCode: result.request.confirmationCode,
+              createdAt: result.request.createdAt,
+              expiresAt: result.request.expiresAt,
+              status: "pending",
             },
           },
-          201,
+          202,
         );
-        setLocalServerDeviceSessionCookie(
-          request,
-          response,
-          result.deviceId,
-          deviceToken,
-        );
-        return response;
-      }
     }
+
   } catch {
     return localServerError(
       "local_storage_unavailable",
