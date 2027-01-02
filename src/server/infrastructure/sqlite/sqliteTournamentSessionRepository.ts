@@ -435,7 +435,7 @@ export class SqliteTournamentSessionRepository
       input.deviceId.length > 128 ||
       !isSha256Hash(input.requestTokenHash) ||
       !isSha256Hash(input.deviceTokenHash) ||
-      !/^\\d{6}$/.test(input.confirmationCode) ||
+      !/^\d{6}$/.test(input.confirmationCode) ||
       !isSafeTimestamp(input.now) ||
       !isSafeTimestamp(input.expiresAt) ||
       input.expiresAt <= input.now
@@ -610,6 +610,24 @@ export class SqliteTournamentSessionRepository
 
       if (!request) return { status: "invalid" };
       if (request.status === "rejected") return { status: "rejected" };
+
+      if (request.status === "approved") {
+        const existing = this.database
+          .prepare(
+            `SELECT id, session_id, role, created_at, expires_at,
+                    last_seen_at, revoked_at
+             FROM local_device_sessions
+             WHERE id = ? AND token_hash = ?
+               AND revoked_at IS NULL AND expires_at > ?`,
+          )
+          .get(request.device_id, request.device_token_hash, input.now) as
+          | SqliteLocalDeviceSessionRow
+          | undefined;
+        return existing
+          ? { status: "approved", device: toLocalDeviceSessionRecord(existing) }
+          : { status: "invalid" };
+      }
+
       if (request.expires_at <= input.now) {
         this.database
           .prepare(
@@ -631,23 +649,6 @@ export class SqliteTournamentSessionRepository
           )
           .run(input.requestId);
         return { status: "expired" };
-      }
-
-      if (request.status === "approved") {
-        const existing = this.database
-          .prepare(
-            `SELECT id, session_id, role, created_at, expires_at,
-                    last_seen_at, revoked_at
-             FROM local_device_sessions
-             WHERE id = ? AND token_hash = ?
-               AND revoked_at IS NULL AND expires_at > ?`,
-          )
-          .get(request.device_id, request.device_token_hash, input.now) as
-          | SqliteLocalDeviceSessionRow
-          | undefined;
-        return existing
-          ? { status: "approved", device: toLocalDeviceSessionRecord(existing) }
-          : { status: "invalid" };
       }
 
       if (input.decision === "reject") {
@@ -748,10 +749,11 @@ export class SqliteTournamentSessionRepository
     if (!request || request.device_token_hash !== input.deviceTokenHash) {
       return { status: "invalid" };
     }
-    if (request.expires_at <= input.now) return { status: "expired" };
     if (request.status === "rejected") return { status: "rejected" };
     if (request.status === "pending") {
-      return { status: "pending", expiresAt: request.expires_at };
+      return request.expires_at <= input.now
+        ? { status: "expired" }
+        : { status: "pending", expiresAt: request.expires_at };
     }
 
     const device = this.database
