@@ -365,7 +365,7 @@ describe("TournamentTvViewer initial connection", () => {
     );
 
     let approvalPolls = 0;
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url === "/api/local/devices/claim") {
         return jsonResponse(

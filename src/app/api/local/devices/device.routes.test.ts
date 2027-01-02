@@ -213,7 +213,7 @@ describe("local server LAN device claim API", () => {
     expect(crossOrigin.status).toBe(403);
 
     const response = await claim(invitation.token, hostCookie);
-    expect(response.status).toBe(201);
+    expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toContain("no-store");
     const payload = (await response.json()) as {
       device: {
@@ -294,7 +294,7 @@ describe("local server LAN device claim API", () => {
     await getLocalServerRuntime()?.repository.create(createSession());
     const invitation = await createInvitation(hostCookie, "viewer");
     const claimed = await claim(invitation.token, hostCookie);
-    expect(claimed.status).toBe(201);
+    expect(claimed.status).toBe(200);
 
     const payload = (await claimed.json()) as {
       device: { deviceId: string };
@@ -357,7 +357,7 @@ describe("local server LAN device claim API", () => {
     const secondInvitation = await createInvitation(hostCookie, "remote");
 
     const firstClaim = await claim(firstInvitation.token, hostCookie);
-    expect(firstClaim.status).toBe(201);
+    expect(firstClaim.status).toBe(200);
     const firstPayload = (await firstClaim.json()) as {
       device: { deviceId: string };
     };
@@ -401,7 +401,7 @@ describe("local server LAN device claim API", () => {
     expect(disconnected.status).toBe(401);
 
     const secondClaim = await claim(secondInvitation.token, hostCookie);
-    expect(secondClaim.status).toBe(201);
+    expect(secondClaim.status).toBe(200);
     await expect(secondClaim.json()).resolves.toMatchObject({
       device: { role: "remote", sessionId: SESSION_ID },
     });

@@ -484,7 +484,7 @@ export default function LocalServerDeviceManager({
                           void handlePairingRequestAction(request, "reject")
                         }
                       >
-                        {t("Отклонить")}
+                        {t("Отклонить запрос")}
                       </AppButton>
                     </div>
                   </article>

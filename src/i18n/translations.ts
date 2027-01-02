@@ -1727,7 +1727,7 @@ const english: Record<string, string> = {
   "Сверьте шестизначный код на экране устройства с кодом ниже. Разрешайте подключение только при полном совпадении. Если код не совпадает — отклоните запрос.":
     "Compare the six-digit code on the device with the code below. Approve only when they match exactly. If they do not match, reject the request.",
   "Запрос действует ещё": "Request expires in",
-  Отклонить: "Reject",
+  "Отклонить запрос": "Reject request",
   "Подтвердите мобильный пульт": "Confirm mobile remote",
   "Сверьте этот код с кодом на компьютере организатора. Пульт станет доступен только после подтверждения.":
     "Compare this code with the one on the organizer's computer. The remote becomes available only after approval.",
